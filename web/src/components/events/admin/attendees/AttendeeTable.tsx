@@ -103,7 +103,14 @@ export function AttendeeTable({
                   />
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-medium wrap-anywhere">{attendee.name}</div>
+                  <div className="flex flex-wrap items-center gap-1.5 font-medium wrap-anywhere">
+                    <span>{attendee.name}</span>
+                    {attendee.registration_group_id && (
+                      <Badge variant="outline" size="sm">
+                        Keluarga
+                      </Badge>
+                    )}
+                  </div>
                   <div className="text-xs text-muted-foreground wrap-anywhere">
                     {attendee.email}
                   </div>

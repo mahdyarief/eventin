@@ -8,6 +8,7 @@ export interface Attendee {
   name: string
   email: string
   phone: string
+  registration_group_id?: string | null
   created_at: string
   checked_at: string | null
   gate: string

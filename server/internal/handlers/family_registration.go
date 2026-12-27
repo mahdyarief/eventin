@@ -1,0 +1,120 @@
+package handlers
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/gofiber/fiber/v3"
+
+	"eventin/internal/dtos"
+	"eventin/internal/lib/apperr"
+	"eventin/internal/models"
+	"eventin/internal/repositories"
+)
+
+func normalizeFamilySettings(e *models.Event) error {
+	if !e.AllowFamilyRegistration {
+		e.MaxTicketsPerContact = models.MinTicketsPerContact
+		return nil
+	}
+	if e.MaxTicketsPerContact < models.MinTicketsPerContact || e.MaxTicketsPerContact > models.MaxTicketsPerContact {
+		return apperr.New(
+			apperr.KindBadRequest,
+			"Batas tiket per kontak harus antara %d dan %d.",
+			models.MinTicketsPerContact, models.MaxTicketsPerContact,
+		)
+	}
+	return nil
+}
+
+func validateFamilyRegistration(req *models.FamilyRegistration) error {
+	email, err := normalizeEmail(req.Email)
+	if err != nil {
+		return err
+	}
+	req.Email = email
+	req.Phone = strings.TrimSpace(req.Phone)
+	if len(req.Phone) > 32 {
+		return apperr.New(apperr.KindBadRequest, "Periksa nama dan nomor telepon.")
+	}
+	if len(req.Members) == 0 {
+		return apperr.New(apperr.KindBadRequest, "Tambahkan minimal satu nama peserta.")
+	}
+	if len(req.Members) > models.MaxTicketsPerContact {
+		return apperr.New(
+			apperr.KindBadRequest,
+			"Maksimal %d anggota per pendaftaran keluarga.",
+			models.MaxTicketsPerContact,
+		)
+	}
+	cleaned := make([]string, 0, len(req.Members))
+	for i, raw := range req.Members {
+		name := strings.TrimSpace(raw)
+		if name == "" || len(name) > 150 {
+			return apperr.New(
+				apperr.KindBadRequest,
+				"Nama anggota ke-%d wajib diisi (maks. 150 karakter).",
+				i+1,
+			)
+		}
+		cleaned = append(cleaned, name)
+	}
+	req.Members = cleaned
+	return nil
+}
+
+func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
+	var req models.FamilyRegistration
+	if err := readJSON(c, &req); err != nil {
+		return err
+	}
+	if err := validateFamilyRegistration(&req); err != nil {
+		return err
+	}
+	slug := c.Params("slug")
+	event, err := h.repo().Public(c.Context(), slug)
+	if err != nil {
+		return err
+	}
+	if !event.AllowFamilyRegistration {
+		return apperr.New(apperr.KindConflict, "Pendaftaran keluarga tidak diaktifkan untuk acara ini.")
+	}
+	req.Answers, err = ValidateAnswers(event.FormFields, req.Answers)
+	if err != nil {
+		return err
+	}
+
+	tickets := make([]models.Ticket, len(req.Members))
+	creds := make([]repositories.TicketCredential, len(req.Members))
+	for i := range req.Members {
+		t := newTicket()
+		tickets[i] = t
+		creds[i] = repositories.TicketCredential{Token: t.Token, Code: t.Code}
+	}
+
+	groupID, updatedEvent, err := h.repo().RegisterFamily(c.Context(), slug, req, creds)
+	if err != nil {
+		return err
+	}
+
+	for i := range tickets {
+		tickets[i].Name = req.Members[i]
+		tickets[i].Event = updatedEvent
+		if err = h.prepareTicket(&tickets[i]); err != nil {
+			return err
+		}
+	}
+
+	batch := models.FamilyTicketBatch{
+		GroupID: groupID,
+		Email:   req.Email,
+		Event:   updatedEvent,
+		Tickets: tickets,
+	}
+	batch.EmailSent = h.sendFamilyTickets(req.Email, batch) == nil
+	for i := range batch.Tickets {
+		batch.Tickets[i].EmailSent = batch.EmailSent
+	}
+	c.Set("Cache-Control", "no-store")
+	return dtos.Created(c, batch, fmt.Sprintf("%d tiket keluarga diterbitkan.", len(batch.Tickets)))
+}

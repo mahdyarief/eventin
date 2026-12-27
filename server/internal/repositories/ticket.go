@@ -45,6 +45,14 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 		return e, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 
+	var existing int
+	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2`, e.ID, guest.Email).Scan(&existing); err != nil {
+		return e, err
+	}
+	if err = checkContactQuota(e.AllowFamilyRegistration, e.MaxTicketsPerContact, existing, 1); err != nil {
+		return e, err
+	}
+
 	answers := guest.Answers
 	if answers == nil {
 		answers = map[string]any{}
@@ -56,13 +64,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 
 	var registration uuid.UUID
 	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,answers)
-        SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (
-            SELECT 1 FROM registrations WHERE event_id=$1 AND lower(trim(email))=$3
-        )
-        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, answersJSON).Scan(&registration)
-	if errors.Is(err, sql.ErrNoRows) {
-		return e, apperr.New(apperr.KindConflict, "Email sudah terdaftar. Gunakan pemulihan tiket.")
-	}
+        VALUES($1,$2,$3,$4,$5) RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, answersJSON).Scan(&registration)
 	if err != nil {
 		return e, err
 	}

@@ -1,8 +1,8 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/providers/react-query'
-import { publicEvents, type Registration } from '../services/public-events'
+import { publicEvents, type FamilyRegistration, type Registration } from '../services/public-events'
 
-export type { PublicEvent, Ticket } from '../services/public-events'
+export type { FamilyTicketBatch, PublicEvent, Ticket } from '../services/public-events'
 
 const publicKey = ['public-events'] as const
 // The registration window may change even when the server returns identical dates.
@@ -31,6 +31,15 @@ export const publicEventQueries = {
   register: (slug: string) =>
     mutationOptions({
       mutationFn: async (body: Registration) => (await publicEvents.register(slug, body)).data.data,
+      onSettled: () => {
+        void getQueryClient().invalidateQueries({ queryKey: publicKey })
+      },
+      gcTime: 0,
+    }),
+  registerFamily: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (body: FamilyRegistration) =>
+        (await publicEvents.registerFamily(slug, body)).data.data,
       onSettled: () => {
         void getQueryClient().invalidateQueries({ queryKey: publicKey })
       },

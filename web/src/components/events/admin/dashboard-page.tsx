@@ -342,6 +342,8 @@ function EventCard({
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {event.registered} dari {event.capacity} tempat terisi
+            {event.allow_family_registration &&
+              ` · Keluarga aktif (maks. ${event.max_tickets_per_contact ?? 1}/email)`}
           </p>
           <p className="mt-1 text-xs text-muted-foreground tabular-nums">
             Kunjungan: {(event.page_views ?? 0).toLocaleString('id-ID')} · Konversi:{' '}

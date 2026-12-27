@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -54,6 +55,10 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [ctaText, setCtaText] = useState(event?.cta_text ?? '')
   const [extraLinks, setExtraLinks] = useState<EventLink[]>(event?.extra_links ?? [])
   const [ticketHolderInfo, setTicketHolderInfo] = useState(event?.ticket_holder_info ?? '')
+  const [allowFamily, setAllowFamily] = useState(Boolean(event?.allow_family_registration))
+  const [maxTicketsPerContact, setMaxTicketsPerContact] = useState(
+    String(event?.max_tickets_per_contact ?? 4),
+  )
   const [validation, setValidation] = useState('')
   const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
   const save = useMutation(adminEventQueries.save())
@@ -100,6 +105,14 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         setValidation('Setiap tautan tambahan wajib memiliki label dan URL HTTPS yang valid.')
         return
       }
+      const parsedMaxTickets = allowFamily ? Number(maxTicketsPerContact) : 1
+      if (
+        allowFamily &&
+        (!Number.isInteger(parsedMaxTickets) || parsedMaxTickets < 1 || parsedMaxTickets > 20)
+      ) {
+        setValidation('Batas tiket per kontak email harus bilangan bulat antara 1 dan 20.')
+        return
+      }
       setValidation('')
       save.mutate(
         {
@@ -113,6 +126,8 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             location_id: locationId || null,
             gate: field('gate'),
             capacity: Number(field('capacity')),
+            allow_family_registration: allowFamily,
+            max_tickets_per_contact: parsedMaxTickets,
             timezone: zone.name,
             starts_at: date('starts_at'),
             registration_opens_at: opens,
@@ -230,6 +245,36 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             min={Math.max(1, event?.registered ?? 0)}
           />
         </label>
+      </div>
+      <div className="grid gap-3 rounded-xl border bg-muted/20 p-4">
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="allow-family-registration"
+            checked={allowFamily}
+            onCheckedChange={(checked) => setAllowFamily(checked === true)}
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="allow-family-registration" className="cursor-pointer font-medium">
+              Izinkan pendaftaran keluarga
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Satu kontak email dapat mendaftarkan beberapa anggota bernama dengan QR terpisah.
+            </p>
+          </div>
+        </div>
+        {allowFamily && (
+          <label className="max-w-xs">
+            Maks. tiket per kontak email
+            <Input
+              required
+              type="number"
+              min={1}
+              max={20}
+              value={maxTicketsPerContact}
+              onChange={(e) => setMaxTicketsPerContact(e.target.value)}
+            />
+          </label>
+        )}
       </div>
       <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
         <label>

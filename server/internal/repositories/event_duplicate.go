@@ -121,16 +121,19 @@ func resolveCloneSlug(ctx context.Context, tx *sql.Tx, baseSlug string, exactSlu
 
 func insertDraftClone(ctx context.Context, tx *sql.Tx, e models.Event, slug string) (uuid.UUID, error) {
 	var id uuid.UUID
+	maxTickets := effectiveMaxTicketsPerContact(e.AllowFamilyRegistration, e.MaxTicketsPerContact)
 	err := tx.QueryRowContext(ctx, `
 		INSERT INTO events(
 			slug, title, speaker, speaker_id, location, location_id, gate, starts_at, timezone,
-			registration_opens_at, registration_closes_at, capacity, status,
+			registration_opens_at, registration_closes_at, capacity,
+			allow_family_registration, max_tickets_per_contact, status,
 			banner_file, description_html,
 			theme_color, cta_text, extra_links, ticket_holder_info
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
 		RETURNING id`,
 		slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone,
-		e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, models.EventStatusDraft,
+		e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity,
+		e.AllowFamilyRegistration, maxTickets, models.EventStatusDraft,
 		e.BannerFile, e.DescriptionHTML,
 		e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo,
 	).Scan(&id)

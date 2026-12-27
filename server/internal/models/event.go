@@ -12,6 +12,9 @@ const (
 	EventStatusClosed    = "closed"
 	EventStatusCancelled = "cancelled"
 	EventStatusArchived  = "archived"
+
+	MinTicketsPerContact = 1
+	MaxTicketsPerContact = 20
 )
 
 type EventLink struct {
@@ -20,38 +23,40 @@ type EventLink struct {
 }
 
 type Event struct {
-	ID                   uuid.UUID        `json:"id"`
-	Slug                 string           `json:"slug"`
-	Title                string           `json:"title"`
-	Speaker              string           `json:"speaker"`
-	SpeakerID            *uuid.UUID       `json:"speaker_id,omitempty"`
-	Location             string           `json:"location"`
-	LocationID           *uuid.UUID       `json:"location_id,omitempty"`
-	LocationMapsURL      string           `json:"location_maps_url,omitempty"`
-	Gate                 string           `json:"gate"`
-	StartsAt             time.Time        `json:"starts_at"`
-	Timezone             string           `json:"timezone"`
-	RegistrationOpensAt  time.Time        `json:"registration_opens_at"`
-	RegistrationClosesAt time.Time        `json:"registration_closes_at"`
-	Capacity             int              `json:"capacity"`
-	Status               string           `json:"status"`
-	CancelledAt          *time.Time       `json:"cancelled_at"`
-	CancelReason         string           `json:"cancel_reason"`
-	ArchivedAt           *time.Time       `json:"archived_at"`
-	BannerFile           string           `json:"-"`
-	BannerURL            string           `json:"banner_url"`
-	DescriptionHTML      string           `json:"description_html"`
-	ThemeColor           string           `json:"theme_color"`
-	CTAText              string           `json:"cta_text"`
-	ExtraLinks           []EventLink      `json:"extra_links"`
-	TicketHolderInfo     string           `json:"ticket_holder_info,omitempty"`
-	Registered           int              `json:"registered"`
-	CheckedIn            int              `json:"checked_in"`
-	PageViews            int64            `json:"page_views,omitempty"`
-	ConversionRate       float64          `json:"conversion_rate,omitempty"`
-	Role                 string           `json:"role,omitempty"`
-	Sessions             []EventSession   `json:"sessions,omitempty"`
-	FormFields           []EventFormField `json:"form_fields,omitempty"`
+	ID                      uuid.UUID        `json:"id"`
+	Slug                    string           `json:"slug"`
+	Title                   string           `json:"title"`
+	Speaker                 string           `json:"speaker"`
+	SpeakerID               *uuid.UUID       `json:"speaker_id,omitempty"`
+	Location                string           `json:"location"`
+	LocationID              *uuid.UUID       `json:"location_id,omitempty"`
+	LocationMapsURL         string           `json:"location_maps_url,omitempty"`
+	Gate                    string           `json:"gate"`
+	StartsAt                time.Time        `json:"starts_at"`
+	Timezone                string           `json:"timezone"`
+	RegistrationOpensAt     time.Time        `json:"registration_opens_at"`
+	RegistrationClosesAt    time.Time        `json:"registration_closes_at"`
+	Capacity                int              `json:"capacity"`
+	AllowFamilyRegistration bool             `json:"allow_family_registration"`
+	MaxTicketsPerContact    int              `json:"max_tickets_per_contact"`
+	Status                  string           `json:"status"`
+	CancelledAt             *time.Time       `json:"cancelled_at"`
+	CancelReason            string           `json:"cancel_reason"`
+	ArchivedAt              *time.Time       `json:"archived_at"`
+	BannerFile              string           `json:"-"`
+	BannerURL               string           `json:"banner_url"`
+	DescriptionHTML         string           `json:"description_html"`
+	ThemeColor              string           `json:"theme_color"`
+	CTAText                 string           `json:"cta_text"`
+	ExtraLinks              []EventLink      `json:"extra_links"`
+	TicketHolderInfo        string           `json:"ticket_holder_info,omitempty"`
+	Registered              int              `json:"registered"`
+	CheckedIn               int              `json:"checked_in"`
+	PageViews               int64            `json:"page_views,omitempty"`
+	ConversionRate          float64          `json:"conversion_rate,omitempty"`
+	Role                    string           `json:"role,omitempty"`
+	Sessions                []EventSession   `json:"sessions,omitempty"`
+	FormFields              []EventFormField `json:"form_fields,omitempty"`
 }
 
 type Registration struct {
@@ -70,12 +75,13 @@ type CheckIn struct {
 type Attendee struct {
 	ID uuid.UUID `json:"id"`
 	Registration
-	CreatedAt time.Time  `json:"created_at"`
-	CheckedAt *time.Time `json:"checked_at"`
-	Gate      string     `json:"gate"`
-	RevokedAt *time.Time `json:"revoked_at"`
-	Revoked   bool       `json:"revoked"`
-	Status    string     `json:"status"`
+	RegistrationGroupID *uuid.UUID `json:"registration_group_id,omitempty"`
+	CreatedAt           time.Time  `json:"created_at"`
+	CheckedAt           *time.Time `json:"checked_at"`
+	Gate                string     `json:"gate"`
+	RevokedAt           *time.Time `json:"revoked_at"`
+	Revoked             bool       `json:"revoked"`
+	Status              string     `json:"status"`
 }
 
 type AttendeeTicket struct {

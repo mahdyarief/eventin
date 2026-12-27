@@ -20,6 +20,8 @@ export interface EventDraft {
   registration_opens_at: string
   registration_closes_at: string
   capacity: number
+  allow_family_registration?: boolean
+  max_tickets_per_contact?: number
   status: EventStatus
   description_html?: string
   theme_color?: string

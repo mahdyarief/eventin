@@ -20,6 +20,8 @@ export interface PublicEvent {
   capacity: number
   registered: number
   checked_in: number
+  allow_family_registration?: boolean
+  max_tickets_per_contact?: number
   status: 'published' | 'closed' | 'cancelled' | 'archived'
   banner_url?: string
   description_html?: string
@@ -50,6 +52,21 @@ export interface Registration {
   answers?: Record<string, unknown>
 }
 
+export interface FamilyRegistration {
+  email: string
+  phone?: string
+  members: string[]
+  answers?: Record<string, unknown>
+}
+
+export interface FamilyTicketBatch {
+  group_id: string
+  email: string
+  event: PublicEvent
+  tickets: Ticket[]
+  email_sent: boolean
+}
+
 const path = '/api/v1/events'
 const eventPath = (slug: string) => path + '/' + encodeURIComponent(slug)
 
@@ -60,6 +77,8 @@ export const publicEvents = {
     api.post<ApiItemResponse<{ recorded: boolean }>>(eventPath(slug) + '/views'),
   register: (slug: string, body: Registration) =>
     api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/registrations', body),
+  registerFamily: (slug: string, body: FamilyRegistration) =>
+    api.post<ApiItemResponse<FamilyTicketBatch>>(eventPath(slug) + '/family-registrations', body),
   request: (slug: string, email: string) =>
     api.post(eventPath(slug) + '/ticket-requests', { email }),
   replace: (slug: string, token: string) =>

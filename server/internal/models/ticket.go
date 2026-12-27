@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 type Ticket struct {
 	QR        string `json:"qr"`
@@ -17,4 +21,19 @@ type MemberTicket struct {
 	Name      string     `json:"name"`
 	CheckedAt *time.Time `json:"checked_at"`
 	Revoked   bool       `json:"revoked"`
+}
+
+type FamilyRegistration struct {
+	Email   string         `json:"email"`
+	Phone   string         `json:"phone"`
+	Members []string       `json:"members"`
+	Answers map[string]any `json:"answers,omitempty"`
+}
+
+type FamilyTicketBatch struct {
+	GroupID   uuid.UUID `json:"group_id"`
+	Email     string    `json:"email"`
+	Event     Event     `json:"event"`
+	Tickets   []Ticket  `json:"tickets"`
+	EmailSent bool      `json:"email_sent"`
 }

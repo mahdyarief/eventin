@@ -68,6 +68,36 @@ func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
 	return h.deliver(email, &resend.SendEmailRequest{Subject: "Tiket Eventin", Text: text, Attachments: []*resend.Attachment{{Filename: "eventin.png", Content: png}}})
 }
 
+func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicketBatch) error {
+	if len(batch.Tickets) == 0 {
+		return nil
+	}
+	if len(batch.Tickets) == 1 {
+		return h.sendTicket(email, batch.Tickets[0])
+	}
+	var body strings.Builder
+	fmt.Fprintf(&body, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil. Setiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location)
+	attachments := make([]*resend.Attachment, 0, len(batch.Tickets))
+	for i, ticket := range batch.Tickets {
+		png, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(ticket.QR, pngPrefix))
+		if err != nil {
+			return err
+		}
+		link := h.ticketLink(batch.Event.Slug, url.Values{"ticket": {ticket.Token}, "code": {ticket.Code}})
+		fmt.Fprintf(&body, "\n%d. %s — Kode: %s\n   %s\n", i+1, ticket.Name, ticket.Code, link)
+		attachments = append(attachments, &resend.Attachment{
+			Filename: fmt.Sprintf("tiket-%d.png", i+1),
+			Content:  png,
+		})
+	}
+	body.WriteString("\nTunjukkan QR masing-masing anggota kepada petugas saat check-in.")
+	return h.deliver(email, &resend.SendEmailRequest{
+		Subject:     fmt.Sprintf("Tiket Keluarga Eventin (%d tiket)", len(batch.Tickets)),
+		Text:        body.String(),
+		Attachments: attachments,
+	})
+}
+
 func (h *EventHandler) sendRecovery(email, slug, token string) error {
 	link := h.ticketLink(slug, url.Values{"recover": {token}})
 	return h.deliver(email, &resend.SendEmailRequest{Subject: "Ganti tiket Eventin", Text: "Buka tautan berikut untuk mengonfirmasi penggantian tiket. QR lama akan berhenti berlaku setelah Anda mengonfirmasi. Abaikan email ini jika Anda tidak meminta penggantian.\n\n" + link})

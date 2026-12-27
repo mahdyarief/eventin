@@ -92,6 +92,7 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:id/attendees.csv", m.Authorization, h.Event.Export)
 	events.Get("/:id/attendees.xlsx", m.Authorization, h.Event.ExportXLSX)
 	events.Post("/:slug/registrations", h.Event.Register)
+	events.Post("/:slug/family-registrations", h.Event.RegisterFamily)
 	events.Post("/:slug/ticket-requests", h.Event.RequestRecovery)
 	events.Post("/:slug/ticket-replacements", h.Event.Replace)
 	events.Post("/:slug/ticket-preview", h.Event.TicketPreview)

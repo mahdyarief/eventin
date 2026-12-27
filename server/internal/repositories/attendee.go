@@ -25,7 +25,7 @@ type AttendeeFilter struct {
 }
 
 const attendeeSelect = `
- SELECT r.id, r.name, r.email, r.phone, r.created_at,
+ SELECT r.id, r.name, r.email, r.phone, r.registration_group_id, r.created_at,
         c.checked_at, coalesce(c.gate, ''), t.revoked_at
  FROM registrations r
  JOIN tickets t ON t.registration_id = r.id
@@ -43,7 +43,7 @@ func attendeeStatus(a models.Attendee) string {
 
 func scanAttendee(row rowScanner) (models.Attendee, error) {
 	var a models.Attendee
-	err := row.Scan(&a.ID, &a.Name, &a.Email, &a.Phone, &a.CreatedAt, &a.CheckedAt, &a.Gate, &a.RevokedAt)
+	err := row.Scan(&a.ID, &a.Name, &a.Email, &a.Phone, &a.RegistrationGroupID, &a.CreatedAt, &a.CheckedAt, &a.Gate, &a.RevokedAt)
 	if err != nil {
 		return a, err
 	}
@@ -117,7 +117,7 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
         SELECT $1,$2,$3,$4 WHERE NOT EXISTS (
             SELECT 1 FROM registrations WHERE event_id=$1 AND lower(trim(email))=$3
         )
-        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, eventID, guest.Name, guest.Email, guest.Phone).Scan(&registration)
+        RETURNING id`, eventID, guest.Name, guest.Email, guest.Phone).Scan(&registration)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, apperr.New(apperr.KindConflict, "Email sudah terdaftar pada acara ini.")
 	}

@@ -21,6 +21,8 @@ import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState, schedule } from './event-time'
 import { EventDescription } from './EventDescription'
 import { EventRundown } from './EventRundown'
+import { FamilyMembersField } from './FamilyMembersField'
+import { FamilyTicketsView } from './FamilyTicketsView'
 import { LoadState, PublicShell } from './public-shell'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
@@ -171,17 +173,26 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const initialMode = recovery ? 'confirm' : 'register'
   const [mode, setMode] = useState(token ? 'preview' : initialMode)
   const [answers, setAnswers] = useState<FormAnswers>({})
+  const [extraMembers, setExtraMembers] = useState<string[]>([])
   const formFields = event.form_fields ?? []
   const user = usePublicUser()
   const registration = useMutation(publicEventQueries.register(event.slug))
+  const familyRegistration = useMutation(publicEventQueries.registerFamily(event.slug))
   const request = useMutation(publicEventQueries.request(event.slug))
   const replacement = useMutation(publicEventQueries.replace(event.slug))
   const ticket = registration.data ?? replacement.data
+  const familyBatch = familyRegistration.data
   const state = registrationState(event)
   const cancelled = event.status === 'cancelled'
   const recovering = mode === 'request'
-  const busy = registration.isPending || request.isPending
+  const busy = registration.isPending || familyRegistration.isPending || request.isPending
   const open = state === 'Terbuka'
+  const remainingSeats = Math.max(event.capacity - event.registered, 0)
+  const familyEnabled =
+    Boolean(event.allow_family_registration) && (event.max_tickets_per_contact ?? 1) > 1
+  const maxAdditionalMembers = familyEnabled
+    ? Math.max(0, Math.min(event.max_tickets_per_contact ?? 1, remainingSeats) - 1)
+    : 0
   const attendee = useTextForm(
     { name: user?.name ?? '', email: user?.email ?? '', phone: '' },
     (values) => {
@@ -192,11 +203,23 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         return
       }
       if (!open) return
+      const cleanAnswers = collectVisibleAnswers(formFields, answers)
+      const mainName = values.name.trim()
+      const cleanPhone = values.phone.trim()
+      if (familyEnabled && extraMembers.length > 0) {
+        familyRegistration.mutate({
+          email,
+          phone: cleanPhone,
+          members: [mainName, ...extraMembers.map((m) => m.trim())],
+          answers: cleanAnswers,
+        })
+        return
+      }
       registration.mutate({
-        name: values.name.trim(),
+        name: mainName,
         email,
-        phone: values.phone.trim(),
-        answers: collectVisibleAnswers(formFields, answers),
+        phone: cleanPhone,
+        answers: cleanAnswers,
       })
     },
   )
@@ -214,6 +237,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         )}
       </>
     )
+  if (familyBatch) return <FamilyTicketsView batch={familyBatch} />
   if (ticket) return <TicketView ticket={ticket} />
   if (mode === 'preview' && token)
     return (
@@ -270,8 +294,11 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           <p className="text-sm text-[#506860]">
             {recovering
               ? 'Masukkan email yang digunakan saat mendaftar.'
-              : (event.capacity - event.registered).toLocaleString('id-ID') +
-                ' tempat tersisa · Satu tiket per email'}
+              : remainingSeats.toLocaleString('id-ID') +
+                ' tempat tersisa · ' +
+                (familyEnabled
+                  ? `Maks. ${event.max_tickets_per_contact} tiket per email`
+                  : 'Satu tiket per email')}
           </p>
           {!recovering && (
             <label className="block text-sm font-bold">
@@ -309,6 +336,14 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               />
             </label>
           )}
+          {!recovering && familyEnabled && maxAdditionalMembers > 0 && (
+            <FamilyMembersField
+              members={extraMembers}
+              maxAdditional={maxAdditionalMembers}
+              inputClassName={field}
+              onChange={setExtraMembers}
+            />
+          )}
           {!recovering && formFields.length > 0 && (
             <DynamicFormFields
               fields={formFields}
@@ -316,7 +351,9 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               onChange={(key, value) => setAnswers((prev) => ({ ...prev, [key]: value }))}
             />
           )}
-          <RequestError error={recovering ? request.error : registration.error} />
+          <RequestError
+            error={recovering ? request.error : (familyRegistration.error ?? registration.error)}
+          />
           <button className={primary} style={{ backgroundColor: accentColor }} disabled={busy}>
             {busy ? 'Memproses…' : submitLabel}
           </button>
@@ -344,6 +381,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           setMode(recovering ? 'register' : 'request')
           request.reset()
           registration.reset()
+          familyRegistration.reset()
         }}
       >
         {recovering ? 'Kembali ke acara' : 'Sudah mendaftar? Pulihkan tiket'}
