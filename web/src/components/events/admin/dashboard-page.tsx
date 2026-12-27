@@ -20,6 +20,7 @@ import { EventReportsPanel } from '@/components/events/admin/EventReportsPanel'
 import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
 import { InviteManager } from '@/components/events/admin/InviteManager'
 import StaffForm from '@/components/events/admin/StaffForm'
+import { VolunteerManager } from '@/components/events/admin/volunteers/VolunteerManager'
 import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
 import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,7 @@ const titles = {
   form: 'Formulir pendaftaran',
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
+  volunteers: 'Relawan & jadwal giliran',
   attendees: 'Kelola peserta',
   monitor: 'Monitor kehadiran',
   consumption: 'Rekap konsumsi',
@@ -212,6 +214,7 @@ export function Dashboard() {
               panel.mode === 'edit' ||
               panel.mode === 'sessions' ||
               panel.mode === 'form' ||
+              panel.mode === 'volunteers' ||
               panel.mode === 'attendees' ||
               panel.mode === 'monitor' ||
               panel.mode === 'consumption' ||
@@ -242,6 +245,7 @@ export function Dashboard() {
             )}
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
+            {panel.mode === 'volunteers' && current && <VolunteerManager event={current} />}
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
             {panel.mode === 'monitor' && current && <AttendanceMonitorPanel event={current} />}
             {panel.mode === 'consumption' && current && <EventConsumptionPanel event={current} />}

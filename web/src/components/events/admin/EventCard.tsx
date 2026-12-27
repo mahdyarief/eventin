@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileDown,
   FileArchive,
+  HeartHandshake,
   IdCard,
   Link2,
   ListChecks,
@@ -45,6 +46,7 @@ export type DashboardPanel =
         | 'form'
         | 'scan'
         | 'staff'
+        | 'volunteers'
         | 'attendees'
         | 'monitor'
         | 'consumption'
@@ -244,6 +246,10 @@ export function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'staff', id: event.id })}>
               <UserRoundPlus />
               Panitia
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'volunteers', id: event.id })}>
+              <HeartHandshake />
+              Relawan
             </Button>
             <Button variant="ghost" disabled={download.isPending} onClick={() => exportFile('csv')}>
               <Download />
