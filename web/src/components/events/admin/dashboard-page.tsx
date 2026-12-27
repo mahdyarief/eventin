@@ -11,6 +11,7 @@ import {
   Link2,
   ListChecks,
   ListOrdered,
+  Mail,
   MapPin,
   MessageCircle,
   Pencil,
@@ -38,6 +39,7 @@ import {
 import StaffForm from '@/components/events/admin/StaffForm'
 import { InviteManager } from '@/components/events/admin/InviteManager'
 import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
+import { EventEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
 import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
 import {
@@ -64,6 +66,7 @@ const titles = {
   waitlist: 'Daftar tunggu',
   invites: 'Undangan privat',
   whatsapp: 'Templat WhatsApp',
+  email: 'Templat & antrean email',
 }
 type Panel =
   | { mode: 'create' }
@@ -78,6 +81,7 @@ type Panel =
         | 'waitlist'
         | 'invites'
         | 'whatsapp'
+        | 'email'
       id: string
     }
 type Filter = 'active' | 'archived' | 'all'
@@ -254,7 +258,8 @@ export function Dashboard() {
               panel.mode === 'attendees' ||
               panel.mode === 'waitlist' ||
               panel.mode === 'invites' ||
-              panel.mode === 'whatsapp'
+              panel.mode === 'whatsapp' ||
+              panel.mode === 'email'
                 ? 'xl'
                 : 'lg'
             }
@@ -283,6 +288,7 @@ export function Dashboard() {
             {panel.mode === 'whatsapp' && current && (
               <EventWhatsAppTemplateEditor eventId={current.id} />
             )}
+            {panel.mode === 'email' && current && <EventEmailTemplateEditor eventId={current.id} />}
           </SheetContent>
         </Sheet>
       )}
@@ -397,6 +403,10 @@ function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'whatsapp', id: event.id })}>
               <MessageCircle />
               Templat WA
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'email', id: event.id })}>
+              <Mail />
+              Email
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'waitlist', id: event.id })}>
               <Clock />

@@ -11,6 +11,8 @@ type Handlers struct {
 	Location         *locationHandler
 	Me               *meHandler
 	WhatsAppTemplate *whatsappTemplateHandler
+	EmailTemplate    *emailTemplateHandler
+	EmailJob         *emailJobHandler
 }
 
 func New(app *app.Application) *Handlers {
@@ -23,5 +25,7 @@ func New(app *app.Application) *Handlers {
 		Location:         &locationHandler{app: app},
 		Me:               &meHandler{app: app},
 		WhatsAppTemplate: &whatsappTemplateHandler{app: app},
+		EmailTemplate:    &emailTemplateHandler{app: app},
+		EmailJob:         &emailJobHandler{app: app},
 	}
 }

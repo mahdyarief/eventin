@@ -20,9 +20,12 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/logger"
 	"github.com/gofiber/fiber/v3/middleware/recover"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
+	"github.com/google/uuid"
 
 	"eventin/internal/app"
+	"eventin/internal/lib/emailqueue"
 	"eventin/internal/middlewares"
+	"eventin/internal/repositories"
 	"eventin/internal/web"
 )
 
@@ -38,6 +41,14 @@ func serve(app *app.Application) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	authCfg := app.Config.Auth
+	worker := emailqueue.NewWorker(
+		emailJobStoreAdapter{repo: &app.Repositories.EmailJob},
+		emailqueue.NewResendSender(authCfg.ResendAPIKey, authCfg.EmailFrom, authCfg.EmailEnabled()),
+		emailqueue.WorkerOptions{Logger: app.Logger},
+	)
+	go worker.Start(ctx)
 
 	app.Logger.Info("starting server", "port", app.Config.App.Port, "env", app.Config.App.Env, "auth", authBasePath)
 	return server.Listen(fmt.Sprintf(":%d", app.Config.App.Port), fiber.ListenConfig{GracefulContext: ctx})
@@ -119,4 +130,44 @@ func newServer(app *app.Application) (*fiber.App, error) {
 	}
 
 	return server, nil
+}
+
+type emailJobStoreAdapter struct {
+	repo *repositories.EmailJobRepository
+}
+
+func (a emailJobStoreAdapter) Claim(ctx context.Context, now, staleBefore time.Time, limit int) ([]emailqueue.Job, error) {
+	rows, err := a.repo.Claim(ctx, now, staleBefore, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]emailqueue.Job, len(rows))
+	for i, r := range rows {
+		out[i] = emailqueue.Job{
+			ID:            r.ID,
+			Recipient:     r.Recipient,
+			Subject:       r.Subject,
+			Payload:       r.Payload,
+			Status:        r.Status,
+			Attempts:      r.Attempts,
+			MaxAttempts:   r.MaxAttempts,
+			NextAttemptAt: r.NextAttemptAt,
+			LockedAt:      r.LockedAt,
+			SentAt:        r.SentAt,
+			LastError:     r.LastError,
+		}
+	}
+	return out, nil
+}
+
+func (a emailJobStoreAdapter) MarkSent(ctx context.Context, id uuid.UUID, sentAt time.Time) error {
+	return a.repo.MarkSent(ctx, id, sentAt)
+}
+
+func (a emailJobStoreAdapter) MarkRetry(ctx context.Context, id uuid.UUID, nextAttemptAt time.Time, lastError string, now time.Time) error {
+	return a.repo.MarkRetry(ctx, id, nextAttemptAt, lastError, now)
+}
+
+func (a emailJobStoreAdapter) MarkFailed(ctx context.Context, id uuid.UUID, lastError string, now time.Time) error {
+	return a.repo.MarkFailed(ctx, id, lastError, now)
 }

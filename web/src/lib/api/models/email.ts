@@ -1,0 +1,51 @@
+export interface EmailPlaceholder {
+  key: string
+  label: string
+  description: string
+  example: string
+}
+
+export interface EmailTemplateView {
+  event_id?: string
+  subject: string
+  body_html: string
+  default_subject: string
+  default_body_html: string
+  preview_subject: string
+  preview_html: string
+  is_custom: boolean
+  placeholders: EmailPlaceholder[]
+  updated_at?: string | null
+}
+
+export interface EmailTemplateRequest {
+  subject: string
+  body_html: string
+  reset?: boolean
+}
+
+export interface EmailTemplatePreviewResponse {
+  subject: string
+  html: string
+  text: string
+}
+
+export type EmailJobStatus = 'pending' | 'processing' | 'sent' | 'failed'
+
+export interface EmailJob {
+  id: string
+  event_id?: string
+  registration_id?: string
+  kind: string
+  recipient: string
+  subject: string
+  status: EmailJobStatus
+  attempts: number
+  max_attempts: number
+  next_attempt_at: string
+  locked_at?: string | null
+  sent_at?: string | null
+  last_error: string
+  created_at: string
+  updated_at: string
+}

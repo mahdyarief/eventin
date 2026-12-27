@@ -10,6 +10,8 @@ type Repositories struct {
 	Location         LocationRepository
 	User             UserRepository
 	WhatsAppTemplate WhatsAppTemplateRepository
+	EmailTemplate    EmailTemplateRepository
+	EmailJob         EmailJobRepository
 }
 
 // New builds every repository over db.
@@ -24,5 +26,7 @@ func New(db *sql.DB) Repositories {
 		Location:         LocationRepository{base},
 		User:             UserRepository{base},
 		WhatsAppTemplate: WhatsAppTemplateRepository{base},
+		EmailTemplate:    EmailTemplateRepository{base},
+		EmailJob:         EmailJobRepository{base},
 	}
 }
