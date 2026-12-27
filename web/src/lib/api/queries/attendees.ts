@@ -6,10 +6,12 @@ import type { AttendeeBulkPayload, AttendeePayload, AttendeeStatusFilter } from 
 import { attendeesApi } from '../services/attendees'
 
 const attendeeKey = (eventId: string) => ['event-attendees', eventId] as const
+const directoryKey = ['attendee-directory'] as const
 
 function refreshEventAttendees(eventId: string) {
   const client = getQueryClient()
   void client.invalidateQueries({ queryKey: attendeeKey(eventId) })
+  void client.invalidateQueries({ queryKey: directoryKey })
   void client.invalidateQueries({ queryKey: ['manage-events'] })
 }
 
@@ -86,5 +88,29 @@ export const attendeeQueries = {
         return data.data
       },
       onSuccess: () => refreshEventAttendees(eventId),
+    }),
+  directory: (params: { q: string; eventId?: string; limit: number; offset: number }) =>
+    queryOptions({
+      queryKey: [...directoryKey, params],
+      queryFn: async () => {
+        const { data } = await attendeesApi.directory(params)
+        return (
+          data.data ?? {
+            items: [],
+            total: 0,
+            limit: params.limit,
+            offset: params.offset,
+          }
+        )
+      },
+    }),
+  history: (email: string) =>
+    queryOptions({
+      queryKey: [...directoryKey, 'history', email],
+      queryFn: async () => {
+        const { data } = await attendeesApi.history(email)
+        if (!data.data) throw new Error(data.message ?? 'Riwayat jamaah gagal dimuat.')
+        return data.data
+      },
     }),
 }

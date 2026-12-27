@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
   CalendarDays,
   Download,
@@ -48,6 +49,8 @@ export function Dashboard() {
   const user = profile.data?.data
   const canCreate = user?.role === ROLES.SUPER_USER
   const list = useQuery(adminEventQueries.list(user?.id))
+  const canOpenDirectory =
+    canCreate || (list.data?.some((event) => event.role === 'manager') ?? false)
   const [panel, setPanel] = useState<Panel>()
   const current =
     panel && panel.mode !== 'create' ? list.data?.find((event) => event.id === panel.id) : undefined
@@ -79,6 +82,14 @@ export function Dashboard() {
           >
             <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
           </Button>
+          {canOpenDirectory && (
+            <Button asChild variant="outline">
+              <Link to="/attendees">
+                <Users />
+                Direktori jamaah
+              </Link>
+            </Button>
+          )}
           {canCreate && (
             <Button onClick={() => setPanel({ mode: 'create' })}>
               <Plus />

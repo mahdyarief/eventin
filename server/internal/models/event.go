@@ -91,3 +91,44 @@ type AttendeeBulkResult struct {
 	FailedCount  int                `json:"failed_count"`
 	Items        []AttendeeBulkItem `json:"items"`
 }
+
+type DirectoryAttendee struct {
+	Email              string    `json:"email"`
+	Name               string    `json:"name"`
+	Phone              string    `json:"phone"`
+	TotalRegistrations int       `json:"total_registrations"`
+	CheckedInCount     int       `json:"checked_in_count"`
+	RevokedCount       int       `json:"revoked_count"`
+	LastRegisteredAt   time.Time `json:"last_registered_at"`
+}
+
+type DirectoryAttendeeList struct {
+	Items  []DirectoryAttendee `json:"items"`
+	Total  int                 `json:"total"`
+	Limit  int                 `json:"limit"`
+	Offset int                 `json:"offset"`
+}
+
+type DirectoryRegistration struct {
+	ID         uuid.UUID  `json:"id"`
+	EventID    uuid.UUID  `json:"event_id"`
+	EventSlug  string     `json:"event_slug"`
+	EventTitle string     `json:"event_title"`
+	StartsAt   time.Time  `json:"starts_at"`
+	Timezone   string     `json:"timezone"`
+	Name       string     `json:"name"`
+	Phone      string     `json:"phone"`
+	CreatedAt  time.Time  `json:"created_at"`
+	CheckedAt  *time.Time `json:"checked_at"`
+	Gate       string     `json:"gate"`
+	RevokedAt  *time.Time `json:"revoked_at"`
+	Revoked    bool       `json:"revoked"`
+	Status     string     `json:"status"`
+}
+
+type DirectoryAttendeeDetail struct {
+	Email         string                  `json:"email"`
+	Name          string                  `json:"name"`
+	Phone         string                  `json:"phone"`
+	Registrations []DirectoryRegistration `json:"registrations"`
+}

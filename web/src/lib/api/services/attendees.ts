@@ -9,10 +9,13 @@ import type {
   AttendeeImportSummary,
   AttendeePayload,
   AttendeeStatusFilter,
+  DirectoryAttendeeDetail,
+  DirectoryAttendeeList,
   IssuedTicket,
 } from '../models/attendee'
 
 const events = '/api/v1/events'
+const directoryBase = '/api/v1/attendees'
 
 function importFormData(file: File) {
   const form = new FormData()
@@ -50,4 +53,17 @@ export const attendeesApi = {
     ),
   bulk: (eventId: string, body: AttendeeBulkPayload) =>
     api.post<ApiItemResponse<AttendeeBulkResult>>(`${events}/${eventId}/attendees/bulk`, body),
+  directory: (params: { q?: string; eventId?: string; limit?: number; offset?: number }) => {
+    const query: Record<string, string | number> = {}
+    const search = params.q?.trim()
+    if (search) query.q = search
+    if (params.eventId) query.event_id = params.eventId
+    if (params.limit) query.limit = params.limit
+    if (params.offset) query.offset = params.offset
+    return api.get<ApiItemResponse<DirectoryAttendeeList>>(directoryBase, { params: query })
+  },
+  history: (email: string) =>
+    api.get<ApiItemResponse<DirectoryAttendeeDetail>>(`${directoryBase}/history`, {
+      params: { email },
+    }),
 }

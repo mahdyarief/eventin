@@ -15,6 +15,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
 import { Route as MemberIndexRouteImport } from './routes/member/index'
 import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
+import { Route as appAttendeesIndexRouteImport } from './routes/(app)/attendees/index'
 import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/index'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
 import { Route as appMasterCategoriesIndexRouteImport } from './routes/(app)/master/categories/index'
@@ -48,6 +49,11 @@ const SignInIndexRoute = SignInIndexRouteImport.update({
   path: '/sign-in/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const appAttendeesIndexRoute = appAttendeesIndexRouteImport.update({
+  id: '/attendees/',
+  path: '/attendees/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appDashboardIndexRoute = appDashboardIndexRouteImport.update({
   id: '/dashboard/',
   path: '/dashboard/',
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
+  '/attendees/': typeof appAttendeesIndexRoute
   '/dashboard/': typeof appDashboardIndexRoute
   '/settings/': typeof appSettingsIndexRoute
   '/master/categories/': typeof appMasterCategoriesIndexRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/member': typeof MemberIndexRoute
   '/sign-in': typeof SignInIndexRoute
+  '/attendees': typeof appAttendeesIndexRoute
   '/dashboard': typeof appDashboardIndexRoute
   '/settings': typeof appSettingsIndexRoute
   '/master/categories': typeof appMasterCategoriesIndexRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
+  '/(app)/attendees/': typeof appAttendeesIndexRoute
   '/(app)/dashboard/': typeof appDashboardIndexRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
   '/(app)/master/categories/': typeof appMasterCategoriesIndexRoute
@@ -105,6 +114,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/member/'
     | '/sign-in/'
+    | '/attendees/'
     | '/dashboard/'
     | '/settings/'
     | '/master/categories/'
@@ -115,6 +125,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/member'
     | '/sign-in'
+    | '/attendees'
     | '/dashboard'
     | '/settings'
     | '/master/categories'
@@ -126,6 +137,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/member/'
     | '/sign-in/'
+    | '/(app)/attendees/'
     | '/(app)/dashboard/'
     | '/(app)/settings/'
     | '/(app)/master/categories/'
@@ -184,6 +196,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(app)/attendees/': {
+      id: '/(app)/attendees/'
+      path: '/attendees'
+      fullPath: '/attendees/'
+      preLoaderRoute: typeof appAttendeesIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/dashboard/': {
       id: '/(app)/dashboard/'
       path: '/dashboard'
@@ -209,12 +228,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface appRouteRouteChildren {
+  appAttendeesIndexRoute: typeof appAttendeesIndexRoute
   appDashboardIndexRoute: typeof appDashboardIndexRoute
   appSettingsIndexRoute: typeof appSettingsIndexRoute
   appMasterCategoriesIndexRoute: typeof appMasterCategoriesIndexRoute
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
+  appAttendeesIndexRoute: appAttendeesIndexRoute,
   appDashboardIndexRoute: appDashboardIndexRoute,
   appSettingsIndexRoute: appSettingsIndexRoute,
   appMasterCategoriesIndexRoute: appMasterCategoriesIndexRoute,

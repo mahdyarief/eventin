@@ -223,4 +223,5 @@ func testEventFlow(t *testing.T, server *fiber.App, db *sql.DB, manager, staff, 
 	}
 	testAttendeeManagement(t, server, manager, staff)
 	testAttendeeImport(t, server, manager, staff)
+	testAttendeeDirectory(t, server, manager, staff, email)
 }

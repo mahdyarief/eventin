@@ -1,4 +1,10 @@
-import { IconCategory, IconCalendarEvent, IconSettings, IconWorld } from '@tabler/icons-react'
+import {
+  IconCategory,
+  IconCalendarEvent,
+  IconSettings,
+  IconUsers,
+  IconWorld,
+} from '@tabler/icons-react'
 
 import type { NavMainItem, SidebarMenuData } from '@/types/menu'
 
@@ -9,6 +15,13 @@ const NAV_DASHBOARD: NavMainItem = {
   url: '/dashboard',
   icon: IconCalendarEvent,
   isActive: true,
+  items: [],
+}
+
+const NAV_ATTENDEES: NavMainItem = {
+  title: 'Direktori jamaah',
+  url: '/attendees',
+  icon: IconUsers,
   items: [],
 }
 
@@ -35,7 +48,7 @@ const NAV_SETTINGS: NavMainItem = {
 
 /** Menus by role. Only routes that actually exist are listed. */
 const MENUS: Record<RoleName, NavMainItem[]> = {
-  [ROLES.SUPER_USER]: [NAV_DASHBOARD, NAV_CATEGORIES, NAV_SETTINGS, NAV_PUBLIC],
+  [ROLES.SUPER_USER]: [NAV_DASHBOARD, NAV_ATTENDEES, NAV_CATEGORIES, NAV_SETTINGS, NAV_PUBLIC],
   [ROLES.USER]: [NAV_DASHBOARD, NAV_PUBLIC],
 }
 

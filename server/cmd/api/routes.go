@@ -56,6 +56,8 @@ func routes(r *fiber.App, app *app.Application) {
 	v1.Put("/organizer", m.Authorization, m.SuperUser, idempotent, h.Organizer.Save)
 
 	v1.Get("/manage/events", m.Authorization, h.Event.Manage)
+	v1.Get("/attendees", m.Authorization, h.Event.AttendeeDirectory)
+	v1.Get("/attendees/history", m.Authorization, h.Event.AttendeeHistory)
 	events := v1.Group("/events")
 	events.Get("/", h.Event.List)
 	events.Get("/:slug", h.Event.Detail)

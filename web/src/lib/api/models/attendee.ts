@@ -85,3 +85,44 @@ export interface AttendeeBulkResult {
   failed_count: number
   items: AttendeeBulkItem[]
 }
+
+export interface DirectoryAttendee {
+  email: string
+  name: string
+  phone: string
+  total_registrations: number
+  checked_in_count: number
+  revoked_count: number
+  last_registered_at: string
+}
+
+export interface DirectoryAttendeeList {
+  items: DirectoryAttendee[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface DirectoryRegistration {
+  id: string
+  event_id: string
+  event_slug: string
+  event_title: string
+  starts_at: string
+  timezone: string
+  name: string
+  phone: string
+  created_at: string
+  checked_at: string | null
+  gate: string
+  revoked_at: string | null
+  revoked: boolean
+  status: AttendeeStatus
+}
+
+export interface DirectoryAttendeeDetail {
+  email: string
+  name: string
+  phone: string
+  registrations: DirectoryRegistration[]
+}
