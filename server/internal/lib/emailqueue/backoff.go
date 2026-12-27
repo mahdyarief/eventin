@@ -26,6 +26,9 @@ const (
 	KindWaitlistOffer = "waitlist_offer"
 	KindRejection     = "rejection"
 	KindGeneric       = "generic"
+	KindReminderH1    = "reminder_h1"
+	KindReminderSoon  = "reminder_soon"
+	KindAnnouncement  = "announcement"
 )
 
 // RetryDelay computes exponential backoff delay after attempt (1-indexed),

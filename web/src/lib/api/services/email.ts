@@ -6,6 +6,10 @@ import type {
   EmailTemplatePreviewResponse,
   EmailTemplateRequest,
   EmailTemplateView,
+  EventAnnouncementRequest,
+  EventAnnouncementResult,
+  EventReminderStatus,
+  ReminderSyncResult,
 } from '../models/email'
 
 const defaultPath = '/api/v1/email-template'
@@ -37,4 +41,15 @@ export const emailService = {
     }),
   retryEventJob: (eventId: string, jobId: string) =>
     api.post<ApiItemResponse<EmailJob>>(`/api/v1/events/${eventId}/email-jobs/${jobId}/retry`, {}),
+  getEventReminders: (eventId: string, signal?: AbortSignal) =>
+    api.get<ApiItemResponse<EventReminderStatus>>(`/api/v1/events/${eventId}/reminders`, {
+      signal,
+    }),
+  syncEventReminders: (eventId: string) =>
+    api.post<ApiItemResponse<ReminderSyncResult>>(`/api/v1/events/${eventId}/reminders/sync`, {}),
+  sendEventAnnouncement: (eventId: string, body: EventAnnouncementRequest) =>
+    api.post<ApiItemResponse<EventAnnouncementResult>>(
+      `/api/v1/events/${eventId}/announcements`,
+      body,
+    ),
 }

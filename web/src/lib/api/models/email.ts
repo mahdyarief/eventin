@@ -49,3 +49,41 @@ export interface EmailJob {
   created_at: string
   updated_at: string
 }
+
+export interface ReminderStatusItem {
+  kind: string
+  label: string
+  scheduled_at?: string | null
+  pending: number
+  processing: number
+  sent: number
+  failed: number
+}
+
+export interface EventReminderStatus {
+  event_id: string
+  starts_at: string
+  timezone: string
+  active_attendees: number
+  reminders: ReminderStatusItem[]
+}
+
+export interface ReminderSyncResult {
+  inserted: number
+  updated: number
+  deleted: number
+  status: EventReminderStatus
+}
+
+export interface EventAnnouncementRequest {
+  subject: string
+  message: string
+  idempotency_key?: string
+}
+
+export interface EventAnnouncementResult {
+  batch_id: string
+  recipients: number
+  queued: number
+  skipped: number
+}

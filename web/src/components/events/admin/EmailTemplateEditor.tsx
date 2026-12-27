@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { EmailQueuePanel } from '@/components/events/admin/EmailQueuePanel'
+import { EventCommsPanel } from '@/components/events/admin/EventCommsPanel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -295,6 +296,7 @@ export function EventEmailTemplateEditor({
   }
   return (
     <div className="grid gap-8 px-5 pb-6">
+      <EventCommsPanel eventId={eventId} />
       <EmailTemplateEditorBody
         key={`${eventId}-${query.data.is_custom}-${query.data.updated_at ?? 'def'}`}
         initial={query.data}

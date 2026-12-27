@@ -249,6 +249,9 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	if id == uuid.Nil {
 		return dtos.Created(c, e, "Acara dibuat.")
 	}
+	if _, syncErr := h.syncEventReminders(c.Context(), e, true); syncErr != nil {
+		h.app.Logger.Error("failed to sync event reminders after save", "event_id", e.ID, "error", syncErr)
+	}
 	return dtos.OK(c, e)
 }
 
@@ -295,6 +298,7 @@ func (h *EventHandler) Cancel(c fiber.Ctx) error {
 	if err = h.repo().Cancel(c.Context(), e.ID, reason); err != nil {
 		return err
 	}
+	h.cancelPendingReminders(c.Context(), e.ID)
 	uid, err := lib.ContextGetUID(c)
 	if err != nil {
 		return err
@@ -315,6 +319,7 @@ func (h *EventHandler) Archive(c fiber.Ctx) error {
 	if err = h.repo().Archive(c.Context(), e.ID); err != nil {
 		return err
 	}
+	h.cancelPendingReminders(c.Context(), e.ID)
 	uid, err := lib.ContextGetUID(c)
 	if err != nil {
 		return err

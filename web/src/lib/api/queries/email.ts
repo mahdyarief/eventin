@@ -1,7 +1,11 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
-import type { EmailJobStatus, EmailTemplateRequest } from '../models/email'
+import type {
+  EmailJobStatus,
+  EmailTemplateRequest,
+  EventAnnouncementRequest,
+} from '../models/email'
 import { emailService } from '../services/email'
 
 const defaultKey = ['email-template', 'default'] as const
@@ -9,6 +13,7 @@ const eventKey = (eventId: string) => ['email-template', 'event', eventId] as co
 const jobsKey = (status?: EmailJobStatus) => ['email-jobs', 'global', status ?? 'all'] as const
 const eventJobsKey = (eventId: string, status?: EmailJobStatus) =>
   ['email-jobs', 'event', eventId, status ?? 'all'] as const
+const eventRemindersKey = (eventId: string) => ['event-reminders', eventId] as const
 
 export const emailQueries = {
   defaultTemplate: () =>
@@ -68,6 +73,29 @@ export const emailQueries = {
     mutationOptions({
       mutationFn: async (jobId: string) =>
         (await emailService.retryEventJob(eventId, jobId)).data.data,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: ['email-jobs'] })
+      },
+    }),
+  eventReminders: (eventId: string) =>
+    queryOptions({
+      queryKey: eventRemindersKey(eventId),
+      queryFn: async ({ signal }) =>
+        (await emailService.getEventReminders(eventId, signal)).data.data,
+    }),
+  syncEventReminders: (eventId: string) =>
+    mutationOptions({
+      mutationFn: async () => (await emailService.syncEventReminders(eventId)).data.data,
+      onSuccess: (data) => {
+        const client = getQueryClient()
+        client.setQueryData(eventRemindersKey(eventId), data.status)
+        void client.invalidateQueries({ queryKey: ['email-jobs'] })
+      },
+    }),
+  sendEventAnnouncement: (eventId: string) =>
+    mutationOptions({
+      mutationFn: async (body: EventAnnouncementRequest) =>
+        (await emailService.sendEventAnnouncement(eventId, body)).data.data,
       onSuccess: () => {
         void getQueryClient().invalidateQueries({ queryKey: ['email-jobs'] })
       },
