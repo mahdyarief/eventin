@@ -4,6 +4,7 @@ import {
   Archive,
   Ban,
   BarChart3,
+  BookOpen,
   CalendarDays,
   Clock,
   Copy,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   FileDown,
   FileArchive,
+  HeartHandshake,
   IdCard,
   Link2,
   ListChecks,
@@ -23,6 +25,7 @@ import {
   Trash2,
   UserRoundPlus,
   Users,
+  Utensils,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -33,6 +36,7 @@ import { useBadgePrint } from '@/hooks/use-badge-print'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import { formatHijriDate } from '@/lib/hijri-date'
 
 export type DashboardPanel =
   | { mode: 'create' }
@@ -40,11 +44,14 @@ export type DashboardPanel =
       mode:
         | 'edit'
         | 'sessions'
+        | 'materials'
         | 'form'
         | 'scan'
         | 'staff'
+        | 'volunteers'
         | 'attendees'
         | 'monitor'
+        | 'consumption'
         | 'reports'
         | 'waitlist'
         | 'invites'
@@ -103,6 +110,7 @@ export function EventCard({
     dateStyle: 'full',
     timeStyle: 'short',
   })
+  const hijriDate = formatHijriDate(event.starts_at, event.timezone)
 
   function exportFile(format: 'csv' | 'xlsx') {
     download.mutate(
@@ -142,7 +150,10 @@ export function EventCard({
           <div className="grid gap-1 text-sm text-muted-foreground">
             <p className="flex items-start gap-2">
               <CalendarDays className="mt-0.5 size-4 shrink-0" />
-              {date} ({event.timezone})
+              <span>
+                {date} ({event.timezone})
+                {hijriDate && <span className="block text-xs">{hijriDate}</span>}
+              </span>
             </p>
             <p className="flex items-start gap-2 wrap-anywhere">
               <MapPin className="mt-0.5 size-4 shrink-0" />
@@ -194,6 +205,10 @@ export function EventCard({
               <Activity />
               Monitor
             </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'consumption', id: event.id })}>
+              <Utensils />
+              Konsumsi
+            </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'reports', id: event.id })}>
               <BarChart3 />
               Laporan
@@ -222,6 +237,10 @@ export function EventCard({
               <ListOrdered />
               Rundown
             </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'materials', id: event.id })}>
+              <BookOpen />
+              Materi
+            </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'form', id: event.id })}>
               <ListChecks />
               Formulir
@@ -233,6 +252,10 @@ export function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'staff', id: event.id })}>
               <UserRoundPlus />
               Panitia
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'volunteers', id: event.id })}>
+              <HeartHandshake />
+              Relawan
             </Button>
             <Button variant="ghost" disabled={download.isPending} onClick={() => exportFile('csv')}>
               <Download />
@@ -296,6 +319,12 @@ export function EventCard({
               <ExternalLink />
               Lihat acara
             </a>
+          </Button>
+        )}
+        {!manager && canCheckIn && event.consumption_enabled && (
+          <Button variant="ghost" onClick={() => open({ mode: 'consumption', id: event.id })}>
+            <Utensils />
+            Konsumsi
           </Button>
         )}
         {canCheckIn && (

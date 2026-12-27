@@ -15,13 +15,23 @@ import type {
   CheckInCorrectionInput,
   DuplicateEventInput,
   CreateRecurrencesInput,
+  EventConsumptionSummary,
   EventMonitor,
   EventReport,
   EventSession,
   EventSessionInput,
+  MealRedemptionList,
+  MealRedemptionRequest,
+  MealRedemptionResult,
 } from '../models/admin-event'
 import type { EventFormField, EventFormFieldInput } from '../models/event-form'
 import type { EventInvite, InviteCreateRequest, InviteCreateResult } from '../models/invite'
+import type {
+  EventVolunteer,
+  EventVolunteerShift,
+  VolunteerInput,
+  VolunteerShiftInput,
+} from '../models/volunteer'
 import type { WaitlistAdvanceResult, WaitlistEntry } from '../models/waitlist'
 
 const events = '/api/v1/events'
@@ -73,6 +83,45 @@ export const adminEvents = {
     api.get<ApiItemResponse<EventStaffAssignment[]>>(`${events}/${id}/staff`),
   assign: (id: string, body: StaffAssignInput) =>
     api.put<ApiItemResponse<EventStaffAssignment>>(`${events}/${id}/staff`, body),
+  volunteers: (id: string) =>
+    api.get<ApiItemResponse<EventVolunteer[]>>(`${events}/${id}/volunteers`),
+  createVolunteer: ({ id, body }: { id: string; body: VolunteerInput }) =>
+    api.post<ApiItemResponse<EventVolunteer>>(`${events}/${id}/volunteers`, body),
+  updateVolunteer: ({
+    id,
+    volunteerId,
+    body,
+  }: {
+    id: string
+    volunteerId: string
+    body: VolunteerInput
+  }) =>
+    api.patch<ApiItemResponse<EventVolunteer>>(`${events}/${id}/volunteers/${volunteerId}`, body),
+  deleteVolunteer: ({ id, volunteerId }: { id: string; volunteerId: string }) =>
+    api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(
+      `${events}/${id}/volunteers/${volunteerId}`,
+    ),
+  volunteerShifts: (id: string) =>
+    api.get<ApiItemResponse<EventVolunteerShift[]>>(`${events}/${id}/volunteer-shifts`),
+  createVolunteerShift: ({ id, body }: { id: string; body: VolunteerShiftInput }) =>
+    api.post<ApiItemResponse<EventVolunteerShift>>(`${events}/${id}/volunteer-shifts`, body),
+  updateVolunteerShift: ({
+    id,
+    shiftId,
+    body,
+  }: {
+    id: string
+    shiftId: string
+    body: VolunteerShiftInput
+  }) =>
+    api.patch<ApiItemResponse<EventVolunteerShift>>(
+      `${events}/${id}/volunteer-shifts/${shiftId}`,
+      body,
+    ),
+  deleteVolunteerShift: ({ id, shiftId }: { id: string; shiftId: string }) =>
+    api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(
+      `${events}/${id}/volunteer-shifts/${shiftId}`,
+    ),
   scanLogs: (id: string, params: ScanLogFilter) =>
     api.get<ApiItemResponse<ScanLogList>>(`${events}/${id}/checkins/logs`, { params }),
   checkInAuditLogs: (id: string, params: CheckInAuditFilter) =>
@@ -100,6 +149,21 @@ export const adminEvents = {
     }),
   reports: (id: string) => api.get<ApiItemResponse<EventReport>>(`${events}/${id}/reports`),
   monitor: (id: string) => api.get<ApiItemResponse<EventMonitor>>(`${events}/${id}/monitor`),
+  consumption: (id: string) =>
+    api.get<ApiItemResponse<EventConsumptionSummary>>(`${events}/${id}/consumption`),
+  mealRedemptions: (id: string, params?: { limit?: number; offset?: number }) =>
+    api.get<ApiItemResponse<MealRedemptionList>>(`${events}/${id}/consumption/redemptions`, {
+      params,
+    }),
+  redeemMeal: (id: string, request: MealRedemptionRequest) =>
+    api.post<ApiItemResponse<MealRedemptionResult>>(
+      `${events}/${id}/consumption/redeem`,
+      { ...request.credential, note: request.note },
+      {
+        timeout: 12000,
+        validateStatus: (status) => status === 201 || status === 200 || status === 409,
+      },
+    ),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
   ticketsPdf: (id: string) =>

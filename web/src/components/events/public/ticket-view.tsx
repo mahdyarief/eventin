@@ -9,6 +9,7 @@ import { resolveThemeColor } from '@/lib/event-customization'
 import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
+import { TicketMaterialsSection } from './TicketMaterialsSection'
 import { TicketMetaDetails } from './TicketMetaDetails'
 import { TicketRSVPActions } from './TicketRSVPActions'
 
@@ -88,6 +89,13 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
         gate={ticket.gate || ticket.event.gate}
       />
       <TicketHolderInfoBox info={holderInfo} />
+      {ticket.token && ticket.event.status !== 'cancelled' && (
+        <TicketMaterialsSection
+          slug={ticket.event.slug}
+          token={ticket.token}
+          checkedAt={ticket.checked_at}
+        />
+      )}
       {ticket.token && ticket.event.status !== 'cancelled' && (
         <TicketRSVPActions
           slug={ticket.event.slug}

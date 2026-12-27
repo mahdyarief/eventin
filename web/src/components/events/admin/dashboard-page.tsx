@@ -8,6 +8,7 @@ import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager
 import CheckIn from '@/components/events/admin/CheckIn'
 import { EventEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
 import { EventCard, type DashboardPanel } from '@/components/events/admin/EventCard'
+import { EventConsumptionPanel } from '@/components/events/admin/EventConsumptionPanel'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import EventForm from '@/components/events/admin/EventForm'
 import { EventFormBuilder } from '@/components/events/admin/EventFormBuilder'
@@ -16,9 +17,11 @@ import {
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
 import { EventReportsPanel } from '@/components/events/admin/EventReportsPanel'
+import { EventMaterialsPanel } from '@/components/events/admin/EventMaterialsPanel'
 import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
 import { InviteManager } from '@/components/events/admin/InviteManager'
 import StaffForm from '@/components/events/admin/StaffForm'
+import { VolunteerManager } from '@/components/events/admin/volunteers/VolunteerManager'
 import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
 import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
@@ -39,11 +42,14 @@ const titles = {
   create: 'Buat acara',
   edit: 'Ubah acara',
   sessions: 'Rundown & sesi',
+  materials: 'Materi kajian',
   form: 'Formulir pendaftaran',
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
+  volunteers: 'Relawan & jadwal giliran',
   attendees: 'Kelola peserta',
   monitor: 'Monitor kehadiran',
+  consumption: 'Rekap konsumsi',
   reports: 'Laporan & statistik',
   waitlist: 'Daftar tunggu',
   invites: 'Undangan privat',
@@ -209,9 +215,12 @@ export function Dashboard() {
               panel.mode === 'create' ||
               panel.mode === 'edit' ||
               panel.mode === 'sessions' ||
+              panel.mode === 'materials' ||
               panel.mode === 'form' ||
+              panel.mode === 'volunteers' ||
               panel.mode === 'attendees' ||
               panel.mode === 'monitor' ||
+              panel.mode === 'consumption' ||
               panel.mode === 'reports' ||
               panel.mode === 'waitlist' ||
               panel.mode === 'invites' ||
@@ -234,13 +243,16 @@ export function Dashboard() {
             {panel.mode === 'sessions' && current && (
               <EventSessionsEditor event={current} onDone={close} />
             )}
+            {panel.mode === 'materials' && current && <EventMaterialsPanel event={current} />}
             {panel.mode === 'form' && current && (
               <EventFormBuilder event={current} onDone={close} />
             )}
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
+            {panel.mode === 'volunteers' && current && <VolunteerManager event={current} />}
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
             {panel.mode === 'monitor' && current && <AttendanceMonitorPanel event={current} />}
+            {panel.mode === 'consumption' && current && <EventConsumptionPanel event={current} />}
             {panel.mode === 'reports' && current && <EventReportsPanel event={current} />}
             {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
             {panel.mode === 'invites' && current && <InviteManager event={current} />}

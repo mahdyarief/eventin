@@ -5,6 +5,7 @@ import "database/sql"
 type Repositories struct {
 	Organizer        OrganizerRepository
 	Event            EventRepository
+	EventSeries      EventSeriesRepository
 	Category         CategoryRepository
 	Speaker          SpeakerRepository
 	Location         LocationRepository
@@ -20,6 +21,7 @@ func New(db *sql.DB) Repositories {
 
 	return Repositories{
 		Event:            EventRepository{base},
+		EventSeries:      EventSeriesRepository{base},
 		Organizer:        OrganizerRepository{base},
 		Category:         CategoryRepository{base},
 		Speaker:          SpeakerRepository{base},

@@ -4,9 +4,11 @@ import type {
   CheckInAuditFilter,
   CheckInCorrectionInput,
   CheckInRequest,
+  MealRedemptionRequest,
   ScanLogFilter,
   StaffAssignInput,
 } from '../models/admin-event'
+import type { VolunteerInput, VolunteerShiftInput } from '../models/volunteer'
 import { adminEvents } from '../services/admin-events'
 
 const key = ['manage-events']
@@ -107,6 +109,67 @@ export const adminEventQueries = {
       onSuccess: () => {
         void getQueryClient().invalidateQueries({ queryKey: [...key, 'staff', id] })
         refreshAttendance()
+      },
+    }),
+  volunteers: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'volunteers', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.volunteers(id)).data.data ?? [],
+    }),
+  createVolunteer: (id: string) =>
+    mutationOptions({
+      mutationFn: (body: VolunteerInput) => adminEvents.createVolunteer({ id, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+      },
+    }),
+  updateVolunteer: (id: string) =>
+    mutationOptions({
+      mutationFn: ({ volunteerId, body }: { volunteerId: string; body: VolunteerInput }) =>
+        adminEvents.updateVolunteer({ id, volunteerId, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+      },
+    }),
+  deleteVolunteer: (id: string) =>
+    mutationOptions({
+      mutationFn: (volunteerId: string) => adminEvents.deleteVolunteer({ id, volunteerId }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+      },
+    }),
+  volunteerShifts: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'volunteer-shifts', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.volunteerShifts(id)).data.data ?? [],
+    }),
+  createVolunteerShift: (id: string) =>
+    mutationOptions({
+      mutationFn: (body: VolunteerShiftInput) => adminEvents.createVolunteerShift({ id, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+      },
+    }),
+  updateVolunteerShift: (id: string) =>
+    mutationOptions({
+      mutationFn: ({ shiftId, body }: { shiftId: string; body: VolunteerShiftInput }) =>
+        adminEvents.updateVolunteerShift({ id, shiftId, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+      },
+    }),
+  deleteVolunteerShift: (id: string) =>
+    mutationOptions({
+      mutationFn: (shiftId: string) => adminEvents.deleteVolunteerShift({ id, shiftId }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
       },
     }),
   download: () =>
@@ -267,6 +330,43 @@ export const adminEventQueries = {
         if (!data.data) throw new Error(data.message ?? 'Monitor kehadiran tidak tersedia.')
         return data.data
       },
+    }),
+  consumption: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'consumption', id],
+      enabled: Boolean(id),
+      refetchInterval: 20_000,
+      queryFn: async () => {
+        const { data } = await adminEvents.consumption(id)
+        if (!data.data) throw new Error(data.message ?? 'Rekap konsumsi tidak tersedia.')
+        return data.data
+      },
+    }),
+  mealRedemptions: (id: string, params?: { limit?: number; offset?: number }) =>
+    queryOptions({
+      queryKey: [...key, 'meal-redemptions', id, params?.limit ?? 25, params?.offset ?? 0],
+      enabled: Boolean(id),
+      refetchInterval: 20_000,
+      queryFn: async () => {
+        const { data } = await adminEvents.mealRedemptions(id, params)
+        if (!data.data)
+          throw new Error(data.message ?? 'Riwayat penukaran konsumsi tidak tersedia.')
+        return data.data
+      },
+    }),
+  redeemMeal: (id: string) =>
+    mutationOptions({
+      mutationFn: async (request: MealRedemptionRequest) => {
+        const { data } = await adminEvents.redeemMeal(id, request)
+        if (!data.data) throw new Error(data.message ?? 'Penukaran konsumsi tidak dapat diproses.')
+        return data.data
+      },
+      networkMode: 'always',
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'meal-redemptions', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'consumption', id] })
+      },
+      gcTime: 0,
     }),
   checkIn: (id: string) =>
     mutationOptions({

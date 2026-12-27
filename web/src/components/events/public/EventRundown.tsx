@@ -1,6 +1,7 @@
 import { IconClock, IconMapPin, IconMicrophone } from '@tabler/icons-react'
 
 import type { EventSession } from '@/lib/api/models/admin-event'
+import { formatHijriDate } from '@/lib/hijri-date'
 
 function formatDateKey(iso: string, timezone: string): string {
   return new Intl.DateTimeFormat('id-ID', {
@@ -39,15 +40,22 @@ export function EventRundown({
 
   const uniqueDates = new Set(sessions.map((session) => formatDateKey(session.starts_at, timezone)))
   const showDate = uniqueDates.size > 1
+  const firstHijriDate = formatHijriDate(sessions[0].starts_at, timezone)
 
   return (
     <section aria-labelledby="rundown-heading" className="mt-8 sm:px-2">
       <h2 id="rundown-heading" className="text-xl font-extrabold tracking-tight text-[#073b36]">
         Rundown &amp; sesi
       </h2>
+      {!showDate && firstHijriDate && (
+        <p className="mt-1 text-sm text-[#526c66]">
+          {formatDateKey(sessions[0].starts_at, timezone)} · {firstHijriDate}
+        </p>
+      )}
       <ol className="mt-4 grid gap-3">
         {sessions.map((session, index) => {
           const timeRange = `${formatClock(session.starts_at, timezone)}–${formatClock(session.ends_at, timezone)} ${formatZone(session.starts_at, timezone)}`
+          const sessionHijri = showDate ? formatHijriDate(session.starts_at, timezone) : ''
           return (
             <li
               key={session.id}
@@ -66,6 +74,7 @@ export function EventRundown({
                   {showDate && (
                     <span className="font-normal text-[#526c66]">
                       · {formatDateKey(session.starts_at, timezone)}
+                      {sessionHijri && ` (${sessionHijri})`}
                     </span>
                   )}
                 </p>

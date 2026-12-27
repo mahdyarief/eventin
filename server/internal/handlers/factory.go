@@ -5,6 +5,7 @@ import "eventin/internal/app"
 type Handlers struct {
 	Organizer        *organizerHandler
 	Event            *EventHandler
+	Series           *seriesHandler
 	Health           *healthHandler
 	Category         *categoryHandler
 	Speaker          *speakerHandler
@@ -19,6 +20,7 @@ func New(app *app.Application) *Handlers {
 	return &Handlers{
 		Health:           &healthHandler{app: app},
 		Event:            &EventHandler{app: app},
+		Series:           &seriesHandler{app: app},
 		Organizer:        &organizerHandler{app: app},
 		Category:         &categoryHandler{app: app},
 		Speaker:          &speakerHandler{app: app},
