@@ -28,7 +28,11 @@ export type AuthResources = {
     password: string
     callback_url: string
   }) => Promise<AxiosResponse<unknown>>
-  memberOptions: () => Promise<AxiosItemResponse<{ signup_enabled: boolean }>>
+  memberOptions: () => Promise<
+    AxiosItemResponse<{ signup_enabled: boolean; google_enabled?: boolean }>
+  >
+  googleAuthorize: (redirectTo: string) => Promise<AxiosResponse<{ auth_url: string }>>
+  exchangeSessionToken: () => Promise<AxiosResponse<SignInData>>
   me: () => Promise<AxiosItemResponse<User>>
   signOut: () => Promise<AxiosResponse<unknown>>
 }
