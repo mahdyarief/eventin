@@ -196,7 +196,7 @@ func (h *EventHandler) Export(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	people, err := h.repo().Attendees(c.Context(), e.ID)
+	people, err := h.repo().Attendees(c.Context(), e.ID, repositories.AttendeeFilter{})
 	if err != nil {
 		return err
 	}

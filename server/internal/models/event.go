@@ -37,7 +37,17 @@ type CheckIn struct {
 }
 
 type Attendee struct {
+	ID uuid.UUID `json:"id"`
 	Registration
-	CheckedAt *time.Time
-	Gate      string
+	CreatedAt time.Time  `json:"created_at"`
+	CheckedAt *time.Time `json:"checked_at"`
+	Gate      string     `json:"gate"`
+	RevokedAt *time.Time `json:"revoked_at"`
+	Revoked   bool       `json:"revoked"`
+	Status    string     `json:"status"`
+}
+
+type AttendeeTicket struct {
+	Attendee Attendee `json:"attendee"`
+	Ticket   Ticket   `json:"ticket"`
 }

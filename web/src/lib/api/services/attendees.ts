@@ -1,0 +1,32 @@
+import type { ApiItemResponse } from '@/types/api'
+
+import { api } from '../client-fetch'
+import type {
+  Attendee,
+  AttendeeCreated,
+  AttendeePayload,
+  AttendeeStatusFilter,
+  IssuedTicket,
+} from '../models/attendee'
+
+const events = '/api/v1/events'
+
+export const attendeesApi = {
+  list: (eventId: string, params: { q?: string; status?: AttendeeStatusFilter }) => {
+    const query: Record<string, string> = {}
+    const search = params.q?.trim()
+    if (search) query.q = search
+    if (params.status && params.status !== 'all') query.status = params.status
+    return api.get<ApiItemResponse<Attendee[]>>(`${events}/${eventId}/attendees`, { params: query })
+  },
+  add: (eventId: string, body: AttendeePayload) =>
+    api.post<ApiItemResponse<AttendeeCreated>>(`${events}/${eventId}/attendees`, body),
+  update: (eventId: string, registrationId: string, body: AttendeePayload) =>
+    api.patch<ApiItemResponse<Attendee>>(`${events}/${eventId}/attendees/${registrationId}`, body),
+  revoke: (eventId: string, registrationId: string) =>
+    api.post<ApiItemResponse<Attendee>>(`${events}/${eventId}/attendees/${registrationId}/revoke`),
+  resend: (eventId: string, registrationId: string) =>
+    api.post<ApiItemResponse<IssuedTicket>>(
+      `${events}/${eventId}/attendees/${registrationId}/resend`,
+    ),
+}

@@ -119,18 +119,3 @@ func (r *EventRepository) Assign(ctx context.Context, id uuid.UUID, email, role 
 	}
 	return requireAffected(res, "Akun panitia belum terdaftar.")
 }
-
-func (r *EventRepository) Attendees(ctx context.Context, id uuid.UUID) ([]models.Attendee, error) {
-	rows, err := r.queryContext(ctx, `SELECT r.name,r.email,r.phone,c.checked_at,coalesce(c.gate,'')
-        FROM registrations r JOIN tickets t ON t.registration_id=r.id
-        LEFT JOIN checkins c ON c.ticket_id=t.id
-        WHERE r.event_id=$1 ORDER BY r.created_at, r.id`, id)
-	if err != nil {
-		return nil, err
-	}
-	return collectRows(rows, func(row rowScanner) (models.Attendee, error) {
-		var a models.Attendee
-		err := row.Scan(&a.Name, &a.Email, &a.Phone, &a.CheckedAt, &a.Gate)
-		return a, err
-	})
-}

@@ -43,17 +43,11 @@ func (h *EventHandler) Register(c fiber.Ctx) error {
 	if err := readJSON(c, &guest); err != nil {
 		return err
 	}
-	guest.Name = strings.TrimSpace(guest.Name)
-	guest.Phone = strings.TrimSpace(guest.Phone)
-	if guest.Name == "" || len(guest.Name) > 150 || len(guest.Phone) > 32 {
-		return apperr.New(apperr.KindBadRequest, "Periksa nama dan nomor telepon.")
-	}
-	email, err := normalizeEmail(guest.Email)
-	if err != nil {
+	if err := validateRegistration(&guest); err != nil {
 		return err
 	}
-	guest.Email = email
 	ticket := newTicket()
+	var err error
 	ticket.Event, err = h.repo().Register(c.Context(), c.Params("slug"), guest, ticket.Token, ticket.Code)
 	if err != nil {
 		return err

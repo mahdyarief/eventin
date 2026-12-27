@@ -221,4 +221,5 @@ func testEventFlow(t *testing.T, server *fiber.App, db *sql.DB, manager, staff, 
 	if res := call("POST", replacePath, staff, nil, ""); res.Status != 409 {
 		t.Fatalf("checked-in replace: %d", res.Status)
 	}
+	testAttendeeManagement(t, server, manager, staff)
 }

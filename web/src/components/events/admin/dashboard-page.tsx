@@ -9,10 +9,12 @@ import {
   RefreshCw,
   ScanLine,
   UserRoundPlus,
+  Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager'
 import CheckIn from '@/components/events/admin/CheckIn'
 import EventForm from '@/components/events/admin/EventForm'
 import StaffForm from '@/components/events/admin/StaffForm'
@@ -35,8 +37,9 @@ const titles = {
   edit: 'Ubah acara',
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
+  attendees: 'Kelola peserta',
 }
-type Panel = { mode: 'create' } | { mode: 'edit' | 'scan' | 'staff'; id: string }
+type Panel = { mode: 'create' } | { mode: 'edit' | 'scan' | 'staff' | 'attendees'; id: string }
 const labels = { draft: 'Draf', published: 'Terbit', closed: 'Pendaftaran ditutup' }
 
 export function Dashboard() {
@@ -118,7 +121,11 @@ export function Dashboard() {
           }}
         >
           <SheetContent
-            size={panel.mode === 'create' || panel.mode === 'edit' ? 'xl' : 'lg'}
+            size={
+              panel.mode === 'create' || panel.mode === 'edit' || panel.mode === 'attendees'
+                ? 'xl'
+                : 'lg'
+            }
             className="overflow-y-auto data-[side=right]:w-full"
           >
             <SheetHeader className="border-b px-5 py-5 pr-14">
@@ -132,6 +139,7 @@ export function Dashboard() {
             )}
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
+            {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
           </SheetContent>
         </Sheet>
       )}
@@ -216,6 +224,10 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
       <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
         {manager && (
           <>
+            <Button variant="ghost" onClick={() => open({ mode: 'attendees', id: event.id })}>
+              <Users />
+              Peserta
+            </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'edit', id: event.id })}>
               <Pencil />
               Ubah
