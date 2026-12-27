@@ -89,6 +89,12 @@ func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 
+// NormalizeAttendeeName canonicalizes attendee names for cross-event matching
+// within shared-email family registrations.
+func NormalizeAttendeeName(name string) string {
+	return strings.ToLower(strings.Join(strings.Fields(name), " "))
+}
+
 // ComputeAttendancePercent calculates rounded attendance percentage (0..100).
 func ComputeAttendancePercent(attended, total int) int {
 	if total <= 0 || attended <= 0 {
