@@ -46,6 +46,9 @@ func checkInCandidateStatus(c models.CheckInCandidate) string {
 	if c.Revoked {
 		return AttendeeStatusRevoked
 	}
+	if c.CheckedOutAt != nil {
+		return AttendeeStatusCheckedOut
+	}
 	if c.CheckedAt != nil {
 		return AttendeeStatusCheckedIn
 	}
@@ -56,7 +59,10 @@ const checkInSearchQuery = `
  SELECT r.id, r.name, r.phone, coalesce(s.title, ''), r.area,
         COALESCE(NULLIF(r.gate, ''), e.gate),
         r.approval_status, r.cancelled_at, (t.revoked_at IS NOT NULL),
-        c.checked_at, coalesce(c.gate, '')
+        CASE WHEN c.status = 'undone' THEN NULL ELSE c.checked_at END,
+        CASE WHEN c.status = 'checked_out' THEN c.checked_out_at ELSE NULL END,
+        CASE WHEN c.status = 'undone' THEN '' ELSE coalesce(c.gate, '') END,
+        coalesce(c.reentry_count, 0)
  FROM registrations r
  JOIN events e ON e.id = r.event_id
  LEFT JOIN tickets t ON t.registration_id = r.id
@@ -82,9 +88,10 @@ const checkInSearchQuery = `
    )
  ORDER BY
    CASE
-     WHEN r.approval_status = 'approved' AND r.cancelled_at IS NULL AND t.revoked_at IS NULL AND c.checked_at IS NULL THEN 0
-     WHEN c.checked_at IS NOT NULL THEN 1
-     ELSE 2
+     WHEN r.approval_status = 'approved' AND r.cancelled_at IS NULL AND t.revoked_at IS NULL AND (c.ticket_id IS NULL OR c.status = 'undone') THEN 0
+     WHEN c.status = 'checked_out' THEN 1
+     WHEN c.status = 'checked_in' THEN 2
+     ELSE 3
    END,
    lower(r.name),
    r.id
@@ -115,7 +122,7 @@ func (r *EventRepository) SearchCheckInAttendees(ctx context.Context, eventID, u
 		var c models.CheckInCandidate
 		err := row.Scan(
 			&c.ID, &c.Name, &c.Phone, &c.SessionTitle, &c.Area, &c.Gate,
-			&c.ApprovalStatus, &c.CancelledAt, &c.Revoked, &c.CheckedAt, &c.CheckedInGate,
+			&c.ApprovalStatus, &c.CancelledAt, &c.Revoked, &c.CheckedAt, &c.CheckedOutAt, &c.CheckedInGate, &c.ReentryCount,
 		)
 		if err != nil {
 			return c, err

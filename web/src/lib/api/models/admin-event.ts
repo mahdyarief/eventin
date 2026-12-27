@@ -30,6 +30,7 @@ export interface EventDraft {
   waitlist_offer_hours?: number
   is_private?: boolean
   require_approval?: boolean
+  allow_reentry?: boolean
   status: EventStatus
   description_html?: string
   theme_color?: string
@@ -64,7 +65,7 @@ export interface CheckInRequest {
 }
 
 export type CheckInCandidateStatus =
-  'not_checked_in' | 'checked_in' | 'revoked' | 'cancelled' | 'pending' | 'rejected'
+  'not_checked_in' | 'checked_in' | 'checked_out' | 'revoked' | 'cancelled' | 'pending' | 'rejected'
 
 export interface CheckInCandidate {
   id: string
@@ -77,17 +78,62 @@ export interface CheckInCandidate {
   cancelled_at?: string | null
   revoked: boolean
   checked_at?: string | null
+  checked_out_at?: string | null
   checked_in_gate?: string
+  reentry_count?: number
   status: CheckInCandidateStatus
 }
 
 export interface CheckInResult {
-  result: 'accepted' | 'already_checked_in'
+  result: 'accepted' | 'already_checked_in' | 'checked_out'
   name: string
   checked_at: string
+  checked_out_at?: string | null
   gate?: string
   session_title?: string
+  reentry_count?: number
   message?: string
+}
+
+export type CheckInCorrectionAction = 'undo' | 'correction' | 'check_out'
+export type CheckInAuditAction = CheckInCorrectionAction | 'reentry'
+
+export interface CheckInCorrectionInput {
+  registrationId: string
+  action: CheckInCorrectionAction
+  gate?: string
+  reason?: string
+}
+
+export interface CheckInAuditLog {
+  id: string
+  event_id: string
+  ticket_id?: string | null
+  registration_id: string
+  attendee_name?: string
+  action: CheckInAuditAction
+  actor_id: string
+  actor_email: string
+  acted_at: string
+  gate: string
+  reason?: string
+  previous_checked_at?: string | null
+  previous_gate?: string
+  previous_status?: string
+}
+
+export interface CheckInAuditFilter {
+  registration_id?: string
+  action?: CheckInAuditAction | ''
+  limit?: number
+  offset?: number
+}
+
+export interface CheckInAuditList {
+  items: CheckInAuditLog[]
+  total: number
+  limit: number
+  offset: number
 }
 
 export interface EventStaffAssignment {
@@ -107,7 +153,15 @@ export interface StaffAssignInput {
 }
 
 export type ScanLogStatus =
-  'accepted' | 'already_checked_in' | 'denied' | 'wrong_session' | 'wrong_event' | 'revoked'
+  | 'accepted'
+  | 'already_checked_in'
+  | 'denied'
+  | 'wrong_session'
+  | 'wrong_event'
+  | 'revoked'
+  | 'checked_out'
+  | 'reentered'
+  | 'reentry_denied'
 
 export type ScanLogMethod = 'qr' | 'code' | 'search'
 

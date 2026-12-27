@@ -223,9 +223,17 @@ func (h *EventHandler) CheckIn(c fiber.Ctx) error {
 	}
 	c.Set("Cache-Control", "no-store")
 	if result.Result == "already_checked_in" {
-		return dtos.Response(c, fiber.StatusConflict, result, nil, "Tiket sudah digunakan.")
+		msg := result.Message
+		if msg == "" {
+			msg = "Tiket sudah digunakan."
+		}
+		return dtos.Response(c, fiber.StatusConflict, result, nil, msg)
 	}
-	return dtos.Created(c, result, "Kehadiran tercatat.")
+	msg := result.Message
+	if msg == "" {
+		msg = "Kehadiran tercatat."
+	}
+	return dtos.Created(c, result, msg)
 }
 
 func (h *EventHandler) memberEmail(c fiber.Ctx) (string, error) {

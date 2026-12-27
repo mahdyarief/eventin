@@ -54,6 +54,7 @@ type Event struct {
 	WaitlistWaiting         int              `json:"waitlist_waiting"`
 	IsPrivate               bool             `json:"is_private"`
 	RequireApproval         bool             `json:"require_approval"`
+	AllowReentry            bool             `json:"allow_reentry"`
 	PendingApprovals        int              `json:"pending_approvals"`
 	Status                  string           `json:"status"`
 	CancelledAt             *time.Time       `json:"cancelled_at"`
@@ -88,12 +89,14 @@ type Registration struct {
 }
 
 type CheckIn struct {
-	Name         string    `json:"name"`
-	CheckedAt    time.Time `json:"checked_at"`
-	Result       string    `json:"result"`
-	Gate         string    `json:"gate,omitempty"`
-	SessionTitle string    `json:"session_title,omitempty"`
-	Message      string    `json:"message,omitempty"`
+	Name         string     `json:"name"`
+	CheckedAt    time.Time  `json:"checked_at"`
+	CheckedOutAt *time.Time `json:"checked_out_at,omitempty"`
+	Result       string     `json:"result"`
+	Gate         string     `json:"gate,omitempty"`
+	SessionTitle string     `json:"session_title,omitempty"`
+	ReentryCount int        `json:"reentry_count,omitempty"`
+	Message      string     `json:"message,omitempty"`
 }
 
 type CheckInCandidate struct {
@@ -107,7 +110,9 @@ type CheckInCandidate struct {
 	CancelledAt    *time.Time `json:"cancelled_at,omitempty"`
 	Revoked        bool       `json:"revoked"`
 	CheckedAt      *time.Time `json:"checked_at,omitempty"`
+	CheckedOutAt   *time.Time `json:"checked_out_at,omitempty"`
 	CheckedInGate  string     `json:"checked_in_gate,omitempty"`
+	ReentryCount   int        `json:"reentry_count,omitempty"`
 	Status         string     `json:"status"`
 }
 
@@ -127,6 +132,9 @@ type Attendee struct {
 	CancelledAt         *time.Time `json:"cancelled_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
 	CheckedAt           *time.Time `json:"checked_at"`
+	CheckedOutAt        *time.Time `json:"checked_out_at,omitempty"`
+	CheckInStatus       string     `json:"checkin_status,omitempty"`
+	ReentryCount        int        `json:"reentry_count,omitempty"`
 	Gate                string     `json:"gate"`
 	RevokedAt           *time.Time `json:"revoked_at"`
 	Revoked             bool       `json:"revoked"`

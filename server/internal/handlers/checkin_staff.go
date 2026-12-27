@@ -54,7 +54,10 @@ func isValidScanStatus(status string) bool {
 		models.ScanStatusDenied,
 		models.ScanStatusWrongSession,
 		models.ScanStatusWrongEvent,
-		models.ScanStatusRevoked:
+		models.ScanStatusRevoked,
+		models.ScanStatusCheckedOut,
+		models.ScanStatusReentered,
+		models.ScanStatusReentryDenied:
 		return true
 	default:
 		return false

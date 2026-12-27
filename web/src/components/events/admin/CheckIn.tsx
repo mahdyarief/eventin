@@ -2,18 +2,21 @@ import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, CircleAlert, ScanLine } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
+import { toast } from 'sonner'
+
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import CheckInAuditPanel from './CheckInAuditPanel'
 import CheckInSearch from './CheckInSearch'
 import ScanLogsPanel from './ScanLogsPanel'
 
 const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
 
-type CheckInTab = 'scan' | 'logs'
+type CheckInTab = 'scan' | 'logs' | 'audit'
 
 export default function CheckIn({ event }: { event: ManagedEvent }) {
   const [tab, setTab] = useState<CheckInTab>('scan')
@@ -24,6 +27,7 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
   })
   const { code } = manual.values
   const check = useMutation(adminEventQueries.checkIn(event.id))
+  const checkOut = useMutation(adminEventQueries.checkOut(event.id))
   const accepted = check.data?.result === 'accepted'
   const StatusIcon = accepted ? CheckCircle2 : CircleAlert
 
@@ -31,6 +35,16 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     setCamera(false)
     manual.reset()
     check.mutate({ requestId: crypto.randomUUID?.(), credential, gate: gate.trim() })
+  }
+
+  function handleCheckOut(registration_id: string) {
+    checkOut.mutate(
+      { registration_id, gate: gate.trim() },
+      {
+        onSuccess: (res) => toast.success(`${res.name} berhasil check-out`),
+        onError: (err) => toast.error(axiosErrorMessage(err)),
+      },
+    )
   }
   return (
     <div className="grid gap-5 px-5 pb-6">
@@ -58,10 +72,23 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
         >
           Riwayat Scan
         </Button>
+        <Button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'audit'}
+          variant={tab === 'audit' ? 'primary' : 'outline'}
+          size="sm"
+          onClick={() => {
+            setCamera(false)
+            setTab('audit')
+          }}
+        >
+          Audit
+        </Button>
       </div>
-      {tab === 'logs' ? (
-        <ScanLogsPanel event={event} />
-      ) : (
+      {tab === 'logs' && <ScanLogsPanel event={event} />}
+      {tab === 'audit' && <CheckInAuditPanel event={event} />}
+      {tab === 'scan' && (
         <>
           <div className="flex justify-between gap-2 rounded-lg bg-muted px-4 py-3">
             <span>Sudah hadir</span>
@@ -90,7 +117,9 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
               >
                 <div className="flex items-center gap-2 text-base font-semibold">
                   <StatusIcon size={20} />
-                  {accepted ? 'Check-in berhasil' : 'Tiket sudah digunakan'}
+                  {accepted
+                    ? check.data.message || 'Check-in berhasil'
+                    : check.data.message || 'Tiket sudah digunakan'}
                 </div>
                 <p className="mt-2 break-words text-xl font-bold">{check.data.name}</p>
                 <p>
@@ -144,8 +173,9 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
           )}
           <CheckInSearch
             event={event}
-            disabled={check.isPending || camera}
+            disabled={check.isPending || checkOut.isPending || camera}
             onCheckIn={(registration_id) => verify({ registration_id })}
+            onCheckOut={handleCheckOut}
           />
           <form className="grid gap-2 border-t pt-5" onSubmit={manual.onSubmit}>
             <label className="grid gap-2 font-medium">

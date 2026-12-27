@@ -18,6 +18,7 @@ interface CheckInSearchProps {
   event: ManagedEvent
   disabled: boolean
   onCheckIn: (registrationId: string) => void
+  onCheckOut?: (registrationId: string) => void
 }
 
 const statusMeta: Record<
@@ -26,6 +27,7 @@ const statusMeta: Record<
 > = {
   not_checked_in: { label: 'Belum hadir', variant: 'outline' },
   checked_in: { label: 'Sudah hadir', variant: 'success' },
+  checked_out: { label: 'Check-out', variant: 'secondary' },
   revoked: { label: 'Dicabut', variant: 'destructive' },
   cancelled: { label: 'Dibatalkan', variant: 'destructive' },
   pending: { label: 'Menunggu persetujuan', variant: 'warning' },
@@ -45,7 +47,12 @@ function candidateDetails(candidate: CheckInCandidate): string[] {
   return details
 }
 
-export default function CheckInSearch({ event, disabled, onCheckIn }: CheckInSearchProps) {
+export default function CheckInSearch({
+  event,
+  disabled,
+  onCheckIn,
+  onCheckOut,
+}: CheckInSearchProps) {
   const [rawQuery, setRawQuery] = useState('')
   const query = useDebounce({ value: rawQuery, delay: 300 }).trim()
   const search = useQuery(adminEventQueries.checkInSearch(event.id, query))
@@ -88,7 +95,9 @@ export default function CheckInSearch({ event, disabled, onCheckIn }: CheckInSea
           {items.map((candidate) => {
             const meta = statusMeta[candidate.status]
             const details = candidateDetails(candidate)
-            const eligible = candidate.status === 'not_checked_in'
+            const canReenter = candidate.status === 'checked_out' && Boolean(event.allow_reentry)
+            const eligible = candidate.status === 'not_checked_in' || canReenter
+            const canCheckOut = candidate.status === 'checked_in' && Boolean(onCheckOut)
             return (
               <li
                 key={candidate.id}
@@ -117,17 +126,40 @@ export default function CheckInSearch({ event, disabled, onCheckIn }: CheckInSea
                       {candidate.checked_in_gate ? ` (${candidate.checked_in_gate})` : ''}
                     </span>
                   )}
+                  {candidate.checked_out_at && (
+                    <span className="text-xs text-muted-foreground">
+                      Check-out{' '}
+                      {new Date(candidate.checked_out_at).toLocaleString('id-ID', {
+                        timeZone: event.timezone,
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </span>
+                  )}
                 </div>
-                {eligible && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={disabled}
-                    onClick={() => onCheckIn(candidate.id)}
-                  >
-                    Check-in
-                  </Button>
-                )}
+                <div className="flex gap-2">
+                  {eligible && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={disabled}
+                      onClick={() => onCheckIn(candidate.id)}
+                    >
+                      {canReenter ? 'Masuk kembali' : 'Check-in'}
+                    </Button>
+                  )}
+                  {canCheckOut && onCheckOut && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={disabled}
+                      onClick={() => onCheckOut(candidate.id)}
+                    >
+                      Check-out
+                    </Button>
+                  )}
+                </div>
               </li>
             )
           })}

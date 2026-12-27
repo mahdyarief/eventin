@@ -1,6 +1,7 @@
 import type { ManagedEvent } from './admin-event'
 
-export type AttendeeStatus = 'checked_in' | 'not_checked_in' | 'revoked' | 'pending' | 'rejected'
+export type AttendeeStatus =
+  'checked_in' | 'checked_out' | 'not_checked_in' | 'revoked' | 'pending' | 'rejected'
 export type AttendeeStatusFilter = 'all' | AttendeeStatus
 export type RSVPStatus = 'pending' | 'attending' | 'not_attending'
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected'
@@ -25,6 +26,9 @@ export interface Attendee {
   cancelled_at?: string | null
   created_at: string
   checked_at: string | null
+  checked_out_at?: string | null
+  checkin_status?: 'checked_in' | 'checked_out' | 'undone' | ''
+  reentry_count?: number
   gate: string
   revoked_at: string | null
   revoked: boolean
@@ -131,6 +135,9 @@ export interface DirectoryRegistration {
   phone: string
   created_at: string
   checked_at: string | null
+  checked_out_at?: string | null
+  checkin_status?: 'checked_in' | 'checked_out' | 'undone' | ''
+  reentry_count?: number
   gate: string
   revoked_at: string | null
   revoked: boolean

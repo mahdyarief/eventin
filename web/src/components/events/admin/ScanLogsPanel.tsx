@@ -22,6 +22,9 @@ const statusMeta: Record<
   wrong_session: { label: 'Salah sesi', variant: 'destructive' },
   wrong_event: { label: 'Salah acara', variant: 'destructive' },
   revoked: { label: 'Dicabut', variant: 'destructive' },
+  checked_out: { label: 'Check-out', variant: 'outline' },
+  reentered: { label: 'Masuk kembali', variant: 'success' },
+  reentry_denied: { label: 'Re-entry ditolak', variant: 'warning' },
 }
 
 const methodLabel: Record<ScanLogMethod, string> = {

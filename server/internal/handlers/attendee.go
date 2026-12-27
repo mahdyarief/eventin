@@ -31,7 +31,7 @@ func normalizeAttendeeStatus(raw string) (string, error) {
 	switch status {
 	case "", "all":
 		return "", nil
-	case repositories.AttendeeStatusCheckedIn, repositories.AttendeeStatusNotCheckedIn, repositories.AttendeeStatusRevoked, repositories.AttendeeStatusPending, repositories.AttendeeStatusRejected:
+	case repositories.AttendeeStatusCheckedIn, repositories.AttendeeStatusCheckedOut, repositories.AttendeeStatusNotCheckedIn, repositories.AttendeeStatusRevoked, repositories.AttendeeStatusPending, repositories.AttendeeStatusRejected:
 		return status, nil
 	default:
 		return "", apperr.New(apperr.KindBadRequest, "Filter status tidak valid.")

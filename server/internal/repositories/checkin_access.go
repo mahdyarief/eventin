@@ -32,6 +32,7 @@ type ticketCheckInMeta struct {
 	CancelledAt    sql.NullTime
 	RevokedAt      sql.NullTime
 	EventStatus    string
+	AllowReentry   bool
 	HasTicket      bool
 }
 
@@ -139,7 +140,7 @@ func loadStaffAccessTx(ctx context.Context, tx *sql.Tx, eventID, userID uuid.UUI
 const ticketMetaSelect = `
 	SELECT t.id, r.id, r.event_id, r.name, r.session_id, coalesce(s.title, ''),
 	       COALESCE(NULLIF(r.gate, ''), e.gate),
-	       r.approval_status, r.cancelled_at, t.revoked_at, e.status, (t.id IS NOT NULL)
+	       r.approval_status, r.cancelled_at, t.revoked_at, e.status, e.allow_reentry, (t.id IS NOT NULL)
 	FROM registrations r
 	JOIN events e ON e.id = r.event_id
 	LEFT JOIN tickets t ON t.registration_id = r.id
@@ -150,7 +151,7 @@ func scanTicketMeta(row rowScanner) (ticketCheckInMeta, error) {
 	var ticketID sql.NullString
 	err := row.Scan(
 		&ticketID, &m.RegistrationID, &m.EventID, &m.Name, &m.SessionID, &m.SessionTitle,
-		&m.Gate, &m.ApprovalStatus, &m.CancelledAt, &m.RevokedAt, &m.EventStatus, &m.HasTicket,
+		&m.Gate, &m.ApprovalStatus, &m.CancelledAt, &m.RevokedAt, &m.EventStatus, &m.AllowReentry, &m.HasTicket,
 	)
 	if err != nil {
 		return m, err

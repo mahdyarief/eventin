@@ -34,6 +34,7 @@ import { AttendeeBulkBar } from './AttendeeBulkBar'
 import { AttendeeForm } from './AttendeeForm'
 import { AttendeeImportPanel } from './AttendeeImportPanel'
 import { AttendeeTable } from './AttendeeTable'
+import { CheckInCorrectionDialog } from './CheckInCorrectionDialog'
 import { IssuedTicketCard } from './IssuedTicketCard'
 
 type FormState = { mode: 'add' } | { mode: 'edit'; attendee: Attendee }
@@ -46,6 +47,7 @@ const filterOptions: { value: AttendeeStatusFilter; label: string }[] = [
   { value: 'pending', label: 'Menunggu persetujuan' },
   { value: 'not_checked_in', label: 'Belum hadir' },
   { value: 'checked_in', label: 'Hadir' },
+  { value: 'checked_out', label: 'Check-out' },
   { value: 'revoked', label: 'Dibatalkan' },
   { value: 'rejected', label: 'Ditolak' },
 ]
@@ -89,6 +91,7 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const [status, setStatus] = useState<AttendeeStatusFilter>('all')
   const [formState, setFormState] = useState<FormState>()
   const [confirmState, setConfirmState] = useState<ConfirmState>()
+  const [correcting, setCorrecting] = useState<Attendee>()
   const [issued, setIssued] = useState<{
     heading: string
     ticket: IssuedTicket
@@ -108,6 +111,7 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const approve = useMutation(attendeeQueries.approve(event.id))
   const reject = useMutation(attendeeQueries.reject(event.id))
   const bulk = useMutation(attendeeQueries.bulk(event.id))
+  const correctCheckIn = useMutation(adminEventQueries.correctCheckIn(event.id))
   const download = useMutation(adminEventQueries.download())
 
   const remaining = Math.max(event.capacity - event.registered, 0)
@@ -439,8 +443,29 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
               },
             )
           }
+          onCorrectCheckIn={(attendee) => setCorrecting(attendee)}
         />
       )}
+
+      <CheckInCorrectionDialog
+        key={correcting?.id ?? 'closed'}
+        attendee={correcting}
+        pending={correctCheckIn.isPending}
+        onClose={() => setCorrecting(undefined)}
+        onSubmit={({ action, gate, reason }) => {
+          if (!correcting) return
+          correctCheckIn.mutate(
+            { registrationId: correcting.id, action, gate, reason },
+            {
+              onSuccess: () => {
+                toast.success('Perubahan kehadiran disimpan & dicatat di audit')
+                setCorrecting(undefined)
+              },
+              onError: (err) => toast.error(axiosErrorMessage(err)),
+            },
+          )
+        }}
+      />
 
       <AlertDialog
         open={Boolean(confirmState)}

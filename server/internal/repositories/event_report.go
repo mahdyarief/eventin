@@ -104,7 +104,7 @@ func (r *EventRepository) EventReport(ctx context.Context, eventID uuid.UUID, ti
 			count(*)::int AS total
 		FROM registrations r
 		JOIN tickets t ON t.registration_id = r.id
-		JOIN checkins c ON c.ticket_id = t.id
+		JOIN checkins c ON c.ticket_id = t.id AND c.status = 'checked_in'
 		WHERE r.event_id = $1
 			AND r.approval_status = 'approved'
 			AND r.cancelled_at IS NULL

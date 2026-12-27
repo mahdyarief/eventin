@@ -1,6 +1,12 @@
 import { queryOptions, mutationOptions } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/providers/react-query'
-import type { CheckInRequest, ScanLogFilter, StaffAssignInput } from '../models/admin-event'
+import type {
+  CheckInAuditFilter,
+  CheckInCorrectionInput,
+  CheckInRequest,
+  ScanLogFilter,
+  StaffAssignInput,
+} from '../models/admin-event'
 import { adminEvents } from '../services/admin-events'
 
 const key = ['manage-events']
@@ -182,6 +188,54 @@ export const adminEventQueries = {
           limit: filter.limit ?? 25,
           offset: filter.offset ?? 0,
         },
+    }),
+  checkInAuditLogs: (id: string, filter: CheckInAuditFilter) =>
+    queryOptions({
+      queryKey: [...key, 'checkin-audit', id, filter],
+      enabled: Boolean(id),
+      queryFn: async () =>
+        (await adminEvents.checkInAuditLogs(id, filter)).data.data ?? {
+          items: [],
+          total: 0,
+          limit: filter.limit ?? 25,
+          offset: filter.offset ?? 0,
+        },
+    }),
+  checkOut: (id: string) =>
+    mutationOptions({
+      mutationFn: async (body: {
+        registration_id?: string
+        code?: string
+        token?: string
+        gate?: string
+        reason?: string
+      }) => {
+        const { data } = await adminEvents.checkOut(id, body)
+        if (!data.data) throw new Error(data.message ?? 'Gagal mencatat check-out.')
+        return data.data
+      },
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-audit', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-search', id] })
+        void getQueryClient().invalidateQueries({ queryKey: ['attendees', id] })
+        refreshAttendance()
+      },
+    }),
+  correctCheckIn: (id: string) =>
+    mutationOptions({
+      mutationFn: async (input: CheckInCorrectionInput) => {
+        const { data } = await adminEvents.correctCheckIn(id, input)
+        if (!data.data) throw new Error(data.message ?? 'Gagal menyimpan koreksi check-in.')
+        return data.data
+      },
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-audit', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-search', id] })
+        void getQueryClient().invalidateQueries({ queryKey: ['attendees', id] })
+        refreshAttendance()
+      },
     }),
   reports: (id: string) =>
     queryOptions({

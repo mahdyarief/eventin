@@ -65,6 +65,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   )
   const [isPrivate, setIsPrivate] = useState(Boolean(event?.is_private))
   const [requireApproval, setRequireApproval] = useState(Boolean(event?.require_approval))
+  const [allowReentry, setAllowReentry] = useState(Boolean(event?.allow_reentry))
   const [enableAreaQuota, setEnableAreaQuota] = useState(Boolean(event?.enable_area_quota))
   const [ikhwanCapacity, setIkhwanCapacity] = useState(
     event?.ikhwan_capacity != null ? String(event.ikhwan_capacity) : '',
@@ -172,6 +173,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             waitlist_offer_hours: parsedWaitlistHours,
             is_private: isPrivate,
             require_approval: requireApproval,
+            allow_reentry: allowReentry,
             timezone: zone.name,
             starts_at: date('starts_at'),
             registration_opens_at: opens,
@@ -372,6 +374,21 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             </label>
             <p className="text-xs text-muted-foreground">
               Pendaftar masuk status menunggu dan tiket QR hanya terbit setelah disetujui panitia.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="event-allow-reentry"
+            checked={allowReentry}
+            onCheckedChange={(checked) => setAllowReentry(checked === true)}
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="event-allow-reentry" className="cursor-pointer font-medium">
+              Izinkan masuk kembali (re-entry)
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Peserta yang sudah check-out dapat melakukan check-in ulang dengan tiket yang sama.
             </p>
           </div>
         </div>

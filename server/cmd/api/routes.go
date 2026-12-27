@@ -38,6 +38,8 @@ func routes(r *fiber.App, app *app.Application) {
 	// budget; give them shared storage once there is more than one instance.
 	r.Get("/api/v1/events/:id/checkins/search", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckInSearch)
 	r.Get("/api/v1/events/:id/checkins/logs", m.Authorization, h.Event.ScanLogs)
+	r.Get("/api/v1/events/:id/checkins/audit", m.Authorization, h.Event.CheckInAuditLogs)
+	r.Post("/api/v1/events/:id/checkins/checkout", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckOut)
 	r.Post("/api/v1/events/:id/checkins", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckIn)
 	v1 := r.Group("/api/v1", middlewares.RateLimit(apiRateLimit, exemptLoopback, exemptIPs))
 
@@ -99,6 +101,7 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Post("/:id/attendees/import/preview", m.Authorization, h.Event.PreviewAttendeeImport)
 	events.Post("/:id/attendees/import", m.Authorization, idempotent, h.Event.CommitAttendeeImport)
 	events.Patch("/:id/attendees/:registrationId", m.Authorization, idempotent, h.Event.UpdateAttendee)
+	events.Post("/:id/attendees/:registrationId/checkin-correction", m.Authorization, idempotent, h.Event.CorrectCheckIn)
 	events.Post("/:id/attendees/:registrationId/revoke", m.Authorization, idempotent, h.Event.RevokeAttendee)
 	events.Post("/:id/attendees/:registrationId/resend", m.Authorization, idempotent, h.Event.ResendAttendeeTicket)
 	events.Get("/:id/attendees/:registrationId/ticket.pdf", m.Authorization, h.Event.DownloadAttendeeTicketPDF)

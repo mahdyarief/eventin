@@ -10,6 +10,9 @@ import type {
   StaffAssignInput,
   ScanLogFilter,
   ScanLogList,
+  CheckInAuditFilter,
+  CheckInAuditList,
+  CheckInCorrectionInput,
   DuplicateEventInput,
   CreateRecurrencesInput,
   EventReport,
@@ -71,6 +74,29 @@ export const adminEvents = {
     api.put<ApiItemResponse<EventStaffAssignment>>(`${events}/${id}/staff`, body),
   scanLogs: (id: string, params: ScanLogFilter) =>
     api.get<ApiItemResponse<ScanLogList>>(`${events}/${id}/checkins/logs`, { params }),
+  checkInAuditLogs: (id: string, params: CheckInAuditFilter) =>
+    api.get<ApiItemResponse<CheckInAuditList>>(`${events}/${id}/checkins/audit`, { params }),
+  checkOut: (
+    id: string,
+    body: {
+      registration_id?: string
+      code?: string
+      token?: string
+      gate?: string
+      reason?: string
+    },
+  ) => api.post<ApiItemResponse<CheckInResult>>(`${events}/${id}/checkins/checkout`, body),
+  correctCheckIn: (id: string, input: CheckInCorrectionInput) =>
+    api.post<
+      ApiItemResponse<{
+        attendee: import('../models/attendee').Attendee
+        audit: import('../models/admin-event').CheckInAuditLog
+      }>
+    >(`${events}/${id}/attendees/${input.registrationId}/checkin-correction`, {
+      action: input.action,
+      gate: input.gate,
+      reason: input.reason,
+    }),
   reports: (id: string) => api.get<ApiItemResponse<EventReport>>(`${events}/${id}/reports`),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
