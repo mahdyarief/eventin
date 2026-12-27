@@ -14,6 +14,7 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
 import { resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
+import { formatHijriDate } from '@/lib/hijri-date'
 import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
 
 import { DynamicFormFields } from './DynamicFormFields'
@@ -47,6 +48,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const event = detail.data
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
+  const hijriDate = event ? formatHijriDate(event.starts_at, event.timezone) : ''
   useRecordEventView(event?.slug, event?.status)
 
   return (
@@ -86,6 +88,11 @@ export function PublicEventPage({ slug }: { slug: string }) {
                       <dt className="text-sm text-[#526c66]">{label}</dt>
                       <dd className="font-bold wrap-anywhere">
                         {value}
+                        {label === 'Waktu' && hijriDate && (
+                          <span className="mt-0.5 block text-sm font-medium text-[#477d70]">
+                            {hijriDate}
+                          </span>
+                        )}
                         {label === 'Lokasi' &&
                           event.location_maps_url &&
                           isSafeGoogleMapsUrl(event.location_maps_url) && (

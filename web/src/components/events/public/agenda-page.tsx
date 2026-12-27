@@ -13,6 +13,7 @@ import { eventTime, registrationState } from '@/components/events/public/event-t
 import { LoadState, PublicShell } from '@/components/events/public/public-shell'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
+import { formatHijriDate } from '@/lib/hijri-date'
 
 function contactLink(contact: string) {
   if (/^https:\/\//i.test(contact)) return contact
@@ -122,6 +123,7 @@ export function Agenda() {
 
 function AgendaItem({ event }: { event: PublicEvent }) {
   const status = registrationState(event)
+  const hijriDate = formatHijriDate(event.starts_at, event.timezone)
   return (
     <Link
       to="/e/$slug"
@@ -167,15 +169,18 @@ function AgendaItem({ event }: { event: PublicEvent }) {
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#516862]">
           <span className="inline-flex items-center gap-1.5">
             <IconClock size={16} aria-hidden />
-            {eventTime(event, {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-              timeZoneName: 'short',
-            })}
+            <span>
+              {eventTime(event, {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZoneName: 'short',
+              })}
+              {hijriDate && <span className="text-[#477d70]"> · {hijriDate}</span>}
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5 wrap-anywhere">
             <IconMapPin className="shrink-0" size={16} aria-hidden />
