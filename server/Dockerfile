@@ -28,13 +28,16 @@ ARG TARGETOS TARGETARCH
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/migrate
+    go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/migrate && \
+    mkdir -p /out/uploads
 
 # Static image with CA certificates and tzdata, no shell, running as nonroot.
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 
 COPY --from=build /out/api /out/migrate ./
+# Ensure fresh named volumes mounted at /app/uploads inherit nonroot ownership.
+COPY --from=build --chown=65532:65532 /out/uploads /app/uploads
 
 EXPOSE 8080
 ENTRYPOINT ["/app/api"]
