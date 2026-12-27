@@ -10,6 +10,7 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/config"
+	"eventin/internal/lib/ticketcrypto"
 	"eventin/internal/repositories"
 	"eventin/internal/seeders"
 )
@@ -46,7 +47,16 @@ func run() error {
 	}
 	defer db.Close()
 
-	repos := repositories.New(db)
+	fallbackSecret := os.Getenv("AUTH_SECRET")
+	if fallbackSecret == "" {
+		fallbackSecret = cfg.App.Secret
+	}
+	ticketCipher, err := ticketcrypto.NewFromStrings(cfg.App.TicketEncryptionKey, fallbackSecret)
+	if err != nil {
+		return fmt.Errorf("init ticket encryption: %w", err)
+	}
+
+	repos := repositories.New(db, ticketCipher)
 	mirror := mirrorUser(&repos.User)
 
 	// Creating the instance runs Authula's own migrations.

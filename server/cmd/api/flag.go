@@ -75,6 +75,7 @@ func parseFlag(cfg *config.Config) {
 	flag.IntVar(&cfg.App.Port, "port", envInt("PORT", 8080), "Port")
 	flag.StringVar(&cfg.App.Name, "app-name", envString("APP_NAME", "eventin"), "App Name")
 	flag.StringVar(&cfg.App.Secret, "app-secret", envString("APP_SECRET", ""), "App Secret")
+	flag.StringVar(&cfg.App.TicketEncryptionKey, "ticket-encryption-key", envString("TICKET_ENCRYPTION_KEY", ""), "AES-256 key (hex, base64, or passphrase) for encrypting ticket tokens and codes at rest (defaults to HKDF from AUTH_SECRET/APP_SECRET)")
 
 	// CORS
 	flag.StringVar(&cfg.App.CORSAllowedOrigins, "cors-allowed-origins", envString("CORS_ALLOWED_ORIGINS", ""), "Comma-separated browser origins allowed by CORS (empty disables CORS)")

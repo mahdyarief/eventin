@@ -9,10 +9,14 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/ticketcrypto"
 	"eventin/internal/models"
 )
 
-type EventRepository struct{ BaseRepository }
+type EventRepository struct {
+	BaseRepository
+	ticketCipher *ticketcrypto.Cipher
+}
 
 const eventColumns = `
  e.id, e.slug, e.title, e.speaker, e.speaker_id, e.location, e.location_id,

@@ -60,7 +60,10 @@ func (r *EventRepository) TicketForPublicPDF(ctx context.Context, slug, token, f
 		return t, err
 	}
 	t.Token = token
-	t.Code = strings.TrimSpace(storedCode.String)
+	t.Code, err = r.decryptTicketField(storedCode.String)
+	if err != nil {
+		return t, err
+	}
 	if t.Code == "" {
 		candidate := strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(strings.TrimSpace(fallbackCode)))
 		if candidate != "" && subtle.ConstantTimeCompare(digest(candidate), t.CodeHash) == 1 {
@@ -96,8 +99,14 @@ func (r *EventRepository) TicketForAdminPDF(ctx context.Context, eventID, regist
 	if err != nil {
 		return t, err
 	}
-	t.Token = strings.TrimSpace(storedToken.String)
-	t.Code = strings.TrimSpace(storedCode.String)
+	t.Token, err = r.decryptTicketField(storedToken.String)
+	if err != nil {
+		return t, err
+	}
+	t.Code, err = r.decryptTicketField(storedCode.String)
+	if err != nil {
+		return t, err
+	}
 	if t.Token == "" {
 		return t, apperr.New(apperr.KindConflict, "Tiket lama belum menyimpan kredensial QR. Kirim ulang tiket untuk membuat PDF.")
 	}
@@ -105,7 +114,7 @@ func (r *EventRepository) TicketForAdminPDF(ctx context.Context, eventID, regist
 }
 
 // ActiveTicketsForExport loads all active exportable tickets for an event ordered by name.
-// Returns skipped count for legacy tickets issued before plaintext credentials were stored.
+// Returns skipped count for legacy tickets issued before credentials were stored.
 func (r *EventRepository) ActiveTicketsForExport(ctx context.Context, eventID uuid.UUID) ([]ExportableTicket, int, error) {
 	rows, err := r.queryContext(ctx, `SELECT
 		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
@@ -136,8 +145,14 @@ func (r *EventRepository) ActiveTicketsForExport(ctx context.Context, eventID uu
 		); err != nil {
 			return nil, 0, err
 		}
-		t.Token = strings.TrimSpace(storedToken.String)
-		t.Code = strings.TrimSpace(storedCode.String)
+		t.Token, err = r.decryptTicketField(storedToken.String)
+		if err != nil {
+			return nil, 0, err
+		}
+		t.Code, err = r.decryptTicketField(storedCode.String)
+		if err != nil {
+			return nil, 0, err
+		}
 		if t.Token == "" {
 			skipped++
 			continue
@@ -178,8 +193,14 @@ func (r *EventRepository) BadgeForAdminPDF(ctx context.Context, eventID, registr
 	if err != nil {
 		return t, err
 	}
-	t.Token = strings.TrimSpace(storedToken.String)
-	t.Code = strings.TrimSpace(storedCode.String)
+	t.Token, err = r.decryptTicketField(storedToken.String)
+	if err != nil {
+		return t, err
+	}
+	t.Code, err = r.decryptTicketField(storedCode.String)
+	if err != nil {
+		return t, err
+	}
 	return t, nil
 }
 
@@ -214,8 +235,14 @@ func (r *EventRepository) ActiveBadgesForExport(ctx context.Context, eventID uui
 		); err != nil {
 			return nil, err
 		}
-		t.Token = strings.TrimSpace(storedToken.String)
-		t.Code = strings.TrimSpace(storedCode.String)
+		t.Token, err = r.decryptTicketField(storedToken.String)
+		if err != nil {
+			return nil, err
+		}
+		t.Code, err = r.decryptTicketField(storedCode.String)
+		if err != nil {
+			return nil, err
+		}
 		items = append(items, t)
 	}
 	if err := rows.Err(); err != nil {

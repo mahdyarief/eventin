@@ -170,7 +170,11 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 	if err != nil {
 		return a, err
 	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id,token_hash,code_hash,token,code) VALUES($1,$2,$3,$4,$5)`, registration, digest(token), digest(code), token, code); err != nil {
+	encToken, encCode, err := r.encryptTicketCreds(token, code)
+	if err != nil {
+		return a, err
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id,token_hash,code_hash,token,code) VALUES($1,$2,$3,$4,$5)`, registration, digest(token), digest(code), encToken, encCode); err != nil {
 		return a, err
 	}
 	a, err = attendeeByID(ctx, tx, eventID, registration)
@@ -290,8 +294,12 @@ func (r *EventRepository) RotateAttendeeTicket(ctx context.Context, eventID, reg
 		return guest, apperr.New(apperr.KindConflict, "Tiket yang dicabut tidak dapat dikirim ulang.")
 	}
 
+	encToken, encCode, err := r.encryptTicketCreds(token, code)
+	if err != nil {
+		return guest, err
+	}
 	res, err := tx.ExecContext(ctx, `UPDATE tickets SET token_hash=$2, code_hash=$3, token=$4, code=$5, recovery_hash=NULL, recovery_expires_at=NULL
-        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1 AND status <> 'undone')`, ticketID, digest(token), digest(code), token, code)
+        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1 AND status <> 'undone')`, ticketID, digest(token), digest(code), encToken, encCode)
 	if err != nil {
 		return guest, err
 	}

@@ -154,8 +154,12 @@ func (r *EventRepository) CommitAttendeeImport(ctx context.Context, eventID uuid
 			return models.AttendeeImportSummary{}, err
 		}
 		token, code := newCreds()
+		encToken, encCode, err := r.encryptTicketCreds(token, code)
+		if err != nil {
+			return models.AttendeeImportSummary{}, err
+		}
 		if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id,token_hash,code_hash,token,code) VALUES($1,$2,$3,$4,$5)`,
-			regID, digest(token), digest(code), token, code); err != nil {
+			regID, digest(token), digest(code), encToken, encCode); err != nil {
 			return models.AttendeeImportSummary{}, err
 		}
 		row.Status = ImportStatusImported
