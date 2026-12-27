@@ -4,6 +4,7 @@ import {
   Archive,
   Ban,
   BarChart3,
+  BookOpen,
   CalendarDays,
   Clock,
   Copy,
@@ -40,6 +41,7 @@ export type DashboardPanel =
       mode:
         | 'edit'
         | 'sessions'
+        | 'materials'
         | 'form'
         | 'scan'
         | 'staff'
@@ -221,6 +223,10 @@ export function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'sessions', id: event.id })}>
               <ListOrdered />
               Rundown
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'materials', id: event.id })}>
+              <BookOpen />
+              Materi
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'form', id: event.id })}>
               <ListChecks />

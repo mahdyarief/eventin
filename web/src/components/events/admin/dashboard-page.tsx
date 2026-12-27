@@ -16,6 +16,7 @@ import {
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
 import { EventReportsPanel } from '@/components/events/admin/EventReportsPanel'
+import { EventMaterialsPanel } from '@/components/events/admin/EventMaterialsPanel'
 import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
 import { InviteManager } from '@/components/events/admin/InviteManager'
 import StaffForm from '@/components/events/admin/StaffForm'
@@ -39,6 +40,7 @@ const titles = {
   create: 'Buat acara',
   edit: 'Ubah acara',
   sessions: 'Rundown & sesi',
+  materials: 'Materi kajian',
   form: 'Formulir pendaftaran',
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
@@ -209,6 +211,7 @@ export function Dashboard() {
               panel.mode === 'create' ||
               panel.mode === 'edit' ||
               panel.mode === 'sessions' ||
+              panel.mode === 'materials' ||
               panel.mode === 'form' ||
               panel.mode === 'attendees' ||
               panel.mode === 'monitor' ||
@@ -234,6 +237,7 @@ export function Dashboard() {
             {panel.mode === 'sessions' && current && (
               <EventSessionsEditor event={current} onDone={close} />
             )}
+            {panel.mode === 'materials' && current && <EventMaterialsPanel event={current} />}
             {panel.mode === 'form' && current && (
               <EventFormBuilder event={current} onDone={close} />
             )}
