@@ -74,11 +74,11 @@ Acuan utama dari Hi.Events, undangan-event dan Nexo Events.
 
 - [ ] P1 · Aktifkan dan uji pendaftaran member dengan verifikasi email. Jelaskan di halaman masuk bila layanan email belum tersedia.
 - [ ] P1 · Tambahkan **Lanjutkan dengan Google** di `/sign-in` untuk mendaftar atau masuk. Pertahankan login admin di `/admin`.
-- [ ] P1 · Tampilkan tabel peserta per acara, pencarian nama, email atau nomor WhatsApp, serta filter hadir, belum hadir dan dibatalkan.
-- [ ] P1 · Buka detail, edit data, tambah peserta manual dan cabut tiket dari dashboard.
-- [ ] P1 · Impor CSV dan Excel dengan pratinjau, deteksi duplikat dan alasan penolakan per baris.
-- [ ] P1 · Kirim ulang tiket dari dashboard dengan konfirmasi yang menjelaskan jika QR lama akan nonaktif.
-- [ ] P2 · Tambahkan tindakan massal, ekspor XLSX dan direktori jamaah lintas acara dengan hak akses terbatas.
+- [x] P1 · Tampilkan tabel peserta per acara, pencarian nama, email atau nomor WhatsApp, serta filter hadir, belum hadir dan dibatalkan.
+- [x] P1 · Buka detail, edit data, tambah peserta manual dan cabut tiket dari dashboard.
+- [x] P1 · Impor CSV dan Excel dengan pratinjau, deteksi duplikat dan alasan penolakan per baris.
+- [x] P1 · Kirim ulang tiket dari dashboard dengan konfirmasi yang menjelaskan jika QR lama akan nonaktif.
+- [x] P2 · Tambahkan tindakan massal, ekspor XLSX dan direktori jamaah lintas acara dengan hak akses terbatas.
 
 **Uji penerimaan.** Masuk sebagai member baru dan pastikan tiket tamu miliknya muncul setelah verifikasi. Coba impor file yang memuat duplikat saat kuota hampir penuh. Jumlah peserta tidak boleh melampaui kuota. Petugas acara lain tidak dapat membuka atau mengubah data tersebut.
 
@@ -88,14 +88,14 @@ Acuan utama dari Hi.Events, undangan-event dan Nexo Events.
 
 Acuan utama dari Hi.Events dan Nexo Events.
 
-- [ ] P1 · Unggah poster atau banner dan tulis deskripsi dengan editor teks berformat.
-- [ ] P1 · Duplikasi acara dan buat jadwal berulang, misalnya kajian setiap Jumat. Pisahkan pendaftaran setiap tanggal.
-- [ ] P1 · Susun rundown dan beberapa sesi dengan waktu, lokasi dan pemateri masing-masing.
-- [ ] P1 · Bangun formulir yang mendukung jenis input, pertanyaan wajib, kondisi kemunculan dan aturan kelayakan.
-- [ ] P1 · Dukung pembatalan dan arsip acara. Izinkan penghapusan draf kosong dengan konfirmasi agar riwayat peserta terjaga.
-- [ ] P2 · Simpan direktori ustaz atau pemateri dan lokasi yang bisa digunakan kembali, termasuk tautan Google Maps.
-- [ ] P2 · Kustomisasi halaman tiap acara, tautan informasi tambahan dan informasi khusus pemegang tiket.
-- [ ] P2 · Hitung kunjungan halaman acara untuk laporan konversi v0.6.
+- [x] P1 · Unggah poster atau banner dan tulis deskripsi dengan editor teks berformat.
+- [x] P1 · Duplikasi acara dan buat jadwal berulang, misalnya kajian setiap Jumat. Pisahkan pendaftaran setiap tanggal.
+- [x] P1 · Susun rundown dan beberapa sesi dengan waktu, lokasi dan pemateri masing-masing.
+- [x] P1 · Bangun formulir yang mendukung jenis input, pertanyaan wajib, kondisi kemunculan dan aturan kelayakan.
+- [x] P1 · Dukung pembatalan dan arsip acara. Izinkan penghapusan draf kosong dengan konfirmasi agar riwayat peserta terjaga.
+- [x] P2 · Simpan direktori ustaz atau pemateri dan lokasi yang bisa digunakan kembali, termasuk tautan Google Maps.
+- [x] P2 · Kustomisasi halaman tiap acara, tautan informasi tambahan dan informasi khusus pemegang tiket.
+- [x] P2 · Hitung kunjungan halaman acara untuk laporan konversi v0.6.
 
 ### Contoh formulir kajian keluarga
 
@@ -119,11 +119,11 @@ Acuan utama dari Hi.Events dan Nexo Events.
 
 Acuan utama dari pretix, Hi.Events dan undangan-event.
 
-- [ ] P1 · Ganti batas satu tiket per email untuk acara yang mengizinkan pendaftaran keluarga. Satu kontak dapat memegang beberapa tiket bernama dengan QR terpisah.
-- [ ] P1 · Hitung kuota per orang, sesi dan area ikhwan atau akhwat. Cantumkan sesi serta gerbang pada tiket.
-- [ ] P1 · Tambahkan RSVP hadir atau tidak hadir dan pembatalan mandiri per peserta.
-- [ ] P1 · Saat penuh, buka daftar tunggu otomatis. Setelah pembatalan, tawarkan tempat sesuai antrean dan teruskan jika batas waktu habis.
-- [ ] P2 · Dukung undangan privat dengan tautan unik, kode undangan dan persetujuan registrasi oleh admin.
+- [x] P1 · Ganti batas satu tiket per email untuk acara yang mengizinkan pendaftaran keluarga. Satu kontak dapat memegang beberapa tiket bernama dengan QR terpisah.
+- [x] P1 · Hitung kuota per orang, sesi dan area ikhwan atau akhwat. Cantumkan sesi serta gerbang pada tiket.
+- [x] P1 · Tambahkan RSVP hadir atau tidak hadir dan pembatalan mandiri per peserta.
+- [x] P1 · Saat penuh, buka daftar tunggu otomatis. Setelah pembatalan, tawarkan tempat sesuai antrean dan teruskan jika batas waktu habis.
+- [x] P2 · Dukung undangan privat dengan tautan unik, kode undangan dan persetujuan registrasi oleh admin.
 
 **Uji penerimaan.** Daftarkan keluarga dan pindai tiket anggotanya secara terpisah. Batalkan satu tiket dan pastikan hanya satu tempat kembali ke sesi dan area terkait. Dua permintaan serentak untuk tempat terakhir hanya menghasilkan satu tiket.
 
@@ -133,11 +133,11 @@ Acuan utama dari pretix, Hi.Events dan undangan-event.
 
 Acuan utama dari QRTicketify, Nexo Events dan undangan-event.
 
-- [ ] P1 · Bagikan tiket melalui WhatsApp menggunakan templat pesan yang dapat diedit.
-- [ ] P1 · Sediakan templat email HTML dan antrean pengiriman di latar belakang dengan percobaan ulang.
-- [ ] P1 · Jadwalkan pengingat H-1 dan menjelang acara sesuai zona waktu. Kirim pengumuman perubahan kepada peserta terdampak.
-- [ ] P2 · Tampilkan riwayat pengiriman, status dan alasan kegagalan.
-- [ ] P2 · Sediakan PDF tiket beridentitas penyelenggara dan pembuatan QR atau PDF massal.
+- [x] P1 · Bagikan tiket melalui WhatsApp menggunakan templat pesan yang dapat diedit.
+- [x] P1 · Sediakan templat email HTML dan antrean pengiriman di latar belakang dengan percobaan ulang.
+- [x] P1 · Jadwalkan pengingat H-1 dan menjelang acara sesuai zona waktu. Kirim pengumuman perubahan kepada peserta terdampak.
+- [x] P2 · Tampilkan riwayat pengiriman, status dan alasan kegagalan.
+- [x] P2 · Sediakan PDF tiket beridentitas penyelenggara dan pembuatan QR atau PDF massal.
 
 **Uji penerimaan.** Simulasikan layanan email gagal lalu pulih. Percobaan ulang tidak membuat tiket baru. Perubahan jadwal memperbarui waktu pengingat. QR pada PDF dapat dipindai dengan kamera HP.
 
@@ -147,14 +147,14 @@ Acuan utama dari QRTicketify, Nexo Events dan undangan-event.
 
 Acuan utama dari pretix, ticket-checkin dan Hi.Events.
 
-- [ ] P1 · Cari peserta berdasarkan nama atau nomor HP di layar check-in tanpa harus mengetahui kode tiket.
-- [ ] P1 · Tetapkan petugas per gerbang, periksa hak masuk per sesi dan catat riwayat scan per petugas.
-- [ ] P1 · Tampilkan grafik registrasi harian, kedatangan per jam, persentase hadir dan persentase peserta yang tidak datang.
-- [ ] P2 · Dukung koreksi check-in dengan catatan audit, check-out dan izin masuk kembali sesuai aturan acara.
-- [ ] P2 · Uji kios mandiri serta pemindai USB dan Bluetooth.
-- [ ] P2 · Tampilkan monitor kehadiran langsung, statistik per sesi, gerbang dan petugas.
-- [ ] P2 · Hitung jamaah baru dan kembali serta konversi pengunjung halaman menjadi pendaftar.
-- [ ] P3 · Cetak tanda nama peserta di lokasi.
+- [x] P1 · Cari peserta berdasarkan nama atau nomor HP di layar check-in tanpa harus mengetahui kode tiket.
+- [x] P1 · Tetapkan petugas per gerbang, periksa hak masuk per sesi dan catat riwayat scan per petugas.
+- [x] P1 · Tampilkan grafik registrasi harian, kedatangan per jam, persentase hadir dan persentase peserta yang tidak datang.
+- [x] P2 · Dukung koreksi check-in dengan catatan audit, check-out dan izin masuk kembali sesuai aturan acara.
+- [x] P2 · Uji kios mandiri serta pemindai USB dan Bluetooth.
+- [x] P2 · Tampilkan monitor kehadiran langsung, statistik per sesi, gerbang dan petugas.
+- [x] P2 · Hitung jamaah baru dan kembali serta konversi pengunjung halaman menjadi pendaftar.
+- [x] P3 · Cetak tanda nama peserta di lokasi.
 
 **Uji penerimaan.** Pindai satu QR bersamaan di dua gerbang pada sesi yang sama. Kehadiran bertambah sekali. Koreksi menyimpan petugas, waktu dan alasan. Total pada monitor sesuai dengan ekspor pada waktu yang sama.
 
@@ -178,13 +178,13 @@ Acuan utama dari pretixscan-android dan pretix.
 
 Rilis ini mencakup tujuh dari [sepuluh fitur khusus kegiatan Islam](#kegiatan-islam). Direktori pemateri, registrasi keluarga dan kuota per area dijadwalkan lebih awal.
 
-- [ ] Hitung kebutuhan konsumsi per orang dari pendaftaran aktif, termasuk anggota keluarga. Perbarui rekap saat peserta membatalkan pendaftaran.
-- [ ] Sediakan QR penukaran konsumsi. Catat setiap jatah yang diambil dan tolak penukaran ganda tanpa mengubah status check-in.
-- [ ] Hubungkan pertemuan kajian berseri dan hitung kehadiran lintas pertemuan.
-- [ ] Terbitkan sertifikat otomatis sesuai ambang persentase kehadiran yang ditetapkan panitia.
-- [ ] Berikan akses materi PDF atau rekaman bagi jamaah yang hadir.
-- [ ] Tampilkan tanggal Hijriah bersama tanggal kalender Masehi.
-- [ ] Kelola relawan, pembagian tugas dan jadwal giliran panitia.
+- [x] Hitung kebutuhan konsumsi per orang dari pendaftaran aktif, termasuk anggota keluarga. Perbarui rekap saat peserta membatalkan pendaftaran.
+- [x] Sediakan QR penukaran konsumsi. Catat setiap jatah yang diambil dan tolak penukaran ganda tanpa mengubah status check-in.
+- [x] Hubungkan pertemuan kajian berseri dan hitung kehadiran lintas pertemuan.
+- [x] Terbitkan sertifikat otomatis sesuai ambang persentase kehadiran yang ditetapkan panitia.
+- [x] Berikan akses materi PDF atau rekaman bagi jamaah yang hadir.
+- [x] Tampilkan tanggal Hijriah bersama tanggal kalender Masehi.
+- [x] Kelola relawan, pembagian tugas dan jadwal giliran panitia.
 
 **Uji penerimaan.** Penukaran kedua untuk jatah yang sama ditolak tanpa mengubah catatan kehadiran. Untuk empat pertemuan dan ambang 75%, peserta yang hadir tiga kali memperoleh sertifikat, sedangkan peserta yang hadir dua kali belum memenuhi syarat.
 
