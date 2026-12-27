@@ -63,6 +63,8 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [waitlistOfferHours, setWaitlistOfferHours] = useState(
     String(event?.waitlist_offer_hours ?? 24),
   )
+  const [isPrivate, setIsPrivate] = useState(Boolean(event?.is_private))
+  const [requireApproval, setRequireApproval] = useState(Boolean(event?.require_approval))
   const [enableAreaQuota, setEnableAreaQuota] = useState(Boolean(event?.enable_area_quota))
   const [ikhwanCapacity, setIkhwanCapacity] = useState(
     event?.ikhwan_capacity != null ? String(event.ikhwan_capacity) : '',
@@ -168,6 +170,8 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             allow_family_registration: allowFamily,
             max_tickets_per_contact: parsedMaxTickets,
             waitlist_offer_hours: parsedWaitlistHours,
+            is_private: isPrivate,
+            require_approval: requireApproval,
             timezone: zone.name,
             starts_at: date('starts_at'),
             registration_opens_at: opens,
@@ -339,6 +343,39 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           onChange={(e) => setWaitlistOfferHours(e.target.value)}
         />
       </label>
+      <div className="grid gap-3 rounded-xl border bg-muted/20 p-4">
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="event-is-private"
+            checked={isPrivate}
+            onCheckedChange={(checked) => setIsPrivate(checked === true)}
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="event-is-private" className="cursor-pointer font-medium">
+              Acara privat (khusus undangan)
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Disembunyikan dari agenda publik dan hanya dapat didaftari dengan tautan atau kode
+              undangan.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="event-require-approval"
+            checked={requireApproval}
+            onCheckedChange={(checked) => setRequireApproval(checked === true)}
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="event-require-approval" className="cursor-pointer font-medium">
+              Wajib persetujuan admin
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Pendaftar masuk status menunggu dan tiket QR hanya terbit setelah disetujui panitia.
+            </p>
+          </div>
+        </div>
+      </div>
       <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
         <label>
           Zona waktu

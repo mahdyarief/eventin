@@ -28,6 +28,8 @@ export interface EventDraft {
   allow_family_registration?: boolean
   max_tickets_per_contact?: number
   waitlist_offer_hours?: number
+  is_private?: boolean
+  require_approval?: boolean
   status: EventStatus
   description_html?: string
   theme_color?: string
@@ -43,6 +45,7 @@ export interface ManagedEvent extends EventDraft {
   akhwat_registered?: number
   waitlist_offered?: number
   waitlist_waiting?: number
+  pending_approvals?: number
   checked_in: number
   page_views?: number
   conversion_rate?: number

@@ -117,4 +117,14 @@ export const publicEventQueries = {
       },
       gcTime: 0,
     }),
+  previewInvite: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (body: { code?: string; token?: string }) => {
+        const { data } = await publicEvents.previewInvite(slug, body)
+        if (!data.data) throw new Error(data.message ?? 'Undangan tidak valid.')
+        return data.data
+      },
+      retry: false,
+      gcTime: 0,
+    }),
 }

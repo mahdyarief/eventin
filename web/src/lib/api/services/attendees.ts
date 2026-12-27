@@ -41,6 +41,15 @@ export const attendeesApi = {
     api.post<ApiItemResponse<IssuedTicket>>(
       `${events}/${eventId}/attendees/${registrationId}/resend`,
     ),
+  approve: (eventId: string, registrationId: string, note = '') =>
+    api.post<ApiItemResponse<AttendeeCreated>>(
+      `${events}/${eventId}/attendees/${registrationId}/approve`,
+      { note },
+    ),
+  reject: (eventId: string, registrationId: string, note = '') =>
+    api.post<ApiItemResponse<Attendee>>(`${events}/${eventId}/attendees/${registrationId}/reject`, {
+      note,
+    }),
   previewImport: (eventId: string, file: File) =>
     api.post<ApiItemResponse<AttendeeImportSummary>>(
       `${events}/${eventId}/attendees/import/preview`,

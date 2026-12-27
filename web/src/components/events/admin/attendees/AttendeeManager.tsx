@@ -42,9 +42,11 @@ type ConfirmState =
 
 const filterOptions: { value: AttendeeStatusFilter; label: string }[] = [
   { value: 'all', label: 'Semua status' },
-  { value: 'checked_in', label: 'Hadir' },
+  { value: 'pending', label: 'Menunggu persetujuan' },
   { value: 'not_checked_in', label: 'Belum hadir' },
+  { value: 'checked_in', label: 'Hadir' },
   { value: 'revoked', label: 'Dibatalkan' },
+  { value: 'rejected', label: 'Ditolak' },
 ]
 
 function confirmCopy(state?: ConfirmState) {
@@ -97,13 +99,17 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const update = useMutation(attendeeQueries.update(event.id))
   const revoke = useMutation(attendeeQueries.revoke(event.id))
   const resend = useMutation(attendeeQueries.resend(event.id))
+  const approve = useMutation(attendeeQueries.approve(event.id))
+  const reject = useMutation(attendeeQueries.reject(event.id))
   const bulk = useMutation(attendeeQueries.bulk(event.id))
   const download = useMutation(adminEventQueries.download())
 
   const remaining = Math.max(event.capacity - event.registered, 0)
-  const singleBusy = revoke.isPending || resend.isPending
+  const singleBusy = revoke.isPending || resend.isPending || approve.isPending || reject.isPending
   const busyId =
-    singleBusy && confirmState?.scope === 'single' ? confirmState.attendee.id : undefined
+    (approve.isPending && approve.variables?.registrationId) ||
+    (reject.isPending && reject.variables?.registrationId) ||
+    (singleBusy && confirmState?.scope === 'single' ? confirmState.attendee.id : undefined)
   const activeSelectedIds = (list.data ?? [])
     .filter((attendee) => attendee.status === 'not_checked_in' && selectedIds.has(attendee.id))
     .map((attendee) => attendee.id)
@@ -389,6 +395,31 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
           onEdit={openEdit}
           onResend={(attendee) => setConfirmState({ scope: 'single', mode: 'resend', attendee })}
           onRevoke={(attendee) => setConfirmState({ scope: 'single', mode: 'revoke', attendee })}
+          onApprove={(attendee) =>
+            approve.mutate(
+              { registrationId: attendee.id },
+              {
+                onSuccess: (res) => {
+                  setIssued({ heading: 'Registrasi disetujui', ticket: res.ticket })
+                  toast.success(
+                    res.ticket.email_sent
+                      ? `${attendee.name} disetujui & tiket dikirim`
+                      : `${attendee.name} disetujui & tiket diterbitkan`,
+                  )
+                },
+                onError: (err) => toast.error(axiosErrorMessage(err)),
+              },
+            )
+          }
+          onReject={(attendee) =>
+            reject.mutate(
+              { registrationId: attendee.id },
+              {
+                onSuccess: () => toast.success(`Registrasi ${attendee.name} ditolak`),
+                onError: (err) => toast.error(axiosErrorMessage(err)),
+              },
+            )
+          }
         />
       )}
 

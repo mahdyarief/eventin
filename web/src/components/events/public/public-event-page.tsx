@@ -10,7 +10,6 @@ import { useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { useTextForm } from '@/hooks/use-text-form'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
@@ -24,9 +23,12 @@ import { EventExtraLinks } from './EventExtraLinks'
 import { EventRundown } from './EventRundown'
 import { FamilyMembersField } from './FamilyMembersField'
 import { FamilyTicketsView } from './FamilyTicketsView'
+import { InviteCodeField } from './InviteCodeField'
+import { PendingApprovalView } from './PendingApprovalView'
 import { LoadState, PublicShell } from './public-shell'
 import { SessionAreaSelector } from './SessionAreaSelector'
 import { TicketView } from './ticket-view'
+import { RequestError, TicketPreview } from './TicketPreview'
 import { usePublicUser } from './use-public-user'
 import { WaitlistClaimView } from './WaitlistClaimView'
 import { WaitlistJoinForm } from './WaitlistJoinForm'
@@ -156,21 +158,6 @@ function writeSessionFlag(key: string) {
   }
 }
 
-function RequestError({ error }: { error: unknown }) {
-  if (!error) return null
-  const status = (error as { response?: { status: number } }).response?.status
-  const fallback =
-    status && status < 500
-      ? axiosErrorMessage(error)
-      : 'Permintaan gagal. Periksa koneksi dan coba lagi.'
-  const message = status === 429 ? 'Terlalu banyak permintaan. Coba lagi sebentar.' : fallback
-  return (
-    <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">
-      {message}
-    </p>
-  )
-}
-
 function resolveInitialTicketMode(
   token: string | null,
   waitlistToken: string | null,
@@ -186,11 +173,13 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const token = fragment.get('ticket')
   const recovery = fragment.get('recover')
   const waitlistToken = fragment.get('waitlist')
+  const inviteToken = fragment.get('invite') ?? ''
   const [mode, setMode] = useState(() => resolveInitialTicketMode(token, waitlistToken, recovery))
   const [answers, setAnswers] = useState<FormAnswers>({})
   const [extraMembers, setExtraMembers] = useState<string[]>([])
   const [sessionId, setSessionId] = useState('')
   const [area, setArea] = useState<'' | 'ikhwan' | 'akhwat'>('')
+  const [inviteCode, setInviteCode] = useState('')
   const formFields = event.form_fields ?? []
   const user = usePublicUser()
   const registration = useMutation(publicEventQueries.register(event.slug))
@@ -234,6 +223,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           members: [mainName, ...extraMembers.map((m) => m.trim())],
           session_id: sessionId || null,
           area: event.enable_area_quota ? area : '',
+          invite_code: inviteToken ? '' : inviteCode.trim(),
+          invite_token: inviteToken,
           answers: cleanAnswers,
         })
         return
@@ -244,6 +235,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         phone: cleanPhone,
         session_id: sessionId || null,
         area: event.enable_area_quota ? area : '',
+        invite_code: inviteToken ? '' : inviteCode.trim(),
+        invite_token: inviteToken,
         answers: cleanAnswers,
       })
     },
@@ -262,7 +255,23 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         )}
       </>
     )
+  if (familyBatch?.pending_approval)
+    return (
+      <PendingApprovalView
+        eventTitle={event.title}
+        names={familyBatch.tickets.map((t) => t.name ?? '')}
+        onBack={() => familyRegistration.reset()}
+      />
+    )
   if (familyBatch) return <FamilyTicketsView batch={familyBatch} />
+  if (ticket?.pending_approval)
+    return (
+      <PendingApprovalView
+        eventTitle={event.title}
+        names={ticket.name ? [ticket.name] : []}
+        onBack={() => registration.reset()}
+      />
+    )
   if (ticket) return <TicketView ticket={ticket} />
   if (mode === 'preview' && token)
     return (
@@ -270,6 +279,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         event={event}
         token={token}
         code={fragment.get('code') ?? ''}
+        primaryClassName={primary}
+        secondaryClassName={secondary}
         onRequest={() => setMode('request')}
       />
     )
@@ -371,6 +382,16 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               />
             </label>
           )}
+          {!recovering && (event.is_private || inviteToken) && (
+            <InviteCodeField
+              slug={event.slug}
+              required={Boolean(event.is_private)}
+              code={inviteCode}
+              token={inviteToken}
+              inputClassName={field}
+              onCodeChange={setInviteCode}
+            />
+          )}
           {!recovering && (
             <SessionAreaSelector
               event={event}
@@ -441,51 +462,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         }}
       >
         {recovering ? 'Kembali ke acara' : 'Sudah mendaftar? Pulihkan tiket'}
-      </button>
-    </>
-  )
-}
-
-function TicketPreview({
-  event,
-  token,
-  code,
-  onRequest,
-}: {
-  event: PublicEvent
-  token: string
-  code: string
-  onRequest: () => void
-}) {
-  const preview = useQuery(publicEventQueries.preview(event.slug, token))
-  if (preview.isPending) return <p role="status">Memuat tiket…</p>
-  if (preview.data)
-    return (
-      <TicketView
-        ticket={{
-          event,
-          code,
-          token,
-          name: preview.data.name,
-          qr: preview.data.qr,
-          ticket_holder_info: preview.data.ticket_holder_info,
-          session_title: preview.data.session_title,
-          area: preview.data.area,
-          gate: preview.data.gate,
-          rsvp_status: preview.data.rsvp_status,
-          rsvp_updated_at: preview.data.rsvp_updated_at,
-          checked_at: preview.data.checked_at,
-        }}
-      />
-    )
-  return (
-    <>
-      <RequestError error={preview.error} />
-      <button className={primary} onClick={() => void preview.refetch()}>
-        Coba lagi
-      </button>
-      <button className={secondary} onClick={onRequest}>
-        Pulihkan tiket
       </button>
     </>
   )

@@ -2,6 +2,7 @@ import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
 import type { EventLink, EventSession } from '../models/admin-event'
 import type { EventFormField } from '../models/event-form'
+import type { InvitePreview } from '../models/invite'
 import type { WaitlistEntry, WaitlistJoinRequest, WaitlistOfferPreview } from '../models/waitlist'
 
 export interface PublicEvent {
@@ -33,6 +34,8 @@ export interface PublicEvent {
   waitlist_offer_hours?: number
   waitlist_offered?: number
   waitlist_waiting?: number
+  is_private?: boolean
+  require_approval?: boolean
   status: 'published' | 'closed' | 'cancelled' | 'archived'
   banner_url?: string
   description_html?: string
@@ -60,6 +63,8 @@ export interface Ticket {
   gate?: string
   rsvp_status?: RSVPStatus
   rsvp_updated_at?: string | null
+  approval_status?: 'pending' | 'approved' | 'rejected'
+  pending_approval?: boolean
   cancelled_at?: string | null
   checked_at?: string | null
   event: PublicEvent
@@ -83,6 +88,8 @@ export interface Registration {
   phone?: string
   session_id?: string | null
   area?: 'ikhwan' | 'akhwat' | ''
+  invite_code?: string
+  invite_token?: string
   answers?: Record<string, unknown>
 }
 
@@ -92,6 +99,8 @@ export interface FamilyRegistration {
   members: string[]
   session_id?: string | null
   area?: 'ikhwan' | 'akhwat' | ''
+  invite_code?: string
+  invite_token?: string
   answers?: Record<string, unknown>
 }
 
@@ -100,6 +109,7 @@ export interface FamilyTicketBatch {
   email: string
   event: PublicEvent
   tickets: Ticket[]
+  pending_approval?: boolean
   email_sent: boolean
 }
 
@@ -115,6 +125,8 @@ export const publicEvents = {
     api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/registrations', body),
   registerFamily: (slug: string, body: FamilyRegistration) =>
     api.post<ApiItemResponse<FamilyTicketBatch>>(eventPath(slug) + '/family-registrations', body),
+  previewInvite: (slug: string, body: { code?: string; token?: string }) =>
+    api.post<ApiItemResponse<InvitePreview>>(eventPath(slug) + '/invite-preview', body),
   request: (slug: string, email: string) =>
     api.post(eventPath(slug) + '/ticket-requests', { email }),
   replace: (slug: string, token: string) =>

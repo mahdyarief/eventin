@@ -52,6 +52,9 @@ type Event struct {
 	WaitlistOfferHours      int              `json:"waitlist_offer_hours"`
 	WaitlistOffered         int              `json:"waitlist_offered"`
 	WaitlistWaiting         int              `json:"waitlist_waiting"`
+	IsPrivate               bool             `json:"is_private"`
+	RequireApproval         bool             `json:"require_approval"`
+	PendingApprovals        int              `json:"pending_approvals"`
 	Status                  string           `json:"status"`
 	CancelledAt             *time.Time       `json:"cancelled_at"`
 	CancelReason            string           `json:"cancel_reason"`
@@ -73,12 +76,14 @@ type Event struct {
 }
 
 type Registration struct {
-	Name      string         `json:"name"`
-	Email     string         `json:"email"`
-	Phone     string         `json:"phone"`
-	SessionID *uuid.UUID     `json:"session_id,omitempty"`
-	Area      string         `json:"area,omitempty"`
-	Answers   map[string]any `json:"answers,omitempty"`
+	Name        string         `json:"name"`
+	Email       string         `json:"email"`
+	Phone       string         `json:"phone"`
+	SessionID   *uuid.UUID     `json:"session_id,omitempty"`
+	Area        string         `json:"area,omitempty"`
+	InviteCode  string         `json:"invite_code,omitempty"`
+	InviteToken string         `json:"invite_token,omitempty"`
+	Answers     map[string]any `json:"answers,omitempty"`
 }
 
 type CheckIn struct {
@@ -95,6 +100,11 @@ type Attendee struct {
 	AssignedGate        string     `json:"assigned_gate,omitempty"`
 	RSVPStatus          string     `json:"rsvp_status"`
 	RSVPUpdatedAt       *time.Time `json:"rsvp_updated_at,omitempty"`
+	ApprovalStatus      string     `json:"approval_status"`
+	ApprovalNote        string     `json:"approval_note,omitempty"`
+	ApprovedAt          *time.Time `json:"approved_at,omitempty"`
+	RejectedAt          *time.Time `json:"rejected_at,omitempty"`
+	InviteID            *uuid.UUID `json:"invite_id,omitempty"`
 	CancelledAt         *time.Time `json:"cancelled_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
 	CheckedAt           *time.Time `json:"checked_at"`

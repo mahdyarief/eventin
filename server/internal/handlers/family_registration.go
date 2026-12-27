@@ -97,6 +97,30 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 		return err
 	}
 
+	if event.RequireApproval {
+		for i := range tickets {
+			tickets[i] = models.Ticket{
+				Name:            req.Members[i],
+				Event:           updatedEvent,
+				SessionID:       assigned.SessionID,
+				SessionTitle:    assigned.SessionTitle,
+				Area:            assigned.Area,
+				Gate:            assigned.Gate,
+				ApprovalStatus:  models.ApprovalStatusPending,
+				PendingApproval: true,
+			}
+		}
+		batch := models.FamilyTicketBatch{
+			GroupID:         groupID,
+			Email:           req.Email,
+			Event:           updatedEvent,
+			Tickets:         tickets,
+			PendingApproval: true,
+		}
+		c.Set("Cache-Control", "no-store")
+		return dtos.Created(c, batch, fmt.Sprintf("%d pendaftaran keluarga diterima dan menunggu persetujuan admin.", len(batch.Tickets)))
+	}
+
 	for i := range tickets {
 		tickets[i].Name = req.Members[i]
 		tickets[i].Event = updatedEvent

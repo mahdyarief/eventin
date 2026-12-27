@@ -43,7 +43,11 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	if err != nil {
 		return e, assigned, err
 	}
-	if e.Registered+e.WaitlistOffered >= e.Capacity {
+	inviteID, err := consumeInviteTx(ctx, tx, e.ID, e.IsPrivate, guest.InviteCode, guest.InviteToken, 1)
+	if err != nil {
+		return e, assigned, err
+	}
+	if !e.RequireApproval && e.Registered+e.WaitlistOffered >= e.Capacity {
 		return e, assigned, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 
@@ -53,7 +57,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	}
 
 	var existing int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2 AND cancelled_at IS NULL`, e.ID, guest.Email).Scan(&existing); err != nil {
+	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2 AND approval_status IN ('pending','approved') AND cancelled_at IS NULL`, e.ID, guest.Email).Scan(&existing); err != nil {
 		return e, assigned, err
 	}
 	if err = checkContactQuota(e.AllowFamilyRegistration, e.MaxTicketsPerContact, existing, 1); err != nil {
@@ -69,21 +73,29 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 		return e, assigned, err
 	}
 
+	approvalStatus := models.ApprovalStatusApproved
+	if e.RequireApproval {
+		approvalStatus = models.ApprovalStatusPending
+	}
 	var registration uuid.UUID
-	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,session_id,area,gate,answers)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, assigned.SessionID, assigned.Area, assigned.Gate, answersJSON).Scan(&registration)
+	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,session_id,area,gate,answers,approval_status,invite_id)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, assigned.SessionID, assigned.Area, assigned.Gate, answersJSON, approvalStatus, inviteID).Scan(&registration)
 	if err != nil {
 		return e, assigned, err
 	}
-	if _, err = tx.ExecContext(ctx, "INSERT INTO tickets(registration_id,token_hash,code_hash) VALUES($1,$2,$3)", registration, digest(token), digest(code)); err != nil {
-		return e, assigned, err
-	}
-	e.Registered++
-	if assigned.Area == models.AreaIkhwan {
-		e.IkhwanRegistered++
-	}
-	if assigned.Area == models.AreaAkhwat {
-		e.AkhwatRegistered++
+	if !e.RequireApproval {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO tickets(registration_id,token_hash,code_hash) VALUES($1,$2,$3)", registration, digest(token), digest(code)); err != nil {
+			return e, assigned, err
+		}
+		e.Registered++
+		if assigned.Area == models.AreaIkhwan {
+			e.IkhwanRegistered++
+		}
+		if assigned.Area == models.AreaAkhwat {
+			e.AkhwatRegistered++
+		}
+	} else {
+		e.PendingApprovals++
 	}
 	return e, assigned, tx.Commit()
 }

@@ -21,7 +21,9 @@ func TestNormalizeAttendeeStatus(t *testing.T) {
 		{"checked_in", "checked_in", repositories.AttendeeStatusCheckedIn, false},
 		{"not_checked_in", " NOT_CHECKED_IN ", repositories.AttendeeStatusNotCheckedIn, false},
 		{"revoked", "revoked", repositories.AttendeeStatusRevoked, false},
-		{"invalid", "pending", "", true},
+		{"pending", "pending", repositories.AttendeeStatusPending, false},
+		{"rejected", "rejected", repositories.AttendeeStatusRejected, false},
+		{"invalid", "unknown", "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := normalizeAttendeeStatus(tc.input)

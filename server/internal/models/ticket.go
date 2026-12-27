@@ -13,20 +13,22 @@ const (
 )
 
 type Ticket struct {
-	QR            string     `json:"qr"`
-	Name          string     `json:"name"`
-	Code          string     `json:"code"`
-	Token         string     `json:"token"`
-	SessionID     *uuid.UUID `json:"session_id,omitempty"`
-	SessionTitle  string     `json:"session_title,omitempty"`
-	Area          string     `json:"area,omitempty"`
-	Gate          string     `json:"gate,omitempty"`
-	RSVPStatus    string     `json:"rsvp_status,omitempty"`
-	RSVPUpdatedAt *time.Time `json:"rsvp_updated_at,omitempty"`
-	CancelledAt   *time.Time `json:"cancelled_at,omitempty"`
-	CheckedAt     *time.Time `json:"checked_at,omitempty"`
-	Event         Event      `json:"event"`
-	EmailSent     bool       `json:"email_sent"`
+	QR              string     `json:"qr"`
+	Name            string     `json:"name"`
+	Code            string     `json:"code"`
+	Token           string     `json:"token"`
+	SessionID       *uuid.UUID `json:"session_id,omitempty"`
+	SessionTitle    string     `json:"session_title,omitempty"`
+	Area            string     `json:"area,omitempty"`
+	Gate            string     `json:"gate,omitempty"`
+	RSVPStatus      string     `json:"rsvp_status,omitempty"`
+	RSVPUpdatedAt   *time.Time `json:"rsvp_updated_at,omitempty"`
+	ApprovalStatus  string     `json:"approval_status,omitempty"`
+	PendingApproval bool       `json:"pending_approval,omitempty"`
+	CancelledAt     *time.Time `json:"cancelled_at,omitempty"`
+	CheckedAt       *time.Time `json:"checked_at,omitempty"`
+	Event           Event      `json:"event"`
+	EmailSent       bool       `json:"email_sent"`
 }
 
 // MemberTicket omits the secrets that are only shown when a ticket is issued.
@@ -53,12 +55,14 @@ type TicketRSVPState struct {
 }
 
 type FamilyRegistration struct {
-	Email     string         `json:"email"`
-	Phone     string         `json:"phone"`
-	Members   []string       `json:"members"`
-	SessionID *uuid.UUID     `json:"session_id,omitempty"`
-	Area      string         `json:"area,omitempty"`
-	Answers   map[string]any `json:"answers,omitempty"`
+	Email       string         `json:"email"`
+	Phone       string         `json:"phone"`
+	Members     []string       `json:"members"`
+	SessionID   *uuid.UUID     `json:"session_id,omitempty"`
+	Area        string         `json:"area,omitempty"`
+	InviteCode  string         `json:"invite_code,omitempty"`
+	InviteToken string         `json:"invite_token,omitempty"`
+	Answers     map[string]any `json:"answers,omitempty"`
 }
 
 type TicketAssignment struct {
@@ -69,9 +73,10 @@ type TicketAssignment struct {
 }
 
 type FamilyTicketBatch struct {
-	GroupID   uuid.UUID `json:"group_id"`
-	Email     string    `json:"email"`
-	Event     Event     `json:"event"`
-	Tickets   []Ticket  `json:"tickets"`
-	EmailSent bool      `json:"email_sent"`
+	GroupID         uuid.UUID `json:"group_id"`
+	Email           string    `json:"email"`
+	Event           Event     `json:"event"`
+	Tickets         []Ticket  `json:"tickets"`
+	PendingApproval bool      `json:"pending_approval,omitempty"`
+	EmailSent       bool      `json:"email_sent"`
 }

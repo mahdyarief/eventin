@@ -134,7 +134,7 @@ func resolveRegistrationAssignmentTx(
 		}
 		var sessionRegistered int
 		if err = tx.QueryRowContext(ctx, `
-			SELECT count(*) FROM registrations WHERE event_id=$1 AND session_id=$2 AND cancelled_at IS NULL`, e.ID, s.ID,
+			SELECT count(*) FROM registrations WHERE event_id=$1 AND session_id=$2 AND approval_status='approved' AND cancelled_at IS NULL`, e.ID, s.ID,
 		).Scan(&sessionRegistered); err != nil {
 			return out, err
 		}

@@ -12,6 +12,7 @@ import type {
   EventSessionInput,
 } from '../models/admin-event'
 import type { EventFormField, EventFormFieldInput } from '../models/event-form'
+import type { EventInvite, InviteCreateRequest, InviteCreateResult } from '../models/invite'
 import type { WaitlistAdvanceResult, WaitlistEntry } from '../models/waitlist'
 
 const events = '/api/v1/events'
@@ -66,6 +67,11 @@ export const adminEvents = {
   waitlist: (id: string) => api.get<ApiItemResponse<WaitlistEntry[]>>(`${events}/${id}/waitlist`),
   advanceWaitlist: (id: string) =>
     api.post<ApiItemResponse<WaitlistAdvanceResult>>(`${events}/${id}/waitlist/advance`),
+  invites: (id: string) => api.get<ApiItemResponse<EventInvite[]>>(`${events}/${id}/invites`),
+  createInvite: ({ id, body }: { id: string; body: InviteCreateRequest }) =>
+    api.post<ApiItemResponse<InviteCreateResult>>(`${events}/${id}/invites`, body),
+  revokeInvite: ({ id, inviteId }: { id: string; inviteId: string }) =>
+    api.post<ApiItemResponse<EventInvite>>(`${events}/${id}/invites/${inviteId}/revoke`),
   checkIn: (id: string, request: CheckInRequest) =>
     api.post<ApiItemResponse<CheckInResult>>(
       `${events}/${id}/checkins`,
