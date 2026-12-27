@@ -62,7 +62,9 @@ export default function AppSidebar({ user, userError, onRetryUser, ...props }: A
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain title="Menu" items={menu.navMenu.overview} />
+        {menu.groups.map((group) => (
+          <NavMain key={group.title} title={group.title} items={group.items} />
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={userInfo} userError={userError} onRetryUser={onRetryUser} />

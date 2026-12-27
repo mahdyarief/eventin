@@ -53,33 +53,35 @@ export function SeriesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight">Kajian berseri & sertifikat</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             Kelompokkan pertemuan berseri, pantau kehadiran lintas acara, dan terbitkan sertifikat
             PDF otomatis.
           </p>
         </div>
-        <Button onClick={openCreate}>
+        <Button className="shrink-0" onClick={openCreate}>
           <IconPlus className="mr-1.5 size-4" />
           Seri baru
         </Button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="h-fit">
-          <CardHeader className="pb-3">
+          <CardHeader className="flex-col items-start gap-0.5 px-4 py-3.5">
             <CardTitle className="text-base">Daftar seri</CardTitle>
-            <CardDescription>{items.length} seri kajian</CardDescription>
+            <CardDescription className="text-xs tabular-nums">
+              {items.length} seri kajian
+            </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-2 p-3">
             {listQuery.isLoading ? (
               <p className="py-4 text-center text-sm text-muted-foreground">Memuat...</p>
             ) : null}
             {!listQuery.isLoading && items.length === 0 ? (
-              <p className="rounded-md border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
+              <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">
                 Belum ada seri kajian. Buat seri pertama Anda.
               </p>
             ) : null}
@@ -91,19 +93,24 @@ export function SeriesPage() {
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedId(item.id)}
-                      className={`w-full rounded-md border px-3 py-2.5 text-left transition-colors ${
+                      className={`w-full rounded-lg border px-3 py-2.5 text-left transition-colors ${
                         selected
                           ? 'border-teal-700 bg-teal-50/60 dark:bg-teal-950/30'
-                          : 'hover:bg-muted/50'
+                          : 'border-border hover:bg-muted/50'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-medium leading-tight">{item.title}</span>
-                        <Badge variant="outline" className="shrink-0">
+                        <span className="min-w-0 flex-1 text-sm leading-snug font-medium">
+                          {item.title}
+                        </span>
+                        <Badge
+                          variant="outline"
+                          className="shrink-0 whitespace-nowrap tabular-nums"
+                        >
                           {item.certificate_threshold_percent}%
                         </Badge>
                       </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
                         {item.events_count} pertemuan · {item.certificates_count} sertifikat
                       </p>
                     </button>
@@ -113,7 +120,7 @@ export function SeriesPage() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {!activeSeries ? (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-16 text-center">
@@ -127,14 +134,14 @@ export function SeriesPage() {
           ) : (
             <>
               <Card>
-                <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 space-y-0">
-                  <div>
-                    <CardTitle>{activeSeries.title}</CardTitle>
-                    <CardDescription className="mt-1">
+                <CardHeader className="flex flex-col items-start justify-between gap-3 border-b-0 px-5 py-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <CardTitle className="text-lg leading-snug">{activeSeries.title}</CardTitle>
+                    <CardDescription className="truncate">
                       {activeSeries.description || `Slug: ${activeSeries.slug}`}
                     </CardDescription>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
                     <Button size="sm" variant="outline" onClick={() => openEdit(activeSeries)}>
                       <IconPencil className="mr-1.5 size-3.5" />
                       Edit
@@ -142,7 +149,7 @@ export function SeriesPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-destructive"
+                      className="text-destructive hover:text-destructive"
                       onClick={() => handleDelete(activeSeries)}
                       disabled={deleteMut.isPending}
                     >
@@ -153,10 +160,12 @@ export function SeriesPage() {
                 </CardHeader>
               </Card>
 
-              <Tabs defaultValue="attendance" className="space-y-4">
-                <TabsList>
+              <Tabs defaultValue="attendance" className="gap-4">
+                <TabsList className="h-10 w-fit max-w-full justify-start border border-border/60 bg-muted/60 p-1">
                   <TabsTrigger value="attendance">Kehadiran & sertifikat</TabsTrigger>
-                  <TabsTrigger value="events">Pertemuan ({activeSeries.events_count})</TabsTrigger>
+                  <TabsTrigger value="events">
+                    Pertemuan (<span className="tabular-nums">{activeSeries.events_count}</span>)
+                  </TabsTrigger>
                 </TabsList>
                 <TabsContent value="attendance">
                   <SeriesAttendancePanel series={activeSeries} />

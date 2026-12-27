@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 
+import { formatConversionRate, shouldShowConversion } from '@/components/events/admin/event-metrics'
 import { ReportBarChart, type ReportBarDatum } from '@/components/events/admin/ReportBarChart'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -172,12 +173,12 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
               <dt className="text-xs text-muted-foreground">Konversi pendaftar</dt>
               <dd className="mt-1 text-2xl font-semibold text-sky-700 tabular-nums dark:text-sky-400">
-                {report.page_views > 0 ? formatPercent(report.conversion_rate) : '—'}
+                {formatConversionRate(report.page_views, report.registered, report.conversion_rate)}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                {report.page_views > 0
+                {shouldShowConversion(report.page_views, report.registered)
                   ? 'pendaftar aktif / kunjungan'
-                  : 'belum ada kunjungan tercatat'}
+                  : 'data kunjungan belum cukup'}
               </p>
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
