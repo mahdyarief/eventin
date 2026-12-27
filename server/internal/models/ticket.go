@@ -33,15 +33,16 @@ type Ticket struct {
 
 // MemberTicket omits the secrets that are only shown when a ticket is issued.
 type MemberTicket struct {
-	Event        Event      `json:"event"`
-	Name         string     `json:"name"`
-	SessionTitle string     `json:"session_title,omitempty"`
-	Area         string     `json:"area,omitempty"`
-	Gate         string     `json:"gate,omitempty"`
-	RSVPStatus   string     `json:"rsvp_status,omitempty"`
-	CheckedAt    *time.Time `json:"checked_at"`
-	CancelledAt  *time.Time `json:"cancelled_at,omitempty"`
-	Revoked      bool       `json:"revoked"`
+	Event          Event      `json:"event"`
+	RegistrationID *uuid.UUID `json:"registration_id,omitempty"`
+	Name           string     `json:"name"`
+	SessionTitle   string     `json:"session_title,omitempty"`
+	Area           string     `json:"area,omitempty"`
+	Gate           string     `json:"gate,omitempty"`
+	RSVPStatus     string     `json:"rsvp_status,omitempty"`
+	CheckedAt      *time.Time `json:"checked_at"`
+	CancelledAt    *time.Time `json:"cancelled_at,omitempty"`
+	Revoked        bool       `json:"revoked"`
 }
 
 type TicketRSVPState struct {
