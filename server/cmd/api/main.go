@@ -47,11 +47,7 @@ func run() error {
 	}
 	defer db.Close()
 
-	fallbackSecret := os.Getenv("AUTH_SECRET")
-	if fallbackSecret == "" {
-		fallbackSecret = cfg.App.Secret
-	}
-	ticketCipher, err := ticketcrypto.NewFromStrings(cfg.App.TicketEncryptionKey, fallbackSecret)
+	ticketCipher, err := ticketcrypto.NewFromStrings(cfg.App.TicketEncryptionKey, cfg.App.Secret)
 	if err != nil {
 		return fmt.Errorf("init ticket encryption: %w", err)
 	}
