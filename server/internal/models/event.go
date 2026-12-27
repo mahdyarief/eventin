@@ -88,9 +88,12 @@ type Registration struct {
 }
 
 type CheckIn struct {
-	Name      string    `json:"name"`
-	CheckedAt time.Time `json:"checked_at"`
-	Result    string    `json:"result"`
+	Name         string    `json:"name"`
+	CheckedAt    time.Time `json:"checked_at"`
+	Result       string    `json:"result"`
+	Gate         string    `json:"gate,omitempty"`
+	SessionTitle string    `json:"session_title,omitempty"`
+	Message      string    `json:"message,omitempty"`
 }
 
 type CheckInCandidate struct {

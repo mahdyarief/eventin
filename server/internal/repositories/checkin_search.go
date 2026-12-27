@@ -2,8 +2,6 @@ package repositories
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"strings"
 	"unicode"
 
@@ -52,54 +50,6 @@ func checkInCandidateStatus(c models.CheckInCandidate) string {
 		return AttendeeStatusCheckedIn
 	}
 	return AttendeeStatusNotCheckedIn
-}
-
-func checkInAuthorizedTx(ctx context.Context, tx *sql.Tx, eventID, userID uuid.UUID) error {
-	var allowed bool
-	err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users u WHERE u.id=$1 AND
-        (u.role='super_user' OR EXISTS(SELECT 1 FROM event_staff WHERE event_id=$2 AND user_id=u.id)))`, userID, eventID).Scan(&allowed)
-	if err != nil {
-		return err
-	}
-	if !allowed {
-		return apperr.ErrForbidden
-	}
-	return nil
-}
-
-func lockTicketByRegistrationTx(ctx context.Context, tx *sql.Tx, eventID, registrationID uuid.UUID) (uuid.UUID, string, error) {
-	var name, approvalStatus string
-	var cancelledAt sql.NullTime
-	err := tx.QueryRowContext(ctx, `SELECT r.name, r.approval_status, r.cancelled_at
-        FROM registrations r JOIN events e ON e.id=r.event_id
-        WHERE r.event_id=$1 AND r.id=$2 AND e.status IN ('published','closed')
-        FOR UPDATE OF r`, eventID, registrationID).Scan(&name, &approvalStatus, &cancelledAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return uuid.Nil, "", apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
-	}
-	if err != nil {
-		return uuid.Nil, "", err
-	}
-	if approvalStatus != models.ApprovalStatusApproved {
-		return uuid.Nil, "", apperr.New(apperr.KindConflict, "Tiket belum disetujui atau ditolak.")
-	}
-	if cancelledAt.Valid {
-		return uuid.Nil, "", apperr.New(apperr.KindConflict, "Pendaftaran telah dibatalkan.")
-	}
-
-	var ticketID uuid.UUID
-	var revokedAt sql.NullTime
-	err = tx.QueryRowContext(ctx, `SELECT id, revoked_at FROM tickets WHERE registration_id=$1 FOR UPDATE`, registrationID).Scan(&ticketID, &revokedAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return uuid.Nil, "", apperr.New(apperr.KindConflict, "Tiket belum diterbitkan.")
-	}
-	if err != nil {
-		return uuid.Nil, "", err
-	}
-	if revokedAt.Valid {
-		return uuid.Nil, "", apperr.New(apperr.KindConflict, "Tiket sudah dicabut.")
-	}
-	return ticketID, name, nil
 }
 
 const checkInSearchQuery = `

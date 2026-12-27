@@ -85,6 +85,63 @@ export interface CheckInResult {
   result: 'accepted' | 'already_checked_in'
   name: string
   checked_at: string
+  gate?: string
+  session_title?: string
+  message?: string
+}
+
+export interface EventStaffAssignment {
+  user_id: string
+  email: string
+  role: EventRole
+  assigned_gate: string
+  assigned_session_id?: string | null
+  assigned_session_title?: string
+}
+
+export interface StaffAssignInput {
+  email: string
+  role: EventRole
+  assigned_gate?: string
+  assigned_session_id?: string
+}
+
+export type ScanLogStatus =
+  'accepted' | 'already_checked_in' | 'denied' | 'wrong_session' | 'wrong_event' | 'revoked'
+
+export type ScanLogMethod = 'qr' | 'code' | 'search'
+
+export interface ScanLog {
+  id: string
+  event_id: string
+  ticket_id?: string | null
+  registration_id?: string | null
+  session_id?: string | null
+  session_title?: string
+  scanned_by: string
+  scanned_by_email: string
+  scanned_at: string
+  gate: string
+  method: ScanLogMethod
+  status: ScanLogStatus
+  message?: string
+  attendee_name?: string
+}
+
+export interface ScanLogFilter {
+  status?: ScanLogStatus | ''
+  gate?: string
+  session_id?: string
+  staff_id?: string
+  limit?: number
+  offset?: number
+}
+
+export interface ScanLogList {
+  items: ScanLog[]
+  total: number
+  limit: number
+  offset: number
 }
 
 export interface DuplicateEventInput {

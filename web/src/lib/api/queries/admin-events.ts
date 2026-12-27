@@ -1,6 +1,6 @@
 import { queryOptions, mutationOptions } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/providers/react-query'
-import type { CheckInRequest, EventRole } from '../models/admin-event'
+import type { CheckInRequest, ScanLogFilter, StaffAssignInput } from '../models/admin-event'
 import { adminEvents } from '../services/admin-events'
 
 const key = ['manage-events']
@@ -89,10 +89,19 @@ export const adminEventQueries = {
         refreshEvents()
       },
     }),
+  staff: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'staff', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.listStaff(id)).data.data ?? [],
+    }),
   assign: (id: string) =>
     mutationOptions({
-      mutationFn: (body: { email: string; role: EventRole }) => adminEvents.assign(id, body),
-      onSuccess: refreshAttendance,
+      mutationFn: (body: StaffAssignInput) => adminEvents.assign(id, body),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'staff', id] })
+        refreshAttendance()
+      },
     }),
   download: () =>
     mutationOptions({
@@ -162,6 +171,18 @@ export const adminEventQueries = {
       staleTime: 0,
       queryFn: async () => (await adminEvents.searchCheckInAttendees(id, q.trim())).data.data ?? [],
     }),
+  scanLogs: (id: string, filter: ScanLogFilter) =>
+    queryOptions({
+      queryKey: [...key, 'scan-logs', id, filter],
+      enabled: Boolean(id),
+      queryFn: async () =>
+        (await adminEvents.scanLogs(id, filter)).data.data ?? {
+          items: [],
+          total: 0,
+          limit: filter.limit ?? 25,
+          offset: filter.offset ?? 0,
+        },
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {
@@ -170,7 +191,13 @@ export const adminEventQueries = {
         return data.data
       },
       networkMode: 'always',
-      onSuccess: refreshAttendance,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+        refreshAttendance()
+      },
+      onError: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+      },
       gcTime: 0,
     }),
 }

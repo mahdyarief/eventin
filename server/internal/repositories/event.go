@@ -276,16 +276,3 @@ func (r *EventRepository) DeleteDraft(ctx context.Context, id uuid.UUID) (string
 	}
 	return bannerFile, tx.Commit()
 }
-
-func (r *EventRepository) Assign(ctx context.Context, id uuid.UUID, email, role string) error {
-	res, err := r.execContext(ctx, `INSERT INTO event_staff(event_id,user_id,role)
-        SELECT $1,u.id,$3 FROM users u JOIN authula.users a ON a.id=u.id
-        WHERE lower(trim(a.email))=$2 AND a.email_verified
-          AND NOT EXISTS (SELECT 1 FROM authula.users other WHERE other.id<>a.id
-              AND other.email_verified AND lower(trim(other.email))=$2)
-        ON CONFLICT(event_id,user_id) DO UPDATE SET role=excluded.role`, id, email, role)
-	if err != nil {
-		return err
-	}
-	return requireAffected(res, "Akun panitia belum terdaftar.")
-}

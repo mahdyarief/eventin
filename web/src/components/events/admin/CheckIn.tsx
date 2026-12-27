@@ -9,10 +9,14 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import CheckInSearch from './CheckInSearch'
+import ScanLogsPanel from './ScanLogsPanel'
 
 const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
 
+type CheckInTab = 'scan' | 'logs'
+
 export default function CheckIn({ event }: { event: ManagedEvent }) {
+  const [tab, setTab] = useState<CheckInTab>('scan')
   const [camera, setCamera] = useState(false)
   const [gate, setGate] = useState(event.gate)
   const manual = useTextForm({ code: '' }, ({ code }) => {
@@ -30,103 +34,144 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
   }
   return (
     <div className="grid gap-5 px-5 pb-6">
-      <div className="flex justify-between gap-2 rounded-lg bg-muted px-4 py-3">
-        <span>Sudah hadir</span>
-        <strong>
-          {event.checked_in} dari {event.registered} peserta
-        </strong>
-      </div>
-      <label className="grid gap-2 font-medium">
-        Gerbang
-        <Input
-          value={gate}
-          onChange={(e) => setGate(e.target.value)}
-          placeholder="Opsional"
-          disabled={check.isPending || camera}
-        />
-      </label>
-      <div aria-live="polite">
-        {check.isPending && <p>Memeriksa tiket…</p>}
-        {check.data && (
-          <div
-            className={
-              accepted
-                ? 'rounded-xl bg-emerald-50 p-5 text-emerald-950'
-                : 'rounded-xl bg-amber-50 p-5 text-amber-950'
-            }
-          >
-            <div className="flex items-center gap-2 text-base font-semibold">
-              <StatusIcon size={20} />
-              {accepted ? 'Check-in berhasil' : 'Tiket sudah digunakan'}
-            </div>
-            <p className="mt-2 break-words text-xl font-bold">{check.data.name}</p>
-            <p>
-              Masuk pada{' '}
-              {new Date(check.data.checked_at).toLocaleString('id-ID', {
-                timeZone: event.timezone,
-                dateStyle: 'medium',
-                timeStyle: 'medium',
-              })}
-            </p>
-          </div>
-        )}
-        {check.error && (
-          <div role="alert" className="grid gap-3 rounded-lg border border-destructive/40 p-4">
-            <p className="text-destructive">{axiosErrorMessage(check.error)}</p>
-            <Button variant="outline" onClick={() => check.mutate(check.variables)}>
-              Periksa ulang tiket ini
-            </Button>
-          </div>
-        )}
-      </div>
-      {camera ? (
-        <Suspense fallback={<p>Menyiapkan kamera…</p>}>
-          <CameraScanner
-            onScan={(token: string) => verify({ token })}
-            onClose={() => setCamera(false)}
-          />
-        </Suspense>
-      ) : (
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu check-in">
         <Button
-          disabled={check.isPending}
-          size="lg"
+          type="button"
+          role="tab"
+          aria-selected={tab === 'scan'}
+          variant={tab === 'scan' ? 'primary' : 'outline'}
+          size="sm"
+          onClick={() => setTab('scan')}
+        >
+          Pindai &amp; Cari
+        </Button>
+        <Button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'logs'}
+          variant={tab === 'logs' ? 'primary' : 'outline'}
+          size="sm"
           onClick={() => {
-            check.reset()
-            setCamera(true)
+            setCamera(false)
+            setTab('logs')
           }}
         >
-          <ScanLine />
-          Pindai QR
+          Riwayat Scan
         </Button>
-      )}
-      <CheckInSearch
-        event={event}
-        disabled={check.isPending || camera}
-        onCheckIn={(registration_id) => verify({ registration_id })}
-      />
-      <form className="grid gap-2 border-t pt-5" onSubmit={manual.onSubmit}>
-        <label className="grid gap-2 font-medium">
-          Kode tiket manual
-          <Input
-            value={code}
-            autoComplete="off"
-            placeholder="12 karakter"
-            className="font-mono uppercase tracking-wider placeholder:normal-case"
-            onChange={(e) => {
-              manual.setValue('code', e.target.value)
-              if (!check.isIdle) check.reset()
-            }}
+      </div>
+      {tab === 'logs' ? (
+        <ScanLogsPanel event={event} />
+      ) : (
+        <>
+          <div className="flex justify-between gap-2 rounded-lg bg-muted px-4 py-3">
+            <span>Sudah hadir</span>
+            <strong>
+              {event.checked_in} dari {event.registered} peserta
+            </strong>
+          </div>
+          <label className="grid gap-2 font-medium">
+            Gerbang
+            <Input
+              value={gate}
+              onChange={(e) => setGate(e.target.value)}
+              placeholder="Opsional"
+              disabled={check.isPending || camera}
+            />
+          </label>
+          <div aria-live="polite">
+            {check.isPending && <p>Memeriksa tiket…</p>}
+            {check.data && (
+              <div
+                className={
+                  accepted
+                    ? 'rounded-xl bg-emerald-50 p-5 text-emerald-950'
+                    : 'rounded-xl bg-amber-50 p-5 text-amber-950'
+                }
+              >
+                <div className="flex items-center gap-2 text-base font-semibold">
+                  <StatusIcon size={20} />
+                  {accepted ? 'Check-in berhasil' : 'Tiket sudah digunakan'}
+                </div>
+                <p className="mt-2 break-words text-xl font-bold">{check.data.name}</p>
+                <p>
+                  Masuk pada{' '}
+                  {new Date(check.data.checked_at).toLocaleString('id-ID', {
+                    timeZone: event.timezone,
+                    dateStyle: 'medium',
+                    timeStyle: 'medium',
+                  })}
+                </p>
+                {(check.data.gate || check.data.session_title) && (
+                  <p className="mt-1 text-sm opacity-90">
+                    {[
+                      check.data.gate ? `Gerbang: ${check.data.gate}` : '',
+                      check.data.session_title ? `Sesi: ${check.data.session_title}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+              </div>
+            )}
+            {check.error && (
+              <div role="alert" className="grid gap-3 rounded-lg border border-destructive/40 p-4">
+                <p className="text-destructive">{axiosErrorMessage(check.error)}</p>
+                <Button variant="outline" onClick={() => check.mutate(check.variables)}>
+                  Periksa ulang tiket ini
+                </Button>
+              </div>
+            )}
+          </div>
+          {camera ? (
+            <Suspense fallback={<p>Menyiapkan kamera…</p>}>
+              <CameraScanner
+                onScan={(token: string) => verify({ token })}
+                onClose={() => setCamera(false)}
+              />
+            </Suspense>
+          ) : (
+            <Button
+              disabled={check.isPending}
+              size="lg"
+              onClick={() => {
+                check.reset()
+                setCamera(true)
+              }}
+            >
+              <ScanLine />
+              Pindai QR
+            </Button>
+          )}
+          <CheckInSearch
+            event={event}
             disabled={check.isPending || camera}
+            onCheckIn={(registration_id) => verify({ registration_id })}
           />
-        </label>
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={!code.trim() || check.isPending || camera}
-        >
-          Check-in dengan kode
-        </Button>
-      </form>
+          <form className="grid gap-2 border-t pt-5" onSubmit={manual.onSubmit}>
+            <label className="grid gap-2 font-medium">
+              Kode tiket manual
+              <Input
+                value={code}
+                autoComplete="off"
+                placeholder="12 karakter"
+                className="font-mono uppercase tracking-wider placeholder:normal-case"
+                onChange={(e) => {
+                  manual.setValue('code', e.target.value)
+                  if (!check.isIdle) check.reset()
+                }}
+                disabled={check.isPending || camera}
+              />
+            </label>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={!code.trim() || check.isPending || camera}
+            >
+              Check-in dengan kode
+            </Button>
+          </form>
+        </>
+      )}
     </div>
   )
 }

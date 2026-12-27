@@ -182,48 +182,77 @@ type Scan struct {
 
 func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, error) {
 	var result models.CheckIn
+	method := scanMethod(s)
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return result, err
 	}
 	defer tx.Rollback()
 
-	if err = checkInAuthorizedTx(ctx, tx, s.EventID, s.UserID); err != nil {
-		return result, err
-	}
-
-	var ticket uuid.UUID
-	if s.RegistrationID != uuid.Nil {
-		ticket, result.Name, err = lockTicketByRegistrationTx(ctx, tx, s.EventID, s.RegistrationID)
-	} else {
-		query := `SELECT t.id,r.name FROM tickets t JOIN registrations r ON r.id=t.registration_id
-            JOIN events e ON e.id=r.event_id WHERE r.event_id=$1 AND e.status IN ('published','closed') AND t.revoked_at IS NULL AND `
-		credential := s.Token
-		if s.Token != "" {
-			query += "t.token_hash=$2"
-		} else {
-			query += "t.code_hash=$2"
-			credential = s.Code
-		}
-		err = tx.QueryRowContext(ctx, query+" FOR UPDATE OF t", s.EventID, digest(credential)).Scan(&ticket, &result.Name)
-		if errors.Is(err, sql.ErrNoRows) {
-			return result, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
-		}
-	}
+	access, err := loadStaffAccessTx(ctx, tx, s.EventID, s.UserID)
 	if err != nil {
 		return result, err
 	}
+	effectiveGate, _ := effectiveCheckInGate(access, s.Gate)
 
-	result.Result = "accepted"
+	meta, found, err := lookupTicketMetaTx(ctx, tx, s)
+	if err != nil {
+		return result, err
+	}
+	if !found {
+		_ = tx.Rollback()
+		msg := "Tiket tidak valid untuk acara ini."
+		_ = r.insertScanLog(ctx, models.ScanLog{
+			EventID:   s.EventID,
+			ScannedBy: s.UserID,
+			Gate:      effectiveGate,
+			Method:    method,
+			Status:    models.ScanStatusDenied,
+			Message:   msg,
+		})
+		return result, apperr.New(apperr.KindNotFound, "%s", msg)
+	}
+
+	gate, status, msg := evaluateCheckInAccess(s.EventID, access, s.Gate, meta)
+	if status != models.ScanStatusAccepted {
+		_ = tx.Rollback()
+		var ticketPtr, regPtr *uuid.UUID
+		if meta.EventID == s.EventID {
+			if meta.HasTicket {
+				ticketPtr = &meta.TicketID
+			}
+			regPtr = &meta.RegistrationID
+		}
+		_ = r.insertScanLog(ctx, models.ScanLog{
+			EventID:        s.EventID,
+			TicketID:       ticketPtr,
+			RegistrationID: regPtr,
+			SessionID:      meta.SessionID,
+			ScannedBy:      s.UserID,
+			Gate:           gate,
+			Method:         method,
+			Status:         status,
+			Message:        msg,
+			AttendeeName:   meta.Name,
+		})
+		return result, checkInAccessError(status, msg)
+	}
+
+	ticket := meta.TicketID
+	result.Name = meta.Name
+	result.Gate = gate
+	result.SessionTitle = meta.SessionTitle
+	result.Result = models.ScanStatusAccepted
 	err = tx.QueryRowContext(ctx, `INSERT INTO checkins(ticket_id,checked_by,gate) VALUES($1,$2,$3)
-        ON CONFLICT(ticket_id) DO NOTHING RETURNING checked_at`, ticket, s.UserID, s.Gate).Scan(&result.CheckedAt)
+        ON CONFLICT(ticket_id) DO NOTHING RETURNING checked_at`, ticket, s.UserID, gate).Scan(&result.CheckedAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		result.Result = "already_checked_in"
+		result.Result = models.ScanStatusAlreadyCheckedIn
 		err = tx.QueryRowContext(ctx, "SELECT checked_at FROM checkins WHERE ticket_id=$1", ticket).Scan(&result.CheckedAt)
 	}
 	if err != nil {
 		return result, err
 	}
+	isReplay := false
 	if s.RequestID != uuid.Nil {
 		var fingerprint []byte
 		var accepted bool
@@ -231,15 +260,36 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 		// A replay after a lost response must return the first outcome, even across processes.
 		err = tx.QueryRowContext(ctx, `INSERT INTO checkin_requests(event_id,user_id,request_id,ticket_id,fingerprint,accepted)
             VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,request_id)
-            DO UPDATE SET request_id=excluded.request_id RETURNING fingerprint,accepted`, s.EventID, s.UserID, s.RequestID, ticket, input, result.Result == "accepted").Scan(&fingerprint, &accepted)
+            DO UPDATE SET request_id=excluded.request_id RETURNING fingerprint,accepted`, s.EventID, s.UserID, s.RequestID, ticket, input, result.Result == models.ScanStatusAccepted).Scan(&fingerprint, &accepted)
 		if err != nil {
 			return result, err
 		}
 		if !bytes.Equal(input, fingerprint) {
 			return result, apperr.New(apperr.KindConflict, "ID permintaan telah digunakan dengan data lain.")
 		}
-		if accepted {
-			result.Result = "accepted"
+		if accepted && result.Result != models.ScanStatusAccepted {
+			result.Result = models.ScanStatusAccepted
+			isReplay = true
+		}
+	}
+	if !isReplay {
+		logMsg := "Kehadiran tercatat."
+		if result.Result == models.ScanStatusAlreadyCheckedIn {
+			logMsg = "Tiket sudah digunakan."
+		}
+		if err = insertScanLogTx(ctx, tx, models.ScanLog{
+			EventID:        s.EventID,
+			TicketID:       &ticket,
+			RegistrationID: &meta.RegistrationID,
+			SessionID:      meta.SessionID,
+			ScannedBy:      s.UserID,
+			Gate:           gate,
+			Method:         method,
+			Status:         result.Result,
+			Message:        logMsg,
+			AttendeeName:   meta.Name,
+		}); err != nil {
+			return result, err
 		}
 	}
 	return result, tx.Commit()

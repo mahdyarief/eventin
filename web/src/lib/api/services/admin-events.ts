@@ -3,10 +3,13 @@ import { api } from '../client-fetch'
 import type {
   ManagedEvent,
   EventDraft,
-  EventRole,
   CheckInRequest,
   CheckInResult,
   CheckInCandidate,
+  EventStaffAssignment,
+  StaffAssignInput,
+  ScanLogFilter,
+  ScanLogList,
   DuplicateEventInput,
   CreateRecurrencesInput,
   EventSession,
@@ -61,8 +64,12 @@ export const adminEvents = {
     api.get<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`),
   replaceFormFields: ({ id, fields }: { id: string; fields: EventFormFieldInput[] }) =>
     api.put<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`, { fields }),
-  assign: (id: string, body: { email: string; role: EventRole }) =>
-    api.put(`${events}/${id}/staff`, body),
+  listStaff: (id: string) =>
+    api.get<ApiItemResponse<EventStaffAssignment[]>>(`${events}/${id}/staff`),
+  assign: (id: string, body: StaffAssignInput) =>
+    api.put<ApiItemResponse<EventStaffAssignment>>(`${events}/${id}/staff`, body),
+  scanLogs: (id: string, params: ScanLogFilter) =>
+    api.get<ApiItemResponse<ScanLogList>>(`${events}/${id}/checkins/logs`, { params }),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
   ticketsPdf: (id: string) =>
