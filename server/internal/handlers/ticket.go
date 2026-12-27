@@ -76,10 +76,8 @@ func (h *EventHandler) RequestRecovery(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if send {
-		if err = h.sendRecovery(email, slug, token); err != nil {
-			h.app.Logger.Warn("ticket recovery email delivery failed")
-		}
+	if send && h.sendRecovery(email, slug, token) != nil {
+		h.app.Logger.Warn("ticket recovery email delivery failed")
 	}
 	return dtos.Message(c, fiber.StatusAccepted, "Jika terdaftar, tautan pemulihan akan dikirim melalui email.")
 }
@@ -103,6 +101,17 @@ func (h *EventHandler) Replace(c fiber.Ctx) error {
 	return h.respondWithTicket(c, guest, ticket)
 }
 
+func scanRequestID(key string) (uuid.UUID, error) {
+	if key == "" {
+		return uuid.Nil, nil
+	}
+	id, err := uuid.Parse(key)
+	if err != nil || id == uuid.Nil {
+		return uuid.Nil, apperr.New(apperr.KindBadRequest, "ID permintaan tidak valid.")
+	}
+	return id, nil
+}
+
 func (h *EventHandler) CheckIn(c fiber.Ctx) error {
 	id, err := pathID(c, "event")
 	if err != nil {
@@ -121,11 +130,9 @@ func (h *EventHandler) CheckIn(c fiber.Ctx) error {
 	if (s.Code == "") == (s.Token == "") || len(s.Code) > 64 || len(s.Token) > 256 || len(s.Gate) > 150 {
 		return apperr.New(apperr.KindBadRequest, "Gunakan satu QR atau kode tiket yang valid.")
 	}
-	if key := c.Get("X-Idempotency-Key"); key != "" {
-		s.RequestID, err = uuid.Parse(key)
-		if err != nil || s.RequestID == uuid.Nil {
-			return apperr.New(apperr.KindBadRequest, "ID permintaan tidak valid.")
-		}
+	s.RequestID, err = scanRequestID(c.Get("X-Idempotency-Key"))
+	if err != nil {
+		return err
 	}
 	result, err := h.repo().CheckIn(c.Context(), s)
 	if err != nil {

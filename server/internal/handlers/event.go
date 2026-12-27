@@ -131,9 +131,9 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	var err error
 	if c.Method() == fiber.MethodPatch {
 		e, err = h.managed(c, true)
-		if err != nil {
-			return err
-		}
+	}
+	if err != nil {
+		return err
 	}
 	id := e.ID
 	if err = readJSON(c, &e); err != nil {
