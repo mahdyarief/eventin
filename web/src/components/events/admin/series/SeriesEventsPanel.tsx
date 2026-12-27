@@ -58,19 +58,24 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
-        <div>
+      <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1 space-y-1">
           <CardTitle className="text-base">Pertemuan terhubung</CardTitle>
           <CardDescription>
             Urutkan acara yang termasuk dalam seri ini. Satu acara hanya dapat tergabung di satu
             seri.
           </CardDescription>
         </div>
-        <Button size="sm" onClick={handleSave} disabled={setEventsMut.isPending}>
+        <Button
+          size="sm"
+          className="shrink-0"
+          onClick={handleSave}
+          disabled={setEventsMut.isPending}
+        >
           {setEventsMut.isPending ? 'Menyimpan...' : 'Simpan urutan'}
         </Button>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 p-5">
         {selectedIds.length === 0 ? (
           <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
             Belum ada acara yang dihubungkan ke seri ini.
