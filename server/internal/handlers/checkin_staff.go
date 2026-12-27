@@ -130,6 +130,7 @@ func (h *EventHandler) ListStaff(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	c.Set("Cache-Control", "no-store")
 	return dtos.OK(c, items)
 }
 

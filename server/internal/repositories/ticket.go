@@ -100,18 +100,22 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	return e, assigned, tx.Commit()
 }
 
-func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, token string) (bool, error) {
-	res, err := r.execContext(ctx, `UPDATE tickets t SET recovery_hash=$3,recovery_expires_at=now()+interval '30 minutes'
+func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, token string) (uuid.UUID, bool, error) {
+	var eventID uuid.UUID
+	err := r.queryRowContext(ctx, `UPDATE tickets t SET recovery_hash=$3,recovery_expires_at=now()+interval '30 minutes'
         FROM registrations r JOIN events e ON e.id=r.event_id
         WHERE t.registration_id=r.id AND e.slug=$1 AND lower(trim(r.email))=$2 AND e.status IN ('published','closed') AND t.revoked_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)
         AND (t.recovery_expires_at IS NULL OR t.recovery_expires_at < now()+interval '29 minutes')
-        AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id AND c.status <> 'undone')`, slug, email, digest(token))
-	if err != nil {
-		return false, err
+        AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id AND c.status <> 'undone')
+        RETURNING r.event_id`, slug, email, digest(token)).Scan(&eventID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return uuid.Nil, false, nil
 	}
-	n, err := res.RowsAffected()
-	return n > 0, err
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	return eventID, true, nil
 }
 
 func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]models.MemberTicket, error) {

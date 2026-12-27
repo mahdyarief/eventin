@@ -10,4 +10,12 @@ export namespace Models {
   export type Speaker = import('./speaker').Speaker
   export type Location = import('./location').Location
   export type EventSeries = import('./series').EventSeries
+  export type EmailTemplateView = import('./email').EmailTemplateView
+  export type EmailJob = import('./email').EmailJob
+  export type EventInvite = import('./invite').EventInvite
+  export type EventMaterial = import('./material').EventMaterial
+  export type EventVolunteer = import('./volunteer').EventVolunteer
+  export type EventVolunteerShift = import('./volunteer').EventVolunteerShift
+  export type WaitlistEntry = import('./waitlist').WaitlistEntry
+  export type WhatsAppTemplateView = import('./whatsapp').WhatsAppTemplateView
 }

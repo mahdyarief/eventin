@@ -9,6 +9,9 @@ import { healthQueries } from './health'
 import { locationQueries } from './location'
 import { speakerQueries } from './speaker'
 import { seriesQueries } from './series'
+import { emailQueries } from './email'
+import { materialQueries } from './materials'
+import { whatsappTemplateQueries } from './whatsapp'
 
 export const queries = {
   member: memberQueries,
@@ -22,4 +25,7 @@ export const queries = {
   speakers: speakerQueries,
   locations: locationQueries,
   series: seriesQueries,
+  email: emailQueries,
+  materials: materialQueries,
+  whatsapp: whatsappTemplateQueries,
 } as const

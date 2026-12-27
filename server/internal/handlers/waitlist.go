@@ -137,6 +137,7 @@ func (h *EventHandler) ListWaitlist(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	c.Set("Cache-Control", "no-store")
 	return dtos.OK(c, entries)
 }
 

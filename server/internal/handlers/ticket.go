@@ -98,11 +98,11 @@ func (h *EventHandler) RequestRecovery(c fiber.Ctx) error {
 	}
 	token := ticketToken()
 	slug := c.Params("slug")
-	send, err := h.repo().RequestRecovery(c.Context(), slug, email, token)
+	eventID, send, err := h.repo().RequestRecovery(c.Context(), slug, email, token)
 	if err != nil {
 		return err
 	}
-	if send && h.sendRecovery(email, slug, token) != nil {
+	if send && h.sendRecovery(eventID, email, slug, token) != nil {
 		h.app.Logger.Warn("ticket recovery email delivery failed")
 	}
 	return dtos.Message(c, fiber.StatusAccepted, "Jika terdaftar, tautan pemulihan akan dikirim melalui email.")

@@ -198,7 +198,7 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 	})
 }
 
-func (h *EventHandler) sendRecovery(email, slug, token string) error {
+func (h *EventHandler) sendRecovery(eventID uuid.UUID, email, slug, token string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -207,7 +207,7 @@ func (h *EventHandler) sendRecovery(email, slug, token string) error {
 	data := h.organizerData(ctx)
 	data.TicketURL = link
 	bodyHTML := "<p>Buka tautan berikut untuk mengonfirmasi penggantian tiket. QR lama akan berhenti berlaku setelah Anda mengonfirmasi.</p><p>Abaikan email ini jika Anda tidak meminta penggantian.</p>"
-	return h.enqueueEmailJob(ctx, uuid.Nil, emailqueue.KindRecovery, email, "Ganti tiket Eventin", emailqueue.JobPayload{
+	return h.enqueueEmailJob(ctx, eventID, emailqueue.KindRecovery, email, "Ganti tiket Eventin", emailqueue.JobPayload{
 		Text: text,
 		HTML: emailtpl.WrapBrandedHTML("Ganti tiket Eventin", bodyHTML, data),
 	})

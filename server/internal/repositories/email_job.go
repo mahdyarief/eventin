@@ -98,7 +98,9 @@ func (r *EmailJobRepository) Claim(ctx context.Context, now, staleBefore time.Ti
 	return jobs, rows.Err()
 }
 
-// MarkSent marks a claimed job as successfully delivered.
+// MarkSent marks a claimed job as successfully delivered and scrubs sensitive
+// payload fields (text, html, attachment tokens) while preserving non-sensitive
+// metadata such as ticket_codes for delivery history compatibility.
 func (r *EmailJobRepository) MarkSent(ctx context.Context, id uuid.UUID, sentAt time.Time) error {
 	_, err := r.execContext(ctx, `
 		UPDATE email_jobs
@@ -106,6 +108,13 @@ func (r *EmailJobRepository) MarkSent(ctx context.Context, id uuid.UUID, sentAt 
 		    sent_at = $2,
 		    locked_at = NULL,
 		    last_error = '',
+		    payload = jsonb_strip_nulls(jsonb_build_object(
+		        'scrubbed', true,
+		        'ticket_codes', CASE
+		            WHEN jsonb_typeof(payload) = 'object' THEN payload->'ticket_codes'
+		            ELSE NULL
+		        END
+		    )),
 		    updated_at = $2
 		WHERE id = $1`, id, sentAt)
 	return err
