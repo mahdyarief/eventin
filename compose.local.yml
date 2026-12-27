@@ -37,6 +37,13 @@ services:
       SUPER_USER: ${SUPER_USER:-}
       FROM_ADDRESS: ${FROM_ADDRESS:-noreply@example.com}
       RESEND_API_KEY: ${RESEND_API_KEY:-re_test}
+      UPLOAD_DIR: /app/uploads
+      TICKET_ENCRYPTION_KEY: ${TICKET_ENCRYPTION_KEY:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - uploads:/app/uploads
 
   tunnel:
     image: cloudflare/cloudflared:latest
@@ -48,3 +55,4 @@ services:
 
 volumes:
   data:
+  uploads:
