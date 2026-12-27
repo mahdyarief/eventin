@@ -275,6 +275,10 @@ func firstNonEmpty(values ...string) string {
 
 // assemblePDF writes a valid PDF 1.4 file with exact byte-offset xref table.
 func assemblePDF(pageStreams [][]byte) []byte {
+	return assemblePDFWithSize(pageStreams, pageWidth, pageHeight)
+}
+
+func assemblePDFWithSize(pageStreams [][]byte, width, height float64) []byte {
 	var out bytes.Buffer
 	out.WriteString("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n")
 
@@ -303,7 +307,7 @@ func assemblePDF(pageStreams [][]byte) []byte {
 		contentObjID := pageObjID + 1
 		writeObj(pageObjID, fmt.Sprintf(
 			"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents %d 0 R >>",
-			pageWidth, pageHeight, contentObjID,
+			width, height, contentObjID,
 		))
 		offsets = append(offsets, out.Len())
 		fmt.Fprintf(&out, "%d 0 obj\n<< /Length %d >>\nstream\n", contentObjID, len(stream))

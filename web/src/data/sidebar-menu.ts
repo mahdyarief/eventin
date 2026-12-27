@@ -1,4 +1,5 @@
 import {
+  IconAward,
   IconCategory,
   IconCalendarEvent,
   IconMail,
@@ -56,6 +57,13 @@ const NAV_SPEAKERS: NavMainItem = {
   items: [],
 }
 
+const NAV_SERIES: NavMainItem = {
+  title: 'Kajian berseri',
+  url: '/series',
+  icon: IconAward,
+  items: [],
+}
+
 const NAV_LOCATIONS: NavMainItem = {
   title: 'Lokasi',
   url: '/master/locations',
@@ -74,6 +82,7 @@ const NAV_SETTINGS: NavMainItem = {
 const MENUS: Record<RoleName, NavMainItem[]> = {
   [ROLES.SUPER_USER]: [
     NAV_DASHBOARD,
+    NAV_SERIES,
     NAV_ATTENDEES,
     NAV_EMAIL_HISTORY,
     NAV_CATEGORIES,

@@ -185,4 +185,16 @@ func routes(r *fiber.App, app *app.Application) {
 	locations.Delete("/:id", m.Authorization, m.SuperUser, idempotent, h.Location.Delete)
 	locations.Put("/:id/restore", m.Authorization, m.SuperUser, idempotent, h.Location.Restore)
 	locations.Delete("/:id/force", m.Authorization, m.SuperUser, idempotent, h.Location.DeletePermanently)
+
+	series := v1.Group("/series", m.Authorization, m.SuperUser)
+	series.Get("/", h.Series.List)
+	series.Get("/:id", h.Series.Get)
+	series.Post("/", idempotent, h.Series.Create)
+	series.Put("/:id", idempotent, h.Series.Update)
+	series.Delete("/:id", idempotent, h.Series.Delete)
+	series.Put("/:id/events", idempotent, h.Series.SetEvents)
+	series.Get("/:id/attendance", h.Series.Attendance)
+	series.Get("/:id/certificates", h.Series.ListCertificates)
+	series.Post("/:id/certificates/issue", idempotent, h.Series.IssueCertificates)
+	series.Get("/:id/certificates/:certificateId/pdf", h.Series.DownloadCertificatePDF)
 }

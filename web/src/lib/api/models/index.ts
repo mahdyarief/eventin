@@ -9,4 +9,5 @@ export namespace Models {
   export type Category = import('./category').Category
   export type Speaker = import('./speaker').Speaker
   export type Location = import('./location').Location
+  export type EventSeries = import('./series').EventSeries
 }

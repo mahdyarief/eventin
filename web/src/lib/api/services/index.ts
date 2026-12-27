@@ -8,6 +8,7 @@ import { categoryServices } from './category'
 import { healthServices } from './health'
 import { locationServices } from './location'
 import { speakerServices } from './speaker'
+import { seriesServices } from './series'
 
 export const services = {
   member: memberServices,
@@ -20,4 +21,5 @@ export const services = {
   categories: categoryServices,
   speakers: speakerServices,
   locations: locationServices,
+  series: seriesServices,
 } as const
