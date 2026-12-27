@@ -123,12 +123,12 @@ func insertDraftClone(ctx context.Context, tx *sql.Tx, e models.Event, slug stri
 	var id uuid.UUID
 	err := tx.QueryRowContext(ctx, `
 		INSERT INTO events(
-			slug, title, speaker, location, gate, starts_at, timezone,
+			slug, title, speaker, speaker_id, location, location_id, gate, starts_at, timezone,
 			registration_opens_at, registration_closes_at, capacity, status,
 			banner_file, description_html
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		RETURNING id`,
-		slug, e.Title, e.Speaker, e.Location, e.Gate, e.StartsAt, e.Timezone,
+		slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone,
 		e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, models.EventStatusDraft,
 		e.BannerFile, e.DescriptionHTML,
 	).Scan(&id)

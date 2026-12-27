@@ -19,6 +19,8 @@ import { Route as appAttendeesIndexRouteImport } from './routes/(app)/attendees/
 import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/index'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
 import { Route as appMasterCategoriesIndexRouteImport } from './routes/(app)/master/categories/index'
+import { Route as appMasterLocationsIndexRouteImport } from './routes/(app)/master/locations/index'
+import { Route as appMasterSpeakersIndexRouteImport } from './routes/(app)/master/speakers/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +72,16 @@ const appMasterCategoriesIndexRoute =
     path: '/master/categories/',
     getParentRoute: () => appRouteRoute,
   } as any)
+const appMasterLocationsIndexRoute = appMasterLocationsIndexRouteImport.update({
+  id: '/master/locations/',
+  path: '/master/locations/',
+  getParentRoute: () => appRouteRoute,
+} as any)
+const appMasterSpeakersIndexRoute = appMasterSpeakersIndexRouteImport.update({
+  id: '/master/speakers/',
+  path: '/master/speakers/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -81,6 +93,8 @@ export interface FileRoutesByFullPath {
   '/dashboard/': typeof appDashboardIndexRoute
   '/settings/': typeof appSettingsIndexRoute
   '/master/categories/': typeof appMasterCategoriesIndexRoute
+  '/master/locations/': typeof appMasterLocationsIndexRoute
+  '/master/speakers/': typeof appMasterSpeakersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,6 +106,8 @@ export interface FileRoutesByTo {
   '/dashboard': typeof appDashboardIndexRoute
   '/settings': typeof appSettingsIndexRoute
   '/master/categories': typeof appMasterCategoriesIndexRoute
+  '/master/locations': typeof appMasterLocationsIndexRoute
+  '/master/speakers': typeof appMasterSpeakersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -105,6 +121,8 @@ export interface FileRoutesById {
   '/(app)/dashboard/': typeof appDashboardIndexRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
   '/(app)/master/categories/': typeof appMasterCategoriesIndexRoute
+  '/(app)/master/locations/': typeof appMasterLocationsIndexRoute
+  '/(app)/master/speakers/': typeof appMasterSpeakersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -118,6 +136,8 @@ export interface FileRouteTypes {
     | '/dashboard/'
     | '/settings/'
     | '/master/categories/'
+    | '/master/locations/'
+    | '/master/speakers/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -129,6 +149,8 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/settings'
     | '/master/categories'
+    | '/master/locations'
+    | '/master/speakers'
   id:
     | '__root__'
     | '/'
@@ -141,6 +163,8 @@ export interface FileRouteTypes {
     | '/(app)/dashboard/'
     | '/(app)/settings/'
     | '/(app)/master/categories/'
+    | '/(app)/master/locations/'
+    | '/(app)/master/speakers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -224,6 +248,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appMasterCategoriesIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/master/locations/': {
+      id: '/(app)/master/locations/'
+      path: '/master/locations'
+      fullPath: '/master/locations/'
+      preLoaderRoute: typeof appMasterLocationsIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
+    '/(app)/master/speakers/': {
+      id: '/(app)/master/speakers/'
+      path: '/master/speakers'
+      fullPath: '/master/speakers/'
+      preLoaderRoute: typeof appMasterSpeakersIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
   }
 }
 
@@ -232,6 +270,8 @@ interface appRouteRouteChildren {
   appDashboardIndexRoute: typeof appDashboardIndexRoute
   appSettingsIndexRoute: typeof appSettingsIndexRoute
   appMasterCategoriesIndexRoute: typeof appMasterCategoriesIndexRoute
+  appMasterLocationsIndexRoute: typeof appMasterLocationsIndexRoute
+  appMasterSpeakersIndexRoute: typeof appMasterSpeakersIndexRoute
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
@@ -239,6 +279,8 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appDashboardIndexRoute: appDashboardIndexRoute,
   appSettingsIndexRoute: appSettingsIndexRoute,
   appMasterCategoriesIndexRoute: appMasterCategoriesIndexRoute,
+  appMasterLocationsIndexRoute: appMasterLocationsIndexRoute,
+  appMasterSpeakersIndexRoute: appMasterSpeakersIndexRoute,
 }
 
 const appRouteRouteWithChildren = appRouteRoute._addFileChildren(

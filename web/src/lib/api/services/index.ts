@@ -6,6 +6,8 @@ import { publicEvents } from './public-events'
 import { authServices } from './auth'
 import { categoryServices } from './category'
 import { healthServices } from './health'
+import { locationServices } from './location'
+import { speakerServices } from './speaker'
 
 export const services = {
   member: memberServices,
@@ -16,4 +18,6 @@ export const services = {
   health: healthServices,
   auth: authServices,
   categories: categoryServices,
+  speakers: speakerServices,
+  locations: locationServices,
 } as const

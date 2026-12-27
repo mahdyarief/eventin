@@ -6,6 +6,8 @@ import { publicEventQueries } from './public-events'
 import { authQueries } from './auth'
 import { categoryQueries } from './category'
 import { healthQueries } from './health'
+import { locationQueries } from './location'
+import { speakerQueries } from './speaker'
 
 export const queries = {
   member: memberQueries,
@@ -16,4 +18,6 @@ export const queries = {
   health: healthQueries,
   auth: authQueries,
   categories: categoryQueries,
+  speakers: speakerQueries,
+  locations: locationQueries,
 } as const

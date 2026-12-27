@@ -6,6 +6,8 @@ type Repositories struct {
 	Organizer OrganizerRepository
 	Event     EventRepository
 	Category  CategoryRepository
+	Speaker   SpeakerRepository
+	Location  LocationRepository
 	User      UserRepository
 }
 
@@ -17,6 +19,8 @@ func New(db *sql.DB) Repositories {
 		Event:     EventRepository{base},
 		Organizer: OrganizerRepository{base},
 		Category:  CategoryRepository{base},
+		Speaker:   SpeakerRepository{base},
+		Location:  LocationRepository{base},
 		User:      UserRepository{base},
 	}
 }

@@ -10,6 +10,7 @@ import type { ManagedEvent, EventStatus } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
 import { EventBannerField } from './EventBannerField'
+import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
 import { RichTextEditor } from './RichTextEditor'
 
 const zones = [
@@ -44,6 +45,8 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const isLifecycleLocked = event?.status === 'cancelled' || event?.status === 'archived'
   const [slug, setSlug] = useState(event?.slug ?? '')
   const [customSlug, setCustomSlug] = useState(Boolean(event))
+  const [speakerId, setSpeakerId] = useState(event?.speaker_id ?? '')
+  const [locationId, setLocationId] = useState(event?.location_id ?? '')
   const [descriptionHtml, setDescriptionHtml] = useState(event?.description_html ?? '')
   const [validation, setValidation] = useState('')
   const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
@@ -85,7 +88,9 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             title: field('title'),
             slug: hasRegistrations && event ? event.slug : slug,
             speaker: field('speaker'),
+            speaker_id: speakerId || null,
             location: field('location'),
+            location_id: locationId || null,
             gate: field('gate'),
             capacity: Number(field('capacity')),
             timezone: zone.name,
@@ -157,11 +162,32 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       </label>
       <label>
         Pemateri (opsional)
-        <Input {...form.field('speaker')} />
+        <SpeakerDirectoryPicker
+          speakerId={speakerId}
+          onSelect={(nextId, displayName) => {
+            setSpeakerId(nextId)
+            if (displayName) form.setValue('speaker', displayName)
+          }}
+        />
+        <Input {...form.field('speaker')} placeholder="Atau ketik nama pemateri secara manual" />
       </label>
       <label>
         Lokasi
-        <Input required {...form.field('location')} />
+        <LocationDirectoryPicker
+          locationId={locationId}
+          onSelect={(nextId, name, defaultGate) => {
+            setLocationId(nextId)
+            if (name) form.setValue('location', name)
+            if (defaultGate && !form.field('gate').value.trim()) {
+              form.setValue('gate', defaultGate)
+            }
+          }}
+        />
+        <Input
+          required
+          {...form.field('location')}
+          placeholder="Atau ketik nama lokasi secara manual"
+        />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label>

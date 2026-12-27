@@ -19,7 +19,10 @@ type Event struct {
 	Slug                 string           `json:"slug"`
 	Title                string           `json:"title"`
 	Speaker              string           `json:"speaker"`
+	SpeakerID            *uuid.UUID       `json:"speaker_id,omitempty"`
 	Location             string           `json:"location"`
+	LocationID           *uuid.UUID       `json:"location_id,omitempty"`
+	LocationMapsURL      string           `json:"location_maps_url,omitempty"`
 	Gate                 string           `json:"gate"`
 	StartsAt             time.Time        `json:"starts_at"`
 	Timezone             string           `json:"timezone"`

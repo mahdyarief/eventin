@@ -1,4 +1,10 @@
-import { IconCalendarEvent, IconDoorEnter, IconMapPin, IconMicrophone } from '@tabler/icons-react'
+import {
+  IconCalendarEvent,
+  IconDoorEnter,
+  IconExternalLink,
+  IconMapPin,
+  IconMicrophone,
+} from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -8,6 +14,7 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
+import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
 
 import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState, schedule } from './event-time'
@@ -67,7 +74,22 @@ export function PublicEventPage({ slug }: { slug: string }) {
                     <div key={label} className="grid grid-cols-[auto_1fr] gap-x-3">
                       <Icon size={21} className="row-span-2 mt-0.5" aria-hidden />
                       <dt className="text-sm text-[#526c66]">{label}</dt>
-                      <dd className="font-bold wrap-anywhere">{value}</dd>
+                      <dd className="font-bold wrap-anywhere">
+                        {value}
+                        {label === 'Lokasi' &&
+                          event.location_maps_url &&
+                          isSafeGoogleMapsUrl(event.location_maps_url) && (
+                            <a
+                              href={event.location_maps_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1 flex w-fit items-center gap-1 text-sm font-semibold text-[#086451] underline-offset-4 hover:underline"
+                            >
+                              <span>Buka di Google Maps</span>
+                              <IconExternalLink size={15} aria-hidden />
+                            </a>
+                          )}
+                      </dd>
                     </div>
                   ),
               )}

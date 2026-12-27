@@ -7,6 +7,8 @@ type Handlers struct {
 	Event     *EventHandler
 	Health    *healthHandler
 	Category  *categoryHandler
+	Speaker   *speakerHandler
+	Location  *locationHandler
 	Me        *meHandler
 }
 
@@ -16,6 +18,8 @@ func New(app *app.Application) *Handlers {
 		Event:     &EventHandler{app: app},
 		Organizer: &organizerHandler{app: app},
 		Category:  &categoryHandler{app: app},
+		Speaker:   &speakerHandler{app: app},
+		Location:  &locationHandler{app: app},
 		Me:        &meHandler{app: app},
 	}
 }

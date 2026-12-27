@@ -103,4 +103,22 @@ func routes(r *fiber.App, app *app.Application) {
 	categories.Delete("/:id", m.Authorization, m.SuperUser, idempotent, h.Category.Delete)
 	categories.Put("/:id/restore", m.Authorization, m.SuperUser, idempotent, h.Category.Restore)
 	categories.Delete("/:id/force", m.Authorization, m.SuperUser, idempotent, h.Category.DeletePermanently)
+
+	speakers := v1.Group("/speakers")
+	speakers.Get("/", h.Speaker.List)
+	speakers.Get("/:id", h.Speaker.Get)
+	speakers.Post("/", m.Authorization, m.SuperUser, idempotent, h.Speaker.Create)
+	speakers.Put("/:id", m.Authorization, m.SuperUser, idempotent, h.Speaker.Update)
+	speakers.Delete("/:id", m.Authorization, m.SuperUser, idempotent, h.Speaker.Delete)
+	speakers.Put("/:id/restore", m.Authorization, m.SuperUser, idempotent, h.Speaker.Restore)
+	speakers.Delete("/:id/force", m.Authorization, m.SuperUser, idempotent, h.Speaker.DeletePermanently)
+
+	locations := v1.Group("/locations")
+	locations.Get("/", h.Location.List)
+	locations.Get("/:id", h.Location.Get)
+	locations.Post("/", m.Authorization, m.SuperUser, idempotent, h.Location.Create)
+	locations.Put("/:id", m.Authorization, m.SuperUser, idempotent, h.Location.Update)
+	locations.Delete("/:id", m.Authorization, m.SuperUser, idempotent, h.Location.Delete)
+	locations.Put("/:id/restore", m.Authorization, m.SuperUser, idempotent, h.Location.Restore)
+	locations.Delete("/:id/force", m.Authorization, m.SuperUser, idempotent, h.Location.DeletePermanently)
 }

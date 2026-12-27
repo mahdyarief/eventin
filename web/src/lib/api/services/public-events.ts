@@ -8,7 +8,10 @@ export interface PublicEvent {
   slug: string
   title: string
   speaker: string
+  speaker_id?: string | null
   location: string
+  location_id?: string | null
+  location_maps_url?: string
   gate: string
   starts_at: string
   timezone: string

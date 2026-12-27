@@ -1,6 +1,8 @@
 import {
   IconCategory,
   IconCalendarEvent,
+  IconMapPin,
+  IconMicrophone,
   IconSettings,
   IconUsers,
   IconWorld,
@@ -39,6 +41,20 @@ const NAV_CATEGORIES: NavMainItem = {
   items: [],
 }
 
+const NAV_SPEAKERS: NavMainItem = {
+  title: 'Pemateri',
+  url: '/master/speakers',
+  icon: IconMicrophone,
+  items: [],
+}
+
+const NAV_LOCATIONS: NavMainItem = {
+  title: 'Lokasi',
+  url: '/master/locations',
+  icon: IconMapPin,
+  items: [],
+}
+
 const NAV_SETTINGS: NavMainItem = {
   title: 'Pengaturan',
   url: '/settings',
@@ -48,7 +64,15 @@ const NAV_SETTINGS: NavMainItem = {
 
 /** Menus by role. Only routes that actually exist are listed. */
 const MENUS: Record<RoleName, NavMainItem[]> = {
-  [ROLES.SUPER_USER]: [NAV_DASHBOARD, NAV_ATTENDEES, NAV_CATEGORIES, NAV_SETTINGS, NAV_PUBLIC],
+  [ROLES.SUPER_USER]: [
+    NAV_DASHBOARD,
+    NAV_ATTENDEES,
+    NAV_CATEGORIES,
+    NAV_SPEAKERS,
+    NAV_LOCATIONS,
+    NAV_SETTINGS,
+    NAV_PUBLIC,
+  ],
   [ROLES.USER]: [NAV_DASHBOARD, NAV_PUBLIC],
 }
 

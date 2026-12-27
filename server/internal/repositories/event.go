@@ -15,7 +15,9 @@ import (
 type EventRepository struct{ BaseRepository }
 
 const eventColumns = `
- e.id, e.slug, e.title, e.speaker, e.location, e.gate, e.starts_at, e.timezone,
+ e.id, e.slug, e.title, e.speaker, e.speaker_id, e.location, e.location_id,
+ COALESCE((SELECT l.maps_url FROM locations l WHERE l.id=e.location_id AND l.deleted_at IS NULL), ''),
+ e.gate, e.starts_at, e.timezone,
  e.registration_opens_at, e.registration_closes_at, e.capacity, e.status,
  e.cancelled_at, e.cancel_reason, e.archived_at, e.banner_file, e.description_html,
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id),
@@ -30,7 +32,7 @@ const managedEvents = `SELECT ` + eventColumns + `, CASE WHEN u.role='super_user
  WHERE (u.role='super_user' OR s.role IS NOT NULL)`
 
 func eventFields(e *models.Event) []any {
-	return []any{&e.ID, &e.Slug, &e.Title, &e.Speaker, &e.Location, &e.Gate, &e.StartsAt, &e.Timezone,
+	return []any{&e.ID, &e.Slug, &e.Title, &e.Speaker, &e.SpeakerID, &e.Location, &e.LocationID, &e.LocationMapsURL, &e.Gate, &e.StartsAt, &e.Timezone,
 		&e.RegistrationOpensAt, &e.RegistrationClosesAt, &e.Capacity, &e.Status,
 		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.BannerFile, &e.DescriptionHTML,
 		&e.Registered, &e.CheckedIn, &e.Role}
@@ -102,15 +104,15 @@ func validateEventUpdate(currentStatus, nextStatus, currentSlug, nextSlug string
 }
 
 func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, error) {
-	args := []any{e.Slug, e.Title, e.Speaker, e.Location, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.Status, e.DescriptionHTML}
+	args := []any{e.Slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.Status, e.DescriptionHTML}
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	defer tx.Rollback()
 
-	query := `INSERT INTO events(slug,title,speaker,location,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,status,description_html)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`
+	query := `INSERT INTO events(slug,title,speaker,speaker_id,location,location_id,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,status,description_html)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`
 	if e.ID != uuid.Nil {
 		// Registration also locks this row before checking capacity.
 		var slug, currentStatus string
@@ -125,8 +127,8 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 			return uuid.Nil, err
 		}
 		args = append(args, e.ID)
-		query = `UPDATE events SET slug=$1,title=$2,speaker=$3,location=$4,gate=$5,starts_at=$6,timezone=$7,
-            registration_opens_at=$8,registration_closes_at=$9,capacity=$10,status=$11,description_html=$12 WHERE id=$13 RETURNING id`
+		query = `UPDATE events SET slug=$1,title=$2,speaker=$3,speaker_id=$4,location=$5,location_id=$6,gate=$7,starts_at=$8,timezone=$9,
+            registration_opens_at=$10,registration_closes_at=$11,capacity=$12,status=$13,description_html=$14 WHERE id=$15 RETURNING id`
 	}
 	if err = tx.QueryRowContext(ctx, query, args...).Scan(&e.ID); err != nil {
 		var pg *pgconn.PgError

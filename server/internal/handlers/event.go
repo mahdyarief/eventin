@@ -155,6 +155,50 @@ func normalizeCancelReason(raw string) (string, error) {
 	return reason, nil
 }
 
+func (h *EventHandler) applySpeakerRef(c fiber.Ctx, e *models.Event) error {
+	if e.SpeakerID == nil || *e.SpeakerID == uuid.Nil {
+		return nil
+	}
+	speaker, err := h.app.Repositories.Speaker.Get(c.Context(), *e.SpeakerID)
+	if status, _ := apperr.From(err); status == 404 {
+		return apperr.New(apperr.KindBadRequest, "Pemateri tidak ditemukan.")
+	}
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(e.Speaker) == "" {
+		e.Speaker = strings.TrimSpace(strings.TrimSpace(speaker.Title) + " " + speaker.Name)
+	}
+	return nil
+}
+
+func (h *EventHandler) applyLocationRef(c fiber.Ctx, e *models.Event) error {
+	if e.LocationID == nil || *e.LocationID == uuid.Nil {
+		return nil
+	}
+	location, err := h.app.Repositories.Location.Get(c.Context(), *e.LocationID)
+	if status, _ := apperr.From(err); status == 404 {
+		return apperr.New(apperr.KindBadRequest, "Lokasi tidak ditemukan.")
+	}
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(e.Location) == "" {
+		e.Location = location.Name
+	}
+	if strings.TrimSpace(e.Gate) == "" && location.DefaultGate != "" {
+		e.Gate = location.DefaultGate
+	}
+	return nil
+}
+
+func (h *EventHandler) resolveEventRefs(c fiber.Ctx, e *models.Event) error {
+	if err := h.applySpeakerRef(c, e); err != nil {
+		return err
+	}
+	return h.applyLocationRef(c, e)
+}
+
 func (h *EventHandler) Save(c fiber.Ctx) error {
 	var e models.Event
 	var err error
@@ -169,6 +213,9 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 		return err
 	}
 	e.ID = id // Only the authorized route may select a row to update.
+	if err = h.resolveEventRefs(c, &e); err != nil {
+		return err
+	}
 	if err = validateEvent(&e); err != nil {
 		return err
 	}
