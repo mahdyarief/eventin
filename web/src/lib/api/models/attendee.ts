@@ -35,3 +35,29 @@ export interface AttendeeCreated {
   attendee: Attendee
   ticket: IssuedTicket
 }
+
+export type AttendeeImportRowStatus =
+  'valid' | 'imported' | 'invalid' | 'duplicate_file' | 'duplicate_existing' | 'over_quota'
+
+export interface AttendeeImportRow {
+  row: number
+  name: string
+  email: string
+  phone: string
+  status: AttendeeImportRowStatus
+  reason: string
+}
+
+export interface AttendeeImportSummary {
+  filename: string
+  total_rows: number
+  valid_count: number
+  imported_count: number
+  duplicate_count: number
+  invalid_count: number
+  over_quota_count: number
+  capacity: number
+  registered: number
+  remaining: number
+  rows: AttendeeImportRow[]
+}

@@ -222,4 +222,5 @@ func testEventFlow(t *testing.T, server *fiber.App, db *sql.DB, manager, staff, 
 		t.Fatalf("checked-in replace: %d", res.Status)
 	}
 	testAttendeeManagement(t, server, manager, staff)
+	testAttendeeImport(t, server, manager, staff)
 }

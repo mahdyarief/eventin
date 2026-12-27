@@ -65,6 +65,8 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:id/summary", m.Authorization, h.Event.Summary)
 	events.Get("/:id/attendees", m.Authorization, h.Event.Attendees)
 	events.Post("/:id/attendees", m.Authorization, idempotent, h.Event.AddAttendee)
+	events.Post("/:id/attendees/import/preview", m.Authorization, h.Event.PreviewAttendeeImport)
+	events.Post("/:id/attendees/import", m.Authorization, idempotent, h.Event.CommitAttendeeImport)
 	events.Patch("/:id/attendees/:registrationId", m.Authorization, idempotent, h.Event.UpdateAttendee)
 	events.Post("/:id/attendees/:registrationId/revoke", m.Authorization, idempotent, h.Event.RevokeAttendee)
 	events.Post("/:id/attendees/:registrationId/resend", m.Authorization, idempotent, h.Event.ResendAttendeeTicket)

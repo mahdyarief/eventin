@@ -61,4 +61,21 @@ export const attendeeQueries = {
       },
       onSuccess: () => refreshEventAttendees(eventId),
     }),
+  previewImport: (eventId: string) =>
+    mutationOptions({
+      mutationFn: async (file: File) => {
+        const { data } = await attendeesApi.previewImport(eventId, file)
+        if (!data.data) throw new Error(data.message ?? 'Pratinjau impor gagal dimuat.')
+        return data.data
+      },
+    }),
+  commitImport: (eventId: string) =>
+    mutationOptions({
+      mutationFn: async (file: File) => {
+        const { data } = await attendeesApi.commitImport(eventId, file)
+        if (!data.data) throw new Error(data.message ?? 'Impor peserta gagal diproses.')
+        return data.data
+      },
+      onSuccess: () => refreshEventAttendees(eventId),
+    }),
 }

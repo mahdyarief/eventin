@@ -51,3 +51,26 @@ type AttendeeTicket struct {
 	Attendee Attendee `json:"attendee"`
 	Ticket   Ticket   `json:"ticket"`
 }
+
+type AttendeeImportRow struct {
+	Row    int    `json:"row"`
+	Name   string `json:"name"`
+	Email  string `json:"email"`
+	Phone  string `json:"phone"`
+	Status string `json:"status"`
+	Reason string `json:"reason"`
+}
+
+type AttendeeImportSummary struct {
+	Filename       string              `json:"filename"`
+	TotalRows      int                 `json:"total_rows"`
+	ValidCount     int                 `json:"valid_count"`
+	ImportedCount  int                 `json:"imported_count"`
+	DuplicateCount int                 `json:"duplicate_count"`
+	InvalidCount   int                 `json:"invalid_count"`
+	OverQuotaCount int                 `json:"over_quota_count"`
+	Capacity       int                 `json:"capacity"`
+	Registered     int                 `json:"registered"`
+	Remaining      int                 `json:"remaining"`
+	Rows           []AttendeeImportRow `json:"rows"`
+}

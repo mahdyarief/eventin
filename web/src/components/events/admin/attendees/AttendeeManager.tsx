@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Plus, RefreshCw, Search } from 'lucide-react'
+import { Plus, RefreshCw, Search, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -22,6 +22,7 @@ import type { Attendee, AttendeeStatusFilter, IssuedTicket } from '@/lib/api/mod
 import { attendeeQueries } from '@/lib/api/queries/attendees'
 
 import { AttendeeForm } from './AttendeeForm'
+import { AttendeeImportPanel } from './AttendeeImportPanel'
 import { AttendeeTable } from './AttendeeTable'
 import { IssuedTicketCard } from './IssuedTicketCard'
 
@@ -41,6 +42,7 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const [formState, setFormState] = useState<FormState>()
   const [confirmState, setConfirmState] = useState<ConfirmState>()
   const [issued, setIssued] = useState<{ heading: string; ticket: IssuedTicket }>()
+  const [showImport, setShowImport] = useState(false)
 
   const debouncedSearch = useDebounce({ value: search.trim(), delay: 250 })
   const list = useQuery(attendeeQueries.list(event.id, debouncedSearch, status))
@@ -145,11 +147,19 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
         >
           <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
         </Button>
+        <Button variant="outline" onClick={() => setShowImport((prev) => !prev)}>
+          <Upload />
+          Impor CSV/Excel
+        </Button>
         <Button onClick={openAdd} disabled={remaining === 0}>
           <Plus />
           Tambah peserta
         </Button>
       </div>
+
+      {showImport && (
+        <AttendeeImportPanel eventId={event.id} onClose={() => setShowImport(false)} />
+      )}
 
       {formState?.mode === 'add' && (
         <AttendeeForm

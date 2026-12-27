@@ -4,12 +4,19 @@ import { api } from '../client-fetch'
 import type {
   Attendee,
   AttendeeCreated,
+  AttendeeImportSummary,
   AttendeePayload,
   AttendeeStatusFilter,
   IssuedTicket,
 } from '../models/attendee'
 
 const events = '/api/v1/events'
+
+function importFormData(file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return form
+}
 
 export const attendeesApi = {
   list: (eventId: string, params: { q?: string; status?: AttendeeStatusFilter }) => {
@@ -28,5 +35,15 @@ export const attendeesApi = {
   resend: (eventId: string, registrationId: string) =>
     api.post<ApiItemResponse<IssuedTicket>>(
       `${events}/${eventId}/attendees/${registrationId}/resend`,
+    ),
+  previewImport: (eventId: string, file: File) =>
+    api.post<ApiItemResponse<AttendeeImportSummary>>(
+      `${events}/${eventId}/attendees/import/preview`,
+      importFormData(file),
+    ),
+  commitImport: (eventId: string, file: File) =>
+    api.post<ApiItemResponse<AttendeeImportSummary>>(
+      `${events}/${eventId}/attendees/import`,
+      importFormData(file),
     ),
 }
