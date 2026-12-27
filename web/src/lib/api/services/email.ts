@@ -2,6 +2,8 @@ import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
 import type {
   EmailJob,
+  EmailJobHistoryFilter,
+  EmailJobHistoryPage,
   EmailJobStatus,
   EmailTemplatePreviewResponse,
   EmailTemplateRequest,
@@ -30,6 +32,18 @@ export const emailService = {
   listJobs: (status?: EmailJobStatus, signal?: AbortSignal) =>
     api.get<ApiItemResponse<EmailJob[]>>('/api/v1/email-jobs', {
       params: status ? { status } : undefined,
+      signal,
+    }),
+  listHistory: (filter: EmailJobHistoryFilter, signal?: AbortSignal) =>
+    api.get<ApiItemResponse<EmailJobHistoryPage>>('/api/v1/email-jobs/history', {
+      params: {
+        status: filter.status || undefined,
+        kind: filter.kind || undefined,
+        event_id: filter.event_id || undefined,
+        q: filter.q?.trim() || undefined,
+        limit: filter.limit,
+        offset: filter.offset,
+      },
       signal,
     }),
   retryJob: (jobId: string) =>

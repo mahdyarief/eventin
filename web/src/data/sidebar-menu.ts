@@ -1,6 +1,7 @@
 import {
   IconCategory,
   IconCalendarEvent,
+  IconMail,
   IconMapPin,
   IconMicrophone,
   IconSettings,
@@ -24,6 +25,13 @@ const NAV_ATTENDEES: NavMainItem = {
   title: 'Direktori jamaah',
   url: '/attendees',
   icon: IconUsers,
+  items: [],
+}
+
+const NAV_EMAIL_HISTORY: NavMainItem = {
+  title: 'Riwayat pengiriman',
+  url: '/email-history',
+  icon: IconMail,
   items: [],
 }
 
@@ -67,6 +75,7 @@ const MENUS: Record<RoleName, NavMainItem[]> = {
   [ROLES.SUPER_USER]: [
     NAV_DASHBOARD,
     NAV_ATTENDEES,
+    NAV_EMAIL_HISTORY,
     NAV_CATEGORIES,
     NAV_SPEAKERS,
     NAV_LOCATIONS,

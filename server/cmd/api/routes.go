@@ -60,6 +60,7 @@ func routes(r *fiber.App, app *app.Application) {
 	v1.Put("/email-template", m.Authorization, m.SuperUser, idempotent, h.EmailTemplate.SaveDefault)
 	v1.Post("/email-template/preview", m.Authorization, h.EmailTemplate.Preview)
 	v1.Get("/email-jobs", m.Authorization, m.SuperUser, h.EmailJob.List)
+	v1.Get("/email-jobs/history", m.Authorization, h.EmailJob.History)
 	v1.Post("/email-jobs/:jobId/retry", m.Authorization, m.SuperUser, idempotent, h.EmailJob.Retry)
 	v1.Get("/media/events/:filename", h.Event.ServeBanner)
 

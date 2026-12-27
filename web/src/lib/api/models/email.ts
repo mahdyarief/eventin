@@ -32,9 +32,21 @@ export interface EmailTemplatePreviewResponse {
 
 export type EmailJobStatus = 'pending' | 'processing' | 'sent' | 'failed'
 
+export type EmailJobKind =
+  | 'ticket'
+  | 'family_tickets'
+  | 'recovery'
+  | 'waitlist_offer'
+  | 'rejection'
+  | 'generic'
+  | 'reminder_h1'
+  | 'reminder_soon'
+  | 'announcement'
+
 export interface EmailJob {
   id: string
   event_id?: string
+  event_title?: string
   registration_id?: string
   kind: string
   recipient: string
@@ -48,6 +60,22 @@ export interface EmailJob {
   last_error: string
   created_at: string
   updated_at: string
+}
+
+export interface EmailJobHistoryFilter {
+  status?: EmailJobStatus
+  kind?: EmailJobKind
+  event_id?: string
+  q?: string
+  limit?: number
+  offset?: number
+}
+
+export interface EmailJobHistoryPage {
+  items: EmailJob[]
+  total: number
+  limit: number
+  offset: number
 }
 
 export interface ReminderStatusItem {

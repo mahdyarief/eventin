@@ -154,12 +154,20 @@ export function Dashboard() {
             <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
           </Button>
           {canOpenDirectory && (
-            <Button asChild variant="outline">
-              <Link to="/attendees">
-                <Users />
-                Direktori jamaah
-              </Link>
-            </Button>
+            <>
+              <Button asChild variant="outline">
+                <Link to="/attendees">
+                  <Users />
+                  Direktori jamaah
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/email-history">
+                  <Mail />
+                  Riwayat email
+                </Link>
+              </Button>
+            </>
           )}
           {canCreate && (
             <Button onClick={() => setPanel({ mode: 'create' })}>

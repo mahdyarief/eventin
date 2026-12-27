@@ -213,8 +213,119 @@ func (r *EmailJobRepository) Retry(ctx context.Context, id uuid.UUID, eventScope
 	return job, err
 }
 
+// ListHistory returns paginated email delivery history scoped to events the
+// actor manages. Super users also see global jobs where event_id is NULL.
+func (r *EmailJobRepository) ListHistory(ctx context.Context, actorID uuid.UUID, filter models.EmailJobHistoryFilter) ([]models.EmailJob, int, error) {
+	limit := filter.Limit
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+	offset := filter.Offset
+	if offset < 0 {
+		offset = 0
+	}
+
+	conds := []string{
+		"(u.role = 'super_user' OR (j.event_id IS NOT NULL AND s.role = 'manager'))",
+	}
+	args := []any{actorID}
+
+	if filter.EventID != nil && *filter.EventID != uuid.Nil {
+		args = append(args, *filter.EventID)
+		conds = append(conds, fmt.Sprintf("j.event_id = $%d", len(args)))
+	}
+	if status := strings.TrimSpace(filter.Status); status != "" {
+		args = append(args, status)
+		conds = append(conds, fmt.Sprintf("j.status = $%d", len(args)))
+	}
+	if kind := strings.TrimSpace(filter.Kind); kind != "" {
+		args = append(args, kind)
+		conds = append(conds, fmt.Sprintf("j.kind = $%d", len(args)))
+	}
+	if search := strings.ToLower(strings.TrimSpace(filter.Search)); search != "" {
+		args = append(args, search)
+		conds = append(conds, fmt.Sprintf("strpos(lower(j.recipient), $%d) > 0", len(args)))
+	}
+
+	where := strings.Join(conds, " AND ")
+	fromClause := `
+		FROM email_jobs j
+		JOIN users u ON u.id = $1
+		LEFT JOIN events e ON e.id = j.event_id
+		LEFT JOIN event_staff s ON s.event_id = j.event_id AND s.user_id = u.id
+		WHERE ` + where
+
+	var total int
+	if err := r.queryRowContext(ctx, "SELECT count(*)::int "+fromClause, args...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	if total == 0 || offset >= total {
+		return make([]models.EmailJob, 0), total, nil
+	}
+
+	listArgs := append(append([]any(nil), args...), limit, offset)
+	query := fmt.Sprintf(`
+		SELECT j.id, j.event_id, coalesce(e.title, ''), j.registration_id, j.kind, j.recipient, j.subject, j.payload,
+		       j.status, j.attempts, j.max_attempts, j.next_attempt_at, j.locked_at, j.sent_at,
+		       j.last_error, j.created_at, j.updated_at
+		%s
+		ORDER BY j.created_at DESC, j.id DESC
+		LIMIT $%d OFFSET $%d`, fromClause, len(args)+1, len(args)+2)
+
+	rows, err := r.queryContext(ctx, query, listArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+
+	jobs := make([]models.EmailJob, 0)
+	for rows.Next() {
+		job, err := scanEmailJobWithEvent(rows)
+		if err != nil {
+			return nil, 0, err
+		}
+		jobs = append(jobs, job)
+	}
+	return jobs, total, rows.Err()
+}
+
 type emailJobScanner interface {
 	Scan(dest ...any) error
+}
+
+func scanEmailJobWithEvent(s emailJobScanner) (models.EmailJob, error) {
+	var j models.EmailJob
+	var eventID, regID uuid.NullUUID
+	var payload []byte
+	var lockedAt, sentAt sql.NullTime
+	err := s.Scan(
+		&j.ID, &eventID, &j.EventTitle, &regID, &j.Kind, &j.Recipient, &j.Subject, &payload,
+		&j.Status, &j.Attempts, &j.MaxAttempts, &j.NextAttemptAt, &lockedAt, &sentAt,
+		&j.LastError, &j.CreatedAt, &j.UpdatedAt,
+	)
+	if err != nil {
+		return models.EmailJob{}, err
+	}
+	if eventID.Valid {
+		v := eventID.UUID
+		j.EventID = &v
+	}
+	if regID.Valid {
+		v := regID.UUID
+		j.RegistrationID = &v
+	}
+	if len(payload) > 0 {
+		j.Payload = json.RawMessage(payload)
+	}
+	if lockedAt.Valid {
+		v := lockedAt.Time
+		j.LockedAt = &v
+	}
+	if sentAt.Valid {
+		v := sentAt.Time
+		j.SentAt = &v
+	}
+	return j, nil
 }
 
 func scanEmailJob(s emailJobScanner) (models.EmailJob, error) {

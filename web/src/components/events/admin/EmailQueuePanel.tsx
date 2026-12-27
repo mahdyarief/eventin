@@ -8,29 +8,13 @@ import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EmailJob, EmailJobStatus } from '@/lib/api/models/email'
 import { emailQueries } from '@/lib/api/queries/email'
-
-const statusLabels: Record<EmailJobStatus, string> = {
-  pending: 'Menunggu',
-  processing: 'Memproses',
-  sent: 'Terkirim',
-  failed: 'Gagal',
-}
-
-const statusVariants: Record<EmailJobStatus, 'secondary' | 'warning' | 'success' | 'destructive'> =
-  {
-    pending: 'secondary',
-    processing: 'warning',
-    sent: 'success',
-    failed: 'destructive',
-  }
-
-function formatDateTime(value?: string | null) {
-  if (!value) return '—'
-  return new Date(value).toLocaleString('id-ID', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
-}
+import {
+  EMAIL_JOB_STATUS_LABELS,
+  EMAIL_JOB_STATUS_OPTIONS,
+  EMAIL_JOB_STATUS_VARIANTS,
+  formatEmailJobKind,
+  formatEmailJobTime,
+} from '@/lib/email-job-labels'
 
 export function EmailQueuePanel({ eventId }: { eventId?: string }) {
   const [status, setStatus] = useState<EmailJobStatus | undefined>()
@@ -57,15 +41,7 @@ export function EmailQueuePanel({ eventId }: { eventId?: string }) {
     <div className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter status antrean">
-          {(
-            [
-              [undefined, 'Semua'],
-              ['pending', 'Menunggu'],
-              ['processing', 'Memproses'],
-              ['sent', 'Terkirim'],
-              ['failed', 'Gagal'],
-            ] as const
-          ).map(([value, label]) => (
+          {EMAIL_JOB_STATUS_OPTIONS.map(([value, label]) => (
             <Button
               key={label}
               type="button"
@@ -111,8 +87,12 @@ export function EmailQueuePanel({ eventId }: { eventId?: string }) {
             >
               <div className="grid min-w-0 gap-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant={statusVariants[job.status]} appearance="light" size="sm">
-                    {statusLabels[job.status]}
+                  <Badge
+                    variant={EMAIL_JOB_STATUS_VARIANTS[job.status]}
+                    appearance="light"
+                    size="sm"
+                  >
+                    {EMAIL_JOB_STATUS_LABELS[job.status]}
                   </Badge>
                   <span className="font-medium wrap-anywhere">{job.recipient}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">
@@ -120,12 +100,12 @@ export function EmailQueuePanel({ eventId }: { eventId?: string }) {
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground wrap-anywhere">
-                  {job.subject} · {job.kind}
+                  {job.subject} · {formatEmailJobKind(job.kind)}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {job.status === 'sent'
-                    ? `Terkirim: ${formatDateTime(job.sent_at)}`
-                    : `Jadwal berikutnya: ${formatDateTime(job.next_attempt_at)}`}
+                    ? `Terkirim: ${formatEmailJobTime(job.sent_at)}`
+                    : `Jadwal berikutnya: ${formatEmailJobTime(job.next_attempt_at)}`}
                 </p>
                 {job.last_error && (
                   <p className="text-xs text-destructive wrap-anywhere">Error: {job.last_error}</p>

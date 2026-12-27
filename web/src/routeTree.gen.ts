@@ -17,6 +17,7 @@ import { Route as MemberIndexRouteImport } from './routes/member/index'
 import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
 import { Route as appAttendeesIndexRouteImport } from './routes/(app)/attendees/index'
 import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/index'
+import { Route as appEmailHistoryIndexRouteImport } from './routes/(app)/email-history/index'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
 import { Route as appMasterCategoriesIndexRouteImport } from './routes/(app)/master/categories/index'
 import { Route as appMasterLocationsIndexRouteImport } from './routes/(app)/master/locations/index'
@@ -61,6 +62,11 @@ const appDashboardIndexRoute = appDashboardIndexRouteImport.update({
   path: '/dashboard/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appEmailHistoryIndexRoute = appEmailHistoryIndexRouteImport.update({
+  id: '/email-history/',
+  path: '/email-history/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appSettingsIndexRoute = appSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/sign-in/': typeof SignInIndexRoute
   '/attendees/': typeof appAttendeesIndexRoute
   '/dashboard/': typeof appDashboardIndexRoute
+  '/email-history/': typeof appEmailHistoryIndexRoute
   '/settings/': typeof appSettingsIndexRoute
   '/master/categories/': typeof appMasterCategoriesIndexRoute
   '/master/locations/': typeof appMasterLocationsIndexRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInIndexRoute
   '/attendees': typeof appAttendeesIndexRoute
   '/dashboard': typeof appDashboardIndexRoute
+  '/email-history': typeof appEmailHistoryIndexRoute
   '/settings': typeof appSettingsIndexRoute
   '/master/categories': typeof appMasterCategoriesIndexRoute
   '/master/locations': typeof appMasterLocationsIndexRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/sign-in/': typeof SignInIndexRoute
   '/(app)/attendees/': typeof appAttendeesIndexRoute
   '/(app)/dashboard/': typeof appDashboardIndexRoute
+  '/(app)/email-history/': typeof appEmailHistoryIndexRoute
   '/(app)/settings/': typeof appSettingsIndexRoute
   '/(app)/master/categories/': typeof appMasterCategoriesIndexRoute
   '/(app)/master/locations/': typeof appMasterLocationsIndexRoute
@@ -134,6 +143,7 @@ export interface FileRouteTypes {
     | '/sign-in/'
     | '/attendees/'
     | '/dashboard/'
+    | '/email-history/'
     | '/settings/'
     | '/master/categories/'
     | '/master/locations/'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/attendees'
     | '/dashboard'
+    | '/email-history'
     | '/settings'
     | '/master/categories'
     | '/master/locations'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/sign-in/'
     | '/(app)/attendees/'
     | '/(app)/dashboard/'
+    | '/(app)/email-history/'
     | '/(app)/settings/'
     | '/(app)/master/categories/'
     | '/(app)/master/locations/'
@@ -234,6 +246,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appDashboardIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/email-history/': {
+      id: '/(app)/email-history/'
+      path: '/email-history'
+      fullPath: '/email-history/'
+      preLoaderRoute: typeof appEmailHistoryIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/settings/': {
       id: '/(app)/settings/'
       path: '/settings'
@@ -268,6 +287,7 @@ declare module '@tanstack/react-router' {
 interface appRouteRouteChildren {
   appAttendeesIndexRoute: typeof appAttendeesIndexRoute
   appDashboardIndexRoute: typeof appDashboardIndexRoute
+  appEmailHistoryIndexRoute: typeof appEmailHistoryIndexRoute
   appSettingsIndexRoute: typeof appSettingsIndexRoute
   appMasterCategoriesIndexRoute: typeof appMasterCategoriesIndexRoute
   appMasterLocationsIndexRoute: typeof appMasterLocationsIndexRoute
@@ -277,6 +297,7 @@ interface appRouteRouteChildren {
 const appRouteRouteChildren: appRouteRouteChildren = {
   appAttendeesIndexRoute: appAttendeesIndexRoute,
   appDashboardIndexRoute: appDashboardIndexRoute,
+  appEmailHistoryIndexRoute: appEmailHistoryIndexRoute,
   appSettingsIndexRoute: appSettingsIndexRoute,
   appMasterCategoriesIndexRoute: appMasterCategoriesIndexRoute,
   appMasterLocationsIndexRoute: appMasterLocationsIndexRoute,

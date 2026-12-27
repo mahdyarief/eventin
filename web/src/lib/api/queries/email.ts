@@ -2,6 +2,8 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 import type {
+  EmailJob,
+  EmailJobHistoryFilter,
   EmailJobStatus,
   EmailTemplateRequest,
   EventAnnouncementRequest,
@@ -11,6 +13,7 @@ import { emailService } from '../services/email'
 const defaultKey = ['email-template', 'default'] as const
 const eventKey = (eventId: string) => ['email-template', 'event', eventId] as const
 const jobsKey = (status?: EmailJobStatus) => ['email-jobs', 'global', status ?? 'all'] as const
+const historyKey = (filter: EmailJobHistoryFilter) => ['email-jobs', 'history', filter] as const
 const eventJobsKey = (eventId: string, status?: EmailJobStatus) =>
   ['email-jobs', 'event', eventId, status ?? 'all'] as const
 const eventRemindersKey = (eventId: string) => ['event-reminders', eventId] as const
@@ -56,6 +59,11 @@ export const emailQueries = {
       queryKey: jobsKey(status),
       queryFn: async ({ signal }) => (await emailService.listJobs(status, signal)).data.data,
     }),
+  history: (filter: EmailJobHistoryFilter) =>
+    queryOptions({
+      queryKey: historyKey(filter),
+      queryFn: async ({ signal }) => (await emailService.listHistory(filter, signal)).data.data,
+    }),
   retryJob: () =>
     mutationOptions({
       mutationFn: async (jobId: string) => (await emailService.retryJob(jobId)).data.data,
@@ -73,6 +81,16 @@ export const emailQueries = {
     mutationOptions({
       mutationFn: async (jobId: string) =>
         (await emailService.retryEventJob(eventId, jobId)).data.data,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: ['email-jobs'] })
+      },
+    }),
+  retryAnyJob: () =>
+    mutationOptions({
+      mutationFn: async (job: EmailJob) =>
+        job.event_id
+          ? (await emailService.retryEventJob(job.event_id, job.id)).data.data
+          : (await emailService.retryJob(job.id)).data.data,
       onSuccess: () => {
         void getQueryClient().invalidateQueries({ queryKey: ['email-jobs'] })
       },

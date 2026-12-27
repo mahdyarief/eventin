@@ -47,6 +47,7 @@ type EmailTemplatePreviewResponse struct {
 type EmailJob struct {
 	ID             uuid.UUID       `json:"id"`
 	EventID        *uuid.UUID      `json:"event_id,omitempty"`
+	EventTitle     string          `json:"event_title,omitempty"`
 	RegistrationID *uuid.UUID      `json:"registration_id,omitempty"`
 	Kind           string          `json:"kind"`
 	Recipient      string          `json:"recipient"`
@@ -68,4 +69,22 @@ type EmailJobListFilter struct {
 	EventID *uuid.UUID
 	Status  string
 	Limit   int
+}
+
+// EmailJobHistoryFilter scopes paginated, searchable email delivery history.
+type EmailJobHistoryFilter struct {
+	EventID *uuid.UUID
+	Status  string
+	Kind    string
+	Search  string
+	Limit   int
+	Offset  int
+}
+
+// EmailJobHistoryPage is a paginated response of email delivery jobs.
+type EmailJobHistoryPage struct {
+	Items  []EmailJob `json:"items"`
+	Total  int        `json:"total"`
+	Limit  int        `json:"limit"`
+	Offset int        `json:"offset"`
 }
