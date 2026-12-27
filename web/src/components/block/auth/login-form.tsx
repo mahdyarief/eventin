@@ -1,22 +1,24 @@
 import { IconTicket } from '@tabler/icons-react'
+import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { queries } from '@/lib/api/queries'
-import { getSession } from '@/lib/auth/handler'
-import { signInWithEmail, signOut, signUpMember } from '@/lib/auth/email-auth'
-import { Input } from '@/components/ui/input'
 
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
 import { useAppForm } from '@/hooks/form'
+import { useTextForm } from '@/hooks/use-text-form'
 import { SignInSchema } from '@/lib/api/dtos/auth/schema'
+import { queries } from '@/lib/api/queries'
 import { useOrganizer } from '@/lib/api/queries/organizer'
+import { signInWithEmail, signOut, signUpMember } from '@/lib/auth/email-auth'
+import { getSession } from '@/lib/auth/handler'
 import { cn } from '@/lib/utils'
 
 export default function LoginForm({ className, admin }: { className: string; admin: boolean }) {
   const options = useQuery({ ...queries.auth.memberOptions, enabled: !admin })
   const [register, setRegister] = useState(false)
+  const memberTitle = register ? 'Daftar member' : 'Masuk member'
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
   const profile = useOrganizer()
@@ -41,13 +43,10 @@ export default function LoginForm({ className, admin }: { className: string; adm
         const session = await getSession()
         if (!session || (admin ? !session.user.can_manage : session.user.role === 'super_user')) {
           await signOut()
-          setError(
-            !session
-              ? 'Profil gagal dimuat. Silakan masuk kembali.'
-              : admin
-                ? 'Akun ini belum memiliki akses panitia. Gunakan halaman masuk member.'
-                : 'Gunakan halaman /admin untuk akun administrator.',
-          )
+          const wrongPortal = admin
+            ? 'Akun ini belum memiliki akses panitia. Gunakan halaman masuk member.'
+            : 'Gunakan halaman /admin untuk akun administrator.'
+          setError(session ? wrongPortal : 'Profil gagal dimuat. Silakan masuk kembali.')
           return
         }
         await router.navigate({ to: admin ? '/dashboard' : '/member', replace: true })
@@ -59,6 +58,27 @@ export default function LoginForm({ className, admin }: { className: string; adm
     },
   })
 
+  const signup = useTextForm({ name: '', email: '', password: '' }, async (data) => {
+    setIsLoading(true)
+    setError('')
+    try {
+      const email = data.email.trim().toLowerCase()
+      await signUpMember({
+        name: data.name.trim(),
+        email,
+        password: data.password,
+      })
+      form.setFieldValue('email', email)
+      form.setFieldValue('password', '')
+      signup.reset()
+      setSent(true)
+      setRegister(false)
+    } catch {
+      setError('Pendaftaran gagal. Periksa isian atau masuk jika sudah memiliki akun.')
+    } finally {
+      setIsLoading(false)
+    }
+  })
   return (
     <div className={cn('flex flex-col gap-6', className)}>
       <FieldGroup>
@@ -66,9 +86,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
           <div className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-lg">
             <IconTicket className="size-6" />
           </div>
-          <h1 className="text-xl font-bold">
-            {admin ? 'Masuk admin' : register ? 'Daftar member' : 'Masuk member'}
-          </h1>
+          <h1 className="text-xl font-bold">{admin ? 'Masuk admin' : memberTitle}</h1>
           <FieldDescription className="text-center wrap-anywhere">
             {admin
               ? 'Untuk pengelola dan panitia ' + profile.app_name
@@ -87,43 +105,25 @@ export default function LoginForm({ className, admin }: { className: string; adm
           </p>
         )}
         {register ? (
-          <form
-            className="grid gap-5"
-            onSubmit={async (e) => {
-              e.preventDefault()
-              const data = new FormData(e.currentTarget)
-              setIsLoading(true)
-              setError('')
-              try {
-                const email = String(data.get('email')).trim().toLowerCase()
-                await signUpMember({
-                  name: String(data.get('name')).trim(),
-                  email,
-                  password: String(data.get('password')),
-                })
-                form.setFieldValue('email', email)
-                form.setFieldValue('password', '')
-                setSent(true)
-                setRegister(false)
-              } catch {
-                setError('Pendaftaran gagal. Periksa isian atau masuk jika sudah memiliki akun.')
-              } finally {
-                setIsLoading(false)
-              }
-            }}
-          >
+          <form className="grid gap-5" onSubmit={signup.onSubmit}>
             <label className="grid gap-2 text-sm">
               Nama lengkap
-              <Input name="name" autoComplete="name" required maxLength={120} pattern=".*\S.*" />
+              <Input
+                {...signup.field('name')}
+                autoComplete="name"
+                required
+                maxLength={120}
+                pattern=".*\S.*"
+              />
             </label>
             <label className="grid gap-2 text-sm">
               Email
-              <Input name="email" type="email" autoComplete="email" required />
+              <Input {...signup.field('email')} type="email" autoComplete="email" required />
             </label>
             <label className="grid gap-2 text-sm">
               Kata sandi
               <Input
-                name="password"
+                {...signup.field('password')}
                 type="password"
                 autoComplete="new-password"
                 minLength={8}
@@ -175,6 +175,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
             variant="ghost"
             disabled={isLoading}
             onClick={() => {
+              signup.reset()
               setRegister(!register)
               setError('')
               setSent(false)

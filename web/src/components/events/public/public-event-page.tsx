@@ -1,12 +1,15 @@
+import { IconCalendarEvent, IconDoorEnter, IconMapPin, IconMicrophone } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
-import { IconCalendarEvent, IconDoorEnter, IconMapPin, IconMicrophone } from '@tabler/icons-react'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+
+import { useTextForm } from '@/hooks/use-text-form'
+import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
-import { LoadState, PublicShell } from './public-shell'
+
 import { registrationState, schedule } from './event-time'
+import { LoadState, PublicShell } from './public-shell'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
 
@@ -82,12 +85,11 @@ export function PublicEventPage({ slug }: { slug: string }) {
 function RequestError({ error }: { error: unknown }) {
   if (!error) return null
   const status = (error as { response?: { status: number } }).response?.status
-  const message =
-    status === 429
-      ? 'Terlalu banyak permintaan. Coba lagi sebentar.'
-      : status && status < 500
-        ? axiosErrorMessage(error)
-        : 'Permintaan gagal. Periksa koneksi dan coba lagi.'
+  const fallback =
+    status && status < 500
+      ? axiosErrorMessage(error)
+      : 'Permintaan gagal. Periksa koneksi dan coba lagi.'
+  const message = status === 429 ? 'Terlalu banyak permintaan. Coba lagi sebentar.' : fallback
   return (
     <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">
       {message}
@@ -98,16 +100,30 @@ function RequestError({ error }: { error: unknown }) {
 function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSearchParams }) {
   const token = fragment.get('ticket')
   const recovery = fragment.get('recover')
-  const [mode, setMode] = useState(token ? 'preview' : recovery ? 'confirm' : 'register')
+  const initialMode = recovery ? 'confirm' : 'register'
+  const [mode, setMode] = useState(token ? 'preview' : initialMode)
   const user = usePublicUser()
-  const [nameInput, setName] = useState<string>()
-  const [emailInput, setEmail] = useState<string>()
-  const email = emailInput ?? user?.email ?? ''
   const registration = useMutation(publicEventQueries.register(event.slug))
   const request = useMutation(publicEventQueries.request(event.slug))
   const replacement = useMutation(publicEventQueries.replace(event.slug))
   const ticket = registration.data ?? replacement.data
   const state = registrationState(event)
+  const recovering = mode === 'request'
+  const busy = registration.isPending || request.isPending
+  const open = state === 'Terbuka'
+  const attendee = useTextForm(
+    { name: user?.name ?? '', email: user?.email ?? '', phone: '' },
+    (values) => {
+      if (busy) return
+      const email = values.email.trim()
+      if (recovering) {
+        request.mutate(email)
+        return
+      }
+      if (!open) return
+      registration.mutate({ name: values.name.trim(), email, phone: values.phone.trim() })
+    },
+  )
   if (ticket) return <TicketView ticket={ticket} />
   if (mode === 'preview' && token)
     return (
@@ -142,41 +158,24 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
       </>
     )
 
-  const recovering = mode === 'request'
-  const busy = registration.isPending || request.isPending
-  const open = state === 'Terbuka'
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    if (busy) return
-    if (recovering) {
-      request.mutate(email.trim())
-      return
-    }
-    if (!open) return
-    const form = new FormData(e.currentTarget)
-    registration.mutate({
-      name: String(form.get('name')).trim(),
-      email: email.trim(),
-      phone: String(form.get('phone')).trim(),
-    })
-  }
   const opensAt = new Date(event.registration_opens_at).toLocaleString('id-ID', {
     timeZone: event.timezone,
     dateStyle: 'long',
     timeStyle: 'long',
   })
-  return (
-    <>
-      <h2 className="text-2xl font-extrabold tracking-tight">
-        {recovering ? 'Pulihkan tiket' : open ? 'Daftar gratis' : state}
-      </h2>
-      {recovering && request.isSuccess ? (
+  const registrationTitle = open ? 'Daftar gratis' : state
+  const submitLabel = recovering ? 'Kirim tautan pemulihan' : 'Daftar dan dapatkan tiket'
+  function renderRegistration() {
+    if (recovering && request.isSuccess)
+      return (
         <p role="status">
           Jika email terdaftar dan tiket belum digunakan, tautan penggantian akan dikirim ke email
           Anda. Periksa juga folder spam.
         </p>
-      ) : recovering || open ? (
-        <form onSubmit={submit} className="space-y-4">
+      )
+    if (recovering || open)
+      return (
+        <form onSubmit={attendee.onSubmit} className="space-y-4">
           <p className="text-sm text-[#506860]">
             {recovering
               ? 'Masukkan email yang digunakan saat mendaftar.'
@@ -188,9 +187,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               Nama lengkap
               <input
                 className={field}
-                name="name"
-                value={nameInput ?? user?.name ?? ''}
-                onChange={(e) => setName(e.target.value)}
+                {...attendee.field('name')}
                 autoComplete="name"
                 required
                 maxLength={120}
@@ -203,36 +200,44 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
             <input
               className={field}
               type="email"
-              name="email"
+              {...attendee.field('email')}
               autoComplete="email"
               required
-              value={email}
               maxLength={254}
-              onChange={(e) => setEmail(e.target.value)}
             />
           </label>
           {!recovering && (
             <label className="block text-sm font-bold">
               Nomor WhatsApp <span className="font-normal text-[#526c66]">(opsional)</span>
-              <input className={field} type="tel" name="phone" autoComplete="tel" maxLength={30} />
+              <input
+                className={field}
+                type="tel"
+                {...attendee.field('phone')}
+                autoComplete="tel"
+                maxLength={30}
+              />
             </label>
           )}
           <RequestError error={recovering ? request.error : registration.error} />
           <button className={primary} disabled={busy}>
-            {busy
-              ? 'Memproses…'
-              : recovering
-                ? 'Kirim tautan pemulihan'
-                : 'Daftar dan dapatkan tiket'}
+            {busy ? 'Memproses…' : submitLabel}
           </button>
         </form>
-      ) : (
-        <p className="text-sm text-[#526c66]">
-          {state === 'Segera dibuka'
-            ? 'Pendaftaran dibuka pada ' + opensAt + '.'
-            : 'Pendaftaran untuk acara ini sudah ditutup.'}
-        </p>
-      )}
+      )
+    return (
+      <p className="text-sm text-[#526c66]">
+        {state === 'Segera dibuka'
+          ? 'Pendaftaran dibuka pada ' + opensAt + '.'
+          : 'Pendaftaran untuk acara ini sudah ditutup.'}
+      </p>
+    )
+  }
+  return (
+    <>
+      <h2 className="text-2xl font-extrabold tracking-tight">
+        {recovering ? 'Pulihkan tiket' : registrationTitle}
+      </h2>
+      {renderRegistration()}
       <button
         type="button"
         className={secondary}

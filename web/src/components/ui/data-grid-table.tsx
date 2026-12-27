@@ -11,9 +11,10 @@ import { cva } from 'class-variance-authority'
 import * as React from 'react'
 import { type CSSProperties, Fragment, type ReactNode } from 'react'
 
-import { Checkbox } from '@/components/ui/checkbox'
 import { useDataGrid } from '@/components/ui/data-grid'
 import { cn } from '@/lib/utils'
+
+import { DataGridTableEmpty } from './data-grid-table-states'
 
 const headerCellSpacingVariants = cva('', {
   variants: {
@@ -38,6 +39,12 @@ const bodyCellSpacingVariants = cva('', {
     size: 'default',
   },
 })
+
+function pinnedEdge<TData extends RowData>(column: Column<any, TData>) {
+  const side = column.getIsPinned()
+  if (side === 'start' && column.getIsLastColumn('start')) return 'left'
+  if (side === 'end' && column.getIsFirstColumn('end')) return 'right'
+}
 
 function getPinningStyles<TData extends RowData>(column: Column<any, TData>): CSSProperties {
   const isPinned = column.getIsPinned()
@@ -125,8 +132,7 @@ function DataGridTableHeadRowCell<TData extends RowData>({
 
   const { column } = header
   const isPinned = column.getIsPinned()
-  const isLastLeftPinned = isPinned === 'start' && column.getIsLastColumn('start')
-  const isFirstRightPinned = isPinned === 'end' && column.getIsFirstColumn('end')
+
   const headerCellSpacing = headerCellSpacingVariants({
     size: props.tableLayout?.dense ? 'dense' : 'default',
   })
@@ -143,7 +149,7 @@ function DataGridTableHeadRowCell<TData extends RowData>({
         ...(dndStyle ? dndStyle : null),
       }}
       data-pinned={isPinned || undefined}
-      data-last-col={isLastLeftPinned ? 'left' : isFirstRightPinned ? 'right' : undefined}
+      data-last-col={pinnedEdge(column)}
       className={cn(
         'text-secondary-foreground/80 relative h-10 text-left align-middle font-normal rtl:text-right [&:has([role=checkbox])]:pe-0',
         headerCellSpacing,
@@ -326,8 +332,7 @@ function DataGridTableBodyRowCell<TData extends RowData>({
 
   const { column, row } = cell
   const isPinned = column.getIsPinned()
-  const isLastLeftPinned = isPinned === 'start' && column.getIsLastColumn('start')
-  const isFirstRightPinned = isPinned === 'end' && column.getIsFirstColumn('end')
+
   const bodyCellSpacing = bodyCellSpacingVariants({
     size: props.tableLayout?.dense ? 'dense' : 'default',
   })
@@ -342,7 +347,7 @@ function DataGridTableBodyRowCell<TData extends RowData>({
         ...(dndStyle ? dndStyle : null),
       }}
       data-pinned={isPinned || undefined}
-      data-last-col={isLastLeftPinned ? 'left' : isFirstRightPinned ? 'right' : undefined}
+      data-last-col={pinnedEdge(column)}
       className={cn(
         'align-middle',
         bodyCellSpacing,
@@ -362,98 +367,79 @@ function DataGridTableBodyRowCell<TData extends RowData>({
   )
 }
 
-function DataGridTableEmpty() {
-  const { table, props } = useDataGrid()
-  const totalColumns = table.getAllColumns().length
-
-  return (
-    <tr>
-      <td colSpan={totalColumns} className="text-muted-foreground py-6 text-center">
-        {props.emptyMessage || 'No data available'}
-      </td>
-    </tr>
-  )
-}
-
-function DataGridTableLoader() {
-  const { props } = useDataGrid()
-
-  return (
-    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
-      <div className="text-muted-foreground bg-card flex items-center gap-2 rounded-md border px-4 py-2 text-sm leading-none font-medium shadow-xs">
-        <svg
-          className="text-muted-foreground -ml-1 h-5 w-5 animate-spin"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="3"
-          ></circle>
-          <path
-            className="opacity-75"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-          ></path>
-        </svg>
-        {props.loadingMessage || 'Loading...'}
-      </div>
-    </div>
-  )
-}
-
-function DataGridTableRowSelect<TData extends RowData>({
-  row,
-  size,
-}: {
-  row: Row<any, TData>
-  size?: 'sm' | 'md' | 'lg'
-}) {
-  return (
-    <>
-      <div
-        className={cn(
-          'bg-primary absolute start-0 top-0 bottom-0 hidden w-[2px]',
-          row.getIsSelected() && 'block',
-        )}
-      ></div>
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-        size={size ?? 'sm'}
-        className="align-[inherit]"
-      />
-    </>
-  )
-}
-
-function DataGridTableRowSelectAll({ size }: { size?: 'sm' | 'md' | 'lg' }) {
-  const { table, recordCount, isLoading } = useDataGrid()
-
-  return (
-    <Checkbox
-      checked={
-        table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')
-      }
-      disabled={isLoading || recordCount === 0}
-      onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-      aria-label="Select all"
-      size={size}
-      className="align-[inherit]"
-    />
-  )
-}
-
 function DataGridTable() {
   const { table, isLoading, props } = useDataGrid()
   const pagination = table.state.pagination
 
+  function renderRows() {
+    if (isLoading && props.loadingMode === 'skeleton' && pagination?.pageSize)
+      return (
+        // Show skeleton loading immediately
+        Array.from({ length: pagination.pageSize }).map((_, rowIndex) => (
+          <DataGridTableBodyRowSkeleton key={rowIndex}>
+            {table.getVisibleFlatColumns().map((column, colIndex) => {
+              return (
+                <DataGridTableBodyRowSkeletonCell column={column} key={colIndex}>
+                  {column.columnDef.meta?.skeleton}
+                </DataGridTableBodyRowSkeletonCell>
+              )
+            })}
+          </DataGridTableBodyRowSkeleton>
+        ))
+      )
+    if (isLoading && props.loadingMode === 'spinner')
+      return (
+        // Show spinner loading immediately
+        <tr>
+          <td colSpan={table.getVisibleFlatColumns().length} className="p-8">
+            <div className="flex items-center justify-center">
+              <svg
+                className="text-muted-foreground mr-3 -ml-1 h-5 w-5 animate-spin"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                ></circle>
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                ></path>
+              </svg>
+              {props.loadingMessage || 'Loading...'}
+            </div>
+          </td>
+        </tr>
+      )
+    if (table.getRowModel().rows.length)
+      return (
+        // Show actual data when not loading
+        table.getRowModel().rows.map((row: Row<any, any>, index) => {
+          return (
+            <Fragment key={row.id}>
+              <DataGridTableBodyRow row={row} key={index}>
+                {row.getVisibleCells().map((cell: Cell<any, any, unknown>, colIndex) => {
+                  return (
+                    <DataGridTableBodyRowCell cell={cell} key={colIndex}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </DataGridTableBodyRowCell>
+                  )
+                })}
+              </DataGridTableBodyRow>
+              {row.getIsExpanded() && <DataGridTableBodyRowExpandded row={row} />}
+            </Fragment>
+          )
+        })
+      )
+    return <DataGridTableEmpty />
+  }
   return (
     <DataGridTableBase>
       <DataGridTableHead>
@@ -481,71 +467,7 @@ function DataGridTable() {
 
       {(props.tableLayout?.stripped || !props.tableLayout?.rowBorder) && <DataGridTableRowSpacer />}
 
-      <DataGridTableBody>
-        {isLoading && props.loadingMode === 'skeleton' && pagination?.pageSize ? (
-          // Show skeleton loading immediately
-          Array.from({ length: pagination.pageSize }).map((_, rowIndex) => (
-            <DataGridTableBodyRowSkeleton key={rowIndex}>
-              {table.getVisibleFlatColumns().map((column, colIndex) => {
-                return (
-                  <DataGridTableBodyRowSkeletonCell column={column} key={colIndex}>
-                    {column.columnDef.meta?.skeleton}
-                  </DataGridTableBodyRowSkeletonCell>
-                )
-              })}
-            </DataGridTableBodyRowSkeleton>
-          ))
-        ) : isLoading && props.loadingMode === 'spinner' ? (
-          // Show spinner loading immediately
-          <tr>
-            <td colSpan={table.getVisibleFlatColumns().length} className="p-8">
-              <div className="flex items-center justify-center">
-                <svg
-                  className="text-muted-foreground mr-3 -ml-1 h-5 w-5 animate-spin"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                {props.loadingMessage || 'Loading...'}
-              </div>
-            </td>
-          </tr>
-        ) : table.getRowModel().rows.length ? (
-          // Show actual data when not loading
-          table.getRowModel().rows.map((row: Row<any, any>, index) => {
-            return (
-              <Fragment key={row.id}>
-                <DataGridTableBodyRow row={row} key={index}>
-                  {row.getVisibleCells().map((cell: Cell<any, any, unknown>, colIndex) => {
-                    return (
-                      <DataGridTableBodyRowCell cell={cell} key={colIndex}>
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </DataGridTableBodyRowCell>
-                    )
-                  })}
-                </DataGridTableBodyRow>
-                {row.getIsExpanded() && <DataGridTableBodyRowExpandded row={row} />}
-              </Fragment>
-            )
-          })
-        ) : (
-          <DataGridTableEmpty />
-        )}
-      </DataGridTableBody>
+      <DataGridTableBody>{renderRows()}</DataGridTableBody>
     </DataGridTableBase>
   )
 }
@@ -564,8 +486,8 @@ export {
   DataGridTableHeadRow,
   DataGridTableHeadRowCell,
   DataGridTableHeadRowCellResize,
-  DataGridTableLoader,
-  DataGridTableRowSelect,
-  DataGridTableRowSelectAll,
   DataGridTableRowSpacer,
 }
+
+export { DataGridTableLoader } from './data-grid-table-states'
+export { DataGridTableRowSelect, DataGridTableRowSelectAll } from './data-grid-table-selection'

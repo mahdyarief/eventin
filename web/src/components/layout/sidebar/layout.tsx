@@ -19,16 +19,18 @@ interface SidebarLayoutProps {
   children: React.ReactNode
 }
 
+function pageTitle(pathname: string) {
+  if (pathname.startsWith('/settings')) return 'Pengaturan'
+  if (pathname.startsWith('/master/categories')) return 'Kategori'
+  return 'Panel panitia'
+}
+
 export default function SidebarLayout({ children }: SidebarLayoutProps) {
   const pathname = useLocation().pathname
 
   const { data: meData, isError, refetch } = useQuery(queries.auth.profile())
 
-  const page = pathname.startsWith('/settings')
-    ? 'Pengaturan'
-    : pathname.startsWith('/master/categories')
-      ? 'Kategori'
-      : 'Panel panitia'
+  const page = pageTitle(pathname)
 
   return (
     <SidebarProvider

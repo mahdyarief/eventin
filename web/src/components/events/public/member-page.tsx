@@ -1,10 +1,12 @@
+import { IconArrowRight, IconLogout, IconQrcode } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { IconArrowRight, IconLogout, IconQrcode } from '@tabler/icons-react'
 import { useState } from 'react'
+
 import { memberQueries, type MemberTicket } from '@/lib/api/queries/member'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { signOut } from '@/lib/auth/email-auth'
+
 import { schedule } from './event-time'
 import { PublicShell } from './public-shell'
 import { TicketView } from './ticket-view'
@@ -29,6 +31,39 @@ export function MemberPage() {
   const forbidden =
     (tickets.error as { response?: { status: number } } | null)?.response?.status === 403
 
+  function renderTickets() {
+    if (tickets.isPending)
+      return (
+        <p role="status" className="py-10 text-center">
+          Memuat tiket…
+        </p>
+      )
+    if (tickets.isError)
+      return (
+        <div className="space-y-4 py-10 text-center">
+          <p role="alert">
+            {forbidden
+              ? 'Verifikasi email akun Anda untuk melihat tiket.'
+              : 'Tiket gagal dimuat. Periksa koneksi internet Anda.'}
+          </p>
+          <button type="button" className={button} onClick={() => void tickets.refetch()}>
+            Coba lagi
+          </button>
+        </div>
+      )
+    if (tickets.data.length === 0)
+      return (
+        <p className="py-12 text-center">
+          Belum ada tiket untuk email ini. Gunakan email akun saat mendaftar acara.
+        </p>
+      )
+    return (
+      <>
+        <TicketGroup title="Tiket aktif" tickets={active.reverse()} />
+        <TicketGroup title="Riwayat" tickets={history} />
+      </>
+    )
+  }
   return (
     <PublicShell
       accountAction={
@@ -56,31 +91,7 @@ export function MemberPage() {
           </Link>
         </div>
       </section>
-      {tickets.isPending ? (
-        <p role="status" className="py-10 text-center">
-          Memuat tiket…
-        </p>
-      ) : tickets.isError ? (
-        <div className="space-y-4 py-10 text-center">
-          <p role="alert">
-            {forbidden
-              ? 'Verifikasi email akun Anda untuk melihat tiket.'
-              : 'Tiket gagal dimuat. Periksa koneksi internet Anda.'}
-          </p>
-          <button type="button" className={button} onClick={() => void tickets.refetch()}>
-            Coba lagi
-          </button>
-        </div>
-      ) : tickets.data.length === 0 ? (
-        <p className="py-12 text-center">
-          Belum ada tiket untuk email ini. Gunakan email akun saat mendaftar acara.
-        </p>
-      ) : (
-        <>
-          <TicketGroup title="Tiket aktif" tickets={active.reverse()} />
-          <TicketGroup title="Riwayat" tickets={history} />
-        </>
-      )}
+      {renderTickets()}
     </PublicShell>
   )
 }
@@ -111,27 +122,12 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
       timeStyle: 'short',
     })
 
-  return (
-    <li className="min-w-0 space-y-4 rounded-2xl border border-[#dbe5df] bg-white p-5 wrap-anywhere sm:p-7">
-      <div>
-        <p className="text-sm font-bold text-[#086451]">{schedule(event)}</p>
-        <h3 className="mt-2 text-xl font-extrabold tracking-tight">
-          <Link to="/e/$slug" params={{ slug: event.slug }} className="hover:underline">
-            {event.title}
-          </Link>
-        </h3>
-        <p className="mt-1 text-sm text-[#526c66]">
-          {[event.location, event.gate].filter(Boolean).join(' · ')}
-        </p>
-        <p className="mt-3 font-bold">{ticket.name}</p>
-      </div>
-      {revoked ? (
-        <p className="font-bold text-[#982e10]">Tiket dicabut</p>
-      ) : attendance ? (
-        <p className="font-bold text-[#086451]">Hadir · {attendance}</p>
-      ) : replacement.data ? (
-        <TicketView ticket={replacement.data} />
-      ) : confirm ? (
+  function renderTicketStatus() {
+    if (revoked) return <p className="font-bold text-[#982e10]">Tiket dicabut</p>
+    if (attendance) return <p className="font-bold text-[#086451]">Hadir · {attendance}</p>
+    if (replacement.data) return <TicketView ticket={replacement.data} />
+    if (confirm)
+      return (
         <div className="space-y-3 rounded-xl bg-[#f9f6eb] p-4">
           <p className="text-sm">
             Ganti tiket untuk acara ini? QR dan kode masuk lama langsung kedaluwarsa setelah tiket
@@ -164,12 +160,29 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
             </button>
           </div>
         </div>
-      ) : (
-        <button type="button" className={button} onClick={() => setConfirm(true)}>
-          <IconQrcode size={18} aria-hidden />
-          Ganti tiket QR
-        </button>
-      )}
+      )
+    return (
+      <button type="button" className={button} onClick={() => setConfirm(true)}>
+        <IconQrcode size={18} aria-hidden />
+        Ganti tiket QR
+      </button>
+    )
+  }
+  return (
+    <li className="min-w-0 space-y-4 rounded-2xl border border-[#dbe5df] bg-white p-5 wrap-anywhere sm:p-7">
+      <div>
+        <p className="text-sm font-bold text-[#086451]">{schedule(event)}</p>
+        <h3 className="mt-2 text-xl font-extrabold tracking-tight">
+          <Link to="/e/$slug" params={{ slug: event.slug }} className="hover:underline">
+            {event.title}
+          </Link>
+        </h3>
+        <p className="mt-1 text-sm text-[#526c66]">
+          {[event.location, event.gate].filter(Boolean).join(' · ')}
+        </p>
+        <p className="mt-3 font-bold">{ticket.name}</p>
+      </div>
+      {renderTicketStatus()}
     </li>
   )
 }

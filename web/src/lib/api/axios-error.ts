@@ -1,5 +1,4 @@
 import type { AxiosError } from 'axios'
-
 import { toast } from 'sonner'
 
 import type { ApiErrorResponse } from '@/types/api'
@@ -10,18 +9,16 @@ import type { ApiErrorResponse } from '@/types/api'
  * listed.
  */
 export function axiosErrorMessage(error: unknown): string {
-  if (isAxiosError(error)) {
-    const body = error.response?.data as ApiErrorResponse | undefined
-    const fieldMessages = (body?.errors ?? []).map((item) => item.message).filter(Boolean)
+  if (!isAxiosError(error)) return error instanceof Error ? error.message : 'An error occurred'
 
-    if (fieldMessages.length > 0) {
-      return `${body?.message || 'Validation failed'}:\n${fieldMessages.join('\n')}`
-    }
+  const body = error.response?.data as ApiErrorResponse | undefined
+  const fieldMessages = (body?.errors ?? []).map((item) => item.message).filter(Boolean)
 
-    return body?.message || error.message || 'An error unknown occurred'
+  if (fieldMessages.length > 0) {
+    return `${body?.message || 'Validation failed'}:\n${fieldMessages.join('\n')}`
   }
 
-  return error instanceof Error ? error.message : 'An error occurred'
+  return body?.message || error.message || 'An error unknown occurred'
 }
 
 /** Narrow an unknown error to an axios error without importing the class value. */

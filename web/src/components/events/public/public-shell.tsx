@@ -1,7 +1,9 @@
-import { Link } from '@tanstack/react-router'
 import { IconArrowRight, IconArrowLeft, IconTicket, IconRefresh } from '@tabler/icons-react'
+import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+
 import { useOrganizer } from '@/lib/api/queries/organizer'
+
 import { usePublicUser } from './use-public-user'
 
 export function PublicShell({
@@ -16,6 +18,8 @@ export function PublicShell({
   const profile = useOrganizer()
   const user = usePublicUser()
   const admin = user?.role === 'super_user'
+  const memberPath = user ? '/member' : '/sign-in'
+  const memberLabel = user ? 'Tiket saya' : 'Masuk member'
   return (
     <div lang="id" className="min-h-svh bg-[#f9faf8] font-sans text-[#163a35] [color-scheme:light]">
       <div className="mx-auto max-w-6xl px-5 pb-16 md:px-10">
@@ -31,11 +35,10 @@ export function PublicShell({
           </Link>
           {accountAction ?? (
             <Link
-              to={admin ? '/dashboard' : user ? '/member' : '/sign-in'}
+              to={admin ? '/dashboard' : memberPath}
               className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#ccd9d3] bg-white px-4 py-2.5 text-sm font-bold hover:bg-[#edf5f1]"
             >
-              {admin ? 'Panel panitia' : user ? 'Tiket saya' : 'Masuk member'}{' '}
-              <IconArrowRight size={17} aria-hidden />
+              {admin ? 'Panel panitia' : memberLabel} <IconArrowRight size={17} aria-hidden />
             </Link>
           )}
         </header>

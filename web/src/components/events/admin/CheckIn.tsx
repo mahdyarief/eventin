@@ -1,8 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2, CircleAlert, ScanLine } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
+
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
@@ -12,14 +14,17 @@ const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
 export default function CheckIn({ event }: { event: ManagedEvent }) {
   const [camera, setCamera] = useState(false)
   const [gate, setGate] = useState(event.gate)
-  const [code, setCode] = useState('')
+  const manual = useTextForm({ code: '' }, ({ code }) => {
+    if (code.trim()) verify({ code: code.trim() })
+  })
+  const { code } = manual.values
   const check = useMutation(adminEventQueries.checkIn(event.id))
   const accepted = check.data?.result === 'accepted'
   const StatusIcon = accepted ? CheckCircle2 : CircleAlert
 
   function verify(credential: CheckInRequest['credential']) {
     setCamera(false)
-    setCode('')
+    manual.reset()
     check.mutate({ requestId: crypto.randomUUID?.(), credential, gate: gate.trim() })
   }
   return (
@@ -93,13 +98,7 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
           Pindai QR
         </Button>
       )}
-      <form
-        className="grid gap-2 border-t pt-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (code.trim()) verify({ code: code.trim() })
-        }}
-      >
+      <form className="grid gap-2 border-t pt-5" onSubmit={manual.onSubmit}>
         <label className="grid gap-2 font-medium">
           Kode tiket manual
           <Input
@@ -108,7 +107,7 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
             placeholder="12 karakter"
             className="font-mono uppercase tracking-wider placeholder:normal-case"
             onChange={(e) => {
-              setCode(e.target.value)
+              manual.setValue('code', e.target.value)
               if (!check.isIdle) check.reset()
             }}
             disabled={check.isPending || camera}

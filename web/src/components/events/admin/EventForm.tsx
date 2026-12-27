@@ -1,8 +1,10 @@
 import { useMutation } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
+
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, EventStatus } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
@@ -39,60 +41,74 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [slug, setSlug] = useState(event?.slug ?? '')
   const [customSlug, setCustomSlug] = useState(Boolean(event))
   const [validation, setValidation] = useState('')
+  const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
   const save = useMutation(adminEventQueries.save())
 
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const values = new FormData(e.currentTarget)
-    const field = (name: string) => String(values.get(name) ?? '').trim()
-    const zone = options.find((item) => item.name === field('timezone'))!
-    const date = (name: string) => new Date(`${field(name)}:00${zone.offset}`).toISOString()
-    const opens = date('registration_opens_at')
-    const closes = date('registration_closes_at')
-    if (opens >= closes) {
-      setValidation('Tentukan waktu penutupan setelah pendaftaran dibuka.')
-      return
-    }
-    setValidation('')
-    save.mutate(
-      {
-        id: event?.id,
-        body: {
-          title: field('title'),
-          slug: hasRegistrations && event ? event.slug : slug,
-          speaker: field('speaker'),
-          location: field('location'),
-          gate: field('gate'),
-          capacity: Number(field('capacity')),
-          timezone: zone.name,
-          starts_at: date('starts_at'),
-          registration_opens_at: opens,
-          registration_closes_at: closes,
-          status: field('status') as EventStatus,
+  const form = useTextForm(
+    {
+      title: event?.title ?? '',
+      speaker: event?.speaker ?? '',
+      location: event?.location ?? '',
+      gate: event?.gate ?? '',
+      capacity: event?.capacity?.toString() ?? '',
+      timezone: initialZone.name,
+      status: event?.status ?? 'draft',
+      starts_at: localTime(event?.starts_at),
+      registration_opens_at: localTime(event?.registration_opens_at),
+      registration_closes_at: localTime(event?.registration_closes_at),
+    },
+    (values) => {
+      const field = (name: keyof typeof values) => values[name].trim()
+      const zone = options.find((item) => item.name === field('timezone'))!
+      const date = (name: keyof typeof values) =>
+        new Date(`${field(name)}:00${zone.offset}`).toISOString()
+      const opens = date('registration_opens_at')
+      const closes = date('registration_closes_at')
+      if (opens >= closes) {
+        setValidation('Tentukan waktu penutupan setelah pendaftaran dibuka.')
+        return
+      }
+      setValidation('')
+      save.mutate(
+        {
+          id: event?.id,
+          body: {
+            title: field('title'),
+            slug: hasRegistrations && event ? event.slug : slug,
+            speaker: field('speaker'),
+            location: field('location'),
+            gate: field('gate'),
+            capacity: Number(field('capacity')),
+            timezone: zone.name,
+            starts_at: date('starts_at'),
+            registration_opens_at: opens,
+            registration_closes_at: closes,
+            status: field('status') as EventStatus,
+          },
         },
-      },
-      {
-        onSuccess: () => {
-          toast.success(event ? 'Perubahan disimpan' : 'Acara dibuat')
-          onDone()
+        {
+          onSuccess: () => {
+            toast.success(event ? 'Perubahan disimpan' : 'Acara dibuat')
+            onDone()
+          },
         },
-      },
-    )
-  }
+      )
+    },
+  )
 
   return (
     <form
-      onSubmit={submit}
+      onSubmit={form.onSubmit}
       className="flex flex-col gap-5 px-5 pb-6 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:font-medium [&_select]:h-10 [&_select]:rounded-md [&_select]:border [&_select]:bg-background [&_select]:px-2"
     >
       <label>
         Judul acara
         <Input
           required
-          name="title"
+          {...form.field('title')}
           placeholder="Kajian Ahad Pagi"
-          defaultValue={event?.title}
           onChange={(e) => {
+            form.setValue('title', e.target.value)
             if (!customSlug)
               setSlug(
                 e.target.value
@@ -130,32 +146,31 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       </label>
       <label>
         Pemateri (opsional)
-        <Input name="speaker" defaultValue={event?.speaker} />
+        <Input {...form.field('speaker')} />
       </label>
       <label>
         Lokasi
-        <Input required name="location" defaultValue={event?.location} />
+        <Input required {...form.field('location')} />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
           Gerbang (opsional)
-          <Input name="gate" defaultValue={event?.gate} />
+          <Input {...form.field('gate')} />
         </label>
         <label>
           Kuota peserta
           <Input
             required
             type="number"
-            name="capacity"
+            {...form.field('capacity')}
             min={Math.max(1, event?.registered ?? 0)}
-            defaultValue={event?.capacity}
           />
         </label>
       </div>
       <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
         <label>
           Zona waktu
-          <select name="timezone" defaultValue={initialZone.name}>
+          <select {...form.field('timezone')}>
             {options.map((zone) => (
               <option key={zone.name} value={zone.name}>
                 {zone.label}
@@ -165,35 +180,20 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         </label>
         <label>
           Acara dimulai
-          <Input
-            required
-            type="datetime-local"
-            name="starts_at"
-            defaultValue={localTime(event?.starts_at)}
-          />
+          <Input required type="datetime-local" {...form.field('starts_at')} />
         </label>
         <label>
           Pendaftaran dibuka
-          <Input
-            required
-            type="datetime-local"
-            name="registration_opens_at"
-            defaultValue={localTime(event?.registration_opens_at)}
-          />
+          <Input required type="datetime-local" {...form.field('registration_opens_at')} />
         </label>
         <label>
           Pendaftaran ditutup
-          <Input
-            required
-            type="datetime-local"
-            name="registration_closes_at"
-            defaultValue={localTime(event?.registration_closes_at)}
-          />
+          <Input required type="datetime-local" {...form.field('registration_closes_at')} />
         </label>
       </fieldset>
       <label>
         Status acara
-        <select name="status" defaultValue={event?.status ?? 'draft'}>
+        <select {...form.field('status')}>
           <option value="draft" disabled={hasRegistrations}>
             Draf
           </option>
@@ -207,7 +207,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         </p>
       )}
       <Button type="submit" size="lg" disabled={save.isPending}>
-        {save.isPending ? 'Menyimpan…' : event ? 'Simpan perubahan' : 'Buat acara'}
+        {save.isPending ? 'Menyimpan…' : submitLabel}
       </Button>
     </form>
   )
