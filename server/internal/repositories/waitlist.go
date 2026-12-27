@@ -387,8 +387,8 @@ func (r *EventRepository) ClaimWaitlistOffer(
 	if err != nil {
 		return e, entry, assigned, err
 	}
-	if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id, token_hash, code_hash) VALUES($1, $2, $3)`,
-		regID, digest(ticketToken), digest(ticketCode)); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id, token_hash, code_hash, token, code) VALUES($1, $2, $3, $4, $5)`,
+		regID, digest(ticketToken), digest(ticketCode), ticketToken, ticketCode); err != nil {
 		return e, entry, assigned, err
 	}
 	err = tx.QueryRowContext(ctx, `

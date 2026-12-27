@@ -146,8 +146,8 @@ func (r *EventRepository) RegisterFamily(
 			return uuid.Nil, e, assigned, err
 		}
 		if !e.RequireApproval {
-			if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id,token_hash,code_hash) VALUES($1,$2,$3)`,
-				regID, digest(creds[i].Token), digest(creds[i].Code)); err != nil {
+			if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id,token_hash,code_hash,token,code) VALUES($1,$2,$3,$4,$5)`,
+				regID, digest(creds[i].Token), digest(creds[i].Code), creds[i].Token, creds[i].Code); err != nil {
 				return uuid.Nil, e, assigned, err
 			}
 		}

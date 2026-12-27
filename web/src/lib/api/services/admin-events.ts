@@ -64,6 +64,14 @@ export const adminEvents = {
     api.put(`${events}/${id}/staff`, body),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
+  ticketsPdf: (id: string) =>
+    api.get<Blob>(`${events}/${id}/tickets.pdf`, { responseType: 'blob' }),
+  ticketsQrZip: (id: string) =>
+    api.get<Blob>(`${events}/${id}/tickets-qr.zip`, { responseType: 'blob' }),
+  attendeeTicketPdf: (id: string, registrationId: string) =>
+    api.get<Blob>(`${events}/${id}/attendees/${registrationId}/ticket.pdf`, {
+      responseType: 'blob',
+    }),
   waitlist: (id: string) => api.get<ApiItemResponse<WaitlistEntry[]>>(`${events}/${id}/waitlist`),
   advanceWaitlist: (id: string) =>
     api.post<ApiItemResponse<WaitlistAdvanceResult>>(`${events}/${id}/waitlist/advance`),

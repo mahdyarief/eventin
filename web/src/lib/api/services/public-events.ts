@@ -146,6 +146,8 @@ export const publicEvents = {
         checked_at?: string | null
       }>
     >(eventPath(slug) + '/ticket-preview', { token }),
+  downloadPdf: (slug: string, token: string, code?: string) =>
+    api.post<Blob>(eventPath(slug) + '/ticket-pdf', { token, code }, { responseType: 'blob' }),
   updateRsvp: (slug: string, token: string, rsvp_status: Exclude<RSVPStatus, 'pending'>) =>
     api.post<ApiItemResponse<TicketRSVPState>>(eventPath(slug) + '/ticket-rsvp', {
       token,

@@ -84,7 +84,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 		return e, assigned, err
 	}
 	if !e.RequireApproval {
-		if _, err = tx.ExecContext(ctx, "INSERT INTO tickets(registration_id,token_hash,code_hash) VALUES($1,$2,$3)", registration, digest(token), digest(code)); err != nil {
+		if _, err = tx.ExecContext(ctx, "INSERT INTO tickets(registration_id,token_hash,code_hash,token,code) VALUES($1,$2,$3,$4,$5)", registration, digest(token), digest(code), token, code); err != nil {
 			return e, assigned, err
 		}
 		e.Registered++
@@ -160,8 +160,8 @@ func (r *EventRepository) replace(ctx context.Context, slug, condition string, c
 	if err != nil {
 		return guest, err
 	}
-	res, err := tx.ExecContext(ctx, `UPDATE tickets SET token_hash=$2,code_hash=$3,recovery_hash=NULL,recovery_expires_at=NULL
-        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1)`, id, digest(token), digest(code))
+	res, err := tx.ExecContext(ctx, `UPDATE tickets SET token_hash=$2,code_hash=$3,token=$4,code=$5,recovery_hash=NULL,recovery_expires_at=NULL
+        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1)`, id, digest(token), digest(code), token, code)
 	if err != nil {
 		return guest, err
 	}
