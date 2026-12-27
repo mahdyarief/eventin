@@ -1,17 +1,25 @@
-import { IconTicket } from '@tabler/icons-react'
+import { IconBrandGoogle, IconInfoCircle, IconTicket } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Separator } from '@/components/ui/separator'
 import { useAppForm } from '@/hooks/form'
 import { useTextForm } from '@/hooks/use-text-form'
 import { SignInSchema } from '@/lib/api/dtos/auth/schema'
 import { queries } from '@/lib/api/queries'
 import { useOrganizer } from '@/lib/api/queries/organizer'
-import { signInWithEmail, signOut, signUpMember } from '@/lib/auth/email-auth'
+import {
+  OAuthUnavailableError,
+  exchangeSessionForTokens,
+  signInWithEmail,
+  signOut,
+  signUpMember,
+  startGoogleSignIn,
+} from '@/lib/auth/email-auth'
 import { getSession } from '@/lib/auth/handler'
 import { cn } from '@/lib/utils'
 
@@ -21,9 +29,78 @@ export default function LoginForm({ className, admin }: { className: string; adm
   const memberTitle = register ? 'Daftar member' : 'Masuk member'
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [googleUnavailable, setGoogleUnavailable] = useState(false)
   const profile = useOrganizer()
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+  const oauthHandled = useRef(false)
+
+  const emailVerificationUnavailable =
+    !admin && !options.isLoading && !options.isError && options.data?.signup_enabled === false
+  const showGoogleButton = !admin && options.data?.google_enabled !== false && !googleUnavailable
+
+  useEffect(() => {
+    if (admin || oauthHandled.current) return
+    const params = new URLSearchParams(window.location.search)
+    const oauth = params.get('oauth')
+    const oauthError = params.get('error')
+    if (!oauth && !oauthError) return
+
+    oauthHandled.current = true
+    window.history.replaceState({}, '', window.location.pathname)
+
+    if (oauthError) {
+      setError('Login Google dibatalkan atau gagal. Silakan coba lagi.')
+      return
+    }
+
+    if (oauth === 'google') {
+      setIsGoogleLoading(true)
+      setError('')
+      exchangeSessionForTokens()
+        .then(() => getSession())
+        .then(async (session) => {
+          if (!session) {
+            setError('Sesi Google gagal dimuat. Silakan masuk kembali.')
+            return
+          }
+          if (session.user.role === 'super_user') {
+            await signOut()
+            setError('Gunakan halaman /admin untuk akun administrator.')
+            return
+          }
+          await router.navigate({ to: '/member', replace: true })
+        })
+        .catch(() => {
+          setError('Sesi Google gagal dimuat. Silakan coba lagi.')
+        })
+        .finally(() => {
+          setIsGoogleLoading(false)
+        })
+    }
+  }, [admin, router])
+
+  const handleGoogleSignIn = async () => {
+    setIsGoogleLoading(true)
+    setError('')
+    setNotice('')
+    setSent(false)
+    try {
+      await startGoogleSignIn()
+    } catch (err) {
+      if (err instanceof OAuthUnavailableError) {
+        setGoogleUnavailable(true)
+        setNotice(
+          'Login dengan Google belum diaktifkan pada server ini. Silakan masuk menggunakan email dan kata sandi.',
+        )
+      } else {
+        setError('Gagal menghubungkan ke Google. Periksa koneksi Anda lalu coba lagi.')
+      }
+      setIsGoogleLoading(false)
+    }
+  }
 
   const form = useAppForm({
     defaultValues: {
@@ -99,10 +176,55 @@ export default function LoginForm({ className, admin }: { className: string; adm
             {error}
           </p>
         )}
+        {notice && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3.5 py-3 text-sm text-muted-foreground"
+          >
+            <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
+            <p className="leading-relaxed">{notice}</p>
+          </div>
+        )}
         {sent && (
           <p role="status" className="text-sm text-center">
-            Buka tautan verifikasi di email Anda sebelum masuk.
+            Buka tautan verifikasi di email Anda sebelum masuk. Jika tidak ada di kotak masuk,
+            periksa folder spam.
           </p>
+        )}
+        {emailVerificationUnavailable && (
+          <div
+            role="note"
+            className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3.5 py-3 text-sm text-muted-foreground"
+          >
+            <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="space-y-1 leading-relaxed">
+              <p className="font-medium text-foreground">Layanan verifikasi email belum aktif</p>
+              <p>
+                Pendaftaran akun member baru sementara belum tersedia karena email verifikasi belum
+                dikonfigurasi. Anda tetap dapat mendaftar acara langsung sebagai tamu atau
+                menghubungi panitia jika memerlukan bantuan akses.
+              </p>
+            </div>
+          </div>
+        )}
+        {showGoogleButton && (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={isLoading || isGoogleLoading}
+              onClick={handleGoogleSignIn}
+            >
+              <IconBrandGoogle className="size-4" />
+              {isGoogleLoading ? 'Menghubungkan ke Google…' : 'Lanjutkan dengan Google'}
+            </Button>
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <Separator className="flex-1" />
+              <span>atau</span>
+              <Separator className="flex-1" />
+            </div>
+          </>
         )}
         {register ? (
           <form className="grid gap-5" onSubmit={signup.onSubmit}>
@@ -132,7 +254,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
                 required
               />
             </label>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading || isGoogleLoading}>
               {isLoading ? 'Mendaftarkan…' : 'Buat akun'}
             </Button>
           </form>
@@ -163,7 +285,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
             />
 
             <Field>
-              <Button type="submit" disabled={isLoading}>
+              <Button type="submit" disabled={isLoading || isGoogleLoading}>
                 {isLoading ? 'Memeriksa akun…' : 'Masuk'}
               </Button>
             </Field>
@@ -173,11 +295,12 @@ export default function LoginForm({ className, admin }: { className: string; adm
           <Button
             type="button"
             variant="ghost"
-            disabled={isLoading}
+            disabled={isLoading || isGoogleLoading}
             onClick={() => {
               signup.reset()
               setRegister(!register)
               setError('')
+              setNotice('')
               setSent(false)
             }}
           >
