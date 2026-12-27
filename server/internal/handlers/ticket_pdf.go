@@ -90,7 +90,7 @@ func (h *EventHandler) DownloadAttendeeTicketPDF(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	regID, err := pathID(c, "registrationId")
+	regID, err := pathParamID(c, "registrationId", "registration")
 	if err != nil {
 		return err
 	}
@@ -177,7 +177,7 @@ func (h *EventHandler) DownloadAttendeeBadgePDF(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	regID, err := pathID(c, "registrationId")
+	regID, err := pathParamID(c, "registrationId", "registration")
 	if err != nil {
 		return err
 	}

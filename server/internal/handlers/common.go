@@ -12,14 +12,20 @@ import (
 	"eventin/internal/repositories"
 )
 
-// pathID parses the :id path parameter, naming the resource in the error so a
-// malformed id reads as "invalid category id".
-func pathID(c fiber.Ctx, resource string) (uuid.UUID, error) {
-	id, err := lib.ContextParamUUID(c, "id")
+// pathParamID parses a named UUID path parameter, naming the resource in the
+// error so a malformed id reads as "invalid registration id".
+func pathParamID(c fiber.Ctx, key, resource string) (uuid.UUID, error) {
+	id, err := lib.ContextParamUUID(c, key)
 	if err != nil {
 		return uuid.Nil, apperr.New(apperr.KindBadRequest, "invalid %s id", resource)
 	}
 	return id, nil
+}
+
+// pathID parses the :id path parameter, naming the resource in the error so a
+// malformed id reads as "invalid category id".
+func pathID(c fiber.Ctx, resource string) (uuid.UUID, error) {
+	return pathParamID(c, "id", resource)
 }
 
 // listParams maps the clamped pagination query onto the repository controls.

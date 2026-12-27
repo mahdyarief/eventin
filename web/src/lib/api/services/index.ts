@@ -9,6 +9,9 @@ import { healthServices } from './health'
 import { locationServices } from './location'
 import { speakerServices } from './speaker'
 import { seriesServices } from './series'
+import { emailService } from './email'
+import { eventMaterials } from './materials'
+import { whatsappTemplateService } from './whatsapp'
 
 export const services = {
   member: memberServices,
@@ -22,4 +25,7 @@ export const services = {
   speakers: speakerServices,
   locations: locationServices,
   series: seriesServices,
+  email: emailService,
+  materials: eventMaterials,
+  whatsapp: whatsappTemplateService,
 } as const
