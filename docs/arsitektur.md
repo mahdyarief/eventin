@@ -1,0 +1,54 @@
+# Rancangan teknis Eventin 0.1
+
+Dokumen ini mengusulkan perubahan untuk [rilis web](fitur.md). Endpoint yang sudah tersedia tercantum di [README](../README.md#api-contract).
+
+## Batas aplikasi
+
+Pertahankan satu API Go dan satu PostgreSQL untuk semua pintu. React melayani halaman publik serta panel petugas. Gunakan struktur [server](../server/README.md) untuk handler, DTO, repository dan migrasi berpasangan. Pisahkan halaman publik dari rute yang membutuhkan sesi Authula. Seorang pengguna dapat mengelola acara A dan hanya memindai acara B.
+
+| Data | Aturan |
+| --- | --- |
+| events | Slug unik, waktu tersimpan sebagai timestamptz, zona waktu IANA untuk tampilan, kapasitas positif. Pisahkan status publikasi dari waktu buka dan tutup registrasi. |
+| event_staff | Pasangan event_id dan user_id unik. Pengelola dapat mengatur acara dan ekspor. Petugas hanya dapat memvalidasi tiket dan melihat hasil untuk acara yang ditugaskan. |
+| registrations | Simpan nama, email yang dinormalisasi dan nomor opsional. Terapkan keunikan email per acara untuk rilis pertama. |
+| tickets | Satu tiket per registrasi. Simpan hash token QR acak berentropi tinggi, hash kode manual dan waktu pencabutan. Hindari identitas jamaah di QR dan log. |
+| checkins | Satu baris per ticket_id dengan batas unik, waktu server, identitas petugas dan gerbang. Jika dukungan sesi ditambahkan, ubah keunikan menjadi pasangan tiket dan sesi. |
+
+## Kontrak API yang diusulkan
+
+Semua path memakai awalan `/api/v1`. Gunakan format respons bawaan Govi dan kode hasil yang stabil agar web dan APK bisa memakai terjemahan yang sama.
+
+| Metode dan path | Akses | Hasil |
+| --- | --- | --- |
+| GET /events/{slug} | Publik | Detail acara terbit dan status pendaftaran |
+| POST /events/{slug}/registrations | Publik | 201 beserta tiket untuk pendaftaran baru, 409 jika penuh atau ditutup. Untuk email terdaftar, arahkan ke pemulihan melalui email tanpa membuka tiket lama. |
+| POST /events/{slug}/ticket-requests | Publik | 202 dengan pesan yang sama untuk setiap alamat. Tautan sekali pakai memerlukan konfirmasi pemilik sebelum rotasi token. |
+| POST /events dan PATCH /events/{id} | Pengelola | Buat draf, terbitkan, perbarui jadwal atau tutup registrasi |
+| PUT /events/{id}/staff/{userId} | Pengelola acara | Tetapkan hak pada acara itu |
+| POST /events/{id}/checkins | Petugas acara | 201 accepted, 409 already_checked_in dengan waktu pertama, 403 jika petugas tidak ditugaskan. Tolak tiket salah acara atau dicabut. |
+| GET /events/{id}/summary | Panitia acara | Jumlah tiket aktif dan kehadiran beserta waktu pembaruan |
+| GET /events/{id}/attendees.csv | Pengelola acara | Ekspor data minimum, lindungi sel dari interpretasi formula spreadsheet |
+
+## Transaksi dan permintaan ulang
+
+1. **Registrasi.** Kunci baris acara dengan `SELECT ... FOR UPDATE` dalam transaksi. Periksa status, waktu, duplikasi, dan jumlah tempat terpakai. Buat pendaftaran dan tiket dalam transaksi yang sama. Terapkan urutan penguncian yang sama saat mengubah kuota. Kirim email setelah commit. Gangguan email tetap memungkinkan jamaah menyimpan QR dari layar.
+2. **Check-in.** Verifikasi penugasan petugas dan kunci tiket yang cocok dengan acara serta token. Validasi status tiket dan acara. Gunakan `INSERT INTO checkins (...) VALUES (...) ON CONFLICT (ticket_id) DO NOTHING RETURNING checked_at`. Jika hasil kosong, baca waktu pertama. Tampilkan gangguan server tersendiri agar petugas bisa mencoba lagi.
+3. **Koneksi putus.** Simpan ID permintaan, sidik isi permintaan dan hasil check-in per acara dan petugas dalam transaksi yang sama. Ulangi dengan ID yang sama saat respons hilang. Scan baru dari perangkat lain harus tetap terdeteksi sebagai duplikat. [Cache idempotensi](../server/internal/middlewares/idempotency.go) hanya berlaku dalam satu proses.
+4. **Jaringan bersama.** [Grup API](../server/cmd/api/routes.go) memiliki batas 120 permintaan per IP per menit. Rancang grup check-in dengan batas per petugas dan acara setelah autentikasi. Pastikan batas grup induk tidak memblokir semua HP pada Wi-Fi yang sama.
+
+## Pengujian
+
+Gunakan data sintetis dan PostgreSQL 18 terpisah. Angka berikut adalah skenario uji awal, bukan kapasitas terukur.
+
+| Skenario | Hasil yang diharapkan |
+| --- | --- |
+| 50 email berbeda berebut tempat terakhir | Satu registrasi dan satu tiket baru. Kuota tetap terpenuhi. |
+| Dua HP memindai QR yang sama serentak lewat dua proses API | Satu hasil diterima, satu duplikat, satu baris kehadiran. |
+| Respons hilang sesudah commit lalu proses API dimulai ulang | ID permintaan yang sama mengembalikan hasil semula. |
+| Petugas acara A mengirim token acara B | Akses ditolak tanpa membuka data peserta B. |
+| Kamera gagal, email tertunda atau tiket diganti | Kode manual tetap berfungsi untuk tiket aktif. Kode dan QR lama ditolak setelah penggantian. |
+| 10 HP mengirim 20 scan masing-masing dalam semenit lewat satu IP | Catat hasil 429, latensi p95, waktu tunggu koneksi database dan kesesuaian rekap dengan jumlah tiket unik. |
+
+## Web dan Android
+
+Pisahkan pembaca kamera dari komponen hasil scan. Gunakan kamera browser melalui HTTPS dan input manual sebagai cadangan. Pada rilis Android, buat entry point Vite khusus petugas dengan Tauri 2, gunakan konfigurasi alamat API HTTPS dan uji login, penyegaran sesi serta izin kamera pada perangkat nyata. Muat pustaka pemindai hanya di halaman scan. Bandingkan ukuran APK per ABI pada build rilis. Saat offline, tampilkan status tertunda sampai server memberi keputusan.
