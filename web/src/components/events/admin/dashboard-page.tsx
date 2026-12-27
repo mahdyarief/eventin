@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  ListOrdered,
   MapPin,
   Pencil,
   Plus,
@@ -24,6 +25,7 @@ import CheckIn from '@/components/events/admin/CheckIn'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import EventForm from '@/components/events/admin/EventForm'
+import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
 import {
   EventLifecycleDialog,
   type LifecycleAction,
@@ -46,11 +48,13 @@ import { ROLES } from '@/lib/constants/auth'
 const titles = {
   create: 'Buat acara',
   edit: 'Ubah acara',
+  sessions: 'Rundown & sesi',
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
   attendees: 'Kelola peserta',
 }
-type Panel = { mode: 'create' } | { mode: 'edit' | 'scan' | 'staff' | 'attendees'; id: string }
+type Panel =
+  { mode: 'create' } | { mode: 'edit' | 'sessions' | 'scan' | 'staff' | 'attendees'; id: string }
 type Filter = 'active' | 'archived' | 'all'
 const labels: Record<ManagedEvent['status'], string> = {
   draft: 'Draf',
@@ -213,7 +217,10 @@ export function Dashboard() {
         >
           <SheetContent
             size={
-              panel.mode === 'create' || panel.mode === 'edit' || panel.mode === 'attendees'
+              panel.mode === 'create' ||
+              panel.mode === 'edit' ||
+              panel.mode === 'sessions' ||
+              panel.mode === 'attendees'
                 ? 'xl'
                 : 'lg'
             }
@@ -227,6 +234,9 @@ export function Dashboard() {
             </SheetHeader>
             {(panel.mode === 'create' || panel.mode === 'edit') && (
               <EventForm event={current} onDone={close} />
+            )}
+            {panel.mode === 'sessions' && current && (
+              <EventSessionsEditor event={current} onDone={close} />
             )}
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
@@ -332,6 +342,10 @@ function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'edit', id: event.id })}>
               <Pencil />
               Ubah
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'sessions', id: event.id })}>
+              <ListOrdered />
+              Rundown
             </Button>
             <Button variant="ghost" onClick={onDuplicate}>
               <Copy />

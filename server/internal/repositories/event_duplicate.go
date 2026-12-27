@@ -83,6 +83,11 @@ func (r *EventRepository) CreateClones(ctx context.Context, creator uuid.UUID, c
 		if err != nil {
 			return nil, err
 		}
+		if len(e.Sessions) > 0 {
+			if _, err := insertEventSessionsTx(ctx, tx, id, e.Sessions); err != nil {
+				return nil, err
+			}
+		}
 		if err := grantCloneManager(ctx, tx, id, creator); err != nil {
 			return nil, err
 		}

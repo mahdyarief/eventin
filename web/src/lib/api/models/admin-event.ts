@@ -54,3 +54,23 @@ export interface CreateRecurrencesInput {
   until?: string
   title?: string
 }
+
+export interface EventSession {
+  id: string
+  event_id: string
+  title: string
+  starts_at: string
+  ends_at: string
+  location: string
+  speaker: string
+  sort_order: number
+}
+
+export interface EventSessionInput {
+  title: string
+  starts_at: string
+  ends_at: string
+  location: string
+  speaker: string
+  sort_order: number
+}

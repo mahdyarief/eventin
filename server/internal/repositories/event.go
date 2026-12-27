@@ -60,7 +60,16 @@ func (r *EventRepository) List(ctx context.Context, user uuid.UUID) ([]models.Ev
 }
 
 func (r *EventRepository) Public(ctx context.Context, slug string) (models.Event, error) {
-	return scanEvent(r.queryRowContext(ctx, publicEvents+" AND e.slug=$1", slug))
+	e, err := scanEvent(r.queryRowContext(ctx, publicEvents+" AND e.slug=$1", slug))
+	if err != nil {
+		return e, err
+	}
+	sessions, err := r.ListSessions(ctx, e.ID)
+	if err != nil {
+		return e, err
+	}
+	e.Sessions = sessions
+	return e, nil
 }
 
 func (r *EventRepository) Managed(ctx context.Context, user, id uuid.UUID) (models.Event, error) {

@@ -10,6 +10,7 @@ import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-e
 
 import { registrationState, schedule } from './event-time'
 import { EventDescription } from './EventDescription'
+import { EventRundown } from './EventRundown'
 import { LoadState, PublicShell } from './public-shell'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
@@ -70,6 +71,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
               )}
             </dl>
             <EventDescription html={event.description_html} />
+            <EventRundown sessions={event.sessions} timezone={event.timezone} />
           </section>
           <section
             key={hash}

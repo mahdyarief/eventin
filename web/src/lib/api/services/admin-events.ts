@@ -8,6 +8,8 @@ import type {
   CheckInResult,
   DuplicateEventInput,
   CreateRecurrencesInput,
+  EventSession,
+  EventSessionInput,
 } from '../models/admin-event'
 
 const events = '/api/v1/events'
@@ -33,6 +35,24 @@ export const adminEvents = {
     api.post<ApiItemResponse<ManagedEvent[]>>(`${events}/${id}/recurrences`, body),
   remove: (id: string) =>
     api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(`${events}/${id}`),
+  sessions: (id: string) => api.get<ApiItemResponse<EventSession[]>>(`${events}/${id}/sessions`),
+  replaceSessions: ({ id, sessions }: { id: string; sessions: EventSessionInput[] }) =>
+    api.put<ApiItemResponse<EventSession[]>>(`${events}/${id}/sessions`, { sessions }),
+  createSession: ({ id, body }: { id: string; body: EventSessionInput }) =>
+    api.post<ApiItemResponse<EventSession>>(`${events}/${id}/sessions`, body),
+  updateSession: ({
+    id,
+    sessionId,
+    body,
+  }: {
+    id: string
+    sessionId: string
+    body: EventSessionInput
+  }) => api.patch<ApiItemResponse<EventSession>>(`${events}/${id}/sessions/${sessionId}`, body),
+  deleteSession: ({ id, sessionId }: { id: string; sessionId: string }) =>
+    api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(
+      `${events}/${id}/sessions/${sessionId}`,
+    ),
   assign: (id: string, body: { email: string; role: EventRole }) =>
     api.put(`${events}/${id}/staff`, body),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>

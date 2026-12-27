@@ -1,5 +1,6 @@
 import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
+import type { EventSession } from '../models/admin-event'
 
 export interface PublicEvent {
   id: string
@@ -21,6 +22,7 @@ export interface PublicEvent {
   cancelled_at?: string | null
   cancel_reason?: string
   archived_at?: string | null
+  sessions?: EventSession[]
 }
 
 export interface Ticket {

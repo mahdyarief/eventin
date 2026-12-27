@@ -61,6 +61,20 @@ export const adminEventQueries = {
       mutationFn: adminEvents.remove,
       onSuccess: refreshEvents,
     }),
+  sessions: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'sessions', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.sessions(id)).data.data ?? [],
+    }),
+  replaceSessions: (id: string) =>
+    mutationOptions({
+      mutationFn: adminEvents.replaceSessions,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'sessions', id] })
+        refreshEvents()
+      },
+    }),
   assign: (id: string) =>
     mutationOptions({
       mutationFn: (body: { email: string; role: EventRole }) => adminEvents.assign(id, body),
