@@ -46,6 +46,7 @@ func (h *EventHandler) List(c fiber.Ctx) error {
 		return err
 	}
 	decorateEvents(events)
+	stripPublicEventsSecrets(events)
 	return dtos.OK(c, events)
 }
 
@@ -55,6 +56,7 @@ func (h *EventHandler) Detail(c fiber.Ctx) error {
 		return err
 	}
 	decorateEvent(&e)
+	stripPublicEventSecrets(&e)
 	return dtos.OK(c, e)
 }
 
@@ -144,7 +146,7 @@ func validateEvent(e *models.Event) error {
 	if _, err := time.LoadLocation(e.Timezone); err != nil || e.Timezone == "" || e.Timezone == "Local" {
 		return apperr.New(apperr.KindBadRequest, "Zona waktu tidak valid.")
 	}
-	return nil
+	return validateEventCustomization(e)
 }
 
 func normalizeCancelReason(raw string) (string, error) {

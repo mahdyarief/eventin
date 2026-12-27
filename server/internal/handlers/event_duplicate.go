@@ -72,14 +72,18 @@ func defaultDuplicateTitle(sourceTitle string) string {
 
 func cloneEventBase(source models.Event) models.Event {
 	return models.Event{
-		Title:           strings.TrimSpace(source.Title),
-		Speaker:         source.Speaker,
-		Location:        strings.TrimSpace(source.Location),
-		Gate:            source.Gate,
-		Timezone:        source.Timezone,
-		Capacity:        source.Capacity,
-		Status:          models.EventStatusDraft,
-		DescriptionHTML: sanitize.HTML(source.DescriptionHTML),
+		Title:            strings.TrimSpace(source.Title),
+		Speaker:          source.Speaker,
+		Location:         strings.TrimSpace(source.Location),
+		Gate:             source.Gate,
+		Timezone:         source.Timezone,
+		Capacity:         source.Capacity,
+		Status:           models.EventStatusDraft,
+		DescriptionHTML:  sanitize.HTML(source.DescriptionHTML),
+		ThemeColor:       source.ThemeColor,
+		CTAText:          source.CTAText,
+		ExtraLinks:       cloneEventLinks(source.ExtraLinks),
+		TicketHolderInfo: source.TicketHolderInfo,
 	}
 }
 

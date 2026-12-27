@@ -14,6 +14,11 @@ const (
 	EventStatusArchived  = "archived"
 )
 
+type EventLink struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+}
+
 type Event struct {
 	ID                   uuid.UUID        `json:"id"`
 	Slug                 string           `json:"slug"`
@@ -36,6 +41,10 @@ type Event struct {
 	BannerFile           string           `json:"-"`
 	BannerURL            string           `json:"banner_url"`
 	DescriptionHTML      string           `json:"description_html"`
+	ThemeColor           string           `json:"theme_color"`
+	CTAText              string           `json:"cta_text"`
+	ExtraLinks           []EventLink      `json:"extra_links"`
+	TicketHolderInfo     string           `json:"ticket_holder_info,omitempty"`
 	Registered           int              `json:"registered"`
 	CheckedIn            int              `json:"checked_in"`
 	Role                 string           `json:"role,omitempty"`

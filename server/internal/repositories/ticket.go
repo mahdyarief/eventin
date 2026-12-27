@@ -218,15 +218,12 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	return result, tx.Commit()
 }
 
-func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) error {
-	var exists bool
-	err := r.queryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM tickets t JOIN registrations r ON r.id=t.registration_id
-   JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status IN ('published','closed','cancelled') AND t.token_hash=$2 AND t.revoked_at IS NULL)`, slug, digest(token)).Scan(&exists)
-	if err != nil {
-		return err
+func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) (string, error) {
+	var ticketHolderInfo string
+	err := r.queryRowContext(ctx, `SELECT e.ticket_holder_info FROM tickets t JOIN registrations r ON r.id=t.registration_id
+   JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status IN ('published','closed','cancelled') AND t.token_hash=$2 AND t.revoked_at IS NULL`, slug, digest(token)).Scan(&ticketHolderInfo)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
 	}
-	if !exists {
-		return apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
-	}
-	return nil
+	return ticketHolderInfo, err
 }

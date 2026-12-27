@@ -1,6 +1,11 @@
 export type EventStatus = 'draft' | 'published' | 'closed' | 'cancelled' | 'archived'
 export type EventRole = 'staff' | 'manager'
 
+export interface EventLink {
+  label: string
+  url: string
+}
+
 export interface EventDraft {
   title: string
   slug: string
@@ -17,6 +22,10 @@ export interface EventDraft {
   capacity: number
   status: EventStatus
   description_html?: string
+  theme_color?: string
+  cta_text?: string
+  extra_links?: EventLink[]
+  ticket_holder_info?: string
 }
 
 export interface ManagedEvent extends EventDraft {

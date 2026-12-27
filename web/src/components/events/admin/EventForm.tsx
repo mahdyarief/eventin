@@ -6,10 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
-import type { ManagedEvent, EventStatus } from '@/lib/api/models/admin-event'
+import type { EventLink, EventStatus, ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, isValidHexColor } from '@/lib/event-customization'
 
 import { EventBannerField } from './EventBannerField'
+import { EventCustomizationFields } from './EventCustomizationFields'
 import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
 import { RichTextEditor } from './RichTextEditor'
 
@@ -48,6 +50,10 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [speakerId, setSpeakerId] = useState(event?.speaker_id ?? '')
   const [locationId, setLocationId] = useState(event?.location_id ?? '')
   const [descriptionHtml, setDescriptionHtml] = useState(event?.description_html ?? '')
+  const [themeColor, setThemeColor] = useState(event?.theme_color ?? '')
+  const [ctaText, setCtaText] = useState(event?.cta_text ?? '')
+  const [extraLinks, setExtraLinks] = useState<EventLink[]>(event?.extra_links ?? [])
+  const [ticketHolderInfo, setTicketHolderInfo] = useState(event?.ticket_holder_info ?? '')
   const [validation, setValidation] = useState('')
   const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
   const save = useMutation(adminEventQueries.save())
@@ -80,6 +86,20 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         setValidation('Deskripsi acara maksimal 20.000 karakter.')
         return
       }
+      const trimmedColor = themeColor.trim()
+      if (trimmedColor && !isValidHexColor(trimmedColor)) {
+        setValidation('Warna tema harus berupa kode hex 6 digit, misalnya #086451.')
+        return
+      }
+      if (extraLinks.length > EVENT_CUSTOM_LIMITS.extraLinks) {
+        setValidation(`Tautan informasi tambahan maksimal ${EVENT_CUSTOM_LIMITS.extraLinks} item.`)
+        return
+      }
+      const invalidLink = extraLinks.find((link) => !link.label.trim() || !isSafeHttpsUrl(link.url))
+      if (invalidLink) {
+        setValidation('Setiap tautan tambahan wajib memiliki label dan URL HTTPS yang valid.')
+        return
+      }
       setValidation('')
       save.mutate(
         {
@@ -99,6 +119,13 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             registration_closes_at: closes,
             status: field('status') as EventStatus,
             description_html: descriptionHtml,
+            theme_color: trimmedColor,
+            cta_text: ctaText.trim(),
+            extra_links: extraLinks.map((link) => ({
+              label: link.label.trim(),
+              url: link.url.trim(),
+            })),
+            ticket_holder_info: ticketHolderInfo.trim(),
           },
         },
         {
@@ -229,6 +256,16 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         </label>
       </fieldset>
       <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
+      <EventCustomizationFields
+        themeColor={themeColor}
+        ctaText={ctaText}
+        extraLinks={extraLinks}
+        ticketHolderInfo={ticketHolderInfo}
+        onThemeColorChange={setThemeColor}
+        onCtaTextChange={setCtaText}
+        onExtraLinksChange={setExtraLinks}
+        onTicketHolderInfoChange={setTicketHolderInfo}
+      />
       <label>
         Status acara
         <select {...form.field('status')} disabled={isLifecycleLocked}>

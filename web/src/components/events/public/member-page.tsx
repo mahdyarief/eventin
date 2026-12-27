@@ -9,6 +9,7 @@ import { signOut } from '@/lib/auth/email-auth'
 
 import { schedule } from './event-time'
 import { PublicShell } from './public-shell'
+import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
 
@@ -182,6 +183,7 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
         </p>
         <p className="mt-3 font-bold">{ticket.name}</p>
       </div>
+      {!revoked && <TicketHolderInfoBox info={event.ticket_holder_info} />}
       {renderTicketStatus()}
     </li>
   )

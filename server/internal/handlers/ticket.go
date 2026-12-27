@@ -165,6 +165,11 @@ func (h *EventHandler) MemberTickets(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	for i := range tickets {
+		if tickets[i].Revoked {
+			stripPublicEventSecrets(&tickets[i].Event)
+		}
+	}
 	return dtos.OK(c, tickets)
 }
 

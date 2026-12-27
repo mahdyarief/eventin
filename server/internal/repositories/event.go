@@ -20,6 +20,7 @@ const eventColumns = `
  e.gate, e.starts_at, e.timezone,
  e.registration_opens_at, e.registration_closes_at, e.capacity, e.status,
  e.cancelled_at, e.cancel_reason, e.archived_at, e.banner_file, e.description_html,
+ e.theme_color, e.cta_text, e.extra_links, e.ticket_holder_info,
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id),
  (SELECT count(*) FROM registrations r JOIN tickets t ON t.registration_id=r.id
   JOIN checkins c ON c.ticket_id=t.id WHERE r.event_id=e.id)`
@@ -35,6 +36,7 @@ func eventFields(e *models.Event) []any {
 	return []any{&e.ID, &e.Slug, &e.Title, &e.Speaker, &e.SpeakerID, &e.Location, &e.LocationID, &e.LocationMapsURL, &e.Gate, &e.StartsAt, &e.Timezone,
 		&e.RegistrationOpensAt, &e.RegistrationClosesAt, &e.Capacity, &e.Status,
 		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.BannerFile, &e.DescriptionHTML,
+		&e.ThemeColor, &e.CTAText, (*jsonbEventLinks)(&e.ExtraLinks), &e.TicketHolderInfo,
 		&e.Registered, &e.CheckedIn, &e.Role}
 }
 
@@ -104,15 +106,15 @@ func validateEventUpdate(currentStatus, nextStatus, currentSlug, nextSlug string
 }
 
 func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, error) {
-	args := []any{e.Slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.Status, e.DescriptionHTML}
+	args := []any{e.Slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.Status, e.DescriptionHTML, e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo}
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	defer tx.Rollback()
 
-	query := `INSERT INTO events(slug,title,speaker,speaker_id,location,location_id,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,status,description_html)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`
+	query := `INSERT INTO events(slug,title,speaker,speaker_id,location,location_id,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,status,description_html,theme_color,cta_text,extra_links,ticket_holder_info)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING id`
 	if e.ID != uuid.Nil {
 		// Registration also locks this row before checking capacity.
 		var slug, currentStatus string
@@ -128,7 +130,8 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 		}
 		args = append(args, e.ID)
 		query = `UPDATE events SET slug=$1,title=$2,speaker=$3,speaker_id=$4,location=$5,location_id=$6,gate=$7,starts_at=$8,timezone=$9,
-            registration_opens_at=$10,registration_closes_at=$11,capacity=$12,status=$13,description_html=$14 WHERE id=$15 RETURNING id`
+            registration_opens_at=$10,registration_closes_at=$11,capacity=$12,status=$13,description_html=$14,
+            theme_color=$15,cta_text=$16,extra_links=$17,ticket_holder_info=$18 WHERE id=$19 RETURNING id`
 	}
 	if err = tx.QueryRowContext(ctx, query, args...).Scan(&e.ID); err != nil {
 		var pg *pgconn.PgError

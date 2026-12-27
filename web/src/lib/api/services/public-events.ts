@@ -1,6 +1,6 @@
 import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
-import type { EventSession } from '../models/admin-event'
+import type { EventLink, EventSession } from '../models/admin-event'
 import type { EventFormField } from '../models/event-form'
 
 export interface PublicEvent {
@@ -23,6 +23,10 @@ export interface PublicEvent {
   status: 'published' | 'closed' | 'cancelled' | 'archived'
   banner_url?: string
   description_html?: string
+  theme_color?: string
+  cta_text?: string
+  extra_links?: EventLink[]
+  ticket_holder_info?: string
   cancelled_at?: string | null
   cancel_reason?: string
   archived_at?: string | null
@@ -36,6 +40,7 @@ export interface Ticket {
   code: string
   event: PublicEvent
   email_sent?: boolean
+  ticket_holder_info?: string
 }
 
 export interface Registration {
@@ -58,5 +63,8 @@ export const publicEvents = {
   replace: (slug: string, token: string) =>
     api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/ticket-replacements', { token }),
   preview: (slug: string, token: string) =>
-    api.post<ApiItemResponse<{ qr: string }>>(eventPath(slug) + '/ticket-preview', { token }),
+    api.post<ApiItemResponse<{ qr: string; ticket_holder_info?: string }>>(
+      eventPath(slug) + '/ticket-preview',
+      { token },
+    ),
 }
