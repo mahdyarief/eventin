@@ -1,4 +1,4 @@
-import { IconBox } from '@tabler/icons-react'
+import { IconTicket } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 import React from 'react'
 
@@ -16,7 +16,7 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar'
 import { getSidebarMenu } from '@/data/sidebar-menu'
-import { APP_NAME } from '@/lib/app-name'
+import { useOrganizer } from '@/lib/api/queries/organizer'
 
 import NavMain from './nav-main'
 import NavUser from './nav-user'
@@ -31,6 +31,7 @@ type AppSidebarProps = React.ComponentProps<typeof Sidebar> & {
 }
 
 export default function AppSidebar({ user, userError, onRetryUser, ...props }: AppSidebarProps) {
+  const profile = useOrganizer()
   const userInfo: UserInfo | undefined = user
     ? {
         name: user.name,
@@ -48,12 +49,12 @@ export default function AppSidebar({ user, userError, onRetryUser, ...props }: A
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link to="/dashboard">
-                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                  <IconBox className="size-5" />
+                <div className="bg-teal-800 text-white flex aspect-square size-8 items-center justify-center rounded-lg">
+                  <IconTicket className="size-5" />
                 </div>
                 <div className="flex flex-col gap-1 leading-none">
-                  <span className="font-medium">{APP_NAME}</span>
-                  <span className="text-xs">Dashboard</span>
+                  <span className="truncate font-medium">{profile.app_name}</span>
+                  <span className="text-xs">Panel panitia</span>
                 </div>
               </Link>
             </SidebarMenuButton>

@@ -1,0 +1,127 @@
+import { useMutation } from '@tanstack/react-query'
+import { CheckCircle2, CircleAlert, ScanLine } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { axiosErrorMessage } from '@/lib/api/axios-error'
+import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
+import { adminEventQueries } from '@/lib/api/queries/admin-events'
+
+const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
+
+export default function CheckIn({ event }: { event: ManagedEvent }) {
+  const [camera, setCamera] = useState(false)
+  const [gate, setGate] = useState(event.gate)
+  const [code, setCode] = useState('')
+  const check = useMutation(adminEventQueries.checkIn(event.id))
+  const accepted = check.data?.result === 'accepted'
+  const StatusIcon = accepted ? CheckCircle2 : CircleAlert
+
+  function verify(credential: CheckInRequest['credential']) {
+    setCamera(false)
+    setCode('')
+    check.mutate({ requestId: crypto.randomUUID?.(), credential, gate: gate.trim() })
+  }
+  return (
+    <div className="grid gap-5 px-5 pb-6">
+      <div className="flex justify-between gap-2 rounded-lg bg-muted px-4 py-3">
+        <span>Sudah hadir</span>
+        <strong>
+          {event.checked_in} dari {event.registered} peserta
+        </strong>
+      </div>
+      <label className="grid gap-2 font-medium">
+        Gerbang
+        <Input
+          value={gate}
+          onChange={(e) => setGate(e.target.value)}
+          placeholder="Opsional"
+          disabled={check.isPending || camera}
+        />
+      </label>
+      <div aria-live="polite">
+        {check.isPending && <p>Memeriksa tiket…</p>}
+        {check.data && (
+          <div
+            className={
+              accepted
+                ? 'rounded-xl bg-emerald-50 p-5 text-emerald-950'
+                : 'rounded-xl bg-amber-50 p-5 text-amber-950'
+            }
+          >
+            <div className="flex items-center gap-2 text-base font-semibold">
+              <StatusIcon size={20} />
+              {accepted ? 'Check-in berhasil' : 'Tiket sudah digunakan'}
+            </div>
+            <p className="mt-2 break-words text-xl font-bold">{check.data.name}</p>
+            <p>
+              Masuk pada{' '}
+              {new Date(check.data.checked_at).toLocaleString('id-ID', {
+                timeZone: event.timezone,
+                dateStyle: 'medium',
+                timeStyle: 'medium',
+              })}
+            </p>
+          </div>
+        )}
+        {check.error && (
+          <div role="alert" className="grid gap-3 rounded-lg border border-destructive/40 p-4">
+            <p className="text-destructive">{axiosErrorMessage(check.error)}</p>
+            <Button variant="outline" onClick={() => check.mutate(check.variables)}>
+              Periksa ulang tiket ini
+            </Button>
+          </div>
+        )}
+      </div>
+      {camera ? (
+        <Suspense fallback={<p>Menyiapkan kamera…</p>}>
+          <CameraScanner
+            onScan={(token: string) => verify({ token })}
+            onClose={() => setCamera(false)}
+          />
+        </Suspense>
+      ) : (
+        <Button
+          disabled={check.isPending}
+          size="lg"
+          onClick={() => {
+            check.reset()
+            setCamera(true)
+          }}
+        >
+          <ScanLine />
+          Pindai QR
+        </Button>
+      )}
+      <form
+        className="grid gap-2 border-t pt-5"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (code.trim()) verify({ code: code.trim() })
+        }}
+      >
+        <label className="grid gap-2 font-medium">
+          Kode tiket manual
+          <Input
+            value={code}
+            autoComplete="off"
+            placeholder="12 karakter"
+            className="font-mono uppercase tracking-wider placeholder:normal-case"
+            onChange={(e) => {
+              setCode(e.target.value)
+              if (!check.isIdle) check.reset()
+            }}
+            disabled={check.isPending || camera}
+          />
+        </label>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={!code.trim() || check.isPending || camera}
+        >
+          Check-in dengan kode
+        </Button>
+      </form>
+    </div>
+  )
+}

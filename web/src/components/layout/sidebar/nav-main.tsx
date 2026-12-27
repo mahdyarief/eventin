@@ -26,7 +26,11 @@ export default function NavMain({ title, items }: NavMainProps) {
     if (item.items.length === 0) {
       return (
         <SidebarMenuItem key={item.title}>
-          <SidebarMenuButton tooltip={item.title} asChild isActive={pathname.includes(item.url)}>
+          <SidebarMenuButton
+            tooltip={item.title}
+            asChild
+            isActive={pathname === item.url || pathname === item.url + '/'}
+          >
             <Link to={item.url}>
               {item.icon && <item.icon />}
               <span>{item.title}</span>

@@ -204,7 +204,7 @@ func TestIntegration(t *testing.T) {
 
 	signIn := func(email, password string) map[string]any {
 		t.Helper()
-		status, out := call(http.MethodPost, "/v1/auth/email-password/sign-in", "", map[string]string{"email": email, "password": password})
+		status, out := call(http.MethodPost, "/api/v1/auth/email-password/sign-in", "", map[string]string{"email": email, "password": password})
 		if status != http.StatusOK {
 			t.Fatalf("sign in %s: %d %v", email, status, out)
 		}
@@ -216,7 +216,7 @@ func TestIntegration(t *testing.T) {
 		return out
 	}
 
-	if status, _ := call(http.MethodPost, "/v1/auth/email-password/sign-in", "", map[string]string{"email": superEmail, "password": "the-first-password"}); status == http.StatusOK {
+	if status, _ := call(http.MethodPost, "/api/v1/auth/email-password/sign-in", "", map[string]string{"email": superEmail, "password": "the-first-password"}); status == http.StatusOK {
 		t.Fatal("the replaced super user password still signs in")
 	}
 	super := signIn(superEmail, superPass)
@@ -228,58 +228,59 @@ func TestIntegration(t *testing.T) {
 
 	// A session without tokens can get a pair: by signing in again, or from
 	// POST /token with the session cookie.
-	if status, out := call(http.MethodPost, "/v1/auth/email-password/sign-in", "", map[string]string{"email": superEmail, "password": superPass}, "Cookie", superCookie); status != http.StatusOK || out["access_token"] == nil || out["refresh_token"] == nil {
+	if status, out := call(http.MethodPost, "/api/v1/auth/email-password/sign-in", "", map[string]string{"email": superEmail, "password": superPass}, "Cookie", superCookie); status != http.StatusOK || out["access_token"] == nil || out["refresh_token"] == nil {
 		t.Fatalf("repeated sign in: %d %v", status, out)
 	}
-	status, out := call(http.MethodPost, "/v1/auth/token", "", nil, "Cookie", superCookie)
+	status, out := call(http.MethodPost, "/api/v1/auth/token", "", nil, "Cookie", superCookie)
 	if status != http.StatusOK || out["access_token"] == nil || out["refresh_token"] == nil || out["expires_in"] == nil {
 		t.Fatalf("token with the cookie: %d %v", status, out)
 	}
-	if status, out := call(http.MethodPost, "/v1/auth/token/refresh", "", map[string]any{"refresh_token": out["refresh_token"]}); status != http.StatusOK {
+	if status, out := call(http.MethodPost, "/api/v1/auth/token/refresh", "", map[string]any{"refresh_token": out["refresh_token"]}); status != http.StatusOK {
 		t.Fatalf("refresh of an issued token: %d %v", status, out)
 	}
 	// An access token cannot mint new pairs, or a stolen one would outlive its 15 minutes.
-	if status, _ := call(http.MethodPost, "/v1/auth/token", superToken, nil); status != http.StatusUnauthorized {
+	if status, _ := call(http.MethodPost, "/api/v1/auth/token", superToken, nil); status != http.StatusUnauthorized {
 		t.Fatalf("token with a bearer only: %d, want 401", status)
 	}
-	if status, _ := call(http.MethodPost, "/v1/auth/token", "", nil); status != http.StatusUnauthorized {
+	if status, _ := call(http.MethodPost, "/api/v1/auth/token", "", nil); status != http.StatusUnauthorized {
 		t.Fatalf("token without a session: %d, want 401", status)
 	}
 
 	// Signing up does not sign in, and an unverified address cannot sign in:
 	// otherwise anyone could hold a session for someone else's email.
 	const strangerEmail = "stranger@example.com"
-	status, out = call(http.MethodPost, "/v1/auth/email-password/sign-up", "", map[string]string{"name": "Stranger", "email": strangerEmail, "password": "stranger-password"})
+	status, out = call(http.MethodPost, "/api/v1/auth/email-password/sign-up", "", map[string]string{"name": "Stranger", "email": strangerEmail, "password": "stranger-password"})
 	if status != http.StatusCreated || out["access_token"] != nil || cookies != "" {
 		t.Fatalf("sign up: %d %v, cookies %q; want 201 without a session", status, out, cookies)
 	}
-	if status, out := call(http.MethodPost, "/v1/auth/email-password/sign-in", "", map[string]string{"email": strangerEmail, "password": "stranger-password"}); status != http.StatusUnauthorized {
+	if status, out := call(http.MethodPost, "/api/v1/auth/email-password/sign-in", "", map[string]string{"email": strangerEmail, "password": "stranger-password"}); status != http.StatusUnauthorized {
 		t.Fatalf("unverified sign in: %d %v, want 401", status, out)
 	}
 	userToken := signIn(userEmail, userPass)["access_token"].(string)
+	testEventFlow(t, server, db, superToken, userToken, userEmail)
 
 	if status, out := call(http.MethodGet, "/health", "", nil); status != http.StatusOK {
 		t.Fatalf("health: %d %v", status, out)
 	}
-	if status, out := call(http.MethodGet, "/v1/auth/me", superToken, nil); status != http.StatusOK {
+	if status, out := call(http.MethodGet, "/api/v1/auth/me", superToken, nil); status != http.StatusOK {
 		t.Fatalf("me with bearer: %d %v", status, out)
 	}
-	if status, out := call(http.MethodPost, "/v1/auth/token/refresh", "", map[string]any{"refresh_token": super["refresh_token"]}); status != http.StatusOK || out["access_token"] == nil {
+	if status, out := call(http.MethodPost, "/api/v1/auth/token/refresh", "", map[string]any{"refresh_token": super["refresh_token"]}); status != http.StatusOK || out["access_token"] == nil {
 		t.Fatalf("refresh: %d %v", status, out)
 	}
 
 	// Category writes: super user only.
 	category := map[string]string{"name": "Integration"}
-	if status, _ := call(http.MethodPost, "/v1/categories", "", category); status != http.StatusUnauthorized {
+	if status, _ := call(http.MethodPost, "/api/v1/categories", "", category); status != http.StatusUnauthorized {
 		t.Fatalf("create without auth: %d, want 401", status)
 	}
-	if status, _ := call(http.MethodPost, "/v1/categories", userToken, category); status != http.StatusForbidden {
+	if status, _ := call(http.MethodPost, "/api/v1/categories", userToken, category); status != http.StatusForbidden {
 		t.Fatalf("create as plain user: %d, want 403", status)
 	}
-	if status, out := call(http.MethodPost, "/v1/categories", superToken, category); status != http.StatusCreated {
+	if status, out := call(http.MethodPost, "/api/v1/categories", superToken, category); status != http.StatusCreated {
 		t.Fatalf("create as super user: %d %v", status, out)
 	}
-	if status, out := call(http.MethodGet, "/v1/categories?search=Integration", "", nil); status != http.StatusOK || len(out["data"].([]any)) != 1 {
+	if status, out := call(http.MethodGet, "/api/v1/categories?search=Integration", "", nil); status != http.StatusOK || len(out["data"].([]any)) != 1 {
 		t.Fatalf("list: %d %v", status, out)
 	}
 
@@ -287,32 +288,32 @@ func TestIntegration(t *testing.T) {
 	// inserting a second row, and the reply is marked as replayed.
 	const idempotencyKey = "8e03978e-40d5-43e8-bc93-6894a57f9324"
 	retried := map[string]string{"name": "Retried"}
-	firstStatus, firstOut := call(http.MethodPost, "/v1/categories", superToken, retried, "X-Idempotency-Key", idempotencyKey)
+	firstStatus, firstOut := call(http.MethodPost, "/api/v1/categories", superToken, retried, "X-Idempotency-Key", idempotencyKey)
 	if firstStatus != http.StatusCreated {
 		t.Fatalf("idempotent create: %d %v", firstStatus, firstOut)
 	}
-	retryStatus, retryOut := call(http.MethodPost, "/v1/categories", superToken, retried, "X-Idempotency-Key", idempotencyKey)
+	retryStatus, retryOut := call(http.MethodPost, "/api/v1/categories", superToken, retried, "X-Idempotency-Key", idempotencyKey)
 	if retryStatus != firstStatus || retryOut["data"].(map[string]any)["id"] != firstOut["data"].(map[string]any)["id"] {
 		t.Fatalf("idempotent retry: %d %v, want the first answer %v", retryStatus, retryOut, firstOut)
 	}
-	if status, out := call(http.MethodGet, "/v1/categories?search=Retried", "", nil); status != http.StatusOK || len(out["data"].([]any)) != 1 {
+	if status, out := call(http.MethodGet, "/api/v1/categories?search=Retried", "", nil); status != http.StatusOK || len(out["data"].([]any)) != 1 {
 		t.Fatalf("the retry inserted a second row: %d %v", status, out)
 	}
 	// A malformed key is refused before the write is attempted.
-	if status, _ := call(http.MethodPost, "/v1/categories", superToken, map[string]string{"name": "Bad"}, "X-Idempotency-Key", "not-a-uuid"); status != http.StatusBadRequest {
+	if status, _ := call(http.MethodPost, "/api/v1/categories", superToken, map[string]string{"name": "Bad"}, "X-Idempotency-Key", "not-a-uuid"); status != http.StatusBadRequest {
 		t.Fatalf("malformed idempotency key: %d, want 400", status)
 	}
 
 	// A browser request from another site is refused before it is authenticated.
-	if status, _ := call(http.MethodPost, "/v1/categories", superToken, category, "Sec-Fetch-Site", "cross-site", "Origin", "https://evil.example"); status != http.StatusForbidden {
+	if status, _ := call(http.MethodPost, "/api/v1/categories", superToken, category, "Sec-Fetch-Site", "cross-site", "Origin", "https://evil.example"); status != http.StatusForbidden {
 		t.Fatalf("cross-site create: %d, want 403", status)
 	}
 
 	// Signing out revokes the access token.
-	if status, out := call(http.MethodPost, "/v1/auth/sign-out", superToken, map[string]any{}); status != http.StatusOK {
+	if status, out := call(http.MethodPost, "/api/v1/auth/sign-out", superToken, map[string]any{}); status != http.StatusOK {
 		t.Fatalf("sign out: %d %v", status, out)
 	}
-	if status, _ := call(http.MethodPost, "/v1/categories", superToken, category); status != http.StatusUnauthorized {
+	if status, _ := call(http.MethodPost, "/api/v1/categories", superToken, category); status != http.StatusUnauthorized {
 		t.Fatalf("create after sign out: %d, want 401", status)
 	}
 
@@ -324,7 +325,7 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("rotate: %v", err)
 	}
 	for _, headers := range [][]string{{"Cookie", superCookie}, {"Authorization", "Bearer " + superToken}} {
-		if status, _ := call(http.MethodGet, "/v1/auth/me", "", nil, headers...); status != http.StatusUnauthorized {
+		if status, _ := call(http.MethodGet, "/api/v1/auth/me", "", nil, headers...); status != http.StatusUnauthorized {
 			t.Fatalf("me with %s after rotation: %d, want 401", headers[0], status)
 		}
 	}
@@ -333,7 +334,7 @@ func TestIntegration(t *testing.T) {
 	// the header prefix the client chose, so changing it does not reset the count.
 	status = 0
 	for i := range authRateLimit + 1 {
-		status, _ = call(http.MethodPost, "/v1/auth/email-password/sign-in", "", map[string]string{"email": "nobody@example.com", "password": "wrong-password"},
+		status, _ = call(http.MethodPost, "/api/v1/auth/email-password/sign-in", "", map[string]string{"email": "nobody@example.com", "password": "wrong-password"},
 			"X-Forwarded-For", fmt.Sprintf("10.0.0.%d, 203.0.113.9", i))
 	}
 	if status != http.StatusTooManyRequests {

@@ -22,6 +22,13 @@ export type SignInResponse = SignInData & {
 
 export type AuthResources = {
   signIn: (body: { email: string; password: string }) => Promise<AxiosResponse<SignInResponse>>
+  signUp: (body: {
+    name: string
+    email: string
+    password: string
+    callback_url: string
+  }) => Promise<AxiosResponse<unknown>>
+  memberOptions: () => Promise<AxiosItemResponse<{ signup_enabled: boolean }>>
   me: () => Promise<AxiosItemResponse<User>>
   signOut: () => Promise<AxiosResponse<unknown>>
 }

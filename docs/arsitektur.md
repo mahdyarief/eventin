@@ -1,6 +1,6 @@
 # Rancangan teknis Eventin 0.1
 
-Dokumen ini mengusulkan perubahan untuk [rilis web](fitur.md). Endpoint yang sudah tersedia tercantum di [README](../README.md#api-contract).
+Dokumen ini merangkum desain [rilis web](fitur.md). Endpoint yang sudah tersedia tercantum di [README](../README.md#api-contract).
 
 ## Batas aplikasi
 
@@ -14,7 +14,7 @@ Pertahankan satu API Go dan satu PostgreSQL untuk semua pintu. React melayani ha
 | tickets | Satu tiket per registrasi. Simpan hash token QR acak berentropi tinggi, hash kode manual dan waktu pencabutan. Hindari identitas jamaah di QR dan log. |
 | checkins | Satu baris per ticket_id dengan batas unik, waktu server, identitas petugas dan gerbang. Jika dukungan sesi ditambahkan, ubah keunikan menjadi pasangan tiket dan sesi. |
 
-## Kontrak API yang diusulkan
+## Kontrak API
 
 Semua path memakai awalan `/api/v1`. Gunakan format respons bawaan Govi dan kode hasil yang stabil agar web dan APK bisa memakai terjemahan yang sama.
 
@@ -22,9 +22,12 @@ Semua path memakai awalan `/api/v1`. Gunakan format respons bawaan Govi dan kode
 | --- | --- | --- |
 | GET /events/{slug} | Publik | Detail acara terbit dan status pendaftaran |
 | POST /events/{slug}/registrations | Publik | 201 beserta tiket untuk pendaftaran baru, 409 jika penuh atau ditutup. Untuk email terdaftar, arahkan ke pemulihan melalui email tanpa membuka tiket lama. |
-| POST /events/{slug}/ticket-requests | Publik | 202 dengan pesan yang sama untuk setiap alamat. Tautan sekali pakai memerlukan konfirmasi pemilik sebelum rotasi token. |
-| POST /events dan PATCH /events/{id} | Pengelola | Buat draf, terbitkan, perbarui jadwal atau tutup registrasi |
-| PUT /events/{id}/staff/{userId} | Pengelola acara | Tetapkan hak pada acara itu |
+| POST /events/{slug}/ticket-requests | Publik | 202 dengan pesan yang sama untuk setiap alamat valid. Tautan sekali pakai memerlukan konfirmasi pemilik sebelum rotasi token. |
+| POST /events/{slug}/ticket-replacements | Pemilik tautan | Konfirmasi token sekali pakai, ganti kode dan QR, terbitkan tiket baru |
+| POST /events/{slug}/ticket-preview | Pemilik tiket | Render QR untuk token yang cocok dengan acara |
+| POST /events | Super user | Buat draf atau terbitkan acara |
+| PATCH /events/{id} | Pengelola | Perbarui jadwal, terbitkan acara atau tutup registrasi |
+| PUT /events/{id}/staff | Pengelola acara | Tetapkan peran berdasarkan email akun |
 | POST /events/{id}/checkins | Petugas acara | 201 accepted, 409 already_checked_in dengan waktu pertama, 403 jika petugas tidak ditugaskan. Tolak tiket salah acara atau dicabut. |
 | GET /events/{id}/summary | Panitia acara | Jumlah tiket aktif dan kehadiran beserta waktu pembaruan |
 | GET /events/{id}/attendees.csv | Pengelola acara | Ekspor data minimum, lindungi sel dari interpretasi formula spreadsheet |

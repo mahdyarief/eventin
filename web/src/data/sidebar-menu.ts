@@ -1,28 +1,42 @@
-import { IconCategory, IconFolders, IconLayoutDashboard } from '@tabler/icons-react'
+import { IconCategory, IconCalendarEvent, IconSettings, IconWorld } from '@tabler/icons-react'
 
 import type { NavMainItem, SidebarMenuData } from '@/types/menu'
 
 import { ROLES, type RoleName } from '@/lib/constants/auth'
 
 const NAV_DASHBOARD: NavMainItem = {
-  title: 'Dashboard',
+  title: 'Acara saya',
   url: '/dashboard',
-  icon: IconLayoutDashboard,
+  icon: IconCalendarEvent,
   isActive: true,
   items: [],
 }
 
-const NAV_MASTER: NavMainItem = {
-  title: 'Master',
-  url: '#',
-  icon: IconFolders,
-  items: [{ title: 'Categories', url: '/master/categories', icon: IconCategory }],
+const NAV_PUBLIC: NavMainItem = {
+  title: 'Halaman publik',
+  url: '/',
+  icon: IconWorld,
+  items: [],
+}
+
+const NAV_CATEGORIES: NavMainItem = {
+  title: 'Kategori',
+  url: '/master/categories',
+  icon: IconCategory,
+  items: [],
+}
+
+const NAV_SETTINGS: NavMainItem = {
+  title: 'Pengaturan',
+  url: '/settings',
+  icon: IconSettings,
+  items: [],
 }
 
 /** Menus by role. Only routes that actually exist are listed. */
 const MENUS: Record<RoleName, NavMainItem[]> = {
-  [ROLES.SUPER_USER]: [NAV_DASHBOARD, NAV_MASTER],
-  [ROLES.USER]: [NAV_DASHBOARD],
+  [ROLES.SUPER_USER]: [NAV_DASHBOARD, NAV_CATEGORIES, NAV_SETTINGS, NAV_PUBLIC],
+  [ROLES.USER]: [NAV_DASHBOARD, NAV_PUBLIC],
 }
 
 const SIDEBAR_MENU: SidebarMenuData = {
@@ -31,7 +45,7 @@ const SIDEBAR_MENU: SidebarMenuData = {
   },
 }
 
-/** Menu for a role; unknown or missing roles fall back to the dashboard only. */
+/** Menu for a role; unknown or missing roles use the standard menu. */
 export function getSidebarMenu(role?: string): SidebarMenuData {
   const nav = MENUS[role as RoleName] ?? MENUS[ROLES.USER]
   return { navMenu: { overview: nav } }

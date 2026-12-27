@@ -9,6 +9,7 @@ export interface User {
   email: string
   image: string | null
   role: string
+  can_manage: boolean
 }
 
 /** Tokens merged into the native Authula sign-in and refresh responses. */

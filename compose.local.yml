@@ -1,0 +1,50 @@
+name: eventin-local
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: eventin
+      POSTGRES_DB: eventin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.deploy}
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventin -d eventin"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  app:
+    image: eventin:local
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18081:8080"
+    environment:
+      ENV: production
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env.deploy}
+      DB_DSN: postgres://eventin:${POSTGRES_PASSWORD}@db:5432/eventin?sslmode=disable
+      AUTH_BASE_URL: ${AUTH_BASE_URL:-http://localhost:18081}
+      CORS_ALLOWED_ORIGINS: ${AUTH_BASE_URL:-http://localhost:18081},http://127.0.0.1:18081,http://localhost:18081
+      MIGRATE_ON_BOOT: "true"
+      SEED_ON_BOOT: ${SEED_ON_BOOT:-false}
+      SUPER_USER: ${SUPER_USER:-}
+      FROM_ADDRESS: ${FROM_ADDRESS:-noreply@example.com}
+      RESEND_API_KEY: ${RESEND_API_KEY:-re_test}
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate run
+    env_file: .env.tunnel
+
+volumes:
+  data:

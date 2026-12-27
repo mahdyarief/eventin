@@ -18,4 +18,9 @@ const profile = () =>
 
 export const authQueries = {
   profile,
+  memberOptions: queryOptions({
+    queryKey: ['member-options'],
+    queryFn: async () => (await services.auth.memberOptions()).data.data,
+    retry: false,
+  }),
 } as const

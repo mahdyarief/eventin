@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
 
 	"github.com/gofiber/fiber/v3"
@@ -20,5 +21,17 @@ func RateLimit(max int, exemptLoopback bool, exemptIPs []string) fiber.Handler {
 		LimitReached: func(c fiber.Ctx) error {
 			return apperr.ErrTooManyRequests
 		},
+	})
+}
+
+// ScanRateLimit runs after authorization so gates sharing one network do not share a budget.
+func ScanRateLimit() fiber.Handler {
+	return limiter.New(limiter.Config{
+		Max: 120, Expiration: time.Minute,
+		KeyGenerator: func(c fiber.Ctx) string {
+			user, _ := lib.ContextGetUID(c)
+			return user.String() + ":" + c.Params("id")
+		},
+		LimitReached: func(c fiber.Ctx) error { return apperr.ErrTooManyRequests },
 	})
 }

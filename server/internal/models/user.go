@@ -4,8 +4,9 @@ package models
 // adds the application role.
 type User struct {
 	Base
-	Name  string  `db:"name" json:"name"`
-	Email string  `db:"email" json:"email"`
-	Image *string `db:"image" json:"image"`
-	Role  string  `db:"role" json:"role"`
+	Name      string  `db:"name" json:"name"`
+	Email     string  `db:"email" json:"email"`
+	Image     *string `db:"image" json:"image"`
+	CanManage bool    `json:"can_manage"`
+	Role      string  `db:"role" json:"role"`
 }

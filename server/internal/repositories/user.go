@@ -2,7 +2,10 @@ package repositories
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
+	"eventin/internal/lib/apperr"
 	"eventin/internal/models"
 
 	"github.com/google/uuid"
@@ -60,11 +63,12 @@ func (r *UserRepository) Role(ctx context.Context, id uuid.UUID) (string, error)
 }
 
 const userColumns = `
-	id, created_at, updated_at, name, email, image, role`
+	id, created_at, updated_at, name, email, image, role,
+    role='super_user' OR EXISTS(SELECT 1 FROM event_staff WHERE user_id=users.id)`
 
 func scanUser(row rowScanner) (models.User, error) {
 	var u models.User
-	err := row.Scan(&u.ID, &u.CreatedAt, &u.UpdatedAt, &u.Name, &u.Email, &u.Image, &u.Role)
+	err := row.Scan(&u.ID, &u.CreatedAt, &u.UpdatedAt, &u.Name, &u.Email, &u.Image, &u.Role, &u.CanManage)
 	return u, translateNotFound("users", err)
 }
 
@@ -72,4 +76,18 @@ func scanUser(row rowScanner) (models.User, error) {
 func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (models.User, error) {
 	query := `SELECT ` + userColumns + ` FROM users WHERE id = $1`
 	return scanUser(r.queryRowContext(ctx, query, id))
+}
+
+// VerifiedEmail reads Authula directly. The public profile mirror can lag email changes.
+// Ambiguous verified addresses must not grant two accounts the same guest tickets.
+func (r *UserRepository) VerifiedEmail(ctx context.Context, id uuid.UUID) (string, error) {
+	var email string
+	err := r.queryRowContext(ctx, `SELECT lower(trim(u.email)) FROM authula.users u
+ WHERE u.id=$1 AND u.email_verified AND trim(u.email)<>''
+ AND NOT EXISTS (SELECT 1 FROM authula.users other WHERE other.id<>u.id
+    AND other.email_verified AND lower(trim(other.email))=lower(trim(u.email)))`, id).Scan(&email)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", apperr.New(apperr.KindForbidden, "Gunakan akun dengan alamat email yang sudah diverifikasi.")
+	}
+	return email, err
 }

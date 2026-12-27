@@ -10,6 +10,9 @@ const parsed = createEnv({
   clientPrefix: 'VITE_',
   client: {
     VITE_API_URL: z.url().optional(),
+    VITE_ORGANIZER_NAME: z.string().trim().optional(),
+    VITE_ORGANIZER_DESCRIPTION: z.string().trim().optional(),
+    VITE_ORGANIZER_CONTACT: z.string().trim().optional(),
     VITE_APP_NAME: z.string().optional(),
   },
   runtimeEnv: import.meta.env,

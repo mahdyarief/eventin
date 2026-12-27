@@ -1,0 +1,49 @@
+import type { ApiItemResponse } from '@/types/api'
+import { api } from '../client-fetch'
+
+export interface PublicEvent {
+  id: string
+  slug: string
+  title: string
+  speaker: string
+  location: string
+  gate: string
+  starts_at: string
+  timezone: string
+  registration_opens_at: string
+  registration_closes_at: string
+  capacity: number
+  registered: number
+  checked_in: number
+  status: 'published' | 'closed'
+}
+
+export interface Ticket {
+  name?: string
+  qr: string
+  code: string
+  event: PublicEvent
+  email_sent?: boolean
+}
+
+export interface Registration {
+  name: string
+  email: string
+  phone?: string
+}
+
+const path = '/api/v1/events'
+const eventPath = (slug: string) => path + '/' + encodeURIComponent(slug)
+
+export const publicEvents = {
+  list: () => api.get<ApiItemResponse<PublicEvent[]>>(path),
+  detail: (slug: string) => api.get<ApiItemResponse<PublicEvent>>(eventPath(slug)),
+  register: (slug: string, body: Registration) =>
+    api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/registrations', body),
+  request: (slug: string, email: string) =>
+    api.post(eventPath(slug) + '/ticket-requests', { email }),
+  replace: (slug: string, token: string) =>
+    api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/ticket-replacements', { token }),
+  preview: (slug: string, token: string) =>
+    api.post<ApiItemResponse<{ qr: string }>>(eventPath(slug) + '/ticket-preview', { token }),
+}

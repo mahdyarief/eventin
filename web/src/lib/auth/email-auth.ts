@@ -1,4 +1,5 @@
 import { throwAxiosError } from '../api/axios-error'
+import { getQueryClient } from '../providers/react-query'
 import { services } from '../api/services'
 import { clearAuthTokens, setAuthTokens } from './token-storage'
 
@@ -21,6 +22,7 @@ export async function signInWithEmail({ email, password }: SignInWithEmailParams
       throw new Error('Sign-in response did not include an access token')
     }
 
+    getQueryClient().clear()
     setAuthTokens({
       accessToken: payload.access_token,
       refreshToken: payload.refresh_token,
@@ -44,5 +46,10 @@ export async function signOut() {
     // Ignore: there is no session left to end.
   } finally {
     clearAuthTokens()
+    getQueryClient().clear()
   }
+}
+
+export async function signUpMember(body: { name: string; email: string; password: string }) {
+  await services.auth.signUp({ ...body, callback_url: window.location.origin + '/sign-in' })
 }

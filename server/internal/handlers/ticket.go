@@ -1,0 +1,179 @@
+package handlers
+
+import (
+	"crypto/rand"
+	"encoding/base32"
+	"encoding/base64"
+	"strings"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
+
+	"eventin/internal/dtos"
+	"eventin/internal/lib"
+	"eventin/internal/lib/apperr"
+	"eventin/internal/models"
+	"eventin/internal/repositories"
+)
+
+func ticketToken() string {
+	var raw [32]byte
+	rand.Read(raw[:])
+	return base64.RawURLEncoding.EncodeToString(raw[:])
+}
+
+func newTicket() models.Ticket {
+	var raw [8]byte
+	rand.Read(raw[:])
+	return models.Ticket{Token: ticketToken(), Code: base32.StdEncoding.EncodeToString(raw[:])[:12]}
+}
+
+func (h *EventHandler) respondWithTicket(c fiber.Ctx, guest models.Registration, ticket models.Ticket) error {
+	ticket.Name = guest.Name
+	if err := h.prepareTicket(&ticket); err != nil {
+		return err
+	}
+	ticket.EmailSent = h.sendTicket(guest.Email, ticket) == nil
+	c.Set("Cache-Control", "no-store")
+	return dtos.Created(c, ticket, "Tiket diterbitkan.")
+}
+
+func (h *EventHandler) Register(c fiber.Ctx) error {
+	var guest models.Registration
+	if err := readJSON(c, &guest); err != nil {
+		return err
+	}
+	guest.Name = strings.TrimSpace(guest.Name)
+	guest.Phone = strings.TrimSpace(guest.Phone)
+	if guest.Name == "" || len(guest.Name) > 150 || len(guest.Phone) > 32 {
+		return apperr.New(apperr.KindBadRequest, "Periksa nama dan nomor telepon.")
+	}
+	email, err := normalizeEmail(guest.Email)
+	if err != nil {
+		return err
+	}
+	guest.Email = email
+	ticket := newTicket()
+	ticket.Event, err = h.repo().Register(c.Context(), c.Params("slug"), guest, ticket.Token, ticket.Code)
+	if err != nil {
+		return err
+	}
+	return h.respondWithTicket(c, guest, ticket)
+}
+
+func (h *EventHandler) RequestRecovery(c fiber.Ctx) error {
+	var body struct{ Email string }
+	if err := readJSON(c, &body); err != nil {
+		return err
+	}
+	email, err := normalizeEmail(body.Email)
+	if err != nil {
+		return err
+	}
+	token := ticketToken()
+	slug := c.Params("slug")
+	send, err := h.repo().RequestRecovery(c.Context(), slug, email, token)
+	if err != nil {
+		return err
+	}
+	if send {
+		if err = h.sendRecovery(email, slug, token); err != nil {
+			h.app.Logger.Warn("ticket recovery email delivery failed")
+		}
+	}
+	return dtos.Message(c, fiber.StatusAccepted, "Jika terdaftar, tautan pemulihan akan dikirim melalui email.")
+}
+
+func (h *EventHandler) Replace(c fiber.Ctx) error {
+	var body struct{ Token string }
+	if err := readJSON(c, &body); err != nil {
+		return err
+	}
+	slug := c.Params("slug")
+	event, err := h.repo().Public(c.Context(), slug)
+	if err != nil {
+		return err
+	}
+	ticket := newTicket()
+	ticket.Event = event
+	guest, err := h.repo().Replace(c.Context(), slug, body.Token, ticket.Token, ticket.Code)
+	if err != nil {
+		return err
+	}
+	return h.respondWithTicket(c, guest, ticket)
+}
+
+func (h *EventHandler) CheckIn(c fiber.Ctx) error {
+	id, err := pathID(c, "event")
+	if err != nil {
+		return err
+	}
+	user, err := lib.ContextGetUID(c)
+	if err != nil {
+		return err
+	}
+	var body struct{ Code, Token, Gate string }
+	if err = readJSON(c, &body); err != nil {
+		return err
+	}
+	s := repositories.Scan{UserID: user, EventID: id, Gate: strings.TrimSpace(body.Gate), Token: strings.TrimSpace(body.Token)}
+	s.Code = strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(strings.TrimSpace(body.Code)))
+	if (s.Code == "") == (s.Token == "") || len(s.Code) > 64 || len(s.Token) > 256 || len(s.Gate) > 150 {
+		return apperr.New(apperr.KindBadRequest, "Gunakan satu QR atau kode tiket yang valid.")
+	}
+	if key := c.Get("X-Idempotency-Key"); key != "" {
+		s.RequestID, err = uuid.Parse(key)
+		if err != nil || s.RequestID == uuid.Nil {
+			return apperr.New(apperr.KindBadRequest, "ID permintaan tidak valid.")
+		}
+	}
+	result, err := h.repo().CheckIn(c.Context(), s)
+	if err != nil {
+		return err
+	}
+	c.Set("Cache-Control", "no-store")
+	if result.Result == "already_checked_in" {
+		return dtos.Response(c, fiber.StatusConflict, result, nil, "Tiket sudah digunakan.")
+	}
+	return dtos.Created(c, result, "Kehadiran tercatat.")
+}
+
+func (h *EventHandler) memberEmail(c fiber.Ctx) (string, error) {
+	c.Set("Cache-Control", "no-store")
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return "", apperr.ErrUnauthorized
+	}
+	return h.app.Repositories.User.VerifiedEmail(c.Context(), uid)
+}
+
+func (h *EventHandler) MemberTickets(c fiber.Ctx) error {
+	email, err := h.memberEmail(c)
+	if err != nil {
+		return err
+	}
+	tickets, err := h.repo().MemberTickets(c.Context(), email)
+	if err != nil {
+		return err
+	}
+	return dtos.OK(c, tickets)
+}
+
+func (h *EventHandler) MemberReplace(c fiber.Ctx) error {
+	email, err := h.memberEmail(c)
+	if err != nil {
+		return err
+	}
+	slug := c.Params("slug")
+	event, err := h.repo().Public(c.Context(), slug)
+	if err != nil {
+		return err
+	}
+	ticket := newTicket()
+	ticket.Event = event
+	guest, err := h.repo().ReplaceMemberTicket(c.Context(), slug, email, ticket.Token, ticket.Code)
+	if err != nil {
+		return err
+	}
+	return h.respondWithTicket(c, guest, ticket)
+}

@@ -42,34 +42,27 @@ async function getBackendSession(): Promise<AuthSession | null> {
   }
 }
 
-/**
- * Require authentication and redirect to sign-in if not authenticated.
- */
-export async function requireSession(): Promise<AuthSession> {
+export async function requireSession(admin = false): Promise<AuthSession> {
   const session = await getBackendSession()
-
   if (!session) {
-    throw redirect({ to: '/sign-in', replace: true })
+    throw redirect({ to: admin ? '/admin' : '/sign-in', replace: true })
   }
-
+  if (admin && !session.user.can_manage) {
+    throw redirect({ to: '/member', replace: true })
+  }
+  if (!admin && session.user.role === 'super_user') {
+    throw redirect({ to: '/dashboard', replace: true })
+  }
   return session
 }
 
-/**
- * Get current session.
- * @returns Session object or null if not authenticated.
- */
 export async function getSession(): Promise<AuthSession | null> {
   return getBackendSession()
 }
 
-/**
- * Redirect to `href` if the user is already authenticated.
- */
-export async function redirectIfAuthenticated(href: string) {
+export async function redirectIfAuthenticated(admin = false) {
   const session = await getBackendSession()
-
-  if (session) {
-    throw redirect({ to: href })
-  }
+  if (!session) return
+  const dashboard = session.user.role === 'super_user' || (admin && session.user.can_manage)
+  throw redirect({ to: dashboard ? '/dashboard' : '/member', replace: true })
 }

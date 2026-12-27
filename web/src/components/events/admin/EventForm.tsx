@@ -1,0 +1,214 @@
+import { useMutation } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { axiosErrorMessage } from '@/lib/api/axios-error'
+import type { ManagedEvent, EventStatus } from '@/lib/api/models/admin-event'
+import { adminEventQueries } from '@/lib/api/queries/admin-events'
+
+const zones = [
+  { name: 'Asia/Jakarta', label: 'WIB · Jakarta', offset: '+07:00' },
+  { name: 'Asia/Makassar', label: 'WITA · Makassar', offset: '+08:00' },
+  { name: 'Asia/Jayapura', label: 'WIT · Jayapura', offset: '+09:00' },
+]
+
+export default function EventForm({ event, onDone }: { event?: ManagedEvent; onDone: () => void }) {
+  // For events created by another client, show UTC explicitly rather than guessing the browser's zone.
+  const options =
+    zones.some((zone) => zone.name === event?.timezone) || !event
+      ? zones
+      : [...zones, { name: 'UTC', label: 'UTC', offset: '+00:00' }]
+  const initialZone =
+    options.find((zone) => zone.name === event?.timezone) ??
+    (event ? options[options.length - 1] : options[0])
+  function localTime(value?: string) {
+    if (!value) return ''
+    return new Intl.DateTimeFormat('sv-SE', {
+      timeZone: initialZone.name,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+      .format(new Date(value))
+      .replace(' ', 'T')
+  }
+  const hasRegistrations = Boolean(event?.registered)
+  const [slug, setSlug] = useState(event?.slug ?? '')
+  const [customSlug, setCustomSlug] = useState(Boolean(event))
+  const [validation, setValidation] = useState('')
+  const save = useMutation(adminEventQueries.save())
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const values = new FormData(e.currentTarget)
+    const field = (name: string) => String(values.get(name) ?? '').trim()
+    const zone = options.find((item) => item.name === field('timezone'))!
+    const date = (name: string) => new Date(`${field(name)}:00${zone.offset}`).toISOString()
+    const opens = date('registration_opens_at')
+    const closes = date('registration_closes_at')
+    if (opens >= closes) {
+      setValidation('Tentukan waktu penutupan setelah pendaftaran dibuka.')
+      return
+    }
+    setValidation('')
+    save.mutate(
+      {
+        id: event?.id,
+        body: {
+          title: field('title'),
+          slug: hasRegistrations && event ? event.slug : slug,
+          speaker: field('speaker'),
+          location: field('location'),
+          gate: field('gate'),
+          capacity: Number(field('capacity')),
+          timezone: zone.name,
+          starts_at: date('starts_at'),
+          registration_opens_at: opens,
+          registration_closes_at: closes,
+          status: field('status') as EventStatus,
+        },
+      },
+      {
+        onSuccess: () => {
+          toast.success(event ? 'Perubahan disimpan' : 'Acara dibuat')
+          onDone()
+        },
+      },
+    )
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className="flex flex-col gap-5 px-5 pb-6 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:font-medium [&_select]:h-10 [&_select]:rounded-md [&_select]:border [&_select]:bg-background [&_select]:px-2"
+    >
+      <label>
+        Judul acara
+        <Input
+          required
+          name="title"
+          placeholder="Kajian Ahad Pagi"
+          defaultValue={event?.title}
+          onChange={(e) => {
+            if (!customSlug)
+              setSlug(
+                e.target.value
+                  .toLowerCase()
+                  .replace(/[^a-z0-9]+/g, '-')
+                  .slice(0, 100)
+                  .replace(/^-|-$/g, ''),
+              )
+          }}
+        />
+      </label>
+      <label>
+        Alamat halaman acara
+        <div className="flex items-center gap-2">
+          <span className="text-muted-foreground">/e/</span>
+          <Input
+            required
+            value={hasRegistrations ? event?.slug : slug}
+            readOnly={hasRegistrations}
+            maxLength={100}
+            onChange={(e) => {
+              setCustomSlug(true)
+              setSlug(e.target.value.toLowerCase())
+            }}
+            pattern="[a-z0-9]+(-[a-z0-9]+)*"
+            title="Gunakan huruf kecil, angka, dan tanda hubung."
+            placeholder="kajian-ahad-pagi"
+          />
+        </div>
+        {event && !hasRegistrations && slug !== event.slug && (
+          <span className="text-amber-700 dark:text-amber-300">
+            Mengubah alamat akan memutus tautan lama.
+          </span>
+        )}
+      </label>
+      <label>
+        Pemateri (opsional)
+        <Input name="speaker" defaultValue={event?.speaker} />
+      </label>
+      <label>
+        Lokasi
+        <Input required name="location" defaultValue={event?.location} />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label>
+          Gerbang (opsional)
+          <Input name="gate" defaultValue={event?.gate} />
+        </label>
+        <label>
+          Kuota peserta
+          <Input
+            required
+            type="number"
+            name="capacity"
+            min={Math.max(1, event?.registered ?? 0)}
+            defaultValue={event?.capacity}
+          />
+        </label>
+      </div>
+      <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
+        <label>
+          Zona waktu
+          <select name="timezone" defaultValue={initialZone.name}>
+            {options.map((zone) => (
+              <option key={zone.name} value={zone.name}>
+                {zone.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Acara dimulai
+          <Input
+            required
+            type="datetime-local"
+            name="starts_at"
+            defaultValue={localTime(event?.starts_at)}
+          />
+        </label>
+        <label>
+          Pendaftaran dibuka
+          <Input
+            required
+            type="datetime-local"
+            name="registration_opens_at"
+            defaultValue={localTime(event?.registration_opens_at)}
+          />
+        </label>
+        <label>
+          Pendaftaran ditutup
+          <Input
+            required
+            type="datetime-local"
+            name="registration_closes_at"
+            defaultValue={localTime(event?.registration_closes_at)}
+          />
+        </label>
+      </fieldset>
+      <label>
+        Status acara
+        <select name="status" defaultValue={event?.status ?? 'draft'}>
+          <option value="draft" disabled={hasRegistrations}>
+            Draf
+          </option>
+          <option value="published">Terbit</option>
+          <option value="closed">Pendaftaran ditutup</option>
+        </select>
+      </label>
+      {(validation || save.error) && (
+        <p role="alert" className="text-destructive">
+          {validation || axiosErrorMessage(save.error)}
+        </p>
+      )}
+      <Button type="submit" size="lg" disabled={save.isPending}>
+        {save.isPending ? 'Menyimpan…' : event ? 'Simpan perubahan' : 'Buat acara'}
+      </Button>
+    </form>
+  )
+}

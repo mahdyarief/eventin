@@ -1,6 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { BadgeCheck, Bell, ChevronsUpDown, LogOut, RotateCcw } from 'lucide-react'
+import { ChevronsUpDown, LogOut, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 
 import type { UserInfo } from '@/types/menu'
@@ -9,7 +8,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -42,13 +40,12 @@ function getInitials(name: string) {
 /** Sidebar footer: who is signed in, plus the sign-out action. */
 export default function NavUser({ user, userError, onRetryUser }: NavUserProps) {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
 
   const handleSignOut = async () => {
     await signOut()
-    queryClient.clear()
-    toast.success('Signed out')
-    await navigate({ to: '/sign-in', replace: true })
+
+    toast.success('Anda telah keluar')
+    await navigate({ to: '/admin', replace: true })
   }
 
   const name = user?.name ?? ''
@@ -59,10 +56,10 @@ export default function NavUser({ user, userError, onRetryUser }: NavUserProps) 
     return (
       <SidebarMenu>
         <SidebarMenuItem>
-          <div className="px-2 py-1.5 text-xs text-destructive">Couldn't load your profile.</div>
+          <div className="px-2 py-1.5 text-xs text-destructive">Profil gagal dimuat.</div>
           <SidebarMenuButton size="lg" onClick={onRetryUser}>
             <RotateCcw />
-            <span>Try again</span>
+            <span>Coba lagi</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
@@ -124,20 +121,9 @@ export default function NavUser({ user, userError, onRetryUser }: NavUserProps) 
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <BadgeCheck />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Bell />
-                Notifications
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
               <LogOut />
-              Log out
+              Keluar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

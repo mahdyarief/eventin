@@ -1,0 +1,36 @@
+import { Link } from '@tanstack/react-router'
+import { IconArrowLeft } from '@tabler/icons-react'
+import { lazy, Suspense } from 'react'
+import ThemeToggle from '@/components/block/common/theme-toggle'
+import { useOrganizer } from '@/lib/api/queries/organizer'
+
+const LoginForm = lazy(() => import('./login-form'))
+
+export default function LoginPage({ admin = false }: { admin?: boolean }) {
+  const profile = useOrganizer()
+  return (
+    <main className="grid min-h-svh bg-background lg:grid-cols-2">
+      <title>{(admin ? 'Masuk admin · ' : 'Masuk member · ') + profile.app_name}</title>
+      <aside className="relative hidden overflow-hidden bg-[#073b36] lg:block">
+        <img className="absolute inset-0 size-full object-cover" src="/mosque.webp" alt="" />
+        <div className="absolute inset-0 flex items-end bg-linear-to-t from-[#062f2c]/90 to-transparent p-12">
+          <p className="text-4xl font-bold tracking-tight text-white wrap-anywhere">
+            {profile.name || profile.app_name}
+          </p>
+        </div>
+      </aside>
+      <section className="relative flex items-center justify-center px-6 py-24">
+        <div className="absolute inset-x-6 top-6 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium">
+            <IconArrowLeft size={18} />
+            Agenda acara
+          </Link>
+          <ThemeToggle />
+        </div>
+        <Suspense fallback={<p role="status">Memuat formulir…</p>}>
+          <LoginForm admin={admin} className="w-full max-w-sm" />
+        </Suspense>
+      </section>
+    </main>
+  )
+}

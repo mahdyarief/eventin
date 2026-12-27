@@ -11,8 +11,12 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as appRouteRouteImport } from './routes/(app)/route'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as ESlugRouteImport } from './routes/e/$slug'
+import { Route as MemberIndexRouteImport } from './routes/member/index'
 import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
 import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/index'
+import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
 import { Route as appMasterCategoriesIndexRouteImport } from './routes/(app)/master/categories/index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,6 +26,21 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const appRouteRoute = appRouteRouteImport.update({
   id: '/(app)',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ESlugRoute = ESlugRouteImport.update({
+  id: '/e/$slug',
+  path: '/e/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MemberIndexRoute = MemberIndexRouteImport.update({
+  id: '/member/',
+  path: '/member/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInIndexRoute = SignInIndexRouteImport.update({
@@ -34,6 +53,11 @@ const appDashboardIndexRoute = appDashboardIndexRouteImport.update({
   path: '/dashboard/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appSettingsIndexRoute = appSettingsIndexRouteImport.update({
+  id: '/settings/',
+  path: '/settings/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appMasterCategoriesIndexRoute =
   appMasterCategoriesIndexRouteImport.update({
     id: '/master/categories/',
@@ -43,41 +67,76 @@ const appMasterCategoriesIndexRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/e/$slug': typeof ESlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/dashboard/': typeof appDashboardIndexRoute
+  '/settings/': typeof appSettingsIndexRoute
   '/master/categories/': typeof appMasterCategoriesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/e/$slug': typeof ESlugRoute
+  '/admin': typeof AdminIndexRoute
+  '/member': typeof MemberIndexRoute
   '/sign-in': typeof SignInIndexRoute
   '/dashboard': typeof appDashboardIndexRoute
+  '/settings': typeof appSettingsIndexRoute
   '/master/categories': typeof appMasterCategoriesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/(app)': typeof appRouteRouteWithChildren
+  '/e/$slug': typeof ESlugRoute
+  '/admin/': typeof AdminIndexRoute
+  '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/(app)/dashboard/': typeof appDashboardIndexRoute
+  '/(app)/settings/': typeof appSettingsIndexRoute
   '/(app)/master/categories/': typeof appMasterCategoriesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in/' | '/dashboard/' | '/master/categories/'
+  fullPaths:
+    | '/'
+    | '/e/$slug'
+    | '/admin/'
+    | '/member/'
+    | '/sign-in/'
+    | '/dashboard/'
+    | '/settings/'
+    | '/master/categories/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/dashboard' | '/master/categories'
+  to:
+    | '/'
+    | '/e/$slug'
+    | '/admin'
+    | '/member'
+    | '/sign-in'
+    | '/dashboard'
+    | '/settings'
+    | '/master/categories'
   id:
     | '__root__'
     | '/'
     | '/(app)'
+    | '/e/$slug'
+    | '/admin/'
+    | '/member/'
     | '/sign-in/'
     | '/(app)/dashboard/'
+    | '/(app)/settings/'
     | '/(app)/master/categories/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   appRouteRoute: typeof appRouteRouteWithChildren
+  ESlugRoute: typeof ESlugRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  MemberIndexRoute: typeof MemberIndexRoute
   SignInIndexRoute: typeof SignInIndexRoute
 }
 
@@ -97,6 +156,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/e/$slug': {
+      id: '/e/$slug'
+      path: '/e/$slug'
+      fullPath: '/e/$slug'
+      preLoaderRoute: typeof ESlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/member/': {
+      id: '/member/'
+      path: '/member'
+      fullPath: '/member/'
+      preLoaderRoute: typeof MemberIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in/': {
       id: '/sign-in/'
       path: '/sign-in'
@@ -111,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appDashboardIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/settings/': {
+      id: '/(app)/settings/'
+      path: '/settings'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof appSettingsIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/master/categories/': {
       id: '/(app)/master/categories/'
       path: '/master/categories'
@@ -123,11 +210,13 @@ declare module '@tanstack/react-router' {
 
 interface appRouteRouteChildren {
   appDashboardIndexRoute: typeof appDashboardIndexRoute
+  appSettingsIndexRoute: typeof appSettingsIndexRoute
   appMasterCategoriesIndexRoute: typeof appMasterCategoriesIndexRoute
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
   appDashboardIndexRoute: appDashboardIndexRoute,
+  appSettingsIndexRoute: appSettingsIndexRoute,
   appMasterCategoriesIndexRoute: appMasterCategoriesIndexRoute,
 }
 
@@ -138,6 +227,9 @@ const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   appRouteRoute: appRouteRouteWithChildren,
+  ESlugRoute: ESlugRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  MemberIndexRoute: MemberIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
 }
 export const routeTree = rootRouteImport

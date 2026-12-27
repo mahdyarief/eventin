@@ -1,0 +1,222 @@
+package repositories
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"errors"
+
+	"github.com/google/uuid"
+
+	"eventin/internal/lib/apperr"
+	"eventin/internal/models"
+)
+
+func digest(value string) []byte {
+	sum := sha256.Sum256([]byte(value))
+	return sum[:]
+}
+
+func (r *EventRepository) Register(ctx context.Context, slug string, guest models.Registration, token, code string) (models.Event, error) {
+	var e models.Event
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return e, err
+	}
+	defer tx.Rollback()
+
+	// Count in a separate statement so a lock wait cannot leave an old MVCC snapshot.
+	var open bool
+	err = tx.QueryRowContext(ctx, `SELECT id,status='published' AND registration_opens_at<=clock_timestamp()
+        AND registration_closes_at>clock_timestamp() FROM events WHERE slug=$1 FOR UPDATE`, slug).Scan(&e.ID, &open)
+	if err != nil {
+		return e, translateNotFound("events", err)
+	}
+	if !open {
+		return e, apperr.New(apperr.KindConflict, "Pendaftaran belum dibuka atau sudah ditutup.")
+	}
+	e, err = scanEvent(tx.QueryRowContext(ctx, publicEvents+" AND e.id=$1", e.ID))
+	if err != nil {
+		return e, err
+	}
+	if e.Registered >= e.Capacity {
+		return e, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
+	}
+
+	var registration uuid.UUID
+	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone)
+        SELECT $1,$2,$3,$4 WHERE NOT EXISTS (
+            SELECT 1 FROM registrations WHERE event_id=$1 AND lower(trim(email))=$3
+        )
+        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone).Scan(&registration)
+	if errors.Is(err, sql.ErrNoRows) {
+		return e, apperr.New(apperr.KindConflict, "Email sudah terdaftar. Gunakan pemulihan tiket.")
+	}
+	if err != nil {
+		return e, err
+	}
+	if _, err = tx.ExecContext(ctx, "INSERT INTO tickets(registration_id,token_hash,code_hash) VALUES($1,$2,$3)", registration, digest(token), digest(code)); err != nil {
+		return e, err
+	}
+	e.Registered++
+	return e, tx.Commit()
+}
+
+func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, token string) (bool, error) {
+	res, err := r.execContext(ctx, `UPDATE tickets t SET recovery_hash=$3,recovery_expires_at=now()+interval '30 minutes'
+        FROM registrations r JOIN events e ON e.id=r.event_id
+        WHERE t.registration_id=r.id AND e.slug=$1 AND lower(trim(r.email))=$2 AND e.status<>'draft' AND t.revoked_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)
+        AND (t.recovery_expires_at IS NULL OR t.recovery_expires_at < now()+interval '29 minutes')
+        AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id)`, slug, email, digest(token))
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]models.MemberTicket, error) {
+	rows, err := r.queryContext(ctx, `SELECT `+eventColumns+`, '', reg.name, ci.checked_at, ticket.revoked_at IS NOT NULL
+ FROM registrations reg JOIN events e ON e.id=reg.event_id
+ JOIN tickets ticket ON ticket.registration_id=reg.id
+ LEFT JOIN checkins ci ON ci.ticket_id=ticket.id
+ WHERE lower(trim(reg.email))=$1 AND e.status<>'draft' ORDER BY e.starts_at DESC,e.id`, email)
+	if err != nil {
+		return nil, err
+	}
+	return collectRows(rows, func(row rowScanner) (models.MemberTicket, error) {
+		var ticket models.MemberTicket
+		fields := append(eventFields(&ticket.Event), &ticket.Name, &ticket.CheckedAt, &ticket.Revoked)
+		err := row.Scan(fields...)
+		return ticket, err
+	})
+}
+
+func (r *EventRepository) Replace(ctx context.Context, slug, recovery, token, code string) (models.Registration, error) {
+	return r.replace(ctx, slug, `t.recovery_hash=$2 AND t.recovery_expires_at>now()`, digest(recovery), token, code)
+}
+
+func (r *EventRepository) ReplaceMemberTicket(ctx context.Context, slug, email, token, code string) (models.Registration, error) {
+	// Legacy imports may contain multiple spellings of a single address for one event.
+	return r.replace(ctx, slug, `lower(trim(r.email))=$2 AND NOT EXISTS(
+    SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)`, email, token, code)
+}
+
+func (r *EventRepository) replace(ctx context.Context, slug, condition string, credential any, token, code string) (models.Registration, error) {
+	var guest models.Registration
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return guest, err
+	}
+	defer tx.Rollback()
+	var id uuid.UUID
+	err = tx.QueryRowContext(ctx, `SELECT t.id,r.name,r.email FROM tickets t JOIN registrations r ON r.id=t.registration_id
+        JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status<>'draft'
+        AND t.revoked_at IS NULL AND `+condition+` FOR UPDATE OF t`, slug, credential).Scan(&id, &guest.Name, &guest.Email)
+	if errors.Is(err, sql.ErrNoRows) {
+		return guest, apperr.New(apperr.KindNotFound, "Tiket tidak tersedia atau tautan kedaluwarsa.")
+	}
+	if err != nil {
+		return guest, err
+	}
+	res, err := tx.ExecContext(ctx, `UPDATE tickets SET token_hash=$2,code_hash=$3,recovery_hash=NULL,recovery_expires_at=NULL
+        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1)`, id, digest(token), digest(code))
+	if err != nil {
+		return guest, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return guest, err
+	}
+	if n == 0 {
+		return guest, apperr.New(apperr.KindConflict, "Tiket sudah digunakan.")
+	}
+	return guest, tx.Commit()
+}
+
+type Scan struct {
+	EventID, UserID, RequestID uuid.UUID
+	Token, Code, Gate          string
+}
+
+func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, error) {
+	var result models.CheckIn
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return result, err
+	}
+	defer tx.Rollback()
+
+	var allowed bool
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users u WHERE u.id=$1 AND
+        (u.role='super_user' OR EXISTS(SELECT 1 FROM event_staff WHERE event_id=$2 AND user_id=u.id)))`, s.UserID, s.EventID).Scan(&allowed)
+	if err != nil {
+		return result, err
+	}
+	if !allowed {
+		return result, apperr.ErrForbidden
+	}
+
+	var ticket uuid.UUID
+	query := `SELECT t.id,r.name FROM tickets t JOIN registrations r ON r.id=t.registration_id
+        JOIN events e ON e.id=r.event_id WHERE r.event_id=$1 AND e.status<>'draft' AND t.revoked_at IS NULL AND `
+	credential := s.Token
+	if s.Token != "" {
+		query += "t.token_hash=$2"
+	} else {
+		query += "t.code_hash=$2"
+		credential = s.Code
+	}
+	err = tx.QueryRowContext(ctx, query+" FOR UPDATE OF t", s.EventID, digest(credential)).Scan(&ticket, &result.Name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return result, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
+	}
+	if err != nil {
+		return result, err
+	}
+
+	result.Result = "accepted"
+	err = tx.QueryRowContext(ctx, `INSERT INTO checkins(ticket_id,checked_by,gate) VALUES($1,$2,$3)
+        ON CONFLICT(ticket_id) DO NOTHING RETURNING checked_at`, ticket, s.UserID, s.Gate).Scan(&result.CheckedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		result.Result = "already_checked_in"
+		err = tx.QueryRowContext(ctx, "SELECT checked_at FROM checkins WHERE ticket_id=$1", ticket).Scan(&result.CheckedAt)
+	}
+	if err != nil {
+		return result, err
+	}
+	if s.RequestID != uuid.Nil {
+		var fingerprint []byte
+		var accepted bool
+		input := digest(s.Token + "\x00" + s.Code + "\x00" + s.Gate)
+		// A replay after a lost response must return the first outcome, even across processes.
+		err = tx.QueryRowContext(ctx, `INSERT INTO checkin_requests(event_id,user_id,request_id,ticket_id,fingerprint,accepted)
+            VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,request_id)
+            DO UPDATE SET request_id=excluded.request_id RETURNING fingerprint,accepted`, s.EventID, s.UserID, s.RequestID, ticket, input, result.Result == "accepted").Scan(&fingerprint, &accepted)
+		if err != nil {
+			return result, err
+		}
+		if !bytes.Equal(input, fingerprint) {
+			return result, apperr.New(apperr.KindConflict, "ID permintaan telah digunakan dengan data lain.")
+		}
+		if accepted {
+			result.Result = "accepted"
+		}
+	}
+	return result, tx.Commit()
+}
+
+func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) error {
+	var exists bool
+	err := r.queryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM tickets t JOIN registrations r ON r.id=t.registration_id
+   JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status<>'draft' AND t.token_hash=$2 AND t.revoked_at IS NULL)`, slug, digest(token)).Scan(&exists)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
+	}
+	return nil
+}

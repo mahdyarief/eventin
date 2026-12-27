@@ -1,0 +1,33 @@
+import type { ApiItemResponse } from '@/types/api'
+import { api } from '../client-fetch'
+import type {
+  ManagedEvent,
+  EventDraft,
+  EventRole,
+  CheckInRequest,
+  CheckInResult,
+} from '../models/admin-event'
+
+const events = '/api/v1/events'
+
+export const adminEvents = {
+  list: () => api.get<ApiItemResponse<ManagedEvent[]>>('/api/v1/manage/events'),
+  save: ({ id, body }: { id?: string; body: EventDraft }) =>
+    id
+      ? api.patch<ApiItemResponse<ManagedEvent>>(`${events}/${id}`, body)
+      : api.post<ApiItemResponse<ManagedEvent>>(events, body),
+  assign: (id: string, body: { email: string; role: EventRole }) =>
+    api.put(`${events}/${id}/staff`, body),
+  attendees: (id: string) =>
+    api.get<Blob>(`${events}/${id}/attendees.csv`, { responseType: 'blob' }),
+  checkIn: (id: string, request: CheckInRequest) =>
+    api.post<ApiItemResponse<CheckInResult>>(
+      `${events}/${id}/checkins`,
+      { ...request.credential, gate: request.gate },
+      {
+        headers: { 'X-Idempotency-Key': request.requestId },
+        timeout: 12000,
+        validateStatus: (status) => status === 201 || status === 200 || status === 409,
+      },
+    ),
+}

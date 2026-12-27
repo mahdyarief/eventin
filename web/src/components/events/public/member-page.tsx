@@ -1,0 +1,175 @@
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { IconArrowRight, IconLogout, IconQrcode } from '@tabler/icons-react'
+import { useState } from 'react'
+import { memberQueries, type MemberTicket } from '@/lib/api/queries/member'
+import { useOrganizer } from '@/lib/api/queries/organizer'
+import { signOut } from '@/lib/auth/email-auth'
+import { schedule } from './event-time'
+import { PublicShell } from './public-shell'
+import { TicketView } from './ticket-view'
+import { usePublicUser } from './use-public-user'
+
+const button =
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#ccd9d3] bg-white px-4 py-2.5 text-sm font-bold hover:bg-[#edf5f1] disabled:opacity-60'
+
+export function MemberPage() {
+  const user = usePublicUser()
+  const organizer = useOrganizer()
+  const navigate = useNavigate()
+  const tickets = useQuery(memberQueries.tickets(user?.id ?? ''))
+  const [leaving, setLeaving] = useState(false)
+  async function logout() {
+    setLeaving(true)
+    await signOut()
+    await navigate({ to: '/sign-in', replace: true })
+  }
+  const active = tickets.data?.filter((ticket) => !ticket.revoked && !ticket.checked_at) ?? []
+  const history = tickets.data?.filter((ticket) => ticket.revoked || ticket.checked_at) ?? []
+  const forbidden =
+    (tickets.error as { response?: { status: number } } | null)?.response?.status === 403
+
+  return (
+    <PublicShell
+      accountAction={
+        <button type="button" className={button} onClick={logout} disabled={leaving}>
+          <IconLogout size={18} aria-hidden />
+          Keluar
+        </button>
+      }
+    >
+      <title>{'Tiket saya · ' + organizer.app_name}</title>
+      <section className="flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-[#103f38] p-6 text-white md:p-9">
+        <div className="min-w-0 wrap-anywhere">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Tiket saya</h1>
+          <p className="mt-4 font-bold">{user?.name}</p>
+          <p className="text-sm text-[#d3e7de]">{user?.email}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          {user?.can_manage && (
+            <Link to="/dashboard" className="font-bold hover:underline">
+              Panel panitia
+            </Link>
+          )}
+          <Link to="/" className={button + ' text-[#163a35]'}>
+            Jelajahi acara <IconArrowRight size={18} aria-hidden />
+          </Link>
+        </div>
+      </section>
+      {tickets.isPending ? (
+        <p role="status" className="py-10 text-center">
+          Memuat tiket…
+        </p>
+      ) : tickets.isError ? (
+        <div className="space-y-4 py-10 text-center">
+          <p role="alert">
+            {forbidden
+              ? 'Verifikasi email akun Anda untuk melihat tiket.'
+              : 'Tiket gagal dimuat. Periksa koneksi internet Anda.'}
+          </p>
+          <button type="button" className={button} onClick={() => void tickets.refetch()}>
+            Coba lagi
+          </button>
+        </div>
+      ) : tickets.data.length === 0 ? (
+        <p className="py-12 text-center">
+          Belum ada tiket untuk email ini. Gunakan email akun saat mendaftar acara.
+        </p>
+      ) : (
+        <>
+          <TicketGroup title="Tiket aktif" tickets={active.reverse()} />
+          <TicketGroup title="Riwayat" tickets={history} />
+        </>
+      )}
+    </PublicShell>
+  )
+}
+
+function TicketGroup({ title, tickets }: { title: string; tickets: MemberTicket[] }) {
+  if (!tickets.length) return null
+  return (
+    <section className="mt-9">
+      <h2 className="mb-4 text-2xl font-extrabold tracking-tight">{title}</h2>
+      <ul className="grid items-start gap-4 md:grid-cols-2">
+        {tickets.map((ticket, index) => (
+          <TicketCard key={ticket.event.id + '-' + index} ticket={ticket} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function TicketCard({ ticket }: { ticket: MemberTicket }) {
+  const { event, checked_at, revoked } = ticket
+  const [confirm, setConfirm] = useState(false)
+  const replacement = useMutation(memberQueries.replace(event.slug))
+  const attendance =
+    checked_at &&
+    new Date(checked_at).toLocaleString('id-ID', {
+      timeZone: event.timezone,
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
+
+  return (
+    <li className="min-w-0 space-y-4 rounded-2xl border border-[#dbe5df] bg-white p-5 wrap-anywhere sm:p-7">
+      <div>
+        <p className="text-sm font-bold text-[#086451]">{schedule(event)}</p>
+        <h3 className="mt-2 text-xl font-extrabold tracking-tight">
+          <Link to="/e/$slug" params={{ slug: event.slug }} className="hover:underline">
+            {event.title}
+          </Link>
+        </h3>
+        <p className="mt-1 text-sm text-[#526c66]">
+          {[event.location, event.gate].filter(Boolean).join(' · ')}
+        </p>
+        <p className="mt-3 font-bold">{ticket.name}</p>
+      </div>
+      {revoked ? (
+        <p className="font-bold text-[#982e10]">Tiket dicabut</p>
+      ) : attendance ? (
+        <p className="font-bold text-[#086451]">Hadir · {attendance}</p>
+      ) : replacement.data ? (
+        <TicketView ticket={replacement.data} />
+      ) : confirm ? (
+        <div className="space-y-3 rounded-xl bg-[#f9f6eb] p-4">
+          <p className="text-sm">
+            Ganti tiket untuk acara ini? QR dan kode masuk lama langsung kedaluwarsa setelah tiket
+            baru terbit.
+          </p>
+          {replacement.isError && (
+            <p role="alert" className="text-sm text-[#982e10]">
+              Penggantian gagal. Periksa koneksi dan pastikan tiket masih aktif.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="cursor-pointer rounded-xl bg-[#086451] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              disabled={replacement.isPending}
+              onClick={() => replacement.mutate()}
+            >
+              {replacement.isPending ? 'Memproses…' : 'Ya, terbitkan tiket baru'}
+            </button>
+            <button
+              type="button"
+              className={button}
+              disabled={replacement.isPending}
+              onClick={() => {
+                setConfirm(false)
+                replacement.reset()
+              }}
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={button} onClick={() => setConfirm(true)}>
+          <IconQrcode size={18} aria-hidden />
+          Ganti tiket QR
+        </button>
+      )}
+    </li>
+  )
+}

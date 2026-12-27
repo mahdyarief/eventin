@@ -1,0 +1,48 @@
+import { queryOptions, mutationOptions } from '@tanstack/react-query'
+import { getQueryClient } from '@/lib/providers/react-query'
+import type { CheckInRequest, EventRole } from '../models/admin-event'
+import { adminEvents } from '../services/admin-events'
+
+const key = ['manage-events']
+function refreshAttendance() {
+  void getQueryClient().invalidateQueries({ queryKey: key })
+}
+
+export const adminEventQueries = {
+  list: (userId?: string) =>
+    queryOptions({
+      queryKey: [...key, userId],
+      enabled: Boolean(userId),
+      refetchInterval: 20_000,
+      retry: 1,
+      queryFn: async () => (await adminEvents.list()).data.data ?? [],
+    }),
+  save: () =>
+    mutationOptions({
+      mutationFn: adminEvents.save,
+      onSuccess: () => {
+        refreshAttendance()
+        void getQueryClient().invalidateQueries({ queryKey: ['public-events'] })
+      },
+    }),
+  assign: (id: string) =>
+    mutationOptions({
+      mutationFn: (body: { email: string; role: EventRole }) => adminEvents.assign(id, body),
+      onSuccess: refreshAttendance,
+    }),
+  download: () =>
+    mutationOptions({
+      mutationFn: async (id: string) => (await adminEvents.attendees(id)).data,
+    }),
+  checkIn: (id: string) =>
+    mutationOptions({
+      mutationFn: async (request: CheckInRequest) => {
+        const { data } = await adminEvents.checkIn(id, request)
+        if (!data.data) throw new Error(data.message ?? 'Tiket tidak dapat diverifikasi.')
+        return data.data
+      },
+      networkMode: 'always',
+      onSuccess: refreshAttendance,
+      gcTime: 0,
+    }),
+}

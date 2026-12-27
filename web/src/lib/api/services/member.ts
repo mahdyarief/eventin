@@ -1,0 +1,18 @@
+import type { ApiItemResponse } from '@/types/api'
+import { api } from '../client-fetch'
+import type { PublicEvent, Ticket } from './public-events'
+
+export type MemberTicket = {
+  event: PublicEvent
+  name: string
+  checked_at: string | null
+  revoked: boolean
+}
+
+const path = '/api/v1/me/tickets'
+
+export const memberServices = {
+  tickets: () => api.get<ApiItemResponse<MemberTicket[]>>(path),
+  replace: (slug: string) =>
+    api.post<ApiItemResponse<Ticket>>(path + '/' + encodeURIComponent(slug) + '/replace'),
+}

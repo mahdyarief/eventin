@@ -100,8 +100,10 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   // The session is gone for good; the axios error is kept so callers can
   // still read the API envelope.
   clearAuthTokens()
-  if (window.location.pathname !== SIGN_IN_PATH) {
-    window.location.assign(SIGN_IN_PATH)
-  }
+  const path = window.location.pathname
+  const admin = /^\/(admin|dashboard|settings|master)(\/|$)/.test(path)
+  if (path === '/' || path.startsWith('/e/')) return Promise.reject(error)
+  const destination = admin ? '/admin' : SIGN_IN_PATH
+  if (path.replace(/\/$/, '') !== destination) window.location.assign(destination)
   return Promise.reject(error)
 })

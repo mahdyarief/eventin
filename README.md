@@ -2,9 +2,32 @@
 
 Eventin adalah proyek open source untuk mengelola pendaftaran dan kehadiran kajian, tabligh akbar, dan kegiatan masjid. Target awalnya satu penyelenggara dengan beberapa acara gratis. Jamaah cukup membuka tautan, mendaftar, lalu menunjukkan QR di pintu masuk.
 
-**Status proyek — tahap fondasi.** Autentikasi panitia, profil, peran dasar, dan contoh pengelolaan kategori sudah tersedia. Registrasi acara, tiket QR, pemindai, dan APK masih dalam rancangan.
+**Satu instalasi untuk satu penyelenggara.** Halaman utama menampilkan profil dan agenda publik. Panitia mengelola semua acara lewat satu dashboard dan memberi akses petugas per acara.
 
-- [Prioritas fitur, kriteria penerimaan, dan tujuh referensi](docs/fitur.md)
+## Alur penggunaan
+
+1. Buka `/admin` sebagai pengelola atau panitia. Di `/dashboard`, buat acara, isi lokasi dan periode pendaftaran, tetapkan kuota, lalu terbitkan.
+2. Bagikan `/e/{slug}` atau arahkan jamaah ke `/`. Pendaftaran tanpa akun menghasilkan QR dan kode manual. Simpan tiket di ponsel. Pengiriman salinan dan pemulihan tiket memerlukan Resend.
+3. Tugaskan akun petugas yang sudah terdaftar melalui alamat emailnya. Di lokasi, buka dashboard dan pilih acara. Pemindai kamera memerlukan HTTPS atau localhost serta browser dengan dukungan BarcodeDetector untuk QR. Gunakan kode manual bila kamera tidak tersedia.
+4. Pengelola dapat memeriksa kehadiran dan mengunduh CSV. Check-in membutuhkan koneksi ke server. APK dan mode offline masih dalam roadmap.
+
+## Akun member
+
+Jamaah masuk lewat `/sign-in` dan membuka `/member` untuk melihat tiket serta riwayat kehadiran. Tiket tamu dengan email yang sama akan ditautkan setelah verifikasi email. Untuk mengganti QR, konfirmasi penerbitan ulang di halaman member. Kode sebelumnya langsung kedaluwarsa.
+
+Formulir pendaftaran akun tersedia ketika `RESEND_API_KEY` dan alamat pengirim `FROM_ADDRESS` dikonfigurasi untuk email verifikasi. Pada deployment lokal, isi kedua nilai di `.env.deploy` dan buat ulang container app. Registrasi acara tetap tersedia untuk tamu.
+
+Akun petugas yang ditugaskan ke acara bisa memakai portal member dan panel panitia. Super admin memakai `/admin`. Hak pengelolaan diperiksa kembali oleh server untuk setiap acara.
+
+## Identitas landing page
+
+Masuk dengan akun super admin dan buka **Pengaturan** di `/settings`. Isi nama aplikasi, nama penyelenggara, deskripsi, dan kontak publik. Klik **Simpan perubahan**. Eventin menyimpan satu profil di PostgreSQL untuk semua acara. Muat ulang halaman publik untuk melihat perubahan tanpa build atau deploy ulang.
+
+Instalasi yang sudah memakai variabel Vite akan melihat nilai lama sebagai isian awal. Setelah profil pertama disimpan, data PostgreSQL berlaku termasuk saat deskripsi atau kontak dikosongkan.
+
+Kontak dapat berupa email, nomor telepon atau URL HTTPS. Gunakan `AUTH_BASE_URL` yang mengarah ke origin publik tempat API dan web disajikan agar tautan tiket membuka situs yang tepat. Gambar masjid di `web/public/mosque.webp` merupakan ilustrasi buatan AI dan dapat diganti dengan foto penyelenggara.
+
+- [Roadmap Eventin v0.1–v1.0, prioritas, kriteria penerimaan dan tujuh repo referensi](docs/fitur.md)
 - [Rancangan API, transaksi PostgreSQL, dan pengujian](docs/arsitektur.md)
 - [Panduan kontribusi](CONTRIBUTING.md) · [Server](server/README.md) · [Web](web/README.md)
 
@@ -62,7 +85,18 @@ Everything lives under `/api/v1`. Authula keeps its native response shapes
 | `POST` | `/api/v1/auth/email-password/sign-in` | Returns `{user, session, access_token, refresh_token, expires_at, expires_in}` |
 | `POST` | `/api/v1/auth/token/refresh` | Returns `{access_token, refresh_token}` |
 | `POST` | `/api/v1/auth/sign-out` | Ends the session |
+| `GET` | `/api/v1/me/tickets` | Tiket dan kehadiran pemilik email terverifikasi |
+| `POST` | `/api/v1/me/tickets/{slug}/replace` | Ganti QR tiket aktif milik sendiri |
 | `GET` | `/api/v1/me` | `{data}` envelope; the app role lives here, not in Authula |
+| `GET`, `PUT` | `/api/v1/organizer` | Profil publik, perubahan khusus super admin |
+| `GET` | `/api/v1/events`, `/api/v1/events/{slug}` | Agenda dan detail publik |
+| `POST` | `/api/v1/events/{slug}/registrations` | Pendaftaran dan tiket QR |
+| `POST` | `/api/v1/events/{slug}/ticket-requests`, `ticket-replacements`, `ticket-preview` | Pemulihan atau tampilan tiket |
+| `GET` | `/api/v1/manage/events` | Acara sesuai hak petugas |
+| `POST`, `PATCH` | `/api/v1/events`, `/api/v1/events/{id}` | Buat atau perbarui acara |
+| `PUT` | `/api/v1/events/{id}/staff` | Tetapkan petugas berdasarkan email |
+| `POST` | `/api/v1/events/{id}/checkins` | Validasi QR atau kode dengan X-Idempotency-Key |
+| `GET` | `/api/v1/events/{id}/summary`, `attendees.csv` | Rekap dan ekspor |
 | `GET` | `/api/v1/categories` | Public list |
 | `POST` `PUT` `DELETE` | `/api/v1/categories` | Super user only, idempotency guarded |
 

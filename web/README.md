@@ -27,11 +27,14 @@ Vite writes to `dist/`. The root `make build` copies that directory into
 `server/internal/web/dist` and compiles it into the Go binary; standalone
 `make build-web` only produces `dist/`.
 
+## Organizer profile
+
+Super admins edit the site name, organizer, description and public contact at `/settings`. The public profile comes from `GET /api/v1/organizer`. Legacy Vite branding values supply defaults until the first save.
+
 ## Environment
 
 | Variable                | Notes                                                                      |
 | ----------------------- | -------------------------------------------------------------------------- |
-| `VITE_APP_NAME`         | Shown in the document title and the sign-in card                           |
 | `VITE_API_URL`          | API origin. Empty means same origin, which is what the embedded build uses |
 | `VITE_API_PROXY_TARGET` | Dev-only proxy target for `/api`                                           |
 

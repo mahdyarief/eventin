@@ -36,6 +36,7 @@ func routes(r *fiber.App, app *app.Application) {
 
 	// ponytail: the limiters count in memory, so each replica has its own
 	// budget; give them shared storage once there is more than one instance.
+	r.Post("/api/v1/events/:id/checkins", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckIn)
 	v1 := r.Group("/api/v1", middlewares.RateLimit(apiRateLimit, exemptLoopback, exemptIPs))
 
 	// Reads are public; writes need a signed-in super user. Idempotency comes
@@ -46,7 +47,27 @@ func routes(r *fiber.App, app *app.Application) {
 	idempotent := middlewares.Idempotency()
 
 	// The application profile: Authula knows the user, eventin knows the role.
+	v1.Get("/member-options", h.Me.Options)
 	v1.Get("/me", m.Authorization, h.Me.Get)
+	v1.Get("/me/tickets", m.Authorization, h.Event.MemberTickets)
+	v1.Post("/me/tickets/:slug/replace", m.Authorization, h.Event.MemberReplace)
+
+	v1.Get("/organizer", h.Organizer.Get)
+	v1.Put("/organizer", m.Authorization, m.SuperUser, idempotent, h.Organizer.Save)
+
+	v1.Get("/manage/events", m.Authorization, h.Event.Manage)
+	events := v1.Group("/events")
+	events.Get("/", h.Event.List)
+	events.Get("/:slug", h.Event.Detail)
+	events.Post("/", m.Authorization, m.SuperUser, idempotent, h.Event.Save)
+	events.Patch("/:id", m.Authorization, idempotent, h.Event.Save)
+	events.Put("/:id/staff", m.Authorization, idempotent, h.Event.Staff)
+	events.Get("/:id/summary", m.Authorization, h.Event.Summary)
+	events.Get("/:id/attendees.csv", m.Authorization, h.Event.Export)
+	events.Post("/:slug/registrations", h.Event.Register)
+	events.Post("/:slug/ticket-requests", h.Event.RequestRecovery)
+	events.Post("/:slug/ticket-replacements", h.Event.Replace)
+	events.Post("/:slug/ticket-preview", h.Event.TicketPreview)
 
 	categories := v1.Group("/categories")
 	categories.Get("/", h.Category.List)

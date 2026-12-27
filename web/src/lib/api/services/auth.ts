@@ -6,6 +6,8 @@ import { api } from '../client-fetch'
 const path = '/api/v1/auth'
 
 const resources = (): AuthResources => ({
+  signUp: (body) => api.post(path + '/email-password/sign-up', body),
+  memberOptions: () => api.get('/api/v1/member-options'),
   signIn: (body: SignInDto) => api.post(`${path}/email-password/sign-in`, body),
   // eventin's own profile endpoint: it adds the application role Authula lacks.
   me: () => api.get('/api/v1/me'),

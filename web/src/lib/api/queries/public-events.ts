@@ -1,0 +1,53 @@
+import { mutationOptions, queryOptions } from '@tanstack/react-query'
+import { getQueryClient } from '@/lib/providers/react-query'
+import { publicEvents, type Registration } from '../services/public-events'
+
+export type { PublicEvent, Ticket } from '../services/public-events'
+
+const publicKey = ['public-events'] as const
+// The registration window may change even when the server returns identical dates.
+const refreshSchedule = { refetchInterval: 60_000, structuralSharing: false }
+
+export const publicEventQueries = {
+  list: queryOptions({
+    queryKey: publicKey,
+    queryFn: async () => (await publicEvents.list()).data.data ?? [],
+    retry: 1,
+    ...refreshSchedule,
+  }),
+  detail: (slug: string) =>
+    queryOptions({
+      queryKey: [...publicKey, slug],
+      queryFn: async () => (await publicEvents.detail(slug)).data.data,
+      retry: false,
+      ...refreshSchedule,
+    }),
+  register: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (body: Registration) => (await publicEvents.register(slug, body)).data.data,
+      onSettled: () => {
+        void getQueryClient().invalidateQueries({ queryKey: publicKey })
+      },
+      gcTime: 0,
+    }),
+  request: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (email: string) => {
+        await publicEvents.request(slug, email)
+      },
+      gcTime: 0,
+    }),
+  replace: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (token: string) => (await publicEvents.replace(slug, token)).data.data,
+      gcTime: 0,
+    }),
+  preview: (slug: string, token: string) =>
+    queryOptions({
+      queryKey: ['ticket-preview', slug, token],
+      queryFn: async () => (await publicEvents.preview(slug, token)).data.data,
+      retry: false,
+      staleTime: Infinity,
+      gcTime: 0,
+    }),
+}

@@ -56,3 +56,15 @@ type ConfigDB struct {
 type ConfigSentry struct {
 	Dsn string
 }
+
+// TicketOrigin points at Vite in local development and the embedded web app otherwise.
+func (c Config) TicketOrigin() string {
+	if c.App.Env == EnvDevelopment && c.Auth.BaseURL == "http://localhost:8080" {
+		return "http://localhost:3000"
+	}
+	return c.Auth.BaseURL
+}
+
+func (c ConfigAuth) EmailEnabled() bool {
+	return c.ResendAPIKey != "" && c.ResendAPIKey != "re_test"
+}
