@@ -19,10 +19,18 @@ interface SidebarLayoutProps {
   children: React.ReactNode
 }
 
-function pageTitle(pathname: string) {
-  if (pathname.startsWith('/settings')) return 'Pengaturan'
-  if (pathname.startsWith('/master/categories')) return 'Kategori'
-  return 'Panel panitia'
+const PAGE_TITLES: Array<[string, string]> = [
+  ['/settings', 'Pengaturan'],
+  ['/series', 'Kajian berseri'],
+  ['/attendees', 'Direktori jamaah'],
+  ['/email-history', 'Riwayat pengiriman'],
+  ['/master/categories', 'Kategori'],
+  ['/master/speakers', 'Pemateri'],
+  ['/master/locations', 'Lokasi'],
+]
+
+function pageTitle(pathname: string): string | null {
+  return PAGE_TITLES.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? null
 }
 
 export default function SidebarLayout({ children }: SidebarLayoutProps) {
@@ -46,21 +54,25 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
         onRetryUser={() => void refetch()}
       />
       <SidebarInset>
-        <header className="bg-background sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+        <header className="bg-background sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex w-full items-center justify-between px-4">
             <div className="flex min-w-0 items-center gap-2">
               <SidebarTrigger className="-ml-1" />
-              <Separator
-                orientation="vertical"
-                className="my-auto mr-2 data-[orientation=vertical]:h-4"
-              />
-              <Breadcrumb>
-                <BreadcrumbList>
-                  <BreadcrumbItem>
-                    <BreadcrumbPage className="font-medium">{page}</BreadcrumbPage>
-                  </BreadcrumbItem>
-                </BreadcrumbList>
-              </Breadcrumb>
+              {page && (
+                <>
+                  <Separator
+                    orientation="vertical"
+                    className="my-auto mr-2 data-[orientation=vertical]:h-4"
+                  />
+                  <Breadcrumb>
+                    <BreadcrumbList>
+                      <BreadcrumbItem>
+                        <BreadcrumbPage className="font-medium">{page}</BreadcrumbPage>
+                      </BreadcrumbItem>
+                    </BreadcrumbList>
+                  </Breadcrumb>
+                </>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <ThemeToggle />

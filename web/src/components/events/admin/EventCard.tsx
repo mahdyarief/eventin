@@ -1,36 +1,20 @@
 import { useMutation } from '@tanstack/react-query'
 import {
   Activity,
-  Archive,
-  Ban,
-  BarChart3,
-  BookOpen,
   CalendarDays,
-  Clock,
-  Copy,
-  Download,
   ExternalLink,
-  FileDown,
-  FileArchive,
-  HeartHandshake,
-  IdCard,
-  Link2,
-  ListChecks,
-  ListOrdered,
-  Mail,
   MapPin,
-  MessageCircle,
-  Pencil,
   ScanLine,
-  Trash2,
-  UserRoundPlus,
   Users,
   Utensils,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { downloadBlob } from '@/components/events/admin/download-blob'
+import { formatConversionRate } from '@/components/events/admin/event-metrics'
+import { EventCardActionsMenu } from '@/components/events/admin/EventCardActionsMenu'
 import type { LifecycleAction } from '@/components/events/admin/EventLifecycleDialog'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useBadgePrint } from '@/hooks/use-badge-print'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -68,17 +52,35 @@ const statusLabels: Record<ManagedEvent['status'], string> = {
   archived: 'Diarsipkan',
 }
 
-function formatConversionRate(pageViews?: number, conversionRate?: number) {
-  if (!pageViews || pageViews <= 0) return '—'
-  return `${(conversionRate ?? 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+function statusBadgeProps(status: ManagedEvent['status']): {
+  variant: 'secondary' | 'destructive' | 'success'
+  className?: string
+} {
+  if (status === 'published')
+    return {
+      variant: 'success',
+      className: 'bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-200',
+    }
+  if (status === 'cancelled') return { variant: 'destructive' }
+  return { variant: 'secondary' }
 }
 
-function statusBadgeClass(status: ManagedEvent['status']) {
-  if (status === 'published')
-    return 'rounded-full bg-teal-100 px-2.5 py-1 text-xs font-medium text-teal-900'
-  if (status === 'cancelled')
-    return 'rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-900 dark:bg-red-950/60 dark:text-red-200'
-  return 'rounded-full bg-muted px-2.5 py-1 text-xs font-medium'
+function formatEventDate(startsAt: string, timezone: string) {
+  const start = new Date(startsAt)
+  const datePart = start.toLocaleDateString('id-ID', {
+    timeZone: timezone,
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
+  const timePart = start.toLocaleTimeString('id-ID', {
+    timeZone: timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  })
+  return `${datePart} · ${timePart}`
 }
 
 export function EventCard({
@@ -104,13 +106,14 @@ export function EventCard({
   const canCancel = event.status === 'published' || event.status === 'closed'
   const canArchive = !isDraft && !isArchived
   const canDeleteDraft = isDraft && event.registered === 0
-  const start = new Date(event.starts_at)
-  const date = start.toLocaleString('id-ID', {
-    timeZone: event.timezone,
-    dateStyle: 'full',
-    timeStyle: 'short',
-  })
+  const remainingQuota = Math.max(event.capacity - event.registered, 0)
+  const isFull = event.capacity > 0 && remainingQuota === 0
+  const fillPercent =
+    event.capacity > 0 ? Math.min(100, Math.max(0, (event.registered / event.capacity) * 100)) : 0
+  const maxTickets = event.max_tickets_per_contact ?? 1
+  const eventDate = formatEventDate(event.starts_at, event.timezone)
   const hijriDate = formatHijriDate(event.starts_at, event.timezone)
+  const statusBadge = statusBadgeProps(event.status)
 
   function exportFile(format: 'csv' | 'xlsx') {
     download.mutate(
@@ -135,207 +138,160 @@ export function EventCard({
   }
 
   return (
-    <article className="min-w-0 rounded-2xl border bg-card shadow-xs">
-      <div className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,36%)] lg:items-center lg:p-6">
+    <article className="min-w-0 rounded-xl border bg-card shadow-xs">
+      <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,36%)] lg:items-center">
         <div className="min-w-0">
-          <span className={statusBadgeClass(event.status)}>{statusLabels[event.status]}</span>
-          <h2 className="mt-3 mb-2 text-xl font-semibold tracking-tight wrap-anywhere">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge
+              shape="circle"
+              size="sm"
+              appearance="light"
+              variant={statusBadge.variant}
+              className={statusBadge.className}
+            >
+              {statusLabels[event.status]}
+            </Badge>
+            {isFull && (
+              <Badge shape="circle" size="sm" appearance="light" variant="warning">
+                Penuh
+              </Badge>
+            )}
+            {event.allow_family_registration && (
+              <Badge shape="circle" size="sm" variant="outline">
+                Keluarga ≤{maxTickets}
+              </Badge>
+            )}
+            {event.is_private && (
+              <Badge shape="circle" size="sm" variant="outline">
+                Privat
+              </Badge>
+            )}
+            {event.require_approval && (
+              <Badge shape="circle" size="sm" variant="outline">
+                Perlu approval
+              </Badge>
+            )}
+          </div>
+          <h2 className="mt-2 mb-1.5 text-lg font-semibold tracking-tight wrap-anywhere">
             {event.title}
           </h2>
           {isCancelled && event.cancel_reason && (
-            <p className="mb-2 text-sm text-destructive wrap-anywhere">
+            <p className="mb-1.5 text-xs text-destructive wrap-anywhere">
               Alasan: {event.cancel_reason}
             </p>
           )}
-          <div className="grid gap-1 text-sm text-muted-foreground">
-            <p className="flex items-start gap-2">
-              <CalendarDays className="mt-0.5 size-4 shrink-0" />
+          <div className="grid gap-1 text-xs text-muted-foreground">
+            <p className="flex items-start gap-1.5">
+              <CalendarDays className="mt-0.5 size-3.5 shrink-0" />
               <span>
-                {date} ({event.timezone})
-                {hijriDate && <span className="block text-xs">{hijriDate}</span>}
+                {eventDate}
+                {hijriDate && <span className="text-muted-foreground/80"> · {hijriDate}</span>}
               </span>
             </p>
-            <p className="flex items-start gap-2 wrap-anywhere">
-              <MapPin className="mt-0.5 size-4 shrink-0" />
+            <p className="flex items-start gap-1.5 wrap-anywhere">
+              <MapPin className="mt-0.5 size-3.5 shrink-0" />
               {event.location}
             </p>
           </div>
         </div>
         <div>
-          <dl className="grid grid-cols-3 gap-3 text-sm">
+          <dl className="grid grid-cols-3 gap-2.5 text-xs">
             {[
               ['Terdaftar', event.registered],
               ['Hadir', event.checked_in],
-              ['Sisa kuota', Math.max(event.capacity - event.registered, 0)],
+              ['Sisa kuota', remainingQuota],
             ].map(([label, value]) => (
               <div key={label}>
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
+                <dd className="mt-0.5 text-xl font-semibold leading-tight tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
+          <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-teal-600"
-              style={{ width: `${(event.registered / event.capacity) * 100}%` }}
+              className={
+                isFull ? 'h-full rounded-full bg-amber-500' : 'h-full rounded-full bg-teal-600'
+              }
+              style={{ width: `${fillPercent}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
             {event.registered} dari {event.capacity} tempat terisi
-            {event.allow_family_registration &&
-              ` · Keluarga aktif (maks. ${event.max_tickets_per_contact ?? 1}/email)`}
-            {event.is_private && ' · Privat'}
-            {event.require_approval && ' · Wajib approval'}
             {Boolean(event.pending_approvals) && ` · ${event.pending_approvals} menunggu`}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-            Kunjungan: {(event.page_views ?? 0).toLocaleString('id-ID')} · Konversi:{' '}
-            {formatConversionRate(event.page_views, event.conversion_rate)}
+            {' · '}Kunjungan: {(event.page_views ?? 0).toLocaleString('id-ID')}
+            {' · '}Konversi:{' '}
+            {formatConversionRate(event.page_views, event.registered, event.conversion_rate)}
           </p>
         </div>
       </div>
-      <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
-        {manager && (
-          <>
-            <Button variant="ghost" onClick={() => open({ mode: 'attendees', id: event.id })}>
-              <Users />
-              Peserta{event.pending_approvals ? ` (${event.pending_approvals})` : ''}
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'monitor', id: event.id })}>
-              <Activity />
-              Monitor
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'consumption', id: event.id })}>
+      <footer className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-1">
+          {manager && (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => open({ mode: 'attendees', id: event.id })}
+              >
+                <Users />
+                Peserta{event.pending_approvals ? ` (${event.pending_approvals})` : ''}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => open({ mode: 'monitor', id: event.id })}
+              >
+                <Activity />
+                Monitor
+              </Button>
+              <EventCardActionsMenu
+                event={event}
+                open={open}
+                onDuplicate={onDuplicate}
+                onLifecycle={onLifecycle}
+                onExport={exportFile}
+                onExportTickets={exportTickets}
+                onPrintBadges={badges.printAll}
+                exporting={download.isPending}
+                exportingTickets={downloadTickets.isPending}
+                printingBadges={badges.printingAll}
+                canCancel={canCancel}
+                canArchive={canArchive}
+                canDeleteDraft={canDeleteDraft}
+              />
+            </>
+          )}
+          {!manager && canCheckIn && event.consumption_enabled && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => open({ mode: 'consumption', id: event.id })}
+            >
               <Utensils />
               Konsumsi
             </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'reports', id: event.id })}>
-              <BarChart3 />
-              Laporan
+          )}
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {canViewPublic && (
+            <Button asChild variant="ghost" size="sm">
+              <a href={`/e/${event.slug}`} target="_blank" rel="noreferrer">
+                <ExternalLink />
+                Lihat acara
+              </a>
             </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'invites', id: event.id })}>
-              <Link2 />
-              Undangan
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'whatsapp', id: event.id })}>
-              <MessageCircle />
-              Templat WA
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'email', id: event.id })}>
-              <Mail />
-              Email
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'waitlist', id: event.id })}>
-              <Clock />
-              Antrean{event.waitlist_waiting ? ` (${event.waitlist_waiting})` : ''}
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'edit', id: event.id })}>
-              <Pencil />
-              Ubah
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'sessions', id: event.id })}>
-              <ListOrdered />
-              Rundown
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'materials', id: event.id })}>
-              <BookOpen />
-              Materi
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'form', id: event.id })}>
-              <ListChecks />
-              Formulir
-            </Button>
-            <Button variant="ghost" onClick={onDuplicate}>
-              <Copy />
-              Duplikasi
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'staff', id: event.id })}>
-              <UserRoundPlus />
-              Panitia
-            </Button>
-            <Button variant="ghost" onClick={() => open({ mode: 'volunteers', id: event.id })}>
-              <HeartHandshake />
-              Relawan
-            </Button>
-            <Button variant="ghost" disabled={download.isPending} onClick={() => exportFile('csv')}>
-              <Download />
-              CSV
-            </Button>
+          )}
+          {canCheckIn && (
             <Button
-              variant="ghost"
-              disabled={download.isPending}
-              onClick={() => exportFile('xlsx')}
+              size="sm"
+              className="bg-teal-800 text-white hover:bg-teal-900"
+              onClick={() => open({ mode: 'scan', id: event.id })}
             >
-              <Download />
-              XLSX
+              <ScanLine />
+              Check-in
             </Button>
-            <Button
-              variant="ghost"
-              disabled={downloadTickets.isPending}
-              onClick={() => exportTickets('pdf')}
-            >
-              <FileDown />
-              PDF Tiket
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={downloadTickets.isPending}
-              onClick={() => exportTickets('zip')}
-            >
-              <FileArchive />
-              ZIP QR
-            </Button>
-            <Button variant="ghost" disabled={badges.printingAll} onClick={badges.printAll}>
-              <IdCard />
-              Cetak Tanda Nama
-            </Button>
-            {canCancel && (
-              <Button variant="ghost" onClick={() => onLifecycle('cancel')}>
-                <Ban />
-                Batalkan
-              </Button>
-            )}
-            {canArchive && (
-              <Button variant="ghost" onClick={() => onLifecycle('archive')}>
-                <Archive />
-                Arsipkan
-              </Button>
-            )}
-            {canDeleteDraft && (
-              <Button
-                variant="ghost"
-                className="text-destructive hover:text-destructive"
-                onClick={() => onLifecycle('delete')}
-              >
-                <Trash2 />
-                Hapus draf
-              </Button>
-            )}
-          </>
-        )}
-        {canViewPublic && (
-          <Button asChild variant="ghost">
-            <a href={`/e/${event.slug}`} target="_blank" rel="noreferrer">
-              <ExternalLink />
-              Lihat acara
-            </a>
-          </Button>
-        )}
-        {!manager && canCheckIn && event.consumption_enabled && (
-          <Button variant="ghost" onClick={() => open({ mode: 'consumption', id: event.id })}>
-            <Utensils />
-            Konsumsi
-          </Button>
-        )}
-        {canCheckIn && (
-          <Button
-            className="w-full bg-teal-800 text-white hover:bg-teal-900 sm:ml-auto sm:w-auto"
-            onClick={() => open({ mode: 'scan', id: event.id })}
-          >
-            <ScanLine />
-            Check-in
-          </Button>
-        )}
+          )}
+        </div>
       </footer>
     </article>
   )
