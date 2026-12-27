@@ -3,6 +3,9 @@ package handlers
 import (
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 
 	"eventin/internal/models"
 )
@@ -53,5 +56,41 @@ func TestIsSchedulableEventStatus(t *testing.T) {
 		if isSchedulableEventStatus(s) {
 			t.Errorf("%s must not be schedulable", s)
 		}
+	}
+}
+
+func TestShouldSyncTicketReminders(t *testing.T) {
+	valid := models.Event{
+		ID:       uuid.New(),
+		Status:   models.EventStatusPublished,
+		StartsAt: time.Now().UTC().Add(48 * time.Hour),
+		Timezone: "Asia/Jakarta",
+	}
+	if !shouldSyncTicketReminders(valid) {
+		t.Errorf("valid published event should sync reminders")
+	}
+
+	closed := valid
+	closed.Status = models.EventStatusClosed
+	if !shouldSyncTicketReminders(closed) {
+		t.Errorf("valid closed event should sync reminders")
+	}
+
+	cases := []struct {
+		name  string
+		event models.Event
+	}{
+		{"missing id", models.Event{Status: models.EventStatusPublished, StartsAt: valid.StartsAt, Timezone: valid.Timezone}},
+		{"draft status", models.Event{ID: valid.ID, Status: models.EventStatusDraft, StartsAt: valid.StartsAt, Timezone: valid.Timezone}},
+		{"cancelled status", models.Event{ID: valid.ID, Status: models.EventStatusCancelled, StartsAt: valid.StartsAt, Timezone: valid.Timezone}},
+		{"empty starts_at", models.Event{ID: valid.ID, Status: models.EventStatusPublished, Timezone: valid.Timezone}},
+		{"empty timezone", models.Event{ID: valid.ID, Status: models.EventStatusPublished, StartsAt: valid.StartsAt, Timezone: "  "}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if shouldSyncTicketReminders(tc.event) {
+				t.Errorf("%s must not sync reminders", tc.name)
+			}
+		})
 	}
 }

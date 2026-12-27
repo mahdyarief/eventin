@@ -91,7 +91,7 @@ func (r *EventRepository) ApproveRegistration(
 		}
 	}
 
-	assigned, err := resolveRegistrationAssignmentTx(ctx, tx, e, sessionID, area, 1)
+	assigned, err := resolveRegistrationAssignmentTx(ctx, tx, e, sessionID, area, 1, uuid.Nil)
 	if err != nil {
 		return out, err
 	}

@@ -17,7 +17,7 @@ export interface OfflineScanServerResult {
 export interface OfflineScanItem {
   id: string
   eventId: string
-  credential: OfflineScanCredential
+  credential?: OfflineScanCredential
   label: string
   gate: string
   status: OfflineScanStatus
@@ -60,7 +60,11 @@ export interface SyncBatchResult {
 const STORAGE_PREFIX = 'eventin:offline-checkin:v1:'
 const VALID_STATUSES = new Set<OfflineScanStatus>(['pending', 'synced', 'conflict', 'failed'])
 
-export function storageKeyForEvent(eventId: string): string {
+export function storageKeyForEvent(eventId: string, userId?: string): string {
+  const scope = userId?.trim()
+  if (scope) {
+    return `${STORAGE_PREFIX}${encodeURIComponent(scope)}:${eventId}`
+  }
   return `${STORAGE_PREFIX}${eventId}`
 }
 
@@ -134,15 +138,26 @@ function isValidCredential(value: unknown): value is OfflineScanCredential {
   return false
 }
 
+function redactSyncedLabel(item: OfflineScanItem): string {
+  if (item.credential && 'code' in item.credential) {
+    return 'Kode (disamarkan)'
+  }
+  if (item.credential && 'registration_id' in item.credential) {
+    return 'Peserta (disamarkan)'
+  }
+  return 'QR (disamarkan)'
+}
+
 function isValidScanItem(value: unknown, eventId: string): value is OfflineScanItem {
   if (!value || typeof value !== 'object') return false
   const item = value as Partial<OfflineScanItem>
   if (typeof item.id !== 'string' || !item.id.trim()) return false
   if (item.eventId !== eventId) return false
-  if (!isValidCredential(item.credential)) return false
+  if (!item.status || !VALID_STATUSES.has(item.status)) return false
+  if (item.status !== 'synced' && !isValidCredential(item.credential)) return false
+  if (item.credential !== undefined && !isValidCredential(item.credential)) return false
   if (typeof item.label !== 'string') return false
   if (typeof item.gate !== 'string') return false
-  if (!item.status || !VALID_STATUSES.has(item.status)) return false
   if (typeof item.queuedAt !== 'string' || typeof item.updatedAt !== 'string') return false
   if (typeof item.attempts !== 'number' || Number.isNaN(item.attempts)) return false
   return true
@@ -151,10 +166,11 @@ function isValidScanItem(value: unknown, eventId: string): value is OfflineScanI
 export function loadQueue(
   eventId: string,
   storage: StorageLike | null = getDefaultStorage(),
+  userId?: string,
 ): OfflineScanItem[] {
   if (!eventId || !storage) return []
   try {
-    const raw = storage.getItem(storageKeyForEvent(eventId))
+    const raw = storage.getItem(storageKeyForEvent(eventId, userId))
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
@@ -168,14 +184,15 @@ export function saveQueue(
   eventId: string,
   items: OfflineScanItem[],
   storage: StorageLike | null = getDefaultStorage(),
+  userId?: string,
 ): boolean {
   if (!eventId || !storage) return false
   try {
     if (items.length === 0) {
-      storage.removeItem(storageKeyForEvent(eventId))
+      storage.removeItem(storageKeyForEvent(eventId, userId))
       return true
     }
-    storage.setItem(storageKeyForEvent(eventId), JSON.stringify(items))
+    storage.setItem(storageKeyForEvent(eventId, userId), JSON.stringify(items))
     return true
   } catch {
     return false
@@ -200,8 +217,9 @@ export function enqueueScan(
   eventId: string,
   input: EnqueueScanInput,
   storage: StorageLike | null = getDefaultStorage(),
+  userId?: string,
 ): { item: OfflineScanItem; items: OfflineScanItem[]; persisted: boolean } {
-  const current = loadQueue(eventId, storage)
+  const current = loadQueue(eventId, storage, userId)
   const id = input.id?.trim() || createScanId()
   const existing = current.find((entry) => entry.id === id)
   if (existing) {
@@ -220,7 +238,7 @@ export function enqueueScan(
     attempts: 0,
   }
   const items = [...current, item]
-  const persisted = saveQueue(eventId, items, storage)
+  const persisted = saveQueue(eventId, items, storage, userId)
   return { item, items, persisted }
 }
 
@@ -230,15 +248,16 @@ function updateItem(
   updater: (item: OfflineScanItem, now: string) => OfflineScanItem,
   storage: StorageLike | null = getDefaultStorage(),
   now: string = new Date().toISOString(),
+  userId?: string,
 ): OfflineScanItem[] {
-  const current = loadQueue(eventId, storage)
+  const current = loadQueue(eventId, storage, userId)
   let changed = false
   const items = current.map((item) => {
     if (item.id !== id) return item
     changed = true
     return updater(item, now)
   })
-  if (changed) saveQueue(eventId, items, storage)
+  if (changed) saveQueue(eventId, items, storage, userId)
   return items
 }
 
@@ -248,20 +267,27 @@ export function markScanSynced(
   serverResult: OfflineScanServerResult,
   storage: StorageLike | null = getDefaultStorage(),
   now?: string,
+  userId?: string,
 ): OfflineScanItem[] {
   return updateItem(
     eventId,
     id,
-    (item, timestamp) => ({
-      ...item,
-      status: 'synced',
-      updatedAt: timestamp,
-      attempts: item.attempts + 1,
-      serverResult,
-      errorMessage: undefined,
-    }),
+    (item, timestamp) => {
+      const { credential: _redacted, ...rest } = item
+      void _redacted
+      return {
+        ...rest,
+        label: redactSyncedLabel(item),
+        status: 'synced',
+        updatedAt: timestamp,
+        attempts: item.attempts + 1,
+        serverResult,
+        errorMessage: undefined,
+      }
+    },
     storage,
     now,
+    userId,
   )
 }
 
@@ -271,6 +297,7 @@ export function markScanConflict(
   serverResult: OfflineScanServerResult,
   storage: StorageLike | null = getDefaultStorage(),
   now?: string,
+  userId?: string,
 ): OfflineScanItem[] {
   return updateItem(
     eventId,
@@ -285,6 +312,7 @@ export function markScanConflict(
     }),
     storage,
     now,
+    userId,
   )
 }
 
@@ -294,6 +322,7 @@ export function markScanFailed(
   errorMessage: string,
   storage: StorageLike | null = getDefaultStorage(),
   now?: string,
+  userId?: string,
 ): OfflineScanItem[] {
   return updateItem(
     eventId,
@@ -307,6 +336,7 @@ export function markScanFailed(
     }),
     storage,
     now,
+    userId,
   )
 }
 
@@ -315,6 +345,7 @@ export function requeueScanForRetry(
   id: string,
   storage: StorageLike | null = getDefaultStorage(),
   now?: string,
+  userId?: string,
 ): OfflineScanItem[] {
   return updateItem(
     eventId,
@@ -330,6 +361,7 @@ export function requeueScanForRetry(
     },
     storage,
     now,
+    userId,
   )
 }
 
@@ -337,9 +369,10 @@ export function removeScanItem(
   eventId: string,
   id: string,
   storage: StorageLike | null = getDefaultStorage(),
+  userId?: string,
 ): OfflineScanItem[] {
-  const items = loadQueue(eventId, storage).filter((item) => item.id !== id)
-  saveQueue(eventId, items, storage)
+  const items = loadQueue(eventId, storage, userId).filter((item) => item.id !== id)
+  saveQueue(eventId, items, storage, userId)
   return items
 }
 
@@ -347,15 +380,17 @@ export function clearByStatuses(
   eventId: string,
   statuses: OfflineScanStatus[],
   storage: StorageLike | null = getDefaultStorage(),
+  userId?: string,
 ): OfflineScanItem[] {
   const excluded = new Set(statuses)
-  const items = loadQueue(eventId, storage).filter((item) => !excluded.has(item.status))
-  saveQueue(eventId, items, storage)
+  const items = loadQueue(eventId, storage, userId).filter((item) => !excluded.has(item.status))
+  saveQueue(eventId, items, storage, userId)
   return items
 }
 
 export interface SyncPendingOptions {
   storage?: StorageLike | null
+  userId?: string
   isRetryableError?: (error: unknown) => boolean
   formatError?: (error: unknown) => string
   onUpdate?: (items: OfflineScanItem[]) => void
@@ -373,12 +408,13 @@ export async function syncPendingScans(
   options: SyncPendingOptions = {},
 ): Promise<SyncBatchResult> {
   const storage = options.storage === undefined ? getDefaultStorage() : options.storage
+  const { userId } = options
   const isRetryable = options.isRetryableError ?? isRetryableNetworkError
   const formatError = options.formatError ?? defaultFormatError
   const now = options.now ?? (() => new Date().toISOString())
 
-  const pending = loadQueue(eventId, storage).filter((item) => item.status === 'pending')
-  let items = loadQueue(eventId, storage)
+  const pending = loadQueue(eventId, storage, userId).filter((item) => item.status === 'pending')
+  let items = loadQueue(eventId, storage, userId)
   let synced = 0
   let conflict = 0
   let failed = 0
@@ -389,10 +425,10 @@ export async function syncPendingScans(
     try {
       const serverResult = await send(entry)
       if (serverResult.result === 'accepted') {
-        items = markScanSynced(eventId, entry.id, serverResult, storage, now())
+        items = markScanSynced(eventId, entry.id, serverResult, storage, now(), userId)
         synced += 1
       } else {
-        items = markScanConflict(eventId, entry.id, serverResult, storage, now())
+        items = markScanConflict(eventId, entry.id, serverResult, storage, now(), userId)
         conflict += 1
       }
       options.onUpdate?.(items)
@@ -409,11 +445,12 @@ export async function syncPendingScans(
           }),
           storage,
           now(),
+          userId,
         )
         options.onUpdate?.(items)
         break
       }
-      items = markScanFailed(eventId, entry.id, formatError(error), storage, now())
+      items = markScanFailed(eventId, entry.id, formatError(error), storage, now(), userId)
       failed += 1
       options.onUpdate?.(items)
     }

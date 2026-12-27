@@ -51,7 +51,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 		return e, assigned, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 
-	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1)
+	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1, uuid.Nil)
 	if err != nil {
 		return e, assigned, err
 	}
@@ -104,15 +104,32 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	return e, assigned, tx.Commit()
 }
 
-func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, token string) (uuid.UUID, bool, error) {
-	var eventID uuid.UUID
-	err := r.queryRowContext(ctx, `UPDATE tickets t SET recovery_hash=$3,recovery_expires_at=now()+interval '30 minutes'
+func buildRecoveryQuery(registrationID uuid.UUID) (string, bool) {
+	if registrationID != uuid.Nil {
+		return `UPDATE tickets t SET recovery_hash=$3,recovery_expires_at=now()+interval '30 minutes'
+        FROM registrations r JOIN events e ON e.id=r.event_id
+        WHERE t.registration_id=r.id AND e.slug=$1 AND lower(trim(r.email))=$2 AND r.id=$4 AND e.status IN ('published','closed') AND t.revoked_at IS NULL
+        AND (t.recovery_expires_at IS NULL OR t.recovery_expires_at < now()+interval '29 minutes')
+        AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id AND c.status <> 'undone')
+        RETURNING r.event_id`, true
+	}
+	return `UPDATE tickets t SET recovery_hash=$3,recovery_expires_at=now()+interval '30 minutes'
         FROM registrations r JOIN events e ON e.id=r.event_id
         WHERE t.registration_id=r.id AND e.slug=$1 AND lower(trim(r.email))=$2 AND e.status IN ('published','closed') AND t.revoked_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)
         AND (t.recovery_expires_at IS NULL OR t.recovery_expires_at < now()+interval '29 minutes')
         AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id AND c.status <> 'undone')
-        RETURNING r.event_id`, slug, email, digest(token)).Scan(&eventID)
+        RETURNING r.event_id`, false
+}
+
+func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, token string, registrationID uuid.UUID) (uuid.UUID, bool, error) {
+	var eventID uuid.UUID
+	query, hasRegID := buildRecoveryQuery(registrationID)
+	args := []any{slug, email, digest(token)}
+	if hasRegID {
+		args = append(args, registrationID)
+	}
+	err := r.queryRowContext(ctx, query, args...).Scan(&eventID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return uuid.Nil, false, nil
 	}
@@ -123,35 +140,71 @@ func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, toke
 }
 
 func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]models.MemberTicket, error) {
-	rows, err := r.queryContext(ctx, `SELECT `+eventColumns+`, '', reg.name, coalesce(s.title, ''), reg.area,
+	rows, err := r.queryContext(ctx, `SELECT `+eventColumns+`, '', reg.id, reg.name, coalesce(s.title, ''), reg.area,
  COALESCE(NULLIF(reg.gate, ''), e.gate), reg.rsvp_status, ci.checked_at, reg.cancelled_at, ticket.revoked_at IS NOT NULL
  FROM registrations reg JOIN events e ON e.id=reg.event_id
  JOIN tickets ticket ON ticket.registration_id=reg.id
  LEFT JOIN event_sessions s ON s.id=reg.session_id
  LEFT JOIN checkins ci ON ci.ticket_id=ticket.id AND ci.status <> 'undone'
- WHERE lower(trim(reg.email))=$1 AND e.status<>'draft' ORDER BY e.starts_at DESC,e.id`, email)
+ WHERE lower(trim(reg.email))=$1 AND e.status<>'draft' ORDER BY e.starts_at DESC,e.id,reg.created_at ASC,reg.id`, email)
 	if err != nil {
 		return nil, err
 	}
 	return collectRows(rows, func(row rowScanner) (models.MemberTicket, error) {
 		var ticket models.MemberTicket
-		fields := append(eventFields(&ticket.Event), &ticket.Name, &ticket.SessionTitle, &ticket.Area, &ticket.Gate, &ticket.RSVPStatus, &ticket.CheckedAt, &ticket.CancelledAt, &ticket.Revoked)
+		var regID uuid.UUID
+		fields := append(eventFields(&ticket.Event), &regID, &ticket.Name, &ticket.SessionTitle, &ticket.Area, &ticket.Gate, &ticket.RSVPStatus, &ticket.CheckedAt, &ticket.CancelledAt, &ticket.Revoked)
 		err := row.Scan(fields...)
+		if err == nil {
+			ticket.RegistrationID = &regID
+		}
 		return ticket, err
 	})
 }
 
+func validateMemberReplaceCount(count int, registrationID uuid.UUID) error {
+	if registrationID == uuid.Nil && count > 1 {
+		return apperr.New(apperr.KindConflict, "Terdapat beberapa tiket untuk email ini. Pilih registration_id tiket yang ingin diganti.")
+	}
+	return nil
+}
+
+func buildMemberReplaceCondition(registrationID uuid.UUID) (string, bool) {
+	if registrationID != uuid.Nil {
+		return `lower(trim(r.email))=$2 AND r.id=$3`, true
+	}
+	// Reject ambiguous multi-ticket contacts unless registration_id is specified.
+	return `lower(trim(r.email))=$2 AND NOT EXISTS(
+    SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)`, false
+}
+
 func (r *EventRepository) Replace(ctx context.Context, slug, recovery, token, code string) (models.Registration, error) {
-	return r.replace(ctx, slug, `t.recovery_hash=$2 AND t.recovery_expires_at>now()`, digest(recovery), token, code)
+	return r.replace(ctx, slug, `t.recovery_hash=$2 AND t.recovery_expires_at>now()`, []any{slug, digest(recovery)}, token, code)
 }
 
-func (r *EventRepository) ReplaceMemberTicket(ctx context.Context, slug, email, token, code string) (models.Registration, error) {
-	// Legacy imports may contain multiple spellings of a single address for one event.
-	return r.replace(ctx, slug, `lower(trim(r.email))=$2 AND NOT EXISTS(
-    SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)`, email, token, code)
+func (r *EventRepository) ReplaceMemberTicket(ctx context.Context, slug, email string, registrationID uuid.UUID, token, code string) (models.Registration, error) {
+	if registrationID == uuid.Nil {
+		var count int
+		if err := r.queryRowContext(ctx, `SELECT count(*) FROM registrations r JOIN events e ON e.id=r.event_id
+			JOIN tickets t ON t.registration_id=r.id
+			WHERE e.slug=$1 AND e.status IN ('published','closed') AND t.revoked_at IS NULL AND lower(trim(r.email))=$2`,
+			slug, email).Scan(&count); err != nil {
+			return models.Registration{}, err
+		}
+		if err := validateMemberReplaceCount(count, registrationID); err != nil {
+			return models.Registration{}, err
+		}
+	}
+	cond, hasRegID := buildMemberReplaceCondition(registrationID)
+	args := []any{slug, email}
+	if hasRegID {
+		args = append(args, registrationID)
+	}
+	return r.replace(ctx, slug, cond, args, token, code)
 }
 
-func (r *EventRepository) replace(ctx context.Context, slug, condition string, credential any, token, code string) (models.Registration, error) {
+func (r *EventRepository) replace(ctx context.Context, slug, condition string, args []any, token, code string) (models.Registration, error) {
+	_ = slug
 	var guest models.Registration
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -161,7 +214,7 @@ func (r *EventRepository) replace(ctx context.Context, slug, condition string, c
 	var id uuid.UUID
 	err = tx.QueryRowContext(ctx, `SELECT t.id,r.name,r.email FROM tickets t JOIN registrations r ON r.id=t.registration_id
         JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status IN ('published','closed')
-        AND t.revoked_at IS NULL AND `+condition+` FOR UPDATE OF t`, slug, credential).Scan(&id, &guest.Name, &guest.Email)
+        AND t.revoked_at IS NULL AND `+condition+` FOR UPDATE OF t`, args...).Scan(&id, &guest.Name, &guest.Email)
 	if errors.Is(err, sql.ErrNoRows) {
 		return guest, apperr.New(apperr.KindNotFound, "Tiket tidak tersedia atau tautan kedaluwarsa.")
 	}

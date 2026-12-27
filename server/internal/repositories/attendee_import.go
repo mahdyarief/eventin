@@ -96,13 +96,15 @@ func validateImportRow(row models.AttendeeImportRow) string {
 	return ""
 }
 
+const activeImportRegistrationsCountSQL = `SELECT count(*) FROM registrations WHERE event_id=$1 AND approval_status IN ('pending','approved') AND cancelled_at IS NULL`
+
 func (r *EventRepository) PreviewAttendeeImport(ctx context.Context, eventID uuid.UUID, filename string, raw []models.AttendeeImportRow) (models.AttendeeImportSummary, error) {
 	var capacity int
 	if err := r.DB.QueryRowContext(ctx, `SELECT capacity FROM events WHERE id=$1`, eventID).Scan(&capacity); err != nil {
 		return models.AttendeeImportSummary{}, translateNotFound("events", err)
 	}
 	var registered int
-	if err := r.DB.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1`, eventID).Scan(&registered); err != nil {
+	if err := r.DB.QueryRowContext(ctx, activeImportRegistrationsCountSQL, eventID).Scan(&registered); err != nil {
 		return models.AttendeeImportSummary{}, err
 	}
 	rows, err := r.queryContext(ctx, `SELECT lower(trim(email)) FROM registrations WHERE event_id=$1`, eventID)
@@ -129,7 +131,7 @@ func (r *EventRepository) CommitAttendeeImport(ctx context.Context, eventID uuid
 	}
 	// Count in a separate statement so a lock wait cannot leave a stale MVCC snapshot.
 	var registered int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1`, eventID).Scan(&registered); err != nil {
+	if err = tx.QueryRowContext(ctx, activeImportRegistrationsCountSQL, eventID).Scan(&registered); err != nil {
 		return models.AttendeeImportSummary{}, err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT lower(trim(email)) FROM registrations WHERE event_id=$1`, eventID)

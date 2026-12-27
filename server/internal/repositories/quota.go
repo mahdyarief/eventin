@@ -96,8 +96,44 @@ func checkSessionQuota(session *models.EventSession, registered, requested int) 
 	return nil
 }
 
-// resolveRegistrationAssignment validates session and area quotas inside the caller's
-// transaction (which must already hold events FOR UPDATE) and resolves the ticket gate.
+func withReservedAreaOffer(e models.Event, area string, offered int) models.Event {
+	if offered <= 0 {
+		return e
+	}
+	switch area {
+	case models.AreaIkhwan:
+		e.IkhwanRegistered += offered
+	case models.AreaAkhwat:
+		e.AkhwatRegistered += offered
+	}
+	return e
+}
+
+func countActiveWaitlistOffersForAreaTx(ctx context.Context, tx *sql.Tx, eventID uuid.UUID, area string, excludeWaitlistID uuid.UUID) (int, error) {
+	var offered int
+	err := tx.QueryRowContext(ctx, `
+		SELECT count(*) FROM waitlist_entries
+		WHERE event_id=$1 AND area=$2 AND status='offered' AND offer_expires_at > now()
+		  AND ($3 = '00000000-0000-0000-0000-000000000000'::uuid OR id <> $3)`,
+		eventID, area, excludeWaitlistID,
+	).Scan(&offered)
+	return offered, err
+}
+
+func countActiveWaitlistOffersForSessionTx(ctx context.Context, tx *sql.Tx, eventID, sessionID, excludeWaitlistID uuid.UUID) (int, error) {
+	var offered int
+	err := tx.QueryRowContext(ctx, `
+		SELECT count(*) FROM waitlist_entries
+		WHERE event_id=$1 AND session_id=$2 AND status='offered' AND offer_expires_at > now()
+		  AND ($3 = '00000000-0000-0000-0000-000000000000'::uuid OR id <> $3)`,
+		eventID, sessionID, excludeWaitlistID,
+	).Scan(&offered)
+	return offered, err
+}
+
+// resolveRegistrationAssignmentTx validates session and area quotas inside the caller's
+// transaction (which must already hold events FOR UPDATE), reserves active waitlist offers
+// (optionally excluding excludeWaitlistID when claiming an offer), and resolves the ticket gate.
 func resolveRegistrationAssignmentTx(
 	ctx context.Context,
 	tx *sql.Tx,
@@ -105,6 +141,7 @@ func resolveRegistrationAssignmentTx(
 	sessionID *uuid.UUID,
 	rawArea string,
 	requested int,
+	excludeWaitlistID uuid.UUID,
 ) (models.TicketAssignment, error) {
 	var out models.TicketAssignment
 	area, err := normalizeArea(rawArea)
@@ -113,6 +150,13 @@ func resolveRegistrationAssignmentTx(
 	}
 	if !e.EnableAreaQuota {
 		area = ""
+	}
+	if e.EnableAreaQuota && area != "" {
+		areaOffered, err := countActiveWaitlistOffersForAreaTx(ctx, tx, e.ID, area, excludeWaitlistID)
+		if err != nil {
+			return out, err
+		}
+		e = withReservedAreaOffer(e, area, areaOffered)
 	}
 	if err = checkAreaQuota(e, area, requested); err != nil {
 		return out, err
@@ -138,7 +182,14 @@ func resolveRegistrationAssignmentTx(
 		).Scan(&sessionRegistered); err != nil {
 			return out, err
 		}
-		if err = checkSessionQuota(&s, sessionRegistered, requested); err != nil {
+		sessionOffered := 0
+		if s.Capacity != nil {
+			sessionOffered, err = countActiveWaitlistOffersForSessionTx(ctx, tx, e.ID, s.ID, excludeWaitlistID)
+			if err != nil {
+				return out, err
+			}
+		}
+		if err = checkSessionQuota(&s, sessionRegistered+sessionOffered, requested); err != nil {
 			return out, err
 		}
 		idCopy := s.ID

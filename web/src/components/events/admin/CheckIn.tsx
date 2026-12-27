@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   CheckCircle2,
   CircleAlert,
@@ -20,6 +20,7 @@ import { useOfflineCheckInQueue } from '@/hooks/use-offline-checkin-queue'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
+import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { playCheckInTone } from '@/lib/keyboard-wedge'
 import { createScanId, isRetryableNetworkError } from '@/lib/offline-checkin-queue'
@@ -47,7 +48,8 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     if (soundEnabled) playCheckInTone(tone)
   }
 
-  const offlineQueue = useOfflineCheckInQueue(event.id)
+  const profile = useQuery(queries.auth.profile())
+  const offlineQueue = useOfflineCheckInQueue(event.id, profile.data?.data.id)
   const check = useMutation({
     ...adminEventQueries.checkIn(event.id),
     onSuccess: (res) => {
@@ -58,13 +60,20 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
         playTone('error')
         return
       }
-      offlineQueue.enqueue({
+      const queued = offlineQueue.enqueue({
         id: variables.requestId,
         credential: variables.credential,
         gate: variables.gate,
       })
-      toast.warning('Koneksi terputus. Scan disimpan di antrean offline.')
-      playTone('warning')
+      if (queued.persisted) {
+        toast.warning('Koneksi terputus. Scan disimpan di antrean offline.')
+        playTone('warning')
+      } else {
+        toast.error(
+          'Koneksi terputus dan antrean offline gagal disimpan di perangkat ini. Jangan tutup halaman ini sebelum koneksi pulih.',
+        )
+        playTone('error')
+      }
     },
   })
   const checkOut = useMutation(adminEventQueries.checkOut(event.id))
@@ -78,9 +87,16 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     gateName: string,
   ) {
     check.reset()
-    offlineQueue.enqueue({ id: requestId, credential, gate: gateName })
-    toast.info('Mode offline: scan disimpan sementara dan akan disinkronkan otomatis.')
-    if (soundEnabled) playCheckInTone('warning')
+    const queued = offlineQueue.enqueue({ id: requestId, credential, gate: gateName })
+    if (queued.persisted) {
+      toast.info('Mode offline: scan disimpan sementara dan akan disinkronkan otomatis.')
+      playTone('warning')
+    } else {
+      toast.error(
+        'Mode offline: scan gagal disimpan di penyimpanan lokal perangkat. Jangan tutup halaman ini sebelum koneksi pulih.',
+      )
+      playTone('error')
+    }
   }
 
   function verify(credential: CheckInRequest['credential']) {

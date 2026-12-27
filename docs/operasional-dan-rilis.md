@@ -203,11 +203,71 @@ docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
     SELECT 'events' AS tabel, COUNT(*) FROM events
     UNION ALL SELECT 'registrations', COUNT(*) FROM registrations
     UNION ALL SELECT 'tickets', COUNT(*) FROM tickets
-    UNION ALL SELECT 'checkins', COUNT(*) FROM checkins;
+    UNION ALL SELECT 'checkins_total', COUNT(*) FROM checkins
+    UNION ALL SELECT 'checkins_aktif', COUNT(*) FROM checkins WHERE status <> 'undone';
   "
 ```
 
+> **Catatan `checkins` berstatus `undone`.** Saat panitia membatalkan/mengoreksi check-in, baris di tabel `checkins` tidak dihapus melainkan ditandai `status = 'undone'` untuk menjaga jejak audit. Karena itu, `checkins_total` dapat lebih besar daripada angka kehadiran aktif (`checkins_aktif`) yang ditampilkan pada dashboard, laporan, validasi RSVP, maupun pemulihan tiket.
+
 Pastikan tidak ada error migrasi pada log `app` dan halaman dashboard menampilkan angka tiket serta kehadiran yang sesuai.
+
+### 5.4 Pencadangan dan pemulihan volume `uploads` (terpisah dari DB)
+
+Berkas poster/banner acara dan unggahan statis tidak disimpan di dalam PostgreSQL, melainkan pada volume Docker `uploads` (`/app/uploads` sesuai `compose.local.yml`). Cadangkan volume ini secara terpisah bersamaan dengan jadwal `pg_dump`.
+
+Membuat arsip cadangan volume `uploads`:
+
+```sh
+mkdir -p backups
+UPLOADS_BACKUP="backups/eventin-uploads-$(date +%Y%m%d-%H%M%S).tar.gz"
+
+docker run --rm \
+  -v eventin-local_uploads:/data:ro \
+  -v "$PWD/backups:/backup" \
+  alpine:3.20 tar -czf "/backup/$(basename "$UPLOADS_BACKUP")" -C /data .
+
+ls -lh "$UPLOADS_BACKUP"
+```
+
+> Sesuaikan nama volume (`eventin-local_uploads`) dengan hasil `docker volume ls | grep uploads` jika menggunakan nama proyek Compose yang berbeda.
+
+Memulihkan arsip volume `uploads`:
+
+```sh
+docker compose -f compose.local.yml --env-file .env.deploy stop app
+
+docker run --rm \
+  -v eventin-local_uploads:/data \
+  -v "$PWD/backups:/backup:ro" \
+  alpine:3.20 sh -c "rm -rf /data/* && tar -xzf /backup/eventin-uploads-YYYYMMDD-HHMMSS.tar.gz -C /data"
+
+docker compose -f compose.local.yml --env-file .env.deploy start app
+```
+
+### 5.5 Pencadangan dan rotasi kunci (`TICKET_ENCRYPTION_KEY` & `APP_SECRET`)
+
+Eventin mengenkripsi kredensial tiket (`tickets.token` dan `tickets.code`) saat disimpan (at rest) dengan AES-256-GCM berawalan `enc:v1:`:
+
+- `TICKET_ENCRYPTION_KEY`: kunci enkripsi khusus kredensial tiket (base64/hex 32 byte). **Disarankan diisi terpisah** pada lingkungan produksi.
+- `APP_SECRET`: kunci penandatanganan sesi/token Authula. Jika `TICKET_ENCRYPTION_KEY` dikosongkan, Eventin menurunkan kunci enkripsi tiket dari `APP_SECRET` menggunakan HKDF-SHA256.
+
+> **Peringatan.** Cadangkan `.env.deploy` (minimal nilai `TICKET_ENCRYPTION_KEY` dan `APP_SECRET`) di pengelola rahasia/brankas terenkripsi yang **terpisah** dari cadangan database. Jika kunci hilang atau berubah tanpa migrasi ulang, kredensial tiket berawalan `enc:v1:` yang sudah tersimpan tidak dapat didekripsi (berdampak pada kirim ulang email, ekspor PDF/ZIP QR massal). Pemindaian QR/kode yang sudah dimiliki peserta tetap dapat diverifikasi menggunakan hash SHA-256 (`token_hash`/`code_hash`), kecuali jika kunci penulisan baru berbeda.
+
+#### Prosedur rotasi kunci
+
+**A. Rotasi `APP_SECRET` (tanpa mengganti `TICKET_ENCRYPTION_KEY`)**
+1. Pastikan `TICKET_ENCRYPTION_KEY` sudah diisi eksplisit dan tidak bergantung pada fallback `APP_SECRET`.
+2. Buat nilai `APP_SECRET` baru: `openssl rand -hex 32`.
+3. Perbarui `APP_SECRET` di `.env.deploy`, lalu jalankan ulang container: `docker compose -f compose.local.yml --env-file .env.deploy up -d app`.
+4. Seluruh sesi login aktif akan berakhir dan pengguna perlu masuk kembali; kredensial tiket terenkripsi tetap dapat dibaca.
+
+**B. Rotasi `TICKET_ENCRYPTION_KEY` (atau memisahkan dari `APP_SECRET`)**
+1. Jadwalkan jendela pemeliharaan singkat dan buat cadangan penuh database (Bagian 5.1) serta catat kunci lama di brankas terenkripsi.
+2. Buat kunci baru 32 byte (`openssl rand -base64 32`).
+3. Karena kode saat ini belum mendukung daftar multi-kunci aktif secara bersamaan untuk `Decrypt`, jalankan skrip migrasi satu kali yang mendekripsi kolom `tickets.token` dan `tickets.code` berawalan `enc:v1:` dengan kunci lama lalu mengenkripsi ulang dengan kunci baru dalam satu transaksi database.
+4. Perbarui `TICKET_ENCRYPTION_KEY` di `.env.deploy` dengan kunci baru dan restart container `app`.
+5. Verifikasi pasca-rotasi dengan mengunduh satu PDF tiket peserta lama dan menguji kirim ulang tiket uji. Simpan kunci lama secara aman hingga cadangan lama kedaluwarsa.
 
 ## 6. Pembaruan Versi
 

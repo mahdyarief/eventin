@@ -6,7 +6,17 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 ## [Unreleased]
 
 ### Ditambahkan
-- Scaffold konfigurasi minimal Tauri v2 di `web/src-tauri/` (`tauri.conf.json`, `Cargo.toml`, `src/main.rs`, `src/lib.rs`, `capabilities/default.json`) mengacu pada [docs/build-apk-tauri.md](docs/build-apk-tauri.md).
+- **PR #9 (`699640d`) — Wave akhir roadmap**:
+  - Enkripsi kredensial tiket (`token` dan `code`) saat disimpan (at rest) dengan AES-256-GCM berawalan `enc:v1:` (`TICKET_ENCRYPTION_KEY`, fallback HKDF dari `APP_SECRET`) beserta unit test (`SEC-01`, `e4119ec`, `cb3b43f`).
+  - Tombol **Lanjutkan dengan Google** dan pemberitahuan verifikasi email pada halaman `/sign-in` (`b44672e`).
+  - Scaffold konfigurasi minimal Tauri v2 di `web/src-tauri/` (`tauri.conf.json`, `Cargo.toml`, `src/main.rs`, `src/lib.rs`, `capabilities/default.json`) mengacu pada [docs/build-apk-tauri.md](docs/build-apk-tauri.md) (`fc3c6ba`).
+- **PR #10 (`5eb7fa5`) — Persistensi unggahan & env Compose**: volume persisten `uploads` (`/app/uploads`) serta penerusan variabel environment opsional (`TICKET_ENCRYPTION_KEY`, `TRUSTED_PROXIES`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) di `compose.local.yml` dan penyesuaian `server/Dockerfile` (`3bf8594`).
+- **PR #11 (`6a810cd`) — Skrip uji beban**: penambahan flag `--area` dan deteksi otomatis kuota area ikhwan/akhwat di `scripts/loadtest/loadtest.mjs` (`4b02c2e`).
+- **PR #12 (`9d80221`) — Poles antarmuka dashboard & seri kajian**: tampilan `EventCard`, badge, metrik konversi, dan grup sidebar yang lebih ringkas serta perapihan tata letak `/series` (header, kartu KPI, dan tabel) (`5b9ea94`, `3c76016`).
+
+### Diperbaiki
+- **PR #13 (`c9925e9`) — Perbaikan 3 bug P0 (evaluasi Codex Astra 6.3)**: penyelesaian temuan P0-1, P0-2, dan P0-3 pada kuota sesi/area, akses check-in, dan penyimpanan jawaban/undangan daftar tunggu (migrasi `000029_waitlist_answers_invite`) (`56a10a9`).
+- **PR #14 (`d966e3b`) — Perbaikan P1 wave 1**: idempotensi & penguncian transaksi check-in (P1-1), pembersihan payload `ticket_codes` pada `email_jobs` setelah terkirim (P1-3), penghitungan `checked_out` pada laporan acara, pengabaian check-in `undone` pada RSVP, serta penyalinan pengaturan lengkap saat duplikasi acara (`b196cc8`, `89c2bd1`).
 
 ## [v0.7-fondasi] — 2026-12-27 (PR #8 · `30296c1`)
 

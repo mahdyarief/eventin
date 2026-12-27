@@ -40,6 +40,19 @@ func isSchedulableEventStatus(status string) bool {
 	return status == models.EventStatusPublished || status == models.EventStatusClosed
 }
 
+func shouldSyncTicketReminders(e models.Event) bool {
+	return e.ID != uuid.Nil && isSchedulableEventStatus(e.Status) && !e.StartsAt.IsZero() && strings.TrimSpace(e.Timezone) != ""
+}
+
+func (h *EventHandler) maybeSyncTicketReminders(ctx context.Context, e models.Event) {
+	if !shouldSyncTicketReminders(e) {
+		return
+	}
+	if _, err := h.syncEventReminders(ctx, e, false); err != nil {
+		h.app.Logger.Error("failed to sync reminders for attendee", "event_id", e.ID, "error", err)
+	}
+}
+
 func (h *EventHandler) syncEventReminders(ctx context.Context, e models.Event, forceContent bool) (repositories.ReminderSyncCounts, error) {
 	if !isSchedulableEventStatus(e.Status) {
 		deleted, err := h.app.Repositories.EmailJob.DeletePendingReminders(ctx, e.ID)

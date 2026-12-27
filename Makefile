@@ -50,10 +50,11 @@ build:
 build-web:
 	cd $(WEB_DIR) && $(PNPM) build
 
-## test: run the Go test suite
+## test: run the Go and web unit test suites
 .PHONY: test
 test:
 	cd $(SERVER_DIR) && go test ./...
+	node --experimental-strip-types --test $(WEB_DIR)/src/lib/*.test.ts
 
 ## lint: vet the Go code, lint and typecheck the web app
 .PHONY: lint
