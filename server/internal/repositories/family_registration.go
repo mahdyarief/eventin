@@ -111,7 +111,7 @@ func (r *EventRepository) RegisterFamily(
 		}
 	}
 
-	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, req.SessionID, req.Area, len(req.Members))
+	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, req.SessionID, req.Area, len(req.Members), uuid.Nil)
 	if err != nil {
 		return uuid.Nil, e, assigned, err
 	}

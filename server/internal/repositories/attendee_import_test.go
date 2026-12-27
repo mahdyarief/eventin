@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"strings"
 	"testing"
 
 	"eventin/internal/models"
@@ -38,5 +39,14 @@ func TestClassifyImportRows(t *testing.T) {
 		if summary.Rows[i].Status != status {
 			t.Fatalf("row %d: want %s, got %s (%s)", summary.Rows[i].Row, status, summary.Rows[i].Status, summary.Rows[i].Reason)
 		}
+	}
+}
+
+func TestActiveImportRegistrationsCountSQL(t *testing.T) {
+	if !strings.Contains(activeImportRegistrationsCountSQL, "cancelled_at IS NULL") {
+		t.Fatalf("expected query to exclude cancelled registrations: %s", activeImportRegistrationsCountSQL)
+	}
+	if !strings.Contains(activeImportRegistrationsCountSQL, "approval_status IN ('pending','approved')") {
+		t.Fatalf("expected query to count only pending/approved registrations: %s", activeImportRegistrationsCountSQL)
 	}
 }

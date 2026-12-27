@@ -51,7 +51,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 		return e, assigned, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 
-	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1)
+	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1, uuid.Nil)
 	if err != nil {
 		return e, assigned, err
 	}

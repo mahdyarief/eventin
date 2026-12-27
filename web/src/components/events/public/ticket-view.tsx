@@ -155,8 +155,8 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
       {ticket.email_sent !== undefined && (
         <p className="text-sm text-[#526c66]">
           {ticket.email_sent
-            ? 'Salinan tiket dikirim ke email Anda.'
-            : 'Pengiriman email gagal. Simpan tiket sebelum menutup halaman ini.'}
+            ? 'Salinan tiket masuk antrean email. Simpan tiket PNG sebelum menutup halaman ini.'
+            : 'Email gagal masuk antrean. Simpan tiket PNG sebelum menutup halaman ini.'}
         </p>
       )}
     </div>
