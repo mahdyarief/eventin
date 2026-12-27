@@ -71,25 +71,11 @@ type JobPayload struct {
 	Scrubbed    bool                   `json:"scrubbed,omitempty"`
 }
 
-// ScrubSentPayload strips sensitive delivery contents (text, html, and QR
-// attachment tokens) from a job payload after it has been sent, preserving
-// non-sensitive ticket_codes metadata for delivery history compatibility.
-func ScrubSentPayload(raw json.RawMessage) json.RawMessage {
-	var payload JobPayload
-	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &payload); err != nil {
-			return json.RawMessage(`{"scrubbed":true}`)
-		}
-	}
-	scrubbed := JobPayload{
-		TicketCodes: payload.TicketCodes,
-		Scrubbed:    true,
-	}
-	out, err := json.Marshal(scrubbed)
-	if err != nil {
-		return json.RawMessage(`{"scrubbed":true}`)
-	}
-	return out
+// ScrubSentPayload strips all sensitive delivery contents (text, html, QR
+// attachment tokens, and any legacy plaintext ticket_codes) from a job payload
+// after it has been sent.
+func ScrubSentPayload(_ json.RawMessage) json.RawMessage {
+	return json.RawMessage(`{"scrubbed":true}`)
 }
 
 // WorkerOptions configures the background email queue worker loop.

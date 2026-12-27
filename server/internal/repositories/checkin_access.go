@@ -165,16 +165,42 @@ func scanTicketMeta(row rowScanner) (ticketCheckInMeta, error) {
 	return m, nil
 }
 
-func ticketCredentialQuery(s Scan) (byEvent, crossEvent string, hash []byte) {
-	col := "t.code_hash"
-	credential := s.Code
+func ticketCredentialColumn(s Scan) (col, credential string) {
 	if s.Token != "" {
-		col = "t.token_hash"
-		credential = s.Token
+		return "t.token_hash", s.Token
 	}
-	byEvent = ticketMetaSelect + ` WHERE r.event_id = $1 AND ` + col + ` = $2 FOR UPDATE OF t`
+	return "t.code_hash", s.Code
+}
+
+func ticketCredentialQuery(s Scan) (byEvent, crossEvent string, hash []byte) {
+	col, credential := ticketCredentialColumn(s)
+	// Always lock registrations first (FOR UPDATE OF r), matching the registration_id path.
+	byEvent = ticketMetaSelect + ` WHERE r.event_id = $1 AND ` + col + ` = $2 FOR UPDATE OF r`
 	crossEvent = ticketMetaSelect + ` WHERE ` + col + ` = $1 LIMIT 1`
 	return byEvent, crossEvent, digest(credential)
+}
+
+func lockTicketRowTx(ctx context.Context, tx *sql.Tx, s Scan, m *ticketCheckInMeta) (bool, error) {
+	if !m.HasTicket {
+		return true, nil
+	}
+	var err error
+	if s.RegistrationID != uuid.Nil {
+		err = tx.QueryRowContext(ctx,
+			`SELECT revoked_at FROM tickets WHERE id = $1 FOR UPDATE`,
+			m.TicketID,
+		).Scan(&m.RevokedAt)
+	} else {
+		col, credential := ticketCredentialColumn(s)
+		err = tx.QueryRowContext(ctx,
+			`SELECT t.revoked_at FROM tickets t WHERE t.id = $1 AND `+col+` = $2 FOR UPDATE`,
+			m.TicketID, digest(credential),
+		).Scan(&m.RevokedAt)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func buildDeniedScanLog(s Scan, gate, method, status, msg string, meta ticketCheckInMeta) models.ScanLog {
@@ -207,12 +233,20 @@ func lookupTicketMetaTx(ctx context.Context, tx *sql.Tx, s Scan) (ticketCheckInM
 		if errors.Is(err, sql.ErrNoRows) {
 			return m, false, nil
 		}
-		return m, err == nil, err
+		if err != nil {
+			return m, false, err
+		}
+		ok, err := lockTicketRowTx(ctx, tx, s, &m)
+		return m, ok, err
 	}
 	byEventQuery, crossEventQuery, hash := ticketCredentialQuery(s)
 	m, err := scanTicketMeta(tx.QueryRowContext(ctx, byEventQuery, s.EventID, hash))
 	if !errors.Is(err, sql.ErrNoRows) {
-		return m, err == nil, err
+		if err != nil {
+			return m, false, err
+		}
+		ok, err := lockTicketRowTx(ctx, tx, s, &m)
+		return m, ok, err
 	}
 	// Check across events to distinguish a wrong-event ticket from an unknown credential.
 	other, err := scanTicketMeta(tx.QueryRowContext(ctx, crossEventQuery, hash))

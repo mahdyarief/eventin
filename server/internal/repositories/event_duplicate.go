@@ -119,29 +119,38 @@ func resolveCloneSlug(ctx context.Context, tx *sql.Tx, baseSlug string, exactSlu
 	return pickAvailableSlug(existing, baseSlug)
 }
 
-func insertDraftClone(ctx context.Context, tx *sql.Tx, e models.Event, slug string) (uuid.UUID, error) {
-	var id uuid.UUID
-	maxTickets := effectiveMaxTicketsPerContact(e.AllowFamilyRegistration, e.MaxTicketsPerContact)
-	portionsPerPerson := effectivePortionsPerPerson(e.ConsumptionPortionsPerPerson)
-	err := tx.QueryRowContext(ctx, `
+const insertDraftCloneQuery = `
 		INSERT INTO events(
 			slug, title, speaker, speaker_id, location, location_id, gate, starts_at, timezone,
 			registration_opens_at, registration_closes_at, capacity,
 			enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate,
 			allow_family_registration, max_tickets_per_contact,
+			waitlist_offer_hours, is_private, require_approval, allow_reentry,
 			consumption_enabled, consumption_portions_per_person, consumption_field_key, consumption_note,
 			status, banner_file, description_html,
 			theme_color, cta_text, extra_links, ticket_holder_info
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)
-		RETURNING id`,
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34)
+		RETURNING id`
+
+func draftCloneArgs(e models.Event, slug string) []any {
+	maxTickets := effectiveMaxTicketsPerContact(e.AllowFamilyRegistration, e.MaxTicketsPerContact)
+	offerHours := effectiveWaitlistOfferHours(e.WaitlistOfferHours)
+	portionsPerPerson := effectivePortionsPerPerson(e.ConsumptionPortionsPerPerson)
+	return []any{
 		slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone,
 		e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity,
 		e.EnableAreaQuota, e.IkhwanCapacity, e.AkhwatCapacity, e.IkhwanGate, e.AkhwatGate,
 		e.AllowFamilyRegistration, maxTickets,
+		offerHours, e.IsPrivate, e.RequireApproval, e.AllowReentry,
 		e.ConsumptionEnabled, portionsPerPerson, e.ConsumptionFieldKey, e.ConsumptionNote,
 		models.EventStatusDraft, e.BannerFile, e.DescriptionHTML,
 		e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo,
-	).Scan(&id)
+	}
+}
+
+func insertDraftClone(ctx context.Context, tx *sql.Tx, e models.Event, slug string) (uuid.UUID, error) {
+	var id uuid.UUID
+	err := tx.QueryRowContext(ctx, insertDraftCloneQuery, draftCloneArgs(e, slug)...).Scan(&id)
 	if err == nil {
 		return id, nil
 	}

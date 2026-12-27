@@ -165,6 +165,9 @@ func TestTicketCredentialQuery(t *testing.T) {
 			if !strings.Contains(byEvent, "r.event_id = $1 AND "+tc.wantCol+" = $2") {
 				t.Fatalf("unexpected byEvent query: %s", byEvent)
 			}
+			if !strings.Contains(byEvent, "FOR UPDATE OF r") {
+				t.Fatalf("byEvent query must lock registrations first (FOR UPDATE OF r): %s", byEvent)
+			}
 			if !strings.Contains(crossEvent, "WHERE "+tc.wantCol+" = $1 LIMIT 1") {
 				t.Fatalf("unexpected crossEvent query: %s", crossEvent)
 			}
@@ -172,6 +175,29 @@ func TestTicketCredentialQuery(t *testing.T) {
 				t.Fatalf("crossEvent query must not reference $2: %s", crossEvent)
 			}
 		})
+	}
+}
+
+func TestApplyCheckInReplay(t *testing.T) {
+	res := models.CheckIn{
+		Name:   "Budi",
+		Result: models.ScanStatusAlreadyCheckedIn,
+	}
+	snap := checkInSnapshot{
+		Found:        true,
+		ReentryCount: 1,
+	}
+	applyCheckInReplay(&res, true, snap)
+	if res.Result != models.ScanStatusAccepted {
+		t.Fatalf("accepted replay got status %q, want %q", res.Result, models.ScanStatusAccepted)
+	}
+	if res.ReentryCount != 1 {
+		t.Fatalf("accepted replay expected snapshot reentry_count=1, got %d", res.ReentryCount)
+	}
+
+	applyCheckInReplay(&res, false, snap)
+	if res.Result != models.ScanStatusAlreadyCheckedIn {
+		t.Fatalf("rejected replay got status %q, want %q", res.Result, models.ScanStatusAlreadyCheckedIn)
 	}
 }
 

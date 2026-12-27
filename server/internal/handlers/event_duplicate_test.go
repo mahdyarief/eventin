@@ -20,6 +20,10 @@ func TestBuildDuplicateEventDefaultsAndDraftStatus(t *testing.T) {
 	source.Registered = 42
 	source.CheckedIn = 30
 	source.DescriptionHTML = `<p onclick="evil()">Detail</p><script>alert(1)</script>`
+	source.IsPrivate = true
+	source.RequireApproval = true
+	source.AllowReentry = true
+	source.WaitlistOfferHours = 48
 
 	clone, exactSlug, err := buildDuplicateEvent(source, duplicateEventRequest{})
 	if err != nil {
@@ -30,6 +34,10 @@ func TestBuildDuplicateEventDefaultsAndDraftStatus(t *testing.T) {
 	}
 	if clone.Status != models.EventStatusDraft {
 		t.Fatalf("Status = %q, want %q", clone.Status, models.EventStatusDraft)
+	}
+	if !clone.IsPrivate || !clone.RequireApproval || !clone.AllowReentry || clone.WaitlistOfferHours != 48 {
+		t.Fatalf("expected access/waitlist settings preserved: private=%v approval=%v reentry=%v offer_hours=%d",
+			clone.IsPrivate, clone.RequireApproval, clone.AllowReentry, clone.WaitlistOfferHours)
 	}
 	if clone.Title != "Kajian Jumat (Salinan)" {
 		t.Fatalf("Title = %q, want %q", clone.Title, "Kajian Jumat (Salinan)")
@@ -90,6 +98,10 @@ func TestBuildRecurringEventsWeeklyAndMonthly(t *testing.T) {
 	source.StartsAt = time.Date(2027, 1, 1, 19, 30, 0, 0, loc).UTC()
 	source.RegistrationOpensAt = source.StartsAt.Add(-7 * 24 * time.Hour)
 	source.RegistrationClosesAt = source.StartsAt.Add(-1 * time.Hour)
+	source.IsPrivate = true
+	source.RequireApproval = true
+	source.AllowReentry = true
+	source.WaitlistOfferHours = 36
 
 	weekly, err := buildRecurringEvents(source, recurrenceRequest{
 		Frequency: "weekly",
@@ -107,6 +119,10 @@ func TestBuildRecurringEventsWeeklyAndMonthly(t *testing.T) {
 		ev := weekly[i]
 		if ev.Status != models.EventStatusDraft {
 			t.Fatalf("weekly[%d].Status = %q, want draft", i, ev.Status)
+		}
+		if !ev.IsPrivate || !ev.RequireApproval || !ev.AllowReentry || ev.WaitlistOfferHours != 36 {
+			t.Fatalf("weekly[%d] access/waitlist settings not copied: private=%v approval=%v reentry=%v offer_hours=%d",
+				i, ev.IsPrivate, ev.RequireApproval, ev.AllowReentry, ev.WaitlistOfferHours)
 		}
 		if gotDate := ev.StartsAt.In(loc).Format("2006-01-02"); gotDate != wantDate {
 			t.Fatalf("weekly[%d] date = %s, want %s", i, gotDate, wantDate)
