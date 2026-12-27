@@ -62,6 +62,7 @@ func routes(r *fiber.App, app *app.Application) {
 	events := v1.Group("/events")
 	events.Get("/", h.Event.List)
 	events.Get("/:slug", h.Event.Detail)
+	events.Post("/:slug/views", middlewares.PageViewRateLimit(exemptLoopback, exemptIPs), h.Event.RecordPageView)
 	events.Post("/", m.Authorization, m.SuperUser, idempotent, h.Event.Save)
 	events.Patch("/:id", m.Authorization, idempotent, h.Event.Save)
 	events.Post("/:id/banner", m.Authorization, h.Event.UploadBanner)

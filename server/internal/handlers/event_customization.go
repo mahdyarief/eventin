@@ -52,9 +52,11 @@ func validateEventCustomization(e *models.Event) error {
 	return nil
 }
 
-// stripPublicEventSecrets removes ticket-holder-only information from public event payloads.
+// stripPublicEventSecrets removes ticket-holder-only and internal analytics fields from public event payloads.
 func stripPublicEventSecrets(e *models.Event) {
 	e.TicketHolderInfo = ""
+	e.PageViews = 0
+	e.ConversionRate = 0
 	if e.ExtraLinks == nil {
 		e.ExtraLinks = []models.EventLink{}
 	}

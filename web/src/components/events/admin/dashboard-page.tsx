@@ -68,6 +68,11 @@ const labels: Record<ManagedEvent['status'], string> = {
   archived: 'Diarsipkan',
 }
 
+function formatConversionRate(pageViews?: number, conversionRate?: number) {
+  if (!pageViews || pageViews <= 0) return '—'
+  return `${(conversionRate ?? 0).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+}
+
 function statusBadgeClass(status: ManagedEvent['status']) {
   if (status === 'published')
     return 'rounded-full bg-teal-100 px-2.5 py-1 text-xs font-medium text-teal-900'
@@ -337,6 +342,10 @@ function EventCard({
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {event.registered} dari {event.capacity} tempat terisi
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+            Kunjungan: {(event.page_views ?? 0).toLocaleString('id-ID')} · Konversi:{' '}
+            {formatConversionRate(event.page_views, event.conversion_rate)}
           </p>
         </div>
       </div>

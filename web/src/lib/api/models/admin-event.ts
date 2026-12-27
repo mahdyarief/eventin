@@ -32,6 +32,8 @@ export interface ManagedEvent extends EventDraft {
   id: string
   registered: number
   checked_in: number
+  page_views?: number
+  conversion_rate?: number
   role: EventRole
   banner_url?: string
   cancelled_at?: string | null

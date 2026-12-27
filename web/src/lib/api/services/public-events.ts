@@ -56,6 +56,8 @@ const eventPath = (slug: string) => path + '/' + encodeURIComponent(slug)
 export const publicEvents = {
   list: () => api.get<ApiItemResponse<PublicEvent[]>>(path),
   detail: (slug: string) => api.get<ApiItemResponse<PublicEvent>>(eventPath(slug)),
+  recordView: (slug: string) =>
+    api.post<ApiItemResponse<{ recorded: boolean }>>(eventPath(slug) + '/views'),
   register: (slug: string, body: Registration) =>
     api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/registrations', body),
   request: (slug: string, email: string) =>

@@ -34,6 +34,7 @@ func bannerURL(filename string) string {
 
 func decorateEvent(e *models.Event) {
 	e.BannerURL = bannerURL(e.BannerFile)
+	e.ConversionRate = calculateConversionRate(e.Registered, e.PageViews)
 }
 
 func decorateEvents(events []models.Event) {

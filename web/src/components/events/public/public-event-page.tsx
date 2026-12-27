@@ -7,7 +7,7 @@ import {
 } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -39,6 +39,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const event = detail.data
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
+  useRecordEventView(event?.slug, event?.status)
 
   return (
     <PublicShell detail>
@@ -110,6 +111,43 @@ export function PublicEventPage({ slug }: { slug: string }) {
       )}
     </PublicShell>
   )
+}
+
+function useRecordEventView(slug?: string, status?: PublicEvent['status']) {
+  const recordedKey = useRef<string | null>(null)
+  const record = useMutation(publicEventQueries.recordView(slug ?? ''))
+  const mutate = record.mutate
+
+  useEffect(() => {
+    if (!slug || !status || status === 'archived') return
+    const day = new Date().toISOString().slice(0, 10)
+    const key = `eventin:view:${slug}:${day}`
+    if (recordedKey.current === key) return
+    if (readSessionFlag(key)) {
+      recordedKey.current = key
+      return
+    }
+    recordedKey.current = key
+    mutate(undefined, {
+      onSuccess: () => writeSessionFlag(key),
+    })
+  }, [slug, status, mutate])
+}
+
+function readSessionFlag(key: string): boolean {
+  try {
+    return window.sessionStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeSessionFlag(key: string) {
+  try {
+    window.sessionStorage.setItem(key, '1')
+  } catch {
+    // Ignore storage errors (private browsing, quota).
+  }
 }
 
 function RequestError({ error }: { error: unknown }) {

@@ -47,6 +47,8 @@ type Event struct {
 	TicketHolderInfo     string           `json:"ticket_holder_info,omitempty"`
 	Registered           int              `json:"registered"`
 	CheckedIn            int              `json:"checked_in"`
+	PageViews            int64            `json:"page_views,omitempty"`
+	ConversionRate       float64          `json:"conversion_rate,omitempty"`
 	Role                 string           `json:"role,omitempty"`
 	Sessions             []EventSession   `json:"sessions,omitempty"`
 	FormFields           []EventFormField `json:"form_fields,omitempty"`

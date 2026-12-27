@@ -23,7 +23,8 @@ const eventColumns = `
  e.theme_color, e.cta_text, e.extra_links, e.ticket_holder_info,
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id),
  (SELECT count(*) FROM registrations r JOIN tickets t ON t.registration_id=r.id
-  JOIN checkins c ON c.ticket_id=t.id WHERE r.event_id=e.id)`
+  JOIN checkins c ON c.ticket_id=t.id WHERE r.event_id=e.id),
+ COALESCE((SELECT sum(pv.view_count) FROM event_page_views pv WHERE pv.event_id=e.id), 0)`
 
 const publicAgendaEvents = `SELECT ` + eventColumns + `, '' FROM events e WHERE e.status IN ('published','closed')`
 const publicEvents = `SELECT ` + eventColumns + `, '' FROM events e WHERE e.status IN ('published','closed','cancelled')`
@@ -37,7 +38,7 @@ func eventFields(e *models.Event) []any {
 		&e.RegistrationOpensAt, &e.RegistrationClosesAt, &e.Capacity, &e.Status,
 		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.BannerFile, &e.DescriptionHTML,
 		&e.ThemeColor, &e.CTAText, (*jsonbEventLinks)(&e.ExtraLinks), &e.TicketHolderInfo,
-		&e.Registered, &e.CheckedIn, &e.Role}
+		&e.Registered, &e.CheckedIn, &e.PageViews, &e.Role}
 }
 
 func scanEvent(row rowScanner) (models.Event, error) {
