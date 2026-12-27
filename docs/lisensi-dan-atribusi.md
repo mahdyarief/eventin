@@ -31,63 +31,63 @@ Seluruh dependensi langsung Go menggunakan lisensi permisif (`MIT`, `BSD-3-Claus
 
 ## Dependensi utama web (`web/package.json`)
 
-Pada worktree ini direktori `web/node_modules` tidak terpasang, sehingga tabel berikut mencatat lisensi SPDX standar yang dipublikasikan masing-masing paket. Jalankan pemeriksaan ulang lokal setelah `pnpm install` (mis. dengan `pnpm licenses list`) sebelum mempublikasikan rilis biner/paket final.
+Seluruh dependensi langsung web di bawah ini diverifikasi langsung menggunakan `pnpm licenses list --json` pada pohon dependensi terpasang (total 367 entri paket/lisensi: `MIT`: 320, `Apache-2.0`: 18, `ISC`: 13, `BSD-2-Clause`: 6, `BSD-3-Clause`: 3, `MPL-2.0`: 2, `Python-2.0`: 1, `CC-BY-4.0`: 1, `Unlicense`: 1, `BlueOak-1.0.0`: 1, `0BSD`: 1). Tidak ditemukan lisensi copyleft kuat (`GPL`/`AGPL`) pada dependensi langsung maupun transitif.
 
 ### Dependensi runtime (`dependencies`)
 
-| Paket | Rentang versi | Lisensi (SPDX) | Catatan |
-| --- | --- | --- | --- |
-| `@t3-oss/env-core` | `^0.13.11` | `MIT` | Validasi env |
-| `@tabler/icons-react` | `^3.49.0` | `MIT` | Ikon |
-| `@tailwindcss/vite` | `^4.1.18` | `MIT` | Integrasi Tailwind Vite |
-| `@tanstack/react-devtools` | `0.10.13` | `MIT` | Devtools |
-| `@tanstack/react-form` | `^1.33.5` | `MIT` | Manajemen form |
-| `@tanstack/react-query` | `^5.104.5` | `MIT` | Data fetching & cache |
-| `@tanstack/react-router` | `1.170.45` | `MIT` | Routing |
-| `@tanstack/react-router-devtools` | `1.167.2` | `MIT` | Devtools router |
-| `@tanstack/react-table` | `^9.3.1` | `MIT` | Tabel data |
-| `axios` | `^1.20.0` | `MIT` | HTTP client |
-| `class-variance-authority` | `^0.7.1` | `MIT` | Varian class CSS (perlu verifikasi `Apache-2.0` vs `MIT` pada versi terpasang) |
-| `clsx` | `^2.1.1` | `MIT` | Utilitas className |
-| `date-fns` | `^4.4.0` | `MIT` | Utilitas tanggal |
-| `jsqr` | `1.4.0` | `Apache-2.0` | Pemindai QR |
-| `lucide-react` | `^1.60.0` | `ISC` | Ikon (ekivalen permisif MIT) |
-| `next-themes` | `^0.4.6` | `MIT` | Tema terang/gelap |
-| `nuqs` | `^2.10.2` | `MIT` | State URL query |
-| `radix-ui` | `^1.8.1` | `MIT` | Primitif UI aksesibel |
-| `react` | `^19.2.0` | `MIT` | Pustaka UI |
-| `react-dom` | `^19.2.0` | `MIT` | Renderer DOM |
-| `react-number-format` | `^5.4.5` | `MIT` | Pemformat angka |
-| `sonner` | `^2.0.8` | `MIT` | Notifikasi toast |
-| `tailwind-merge` | `^3.7.0` | `MIT` | Penggabungan class Tailwind |
-| `tailwindcss` | `^4.1.18` | `MIT` | Utilitas CSS |
-| `tw-animate-css` | `^1.4.0` | `MIT` | Animasi CSS |
-| `zod` | `^4.6.7` | `MIT` | Validasi skema |
+| Paket | Rentang versi | Versi terpasang | Lisensi (SPDX) | Catatan |
+| --- | --- | --- | --- | --- |
+| `@t3-oss/env-core` | `^0.13.11` | `0.13.11` | `MIT` | Validasi env |
+| `@tabler/icons-react` | `^3.49.0` | `3.49.0` | `MIT` | Ikon |
+| `@tailwindcss/vite` | `^4.1.18` | `4.3.3` | `MIT` | Integrasi Tailwind Vite |
+| `@tanstack/react-devtools` | `0.10.13` | `0.10.13` | `MIT` | Devtools |
+| `@tanstack/react-form` | `^1.33.5` | `1.33.5` | `MIT` | Manajemen form |
+| `@tanstack/react-query` | `^5.104.5` | `5.104.5` | `MIT` | Data fetching & cache |
+| `@tanstack/react-router` | `1.170.45` | `1.170.45` | `MIT` | Routing |
+| `@tanstack/react-router-devtools` | `1.167.2` | `1.167.2` | `MIT` | Devtools router |
+| `@tanstack/react-table` | `^9.3.1` | `9.3.1` | `MIT` | Tabel data |
+| `axios` | `^1.20.0` | `1.20.0` | `MIT` | HTTP client |
+| `class-variance-authority` | `^0.7.1` | `0.7.1` | `Apache-2.0` | Varian class CSS (terverifikasi `Apache-2.0`) |
+| `clsx` | `^2.1.1` | `2.1.1` | `MIT` | Utilitas className |
+| `date-fns` | `^4.4.0` | `4.4.0` | `MIT` | Utilitas tanggal |
+| `jsqr` | `1.4.0` | `1.4.0` | `Apache-2.0` | Pemindai QR |
+| `lucide-react` | `^1.60.0` | `1.61.0` | `ISC` | Ikon (ekivalen permisif MIT) |
+| `next-themes` | `^0.4.6` | `0.4.6` | `MIT` | Tema terang/gelap |
+| `nuqs` | `^2.10.2` | `2.10.2` | `MIT` | State URL query |
+| `radix-ui` | `^1.8.1` | `1.8.1` | `MIT` | Primitif UI aksesibel |
+| `react` | `^19.2.0` | `19.3.1` | `MIT` | Pustaka UI |
+| `react-dom` | `^19.2.0` | `19.3.1` | `MIT` | Renderer DOM |
+| `react-number-format` | `^5.4.5` | `5.4.5` | `MIT` | Pemformat angka |
+| `sonner` | `^2.0.8` | `2.0.8` | `MIT` | Notifikasi toast |
+| `tailwind-merge` | `^3.7.0` | `3.7.0` | `MIT` | Penggabungan class Tailwind |
+| `tailwindcss` | `^4.1.18` | `4.3.3` | `MIT` | Utilitas CSS |
+| `tw-animate-css` | `^1.4.0` | `1.4.0` | `MIT` | Animasi CSS |
+| `zod` | `^4.6.7` | `4.6.7` | `MIT` | Validasi skema |
 
 ### Dependensi pengembangan (`devDependencies`)
 
-| Paket | Rentang versi | Lisensi (SPDX) |
-| --- | --- | --- |
-| `@eslint/js` | `^9.39.5` | `MIT` |
-| `@tanstack/devtools-vite` | `0.8.5` | `MIT` |
-| `@tanstack/react-query-devtools` | `^5.104.5` | `MIT` |
-| `@tanstack/router-cli` | `^1.132.0` | `MIT` |
-| `@tanstack/router-plugin` | `1.168.47` | `MIT` |
-| `@types/node` | `^22.10.2` | `MIT` |
-| `@types/react` | `^19.2.0` | `MIT` |
-| `@types/react-dom` | `^19.2.0` | `MIT` |
-| `@vitejs/plugin-react` | `^6.0.1` | `MIT` |
-| `eslint` | `^9.39.5` | `MIT` |
-| `eslint-config-prettier` | `^9.1.2` | `MIT` |
-| `eslint-plugin-react-hooks` | `^5.2.0` | `MIT` |
-| `eslint-plugin-react-refresh` | `^0.4.26` | `MIT` |
-| `globals` | `^15.15.0` | `MIT` |
-| `prettier` | `^3.9.10` | `MIT` |
-| `typescript` | `^6.0.2` | `Apache-2.0` |
-| `typescript-eslint` | `^8.72.0` | `MIT` |
-| `vite` | `^8.0.0` | `MIT` |
+| Paket | Rentang versi | Versi terpasang | Lisensi (SPDX) |
+| --- | --- | --- | --- |
+| `@eslint/js` | `^9.39.5` | `9.39.5` | `MIT` |
+| `@tanstack/devtools-vite` | `0.8.5` | `0.8.5` | `MIT` |
+| `@tanstack/react-query-devtools` | `^5.104.5` | `5.104.5` | `MIT` |
+| `@tanstack/router-cli` | `^1.132.0` | `1.167.46` | `MIT` |
+| `@tanstack/router-plugin` | `1.168.47` | `1.168.47` | `MIT` |
+| `@types/node` | `^22.10.2` | `22.20.5` | `MIT` |
+| `@types/react` | `^19.2.0` | `19.3.0` | `MIT` |
+| `@types/react-dom` | `^19.2.0` | `19.3.0` | `MIT` |
+| `@vitejs/plugin-react` | `^6.0.1` | `6.1.2` | `MIT` |
+| `eslint` | `^9.39.5` | `9.39.5` | `MIT` |
+| `eslint-config-prettier` | `^9.1.2` | `9.1.2` | `MIT` |
+| `eslint-plugin-react-hooks` | `^5.2.0` | `5.2.0` | `MIT` |
+| `eslint-plugin-react-refresh` | `^0.4.26` | `0.4.26` | `MIT` |
+| `globals` | `^15.15.0` | `15.15.0` (transitif: `14.0.0`) | `MIT` |
+| `prettier` | `^3.9.10` | `3.9.10` | `MIT` |
+| `typescript` | `^6.0.2` | `6.0.3` | `Apache-2.0` |
+| `typescript-eslint` | `^8.72.0` | `8.72.0` | `MIT` |
+| `vite` | `^8.0.0` | `8.3.5` | `MIT` |
 
-Catatan: `class-variance-authority` pada versi `0.7.x` dirilis di bawah `Apache-2.0` pada beberapa rilis — wajib konfirmasi otomatis melalui `pnpm licenses list` saat `node_modules` tersedia.
+Catatan dependensi transitif non-MIT/ISC/BSD/Apache: `lightningcss` dan `lightningcss-linux-x64-gnu` (`MPL-2.0`, weak copyleft per berkas untuk tooling CSS build), `argparse` (`Python-2.0`), serta `caniuse-lite` (`CC-BY-4.0`, data kompatibilitas browser untuk build). Tidak satu pun diimpor sebagai kode sumber yang dimodifikasi dalam distribusi Eventin.
 
 ## Aset visual dan tipografi
 

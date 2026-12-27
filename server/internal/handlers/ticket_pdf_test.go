@@ -1,8 +1,13 @@
 package handlers
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
 
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/emailtpl"
@@ -45,5 +50,40 @@ func TestNoExportableTicketsErr(t *testing.T) {
 	statusLegacy, _ := apperr.From(noExportableTicketsErr(3))
 	if statusLegacy != int(apperr.KindConflict) {
 		t.Fatalf("expected status %d for legacy skipped tickets, got %d", apperr.KindConflict, statusLegacy)
+	}
+}
+
+func TestPathParamIDReadsNamedParam(t *testing.T) {
+	eventID := uuid.New()
+	regID := uuid.New()
+	var gotID, gotRegID uuid.UUID
+
+	app := fiber.New()
+	app.Get("/events/:id/attendees/:registrationId/ticket.pdf", func(c fiber.Ctx) error {
+		var err error
+		gotID, err = pathID(c, "event")
+		if err != nil {
+			return err
+		}
+		gotRegID, err = pathParamID(c, "registrationId", "registration")
+		if err != nil {
+			return err
+		}
+		return c.SendStatus(http.StatusOK)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "/events/"+eventID.String()+"/attendees/"+regID.String()+"/ticket.pdf", nil)
+	resp, err := app.Test(req)
+	if err != nil {
+		t.Fatalf("app.Test failed: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", resp.StatusCode)
+	}
+	if gotID != eventID {
+		t.Fatalf("expected event id %s, got %s", eventID, gotID)
+	}
+	if gotRegID != regID {
+		t.Fatalf("expected registration id %s, got %s", regID, gotRegID)
 	}
 }

@@ -210,7 +210,7 @@ func (h *seriesHandler) DownloadCertificatePDF(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	certID, err := pathID(c, "certificateId")
+	certID, err := pathParamID(c, "certificateId", "certificate")
 	if err != nil {
 		return err
 	}
