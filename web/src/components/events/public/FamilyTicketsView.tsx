@@ -1,9 +1,11 @@
 import { IconCircleCheck, IconDownload } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
 
+import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import type { FamilyTicketBatch, Ticket } from '@/lib/api/queries/public-events'
 import { resolveThemeColor } from '@/lib/event-customization'
+import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
 
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
@@ -65,6 +67,22 @@ function FamilyTicketCard({
         <IconDownload size={17} aria-hidden />
         Simpan tiket
       </button>
+      <WhatsAppShareButton
+        template={ticket.event.whatsapp_template}
+        variant="outline"
+        size="sm"
+        className="w-full rounded-xl font-bold"
+        data={{
+          name: ticket.name,
+          event: ticket.event.title,
+          time: buildEventTimeLabel(ticket.event.starts_at, ticket.event.timezone),
+          location: ticket.event.location,
+          session: ticket.session_title,
+          gate: ticket.gate || ticket.event.gate,
+          code: ticket.code,
+          ticket_url: buildTicketShareUrl(ticket.event.slug, ticket.token, ticket.code),
+        }}
+      />
       {ticket.token && (
         <a
           href={`#ticket=${encodeURIComponent(ticket.token)}&code=${encodeURIComponent(ticket.code)}`}

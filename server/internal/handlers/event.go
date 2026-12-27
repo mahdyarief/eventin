@@ -55,6 +55,9 @@ func (h *EventHandler) Detail(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if tmpl, err := h.app.Repositories.WhatsAppTemplate.EffectiveBody(c.Context(), e.ID); err == nil {
+		e.WhatsAppTemplate = tmpl
+	}
 	decorateEvent(&e)
 	stripPublicEventSecrets(&e)
 	return dtos.OK(c, e)

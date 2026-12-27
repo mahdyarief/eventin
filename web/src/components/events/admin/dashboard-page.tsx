@@ -12,6 +12,7 @@ import {
   ListChecks,
   ListOrdered,
   MapPin,
+  MessageCircle,
   Pencil,
   Plus,
   RefreshCw,
@@ -37,6 +38,7 @@ import {
 import StaffForm from '@/components/events/admin/StaffForm'
 import { InviteManager } from '@/components/events/admin/InviteManager'
 import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
+import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -61,11 +63,21 @@ const titles = {
   attendees: 'Kelola peserta',
   waitlist: 'Daftar tunggu',
   invites: 'Undangan privat',
+  whatsapp: 'Templat WhatsApp',
 }
 type Panel =
   | { mode: 'create' }
   | {
-      mode: 'edit' | 'sessions' | 'form' | 'scan' | 'staff' | 'attendees' | 'waitlist' | 'invites'
+      mode:
+        | 'edit'
+        | 'sessions'
+        | 'form'
+        | 'scan'
+        | 'staff'
+        | 'attendees'
+        | 'waitlist'
+        | 'invites'
+        | 'whatsapp'
       id: string
     }
 type Filter = 'active' | 'archived' | 'all'
@@ -241,7 +253,8 @@ export function Dashboard() {
               panel.mode === 'form' ||
               panel.mode === 'attendees' ||
               panel.mode === 'waitlist' ||
-              panel.mode === 'invites'
+              panel.mode === 'invites' ||
+              panel.mode === 'whatsapp'
                 ? 'xl'
                 : 'lg'
             }
@@ -267,6 +280,9 @@ export function Dashboard() {
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
             {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
             {panel.mode === 'invites' && current && <InviteManager event={current} />}
+            {panel.mode === 'whatsapp' && current && (
+              <EventWhatsAppTemplateEditor eventId={current.id} />
+            )}
           </SheetContent>
         </Sheet>
       )}
@@ -377,6 +393,10 @@ function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'invites', id: event.id })}>
               <Link2 />
               Undangan
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'whatsapp', id: event.id })}>
+              <MessageCircle />
+              Templat WA
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'waitlist', id: event.id })}>
               <Clock />

@@ -54,6 +54,8 @@ func routes(r *fiber.App, app *app.Application) {
 
 	v1.Get("/organizer", h.Organizer.Get)
 	v1.Put("/organizer", m.Authorization, m.SuperUser, idempotent, h.Organizer.Save)
+	v1.Get("/whatsapp-template", h.WhatsAppTemplate.GetDefault)
+	v1.Put("/whatsapp-template", m.Authorization, m.SuperUser, idempotent, h.WhatsAppTemplate.SaveDefault)
 	v1.Get("/media/events/:filename", h.Event.ServeBanner)
 
 	v1.Get("/manage/events", m.Authorization, h.Event.Manage)
@@ -98,6 +100,8 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:id/attendees.xlsx", m.Authorization, h.Event.ExportXLSX)
 	events.Get("/:id/waitlist", m.Authorization, h.Event.ListWaitlist)
 	events.Post("/:id/waitlist/advance", m.Authorization, idempotent, h.Event.AdvanceWaitlist)
+	events.Get("/:id/whatsapp-template", m.Authorization, h.Event.GetWhatsAppTemplate)
+	events.Put("/:id/whatsapp-template", m.Authorization, idempotent, h.Event.SaveWhatsAppTemplate)
 	events.Post("/:slug/registrations", h.Event.Register)
 	events.Post("/:slug/family-registrations", h.Event.RegisterFamily)
 	events.Post("/:slug/invite-preview", h.Event.PreviewInvite)

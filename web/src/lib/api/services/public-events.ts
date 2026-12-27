@@ -43,6 +43,7 @@ export interface PublicEvent {
   cta_text?: string
   extra_links?: EventLink[]
   ticket_holder_info?: string
+  whatsapp_template?: string
   cancelled_at?: string | null
   cancel_reason?: string
   archived_at?: string | null

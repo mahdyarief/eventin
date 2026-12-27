@@ -36,6 +36,7 @@ export interface EventDraft {
   cta_text?: string
   extra_links?: EventLink[]
   ticket_holder_info?: string
+  whatsapp_template?: string
 }
 
 export interface ManagedEvent extends EventDraft {

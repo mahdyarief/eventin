@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CheckCircle2, Contact, Ticket } from 'lucide-react'
 
+import { DefaultWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -59,6 +60,16 @@ export function Settings() {
         <p role="alert">Gagal memperbarui tampilan. Data terakhir masih ditampilkan.</p>
       )}
       <OrganizerForm current={organizer.data} />
+      <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
+        <header>
+          <h2 className="text-lg font-semibold">Templat WhatsApp Default</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Digunakan saat membagikan tiket melalui WhatsApp jika acara belum memiliki templat
+            khusus.
+          </p>
+        </header>
+        <DefaultWhatsAppTemplateEditor />
+      </section>
     </main>
   )
 }
