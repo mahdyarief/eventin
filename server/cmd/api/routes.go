@@ -36,6 +36,10 @@ func routes(r *fiber.App, app *app.Application) {
 
 	// ponytail: the limiters count in memory, so each replica has its own
 	// budget; give them shared storage once there is more than one instance.
+	r.Get("/api/v1/events/:id/checkins/search", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckInSearch)
+	r.Get("/api/v1/events/:id/checkins/logs", m.Authorization, h.Event.ScanLogs)
+	r.Get("/api/v1/events/:id/checkins/audit", m.Authorization, h.Event.CheckInAuditLogs)
+	r.Post("/api/v1/events/:id/checkins/checkout", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckOut)
 	r.Post("/api/v1/events/:id/checkins", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckIn)
 	v1 := r.Group("/api/v1", middlewares.RateLimit(apiRateLimit, exemptLoopback, exemptIPs))
 
@@ -80,8 +84,11 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Post("/:id/duplicate", m.Authorization, idempotent, h.Event.Duplicate)
 	events.Post("/:id/recurrences", m.Authorization, idempotent, h.Event.CreateRecurrences)
 	events.Delete("/:id", m.Authorization, idempotent, h.Event.Delete)
+	events.Get("/:id/staff", m.Authorization, h.Event.ListStaff)
 	events.Put("/:id/staff", m.Authorization, idempotent, h.Event.Staff)
 	events.Get("/:id/summary", m.Authorization, h.Event.Summary)
+	events.Get("/:id/reports", m.Authorization, h.Event.Reports)
+	events.Get("/:id/monitor", m.Authorization, h.Event.Monitor)
 	events.Get("/:id/sessions", m.Authorization, h.Event.Sessions)
 	events.Put("/:id/sessions", m.Authorization, idempotent, h.Event.ReplaceSessions)
 	events.Post("/:id/sessions", m.Authorization, idempotent, h.Event.CreateSession)
@@ -95,9 +102,11 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Post("/:id/attendees/import/preview", m.Authorization, h.Event.PreviewAttendeeImport)
 	events.Post("/:id/attendees/import", m.Authorization, idempotent, h.Event.CommitAttendeeImport)
 	events.Patch("/:id/attendees/:registrationId", m.Authorization, idempotent, h.Event.UpdateAttendee)
+	events.Post("/:id/attendees/:registrationId/checkin-correction", m.Authorization, idempotent, h.Event.CorrectCheckIn)
 	events.Post("/:id/attendees/:registrationId/revoke", m.Authorization, idempotent, h.Event.RevokeAttendee)
 	events.Post("/:id/attendees/:registrationId/resend", m.Authorization, idempotent, h.Event.ResendAttendeeTicket)
 	events.Get("/:id/attendees/:registrationId/ticket.pdf", m.Authorization, h.Event.DownloadAttendeeTicketPDF)
+	events.Get("/:id/attendees/:registrationId/badge.pdf", m.Authorization, h.Event.DownloadAttendeeBadgePDF)
 	events.Post("/:id/attendees/:registrationId/approve", m.Authorization, idempotent, h.Event.ApproveRegistration)
 	events.Post("/:id/attendees/:registrationId/reject", m.Authorization, idempotent, h.Event.RejectRegistration)
 	events.Get("/:id/invites", m.Authorization, h.Event.ListInvites)
@@ -107,6 +116,7 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:id/attendees.xlsx", m.Authorization, h.Event.ExportXLSX)
 	events.Get("/:id/tickets.pdf", m.Authorization, h.Event.ExportTicketsPDF)
 	events.Get("/:id/tickets-qr.zip", m.Authorization, h.Event.ExportTicketsQRZip)
+	events.Get("/:id/badges.pdf", m.Authorization, h.Event.ExportBadgesPDF)
 	events.Get("/:id/waitlist", m.Authorization, h.Event.ListWaitlist)
 	events.Post("/:id/waitlist/advance", m.Authorization, idempotent, h.Event.AdvanceWaitlist)
 	events.Get("/:id/whatsapp-template", m.Authorization, h.Event.GetWhatsAppTemplate)

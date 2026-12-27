@@ -3,11 +3,20 @@ import { api } from '../client-fetch'
 import type {
   ManagedEvent,
   EventDraft,
-  EventRole,
   CheckInRequest,
   CheckInResult,
+  CheckInCandidate,
+  EventStaffAssignment,
+  StaffAssignInput,
+  ScanLogFilter,
+  ScanLogList,
+  CheckInAuditFilter,
+  CheckInAuditList,
+  CheckInCorrectionInput,
   DuplicateEventInput,
   CreateRecurrencesInput,
+  EventMonitor,
+  EventReport,
   EventSession,
   EventSessionInput,
 } from '../models/admin-event'
@@ -60,16 +69,50 @@ export const adminEvents = {
     api.get<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`),
   replaceFormFields: ({ id, fields }: { id: string; fields: EventFormFieldInput[] }) =>
     api.put<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`, { fields }),
-  assign: (id: string, body: { email: string; role: EventRole }) =>
-    api.put(`${events}/${id}/staff`, body),
+  listStaff: (id: string) =>
+    api.get<ApiItemResponse<EventStaffAssignment[]>>(`${events}/${id}/staff`),
+  assign: (id: string, body: StaffAssignInput) =>
+    api.put<ApiItemResponse<EventStaffAssignment>>(`${events}/${id}/staff`, body),
+  scanLogs: (id: string, params: ScanLogFilter) =>
+    api.get<ApiItemResponse<ScanLogList>>(`${events}/${id}/checkins/logs`, { params }),
+  checkInAuditLogs: (id: string, params: CheckInAuditFilter) =>
+    api.get<ApiItemResponse<CheckInAuditList>>(`${events}/${id}/checkins/audit`, { params }),
+  checkOut: (
+    id: string,
+    body: {
+      registration_id?: string
+      code?: string
+      token?: string
+      gate?: string
+      reason?: string
+    },
+  ) => api.post<ApiItemResponse<CheckInResult>>(`${events}/${id}/checkins/checkout`, body),
+  correctCheckIn: (id: string, input: CheckInCorrectionInput) =>
+    api.post<
+      ApiItemResponse<{
+        attendee: import('../models/attendee').Attendee
+        audit: import('../models/admin-event').CheckInAuditLog
+      }>
+    >(`${events}/${id}/attendees/${input.registrationId}/checkin-correction`, {
+      action: input.action,
+      gate: input.gate,
+      reason: input.reason,
+    }),
+  reports: (id: string) => api.get<ApiItemResponse<EventReport>>(`${events}/${id}/reports`),
+  monitor: (id: string) => api.get<ApiItemResponse<EventMonitor>>(`${events}/${id}/monitor`),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
   ticketsPdf: (id: string) =>
     api.get<Blob>(`${events}/${id}/tickets.pdf`, { responseType: 'blob' }),
   ticketsQrZip: (id: string) =>
     api.get<Blob>(`${events}/${id}/tickets-qr.zip`, { responseType: 'blob' }),
+  badgesPdf: (id: string) => api.get<Blob>(`${events}/${id}/badges.pdf`, { responseType: 'blob' }),
   attendeeTicketPdf: (id: string, registrationId: string) =>
     api.get<Blob>(`${events}/${id}/attendees/${registrationId}/ticket.pdf`, {
+      responseType: 'blob',
+    }),
+  attendeeBadgePdf: (id: string, registrationId: string) =>
+    api.get<Blob>(`${events}/${id}/attendees/${registrationId}/badge.pdf`, {
       responseType: 'blob',
     }),
   waitlist: (id: string) => api.get<ApiItemResponse<WaitlistEntry[]>>(`${events}/${id}/waitlist`),
@@ -80,6 +123,10 @@ export const adminEvents = {
     api.post<ApiItemResponse<InviteCreateResult>>(`${events}/${id}/invites`, body),
   revokeInvite: ({ id, inviteId }: { id: string; inviteId: string }) =>
     api.post<ApiItemResponse<EventInvite>>(`${events}/${id}/invites/${inviteId}/revoke`),
+  searchCheckInAttendees: (id: string, q: string) =>
+    api.get<ApiItemResponse<CheckInCandidate[]>>(`${events}/${id}/checkins/search`, {
+      params: { q },
+    }),
   checkIn: (id: string, request: CheckInRequest) =>
     api.post<ApiItemResponse<CheckInResult>>(
       `${events}/${id}/checkins`,

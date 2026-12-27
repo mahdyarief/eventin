@@ -1,7 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import {
+  Activity,
   Archive,
   Ban,
+  BarChart3,
   CalendarDays,
   Clock,
   Copy,
@@ -9,6 +11,7 @@ import {
   ExternalLink,
   FileDown,
   FileArchive,
+  IdCard,
   Link2,
   ListChecks,
   ListOrdered,
@@ -26,6 +29,7 @@ import { toast } from 'sonner'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import type { LifecycleAction } from '@/components/events/admin/EventLifecycleDialog'
 import { Button } from '@/components/ui/button'
+import { useBadgePrint } from '@/hooks/use-badge-print'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
@@ -40,6 +44,8 @@ export type DashboardPanel =
         | 'scan'
         | 'staff'
         | 'attendees'
+        | 'monitor'
+        | 'reports'
         | 'waitlist'
         | 'invites'
         | 'whatsapp'
@@ -81,6 +87,7 @@ export function EventCard({
 }) {
   const download = useMutation(adminEventQueries.download())
   const downloadTickets = useMutation(adminEventQueries.downloadTickets())
+  const badges = useBadgePrint(event.id, event.slug)
   const manager = event.role === 'manager'
   const isDraft = event.status === 'draft'
   const isCancelled = event.status === 'cancelled'
@@ -183,6 +190,14 @@ export function EventCard({
               <Users />
               Peserta{event.pending_approvals ? ` (${event.pending_approvals})` : ''}
             </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'monitor', id: event.id })}>
+              <Activity />
+              Monitor
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'reports', id: event.id })}>
+              <BarChart3 />
+              Laporan
+            </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'invites', id: event.id })}>
               <Link2 />
               Undangan
@@ -246,6 +261,10 @@ export function EventCard({
             >
               <FileArchive />
               ZIP QR
+            </Button>
+            <Button variant="ghost" disabled={badges.printingAll} onClick={badges.printAll}>
+              <IdCard />
+              Cetak Tanda Nama
             </Button>
             {canCancel && (
               <Button variant="ghost" onClick={() => onLifecycle('cancel')}>

@@ -1,6 +1,12 @@
 import { queryOptions, mutationOptions } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/providers/react-query'
-import type { CheckInRequest, EventRole } from '../models/admin-event'
+import type {
+  CheckInAuditFilter,
+  CheckInCorrectionInput,
+  CheckInRequest,
+  ScanLogFilter,
+  StaffAssignInput,
+} from '../models/admin-event'
 import { adminEvents } from '../services/admin-events'
 
 const key = ['manage-events']
@@ -89,10 +95,19 @@ export const adminEventQueries = {
         refreshEvents()
       },
     }),
+  staff: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'staff', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.listStaff(id)).data.data ?? [],
+    }),
   assign: (id: string) =>
     mutationOptions({
-      mutationFn: (body: { email: string; role: EventRole }) => adminEvents.assign(id, body),
-      onSuccess: refreshAttendance,
+      mutationFn: (body: StaffAssignInput) => adminEvents.assign(id, body),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'staff', id] })
+        refreshAttendance()
+      },
     }),
   download: () =>
     mutationOptions({
@@ -106,6 +121,15 @@ export const adminEventQueries = {
           format === 'pdf' ? await adminEvents.ticketsPdf(id) : await adminEvents.ticketsQrZip(id)
         return res.data
       },
+    }),
+  downloadBadges: () =>
+    mutationOptions({
+      mutationFn: async (id: string) => (await adminEvents.badgesPdf(id)).data,
+    }),
+  downloadAttendeeBadge: () =>
+    mutationOptions({
+      mutationFn: async ({ id, registrationId }: { id: string; registrationId: string }) =>
+        (await adminEvents.attendeeBadgePdf(id, registrationId)).data,
     }),
   waitlist: (id: string) =>
     queryOptions({
@@ -155,6 +179,95 @@ export const adminEventQueries = {
         void getQueryClient().invalidateQueries({ queryKey: [...key, 'invites', id] })
       },
     }),
+  checkInSearch: (id: string, q: string) =>
+    queryOptions({
+      queryKey: [...key, 'checkin-search', id, q.trim()],
+      enabled: Boolean(id && q.trim()),
+      staleTime: 0,
+      queryFn: async () => (await adminEvents.searchCheckInAttendees(id, q.trim())).data.data ?? [],
+    }),
+  scanLogs: (id: string, filter: ScanLogFilter) =>
+    queryOptions({
+      queryKey: [...key, 'scan-logs', id, filter],
+      enabled: Boolean(id),
+      queryFn: async () =>
+        (await adminEvents.scanLogs(id, filter)).data.data ?? {
+          items: [],
+          total: 0,
+          limit: filter.limit ?? 25,
+          offset: filter.offset ?? 0,
+        },
+    }),
+  checkInAuditLogs: (id: string, filter: CheckInAuditFilter) =>
+    queryOptions({
+      queryKey: [...key, 'checkin-audit', id, filter],
+      enabled: Boolean(id),
+      queryFn: async () =>
+        (await adminEvents.checkInAuditLogs(id, filter)).data.data ?? {
+          items: [],
+          total: 0,
+          limit: filter.limit ?? 25,
+          offset: filter.offset ?? 0,
+        },
+    }),
+  checkOut: (id: string) =>
+    mutationOptions({
+      mutationFn: async (body: {
+        registration_id?: string
+        code?: string
+        token?: string
+        gate?: string
+        reason?: string
+      }) => {
+        const { data } = await adminEvents.checkOut(id, body)
+        if (!data.data) throw new Error(data.message ?? 'Gagal mencatat check-out.')
+        return data.data
+      },
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-audit', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-search', id] })
+        void getQueryClient().invalidateQueries({ queryKey: ['attendees', id] })
+        refreshAttendance()
+      },
+    }),
+  correctCheckIn: (id: string) =>
+    mutationOptions({
+      mutationFn: async (input: CheckInCorrectionInput) => {
+        const { data } = await adminEvents.correctCheckIn(id, input)
+        if (!data.data) throw new Error(data.message ?? 'Gagal menyimpan koreksi check-in.')
+        return data.data
+      },
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-audit', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'checkin-search', id] })
+        void getQueryClient().invalidateQueries({ queryKey: ['attendees', id] })
+        refreshAttendance()
+      },
+    }),
+  reports: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'reports', id],
+      enabled: Boolean(id),
+      refetchInterval: 30_000,
+      queryFn: async () => {
+        const { data } = await adminEvents.reports(id)
+        if (!data.data) throw new Error(data.message ?? 'Laporan acara tidak tersedia.')
+        return data.data
+      },
+    }),
+  monitor: (id: string, refetchInterval: number | false = 10_000) =>
+    queryOptions({
+      queryKey: [...key, 'monitor', id],
+      enabled: Boolean(id),
+      refetchInterval,
+      queryFn: async () => {
+        const { data } = await adminEvents.monitor(id)
+        if (!data.data) throw new Error(data.message ?? 'Monitor kehadiran tidak tersedia.')
+        return data.data
+      },
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {
@@ -163,7 +276,13 @@ export const adminEventQueries = {
         return data.data
       },
       networkMode: 'always',
-      onSuccess: refreshAttendance,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+        refreshAttendance()
+      },
+      onError: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'scan-logs', id] })
+      },
       gcTime: 0,
     }),
 }

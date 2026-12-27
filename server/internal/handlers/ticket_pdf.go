@@ -162,3 +162,59 @@ func (h *EventHandler) ExportTicketsQRZip(c fiber.Ctx) error {
 	}
 	return sendZIP(c, fmt.Sprintf("qr-tiket-%s.zip", e.Slug), zipBytes)
 }
+
+func sendInlinePDF(c fiber.Ctx, filename string, data []byte) error {
+	c.Set("Cache-Control", "no-store")
+	c.Set("Content-Disposition", fmt.Sprintf("inline; filename=%q", filename))
+	c.Set("Content-Type", pdfContentType)
+	return c.Send(data)
+}
+
+// DownloadAttendeeBadgePDF serves a cut-ready single name badge PDF for on-site printing.
+// Accessible to both check-in staff and event managers.
+func (h *EventHandler) DownloadAttendeeBadgePDF(c fiber.Ctx) error {
+	e, err := h.managed(c, false)
+	if err != nil {
+		return err
+	}
+	regID, err := pathID(c, "registrationId")
+	if err != nil {
+		return err
+	}
+	item, err := h.repo().BadgeForAdminPDF(c.Context(), e.ID, regID)
+	if err != nil {
+		return err
+	}
+	org := h.organizerData(c.Context())
+	pdfBytes, err := ticketpdf.RenderBadgeSingle(toTicketPDFData(org, item))
+	if err != nil {
+		return err
+	}
+	namePart := ticketpdf.SafeFilename(item.AttendeeName, "peserta")
+	return sendInlinePDF(c, fmt.Sprintf("tanda-nama-%s-%s.pdf", e.Slug, namePart), pdfBytes)
+}
+
+// ExportBadgesPDF serves a multi-page A4 PDF grid (4 badges/page) for bulk on-site printing.
+func (h *EventHandler) ExportBadgesPDF(c fiber.Ctx) error {
+	e, err := h.managed(c, true)
+	if err != nil {
+		return err
+	}
+	items, err := h.repo().ActiveBadgesForExport(c.Context(), e.ID)
+	if err != nil {
+		return err
+	}
+	if len(items) == 0 {
+		return apperr.New(apperr.KindNotFound, "Belum ada peserta aktif untuk dicetak tanda namanya.")
+	}
+	org := h.organizerData(c.Context())
+	tickets := make([]ticketpdf.TicketData, 0, len(items))
+	for _, item := range items {
+		tickets = append(tickets, toTicketPDFData(org, item))
+	}
+	pdfBytes, err := ticketpdf.RenderBadgeBulk(tickets)
+	if err != nil {
+		return err
+	}
+	return sendInlinePDF(c, fmt.Sprintf("tanda-nama-%s.pdf", e.Slug), pdfBytes)
+}

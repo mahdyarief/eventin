@@ -106,7 +106,7 @@ func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, toke
         WHERE t.registration_id=r.id AND e.slug=$1 AND lower(trim(r.email))=$2 AND e.status IN ('published','closed') AND t.revoked_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)
         AND (t.recovery_expires_at IS NULL OR t.recovery_expires_at < now()+interval '29 minutes')
-        AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id)`, slug, email, digest(token))
+        AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id AND c.status <> 'undone')`, slug, email, digest(token))
 	if err != nil {
 		return false, err
 	}
@@ -120,7 +120,7 @@ func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]mo
  FROM registrations reg JOIN events e ON e.id=reg.event_id
  JOIN tickets ticket ON ticket.registration_id=reg.id
  LEFT JOIN event_sessions s ON s.id=reg.session_id
- LEFT JOIN checkins ci ON ci.ticket_id=ticket.id
+ LEFT JOIN checkins ci ON ci.ticket_id=ticket.id AND ci.status <> 'undone'
  WHERE lower(trim(reg.email))=$1 AND e.status<>'draft' ORDER BY e.starts_at DESC,e.id`, email)
 	if err != nil {
 		return nil, err
@@ -161,7 +161,7 @@ func (r *EventRepository) replace(ctx context.Context, slug, condition string, c
 		return guest, err
 	}
 	res, err := tx.ExecContext(ctx, `UPDATE tickets SET token_hash=$2,code_hash=$3,token=$4,code=$5,recovery_hash=NULL,recovery_expires_at=NULL
-        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1)`, id, digest(token), digest(code), token, code)
+        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1 AND status <> 'undone')`, id, digest(token), digest(code), token, code)
 	if err != nil {
 		return guest, err
 	}
@@ -176,72 +176,188 @@ func (r *EventRepository) replace(ctx context.Context, slug, condition string, c
 }
 
 type Scan struct {
-	EventID, UserID, RequestID uuid.UUID
-	Token, Code, Gate          string
+	EventID, UserID, RequestID, RegistrationID uuid.UUID
+	Token, Code, Gate                          string
 }
 
 func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, error) {
 	var result models.CheckIn
+	method := scanMethod(s)
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return result, err
 	}
 	defer tx.Rollback()
 
-	var allowed bool
-	err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users u WHERE u.id=$1 AND
-        (u.role='super_user' OR EXISTS(SELECT 1 FROM event_staff WHERE event_id=$2 AND user_id=u.id)))`, s.UserID, s.EventID).Scan(&allowed)
+	access, err := loadStaffAccessTx(ctx, tx, s.EventID, s.UserID)
 	if err != nil {
 		return result, err
 	}
-	if !allowed {
-		return result, apperr.ErrForbidden
+	effectiveGate, _ := effectiveCheckInGate(access, s.Gate)
+
+	meta, found, err := lookupTicketMetaTx(ctx, tx, s)
+	if err != nil {
+		return result, err
+	}
+	if !found {
+		_ = tx.Rollback()
+		msg := "Tiket tidak valid untuk acara ini."
+		_ = r.insertScanLog(ctx, models.ScanLog{
+			EventID:   s.EventID,
+			ScannedBy: s.UserID,
+			Gate:      effectiveGate,
+			Method:    method,
+			Status:    models.ScanStatusDenied,
+			Message:   msg,
+		})
+		return result, apperr.New(apperr.KindNotFound, "%s", msg)
 	}
 
-	var ticket uuid.UUID
-	query := `SELECT t.id,r.name FROM tickets t JOIN registrations r ON r.id=t.registration_id
-        JOIN events e ON e.id=r.event_id WHERE r.event_id=$1 AND e.status IN ('published','closed') AND t.revoked_at IS NULL AND `
-	credential := s.Token
-	if s.Token != "" {
-		query += "t.token_hash=$2"
+	gate, status, msg := evaluateCheckInAccess(s.EventID, access, s.Gate, meta)
+	if status != models.ScanStatusAccepted {
+		_ = tx.Rollback()
+		var ticketPtr, regPtr *uuid.UUID
+		if meta.EventID == s.EventID {
+			if meta.HasTicket {
+				ticketPtr = &meta.TicketID
+			}
+			regPtr = &meta.RegistrationID
+		}
+		_ = r.insertScanLog(ctx, models.ScanLog{
+			EventID:        s.EventID,
+			TicketID:       ticketPtr,
+			RegistrationID: regPtr,
+			SessionID:      meta.SessionID,
+			ScannedBy:      s.UserID,
+			Gate:           gate,
+			Method:         method,
+			Status:         status,
+			Message:        msg,
+			AttendeeName:   meta.Name,
+		})
+		return result, checkInAccessError(status, msg)
+	}
+
+	ticket := meta.TicketID
+	regID := meta.RegistrationID
+	result.RegistrationID = &regID
+	result.Name = meta.Name
+	result.Gate = gate
+	result.SessionTitle = meta.SessionTitle
+	result.Result = models.ScanStatusAccepted
+
+	var existingStatus, prevGate string
+	var prevCheckedAt time.Time
+	var prevCheckedOutAt sql.NullTime
+	var reentryCount int
+	lookupErr := tx.QueryRowContext(ctx,
+		`SELECT status, checked_at, checked_out_at, gate, reentry_count FROM checkins WHERE ticket_id=$1 FOR UPDATE`,
+		ticket,
+	).Scan(&existingStatus, &prevCheckedAt, &prevCheckedOutAt, &prevGate, &reentryCount)
+	if lookupErr != nil && !errors.Is(lookupErr, sql.ErrNoRows) {
+		return result, lookupErr
+	}
+	if errors.Is(lookupErr, sql.ErrNoRows) {
+		existingStatus = ""
+	}
+
+	transition := ResolveCheckInTransition(existingStatus, meta.AllowReentry)
+	logStatus := transition.ScanStatus
+	logMsg := transition.Message
+	if transition.Allowed {
+		if existingStatus == "" {
+			err = tx.QueryRowContext(ctx, `
+				INSERT INTO checkins(ticket_id, checked_by, gate, status, reentry_count)
+				VALUES($1, $2, $3, 'checked_in', 0)
+				RETURNING checked_at, reentry_count`,
+				ticket, s.UserID, gate,
+			).Scan(&result.CheckedAt, &result.ReentryCount)
+		} else {
+			inc := 0
+			if transition.IncrementReentr {
+				inc = 1
+			}
+			err = tx.QueryRowContext(ctx, `
+				UPDATE checkins
+				SET checked_by = $2,
+				    checked_at = clock_timestamp(),
+				    gate = $3,
+				    status = 'checked_in',
+				    checked_out_at = NULL,
+				    checked_out_by = NULL,
+				    checked_out_gate = '',
+				    reentry_count = reentry_count + $4
+				WHERE ticket_id = $1
+				RETURNING checked_at, reentry_count`,
+				ticket, s.UserID, gate, inc,
+			).Scan(&result.CheckedAt, &result.ReentryCount)
+		}
+		if err != nil {
+			return result, err
+		}
+		if transition.IsReentry {
+			result.Message = transition.Message
+			audit := models.CheckInAuditLog{
+				EventID:           s.EventID,
+				TicketID:          &ticket,
+				RegistrationID:    meta.RegistrationID,
+				Action:            models.CheckInAuditReentry,
+				ActorID:           s.UserID,
+				Gate:              gate,
+				Reason:            "Masuk kembali sesuai aturan acara.",
+				PreviousCheckedAt: &prevCheckedAt,
+				PreviousGate:      prevGate,
+				PreviousStatus:    existingStatus,
+			}
+			if err = insertCheckInAuditTx(ctx, tx, &audit); err != nil {
+				return result, err
+			}
+		}
 	} else {
-		query += "t.code_hash=$2"
-		credential = s.Code
-	}
-	err = tx.QueryRowContext(ctx, query+" FOR UPDATE OF t", s.EventID, digest(credential)).Scan(&ticket, &result.Name)
-	if errors.Is(err, sql.ErrNoRows) {
-		return result, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
-	}
-	if err != nil {
-		return result, err
+		result.Result = models.ScanStatusAlreadyCheckedIn
+		result.CheckedAt = prevCheckedAt
+		result.ReentryCount = reentryCount
+		result.Message = transition.Message
+		if prevCheckedOutAt.Valid {
+			t := prevCheckedOutAt.Time
+			result.CheckedOutAt = &t
+		}
 	}
 
-	result.Result = "accepted"
-	err = tx.QueryRowContext(ctx, `INSERT INTO checkins(ticket_id,checked_by,gate) VALUES($1,$2,$3)
-        ON CONFLICT(ticket_id) DO NOTHING RETURNING checked_at`, ticket, s.UserID, s.Gate).Scan(&result.CheckedAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		result.Result = "already_checked_in"
-		err = tx.QueryRowContext(ctx, "SELECT checked_at FROM checkins WHERE ticket_id=$1", ticket).Scan(&result.CheckedAt)
-	}
-	if err != nil {
-		return result, err
-	}
+	isReplay := false
 	if s.RequestID != uuid.Nil {
 		var fingerprint []byte
 		var accepted bool
-		input := digest(s.Token + "\x00" + s.Code + "\x00" + s.Gate)
+		input := digest(s.Token + "\x00" + s.Code + "\x00" + s.RegistrationID.String() + "\x00" + s.Gate)
 		// A replay after a lost response must return the first outcome, even across processes.
 		err = tx.QueryRowContext(ctx, `INSERT INTO checkin_requests(event_id,user_id,request_id,ticket_id,fingerprint,accepted)
             VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,request_id)
-            DO UPDATE SET request_id=excluded.request_id RETURNING fingerprint,accepted`, s.EventID, s.UserID, s.RequestID, ticket, input, result.Result == "accepted").Scan(&fingerprint, &accepted)
+            DO UPDATE SET request_id=excluded.request_id RETURNING fingerprint,accepted`, s.EventID, s.UserID, s.RequestID, ticket, input, result.Result == models.ScanStatusAccepted).Scan(&fingerprint, &accepted)
 		if err != nil {
 			return result, err
 		}
 		if !bytes.Equal(input, fingerprint) {
 			return result, apperr.New(apperr.KindConflict, "ID permintaan telah digunakan dengan data lain.")
 		}
-		if accepted {
-			result.Result = "accepted"
+		if accepted && result.Result != models.ScanStatusAccepted {
+			result.Result = models.ScanStatusAccepted
+			isReplay = true
+		}
+	}
+	if !isReplay {
+		if err = insertScanLogTx(ctx, tx, models.ScanLog{
+			EventID:        s.EventID,
+			TicketID:       &ticket,
+			RegistrationID: &meta.RegistrationID,
+			SessionID:      meta.SessionID,
+			ScannedBy:      s.UserID,
+			Gate:           gate,
+			Method:         method,
+			Status:         logStatus,
+			Message:        logMsg,
+			AttendeeName:   meta.Name,
+		}); err != nil {
+			return result, err
 		}
 	}
 	return result, tx.Commit()
@@ -265,7 +381,7 @@ func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) 
    FROM tickets t JOIN registrations r ON r.id=t.registration_id
    JOIN events e ON e.id=r.event_id
    LEFT JOIN event_sessions s ON s.id=r.session_id
-   LEFT JOIN checkins c ON c.ticket_id=t.id
+   LEFT JOIN checkins c ON c.ticket_id=t.id AND c.status <> 'undone'
    WHERE e.slug=$1 AND e.status IN ('published','closed','cancelled') AND t.token_hash=$2 AND t.revoked_at IS NULL`,
 		slug, digest(token)).Scan(&data.Name, &data.TicketHolderInfo, &data.SessionTitle, &data.Area, &data.Gate, &data.RSVPStatus, &data.RSVPUpdatedAt, &data.CheckedAt)
 	if errors.Is(err, sql.ErrNoRows) {

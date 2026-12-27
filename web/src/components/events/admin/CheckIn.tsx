@@ -1,24 +1,58 @@
 import { useMutation } from '@tanstack/react-query'
-import { CheckCircle2, CircleAlert, ScanLine } from 'lucide-react'
+import {
+  CheckCircle2,
+  CircleAlert,
+  IdCard,
+  Maximize2,
+  ScanLine,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
+
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useBadgePrint } from '@/hooks/use-badge-print'
+import { useKeyboardWedge } from '@/hooks/use-keyboard-wedge'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import { playCheckInTone } from '@/lib/keyboard-wedge'
+import CheckInAuditPanel from './CheckInAuditPanel'
+import CheckInKiosk from './CheckInKiosk'
+import CheckInSearch from './CheckInSearch'
+import ScanLogsPanel from './ScanLogsPanel'
 
 const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
 
+type CheckInTab = 'scan' | 'logs' | 'audit'
+
 export default function CheckIn({ event }: { event: ManagedEvent }) {
+  const [tab, setTab] = useState<CheckInTab>('scan')
   const [camera, setCamera] = useState(false)
+  const [kiosk, setKiosk] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const [gate, setGate] = useState(event.gate)
   const manual = useTextForm({ code: '' }, ({ code }) => {
     if (code.trim()) verify({ code: code.trim() })
   })
   const { code } = manual.values
-  const check = useMutation(adminEventQueries.checkIn(event.id))
+  const check = useMutation({
+    ...adminEventQueries.checkIn(event.id),
+    onSuccess: (res) => {
+      if (soundEnabled) {
+        playCheckInTone(res.result === 'accepted' ? 'accepted' : 'warning')
+      }
+    },
+    onError: () => {
+      if (soundEnabled) playCheckInTone('error')
+    },
+  })
+  const checkOut = useMutation(adminEventQueries.checkOut(event.id))
+  const badges = useBadgePrint(event.id, event.slug)
   const accepted = check.data?.result === 'accepted'
   const StatusIcon = accepted ? CheckCircle2 : CircleAlert
 
@@ -27,100 +61,229 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     manual.reset()
     check.mutate({ requestId: crypto.randomUUID?.(), credential, gate: gate.trim() })
   }
+
+  useKeyboardWedge({
+    enabled: tab === 'scan' && !camera && !kiosk && !check.isPending,
+    onScan: (credential) => verify(credential),
+  })
+
+  function handleCheckOut(registration_id: string) {
+    checkOut.mutate(
+      { registration_id, gate: gate.trim() },
+      {
+        onSuccess: (res) => toast.success(`${res.name} berhasil check-out`),
+        onError: (err) => toast.error(axiosErrorMessage(err)),
+      },
+    )
+  }
   return (
     <div className="grid gap-5 px-5 pb-6">
-      <div className="flex justify-between gap-2 rounded-lg bg-muted px-4 py-3">
-        <span>Sudah hadir</span>
-        <strong>
-          {event.checked_in} dari {event.registered} peserta
-        </strong>
-      </div>
-      <label className="grid gap-2 font-medium">
-        Gerbang
-        <Input
-          value={gate}
-          onChange={(e) => setGate(e.target.value)}
-          placeholder="Opsional"
-          disabled={check.isPending || camera}
+      {kiosk && (
+        <CheckInKiosk
+          event={event}
+          gate={gate}
+          soundEnabled={soundEnabled}
+          onToggleSound={() => setSoundEnabled((prev) => !prev)}
+          onClose={() => setKiosk(false)}
         />
-      </label>
-      <div aria-live="polite">
-        {check.isPending && <p>Memeriksa tiket…</p>}
-        {check.data && (
-          <div
-            className={
-              accepted
-                ? 'rounded-xl bg-emerald-50 p-5 text-emerald-950'
-                : 'rounded-xl bg-amber-50 p-5 text-amber-950'
-            }
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu check-in">
+          <Button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'scan'}
+            variant={tab === 'scan' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('scan')}
           >
-            <div className="flex items-center gap-2 text-base font-semibold">
-              <StatusIcon size={20} />
-              {accepted ? 'Check-in berhasil' : 'Tiket sudah digunakan'}
-            </div>
-            <p className="mt-2 break-words text-xl font-bold">{check.data.name}</p>
-            <p>
-              Masuk pada{' '}
-              {new Date(check.data.checked_at).toLocaleString('id-ID', {
-                timeZone: event.timezone,
-                dateStyle: 'medium',
-                timeStyle: 'medium',
-              })}
-            </p>
-          </div>
-        )}
-        {check.error && (
-          <div role="alert" className="grid gap-3 rounded-lg border border-destructive/40 p-4">
-            <p className="text-destructive">{axiosErrorMessage(check.error)}</p>
-            <Button variant="outline" onClick={() => check.mutate(check.variables)}>
-              Periksa ulang tiket ini
+            Pindai &amp; Cari
+          </Button>
+          <Button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'logs'}
+            variant={tab === 'logs' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => {
+              setCamera(false)
+              setTab('logs')
+            }}
+          >
+            Riwayat Scan
+          </Button>
+          <Button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'audit'}
+            variant={tab === 'audit' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => {
+              setCamera(false)
+              setTab('audit')
+            }}
+          >
+            Audit
+          </Button>
+        </div>
+        {tab === 'scan' && (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={soundEnabled ? 'Matikan suara umpan balik' : 'Aktifkan suara umpan balik'}
+              onClick={() => setSoundEnabled((prev) => !prev)}
+            >
+              {soundEnabled ? <Volume2 /> : <VolumeX />}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCamera(false)
+                setKiosk(true)
+              }}
+            >
+              <Maximize2 />
+              Mode Kios
             </Button>
           </div>
         )}
       </div>
-      {camera ? (
-        <Suspense fallback={<p>Menyiapkan kamera…</p>}>
-          <CameraScanner
-            onScan={(token: string) => verify({ token })}
-            onClose={() => setCamera(false)}
+      {tab === 'logs' && <ScanLogsPanel event={event} />}
+      {tab === 'audit' && <CheckInAuditPanel event={event} />}
+      {tab === 'scan' && (
+        <>
+          <div className="flex justify-between gap-2 rounded-lg bg-muted px-4 py-3">
+            <span>Sudah hadir</span>
+            <strong>
+              {event.checked_in} dari {event.registered} peserta
+            </strong>
+          </div>
+          <label className="grid gap-2 font-medium">
+            Gerbang
+            <Input
+              value={gate}
+              onChange={(e) => setGate(e.target.value)}
+              placeholder="Opsional"
+              disabled={check.isPending || camera}
+            />
+          </label>
+          <div aria-live="polite">
+            {check.isPending && <p>Memeriksa tiket…</p>}
+            {check.data && (
+              <div
+                className={
+                  accepted
+                    ? 'rounded-xl bg-emerald-50 p-5 text-emerald-950'
+                    : 'rounded-xl bg-amber-50 p-5 text-amber-950'
+                }
+              >
+                <div className="flex items-center gap-2 text-base font-semibold">
+                  <StatusIcon size={20} />
+                  {accepted
+                    ? check.data.message || 'Check-in berhasil'
+                    : check.data.message || 'Tiket sudah digunakan'}
+                </div>
+                <p className="mt-2 break-words text-xl font-bold">{check.data.name}</p>
+                <p>
+                  Masuk pada{' '}
+                  {new Date(check.data.checked_at).toLocaleString('id-ID', {
+                    timeZone: event.timezone,
+                    dateStyle: 'medium',
+                    timeStyle: 'medium',
+                  })}
+                </p>
+                {(check.data.gate || check.data.session_title) && (
+                  <p className="mt-1 text-sm opacity-90">
+                    {[
+                      check.data.gate ? `Gerbang: ${check.data.gate}` : '',
+                      check.data.session_title ? `Sesi: ${check.data.session_title}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                )}
+                {check.data.registration_id && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 bg-white/80 hover:bg-white"
+                    disabled={badges.printingId === check.data.registration_id}
+                    onClick={() => badges.printOne(check.data.registration_id!, check.data.name)}
+                  >
+                    <IdCard />
+                    Cetak Tanda Nama
+                  </Button>
+                )}
+              </div>
+            )}
+            {check.error && (
+              <div role="alert" className="grid gap-3 rounded-lg border border-destructive/40 p-4">
+                <p className="text-destructive">{axiosErrorMessage(check.error)}</p>
+                <Button variant="outline" onClick={() => check.mutate(check.variables)}>
+                  Periksa ulang tiket ini
+                </Button>
+              </div>
+            )}
+          </div>
+          {camera ? (
+            <Suspense fallback={<p>Menyiapkan kamera…</p>}>
+              <CameraScanner
+                onScan={(token: string) => verify({ token })}
+                onClose={() => setCamera(false)}
+              />
+            </Suspense>
+          ) : (
+            <Button
+              disabled={check.isPending}
+              size="lg"
+              onClick={() => {
+                check.reset()
+                setCamera(true)
+              }}
+            >
+              <ScanLine />
+              Pindai QR
+            </Button>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Pemindai barcode/QR USB &amp; Bluetooth aktif otomatis di luar kolom input manual.
+          </p>
+          <CheckInSearch
+            event={event}
+            disabled={check.isPending || checkOut.isPending || camera}
+            onCheckIn={(registration_id) => verify({ registration_id })}
+            onCheckOut={handleCheckOut}
           />
-        </Suspense>
-      ) : (
-        <Button
-          disabled={check.isPending}
-          size="lg"
-          onClick={() => {
-            check.reset()
-            setCamera(true)
-          }}
-        >
-          <ScanLine />
-          Pindai QR
-        </Button>
+          <form className="grid gap-2 border-t pt-5" onSubmit={manual.onSubmit}>
+            <label className="grid gap-2 font-medium">
+              Kode tiket manual
+              <Input
+                value={code}
+                autoComplete="off"
+                placeholder="12 karakter"
+                className="font-mono uppercase tracking-wider placeholder:normal-case"
+                onChange={(e) => {
+                  manual.setValue('code', e.target.value)
+                  if (!check.isIdle) check.reset()
+                }}
+                disabled={check.isPending || camera}
+              />
+            </label>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={!code.trim() || check.isPending || camera}
+            >
+              Check-in dengan kode
+            </Button>
+          </form>
+        </>
       )}
-      <form className="grid gap-2 border-t pt-5" onSubmit={manual.onSubmit}>
-        <label className="grid gap-2 font-medium">
-          Kode tiket manual
-          <Input
-            value={code}
-            autoComplete="off"
-            placeholder="12 karakter"
-            className="font-mono uppercase tracking-wider placeholder:normal-case"
-            onChange={(e) => {
-              manual.setValue('code', e.target.value)
-              if (!check.isIdle) check.reset()
-            }}
-            disabled={check.isPending || camera}
-          />
-        </label>
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={!code.trim() || check.isPending || camera}
-        >
-          Check-in dengan kode
-        </Button>
-      </form>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Ban, Check, Mail, Pencil, X } from 'lucide-react'
+import { Ban, Check, History, IdCard, Mail, Pencil, X } from 'lucide-react'
 
 import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { Badge } from '@/components/ui/badge'
@@ -13,6 +13,7 @@ const statusMeta: Record<
   { label: string; variant: 'success' | 'secondary' | 'destructive' | 'warning' }
 > = {
   checked_in: { label: 'Hadir', variant: 'success' },
+  checked_out: { label: 'Check-out', variant: 'secondary' },
   not_checked_in: { label: 'Belum hadir', variant: 'secondary' },
   revoked: { label: 'Dibatalkan', variant: 'destructive' },
   pending: { label: 'Menunggu', variant: 'warning' },
@@ -42,6 +43,9 @@ interface AttendeeTableProps {
   onRevoke: (attendee: Attendee) => void
   onApprove: (attendee: Attendee) => void
   onReject: (attendee: Attendee) => void
+  onCorrectCheckIn: (attendee: Attendee) => void
+  onPrintBadge?: (attendee: Attendee) => void
+  printingBadgeId?: string
 }
 
 function formatCheckInTime(value: string | null, timezone: string) {
@@ -73,6 +77,9 @@ export function AttendeeTable({
   onRevoke,
   onApprove,
   onReject,
+  onCorrectCheckIn,
+  onPrintBadge,
+  printingBadgeId,
 }: AttendeeTableProps) {
   if (attendees.length === 0) {
     return (
@@ -178,6 +185,9 @@ export function AttendeeTable({
                 </td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">
                   <div>{formatCheckInTime(attendee.checked_at, timezone)}</div>
+                  {attendee.checked_out_at && (
+                    <div>Keluar: {formatCheckInTime(attendee.checked_out_at, timezone)}</div>
+                  )}
                   {attendee.gate && <div>Gerbang: {attendee.gate}</div>}
                 </td>
                 <td className="px-4 py-3">
@@ -208,6 +218,18 @@ export function AttendeeTable({
                         </Button>
                       </>
                     )}
+                    {(attendee.status === 'checked_in' || attendee.status === 'checked_out') && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={isBusy}
+                        aria-label={`Koreksi kehadiran ${attendee.name}`}
+                        onClick={() => onCorrectCheckIn(attendee)}
+                      >
+                        <History />
+                        Koreksi
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -220,6 +242,18 @@ export function AttendeeTable({
                     </Button>
                     {attendee.status !== 'pending' && attendee.status !== 'rejected' && (
                       <>
+                        {attendee.status !== 'revoked' && onPrintBadge && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={isBusy || printingBadgeId === attendee.id}
+                            aria-label={`Cetak tanda nama ${attendee.name}`}
+                            onClick={() => onPrintBadge(attendee)}
+                          >
+                            <IdCard />
+                            Tanda nama
+                          </Button>
+                        )}
                         {attendee.status !== 'revoked' && (
                           <WhatsAppShareButton
                             phone={attendee.phone}

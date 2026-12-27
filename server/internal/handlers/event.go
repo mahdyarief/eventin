@@ -255,28 +255,6 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	return dtos.OK(c, e)
 }
 
-func (h *EventHandler) Staff(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
-	if err != nil {
-		return err
-	}
-	body := struct{ Email, Role string }{Role: "staff"}
-	if err = readJSON(c, &body); err != nil {
-		return err
-	}
-	email, err := normalizeEmail(body.Email)
-	if err != nil {
-		return err
-	}
-	if body.Role != "staff" && body.Role != "manager" {
-		return apperr.New(apperr.KindBadRequest, "Peran tidak valid.")
-	}
-	if err = h.repo().Assign(c.Context(), e.ID, email, body.Role); err != nil {
-		return err
-	}
-	return dtos.OK(c, fiber.Map{"email": email, "role": body.Role})
-}
-
 func (h *EventHandler) Cancel(c fiber.Ctx) error {
 	e, err := h.managed(c, true)
 	if err != nil {

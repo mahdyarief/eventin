@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Download, Plus, RefreshCw, Search, Upload } from 'lucide-react'
+import { Download, IdCard, Plus, RefreshCw, Search, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useBadgePrint } from '@/hooks/use-badge-print'
 import { useDebounce } from '@/hooks/use-debounce'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
@@ -31,64 +32,21 @@ import { attendeeQueries } from '@/lib/api/queries/attendees'
 import { whatsappTemplateQueries } from '@/lib/api/queries/whatsapp'
 
 import { AttendeeBulkBar } from './AttendeeBulkBar'
+import { attendeeFilterOptions, confirmCopy, type ConfirmState } from './attendee-manager-copy'
 import { AttendeeForm } from './AttendeeForm'
 import { AttendeeImportPanel } from './AttendeeImportPanel'
 import { AttendeeTable } from './AttendeeTable'
+import { CheckInCorrectionDialog } from './CheckInCorrectionDialog'
 import { IssuedTicketCard } from './IssuedTicketCard'
 
 type FormState = { mode: 'add' } | { mode: 'edit'; attendee: Attendee }
-type ConfirmState =
-  | { scope: 'single'; mode: AttendeeBulkAction; attendee: Attendee }
-  | { scope: 'bulk'; mode: AttendeeBulkAction; ids: string[] }
-
-const filterOptions: { value: AttendeeStatusFilter; label: string }[] = [
-  { value: 'all', label: 'Semua status' },
-  { value: 'pending', label: 'Menunggu persetujuan' },
-  { value: 'not_checked_in', label: 'Belum hadir' },
-  { value: 'checked_in', label: 'Hadir' },
-  { value: 'revoked', label: 'Dibatalkan' },
-  { value: 'rejected', label: 'Ditolak' },
-]
-
-function confirmCopy(state?: ConfirmState) {
-  if (!state) return { title: '', description: '', action: '', destructive: false }
-  const isRevoke = state.mode === 'revoke'
-  if (state.scope === 'bulk') {
-    const count = state.ids.length
-    return isRevoke
-      ? {
-          title: `Cabut ${count} tiket peserta?`,
-          description: `${count} tiket yang dipilih akan dinonaktifkan dan tidak dapat digunakan untuk check-in.`,
-          action: `Ya, cabut ${count} tiket`,
-          destructive: true,
-        }
-      : {
-          title: `Kirim ulang ${count} tiket peserta?`,
-          description: `Sistem akan menerbitkan QR dan kode baru untuk ${count} peserta yang dipilih. Seluruh QR lama mereka akan otomatis nonaktif.`,
-          action: `Ya, kirim ulang ${count} tiket`,
-          destructive: false,
-        }
-  }
-  return isRevoke
-    ? {
-        title: 'Cabut tiket peserta?',
-        description: `Tiket milik ${state.attendee.name} akan dinonaktifkan dan tidak dapat digunakan untuk check-in.`,
-        action: 'Ya, cabut tiket',
-        destructive: true,
-      }
-    : {
-        title: 'Kirim ulang info tiket?',
-        description: `Sistem akan menerbitkan QR dan kode tiket baru untuk ${state.attendee.name}. QR lama akan otomatis nonaktif setelah tindakan ini.`,
-        action: 'Ya, terbitkan & kirim',
-        destructive: false,
-      }
-}
 
 export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<AttendeeStatusFilter>('all')
   const [formState, setFormState] = useState<FormState>()
   const [confirmState, setConfirmState] = useState<ConfirmState>()
+  const [correcting, setCorrecting] = useState<Attendee>()
   const [issued, setIssued] = useState<{
     heading: string
     ticket: IssuedTicket
@@ -108,7 +66,9 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const approve = useMutation(attendeeQueries.approve(event.id))
   const reject = useMutation(attendeeQueries.reject(event.id))
   const bulk = useMutation(attendeeQueries.bulk(event.id))
+  const correctCheckIn = useMutation(adminEventQueries.correctCheckIn(event.id))
   const download = useMutation(adminEventQueries.download())
+  const badges = useBadgePrint(event.id, event.slug)
 
   const remaining = Math.max(event.capacity - event.registered, 0)
   const singleBusy = revoke.isPending || resend.isPending || approve.isPending || reject.isPending
@@ -267,7 +227,7 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
           onChange={(e) => setStatus(e.target.value as AttendeeStatusFilter)}
           className="h-10 rounded-md border bg-background px-3 text-sm"
         >
-          {filterOptions.map((option) => (
+          {attendeeFilterOptions.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
             </option>
@@ -285,6 +245,10 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
         <Button variant="outline" disabled={download.isPending} onClick={exportXlsx}>
           <Download />
           XLSX
+        </Button>
+        <Button variant="outline" disabled={badges.printingAll} onClick={badges.printAll}>
+          <IdCard />
+          Cetak Tanda Nama
         </Button>
         <Button variant="outline" onClick={() => setShowImport((prev) => !prev)}>
           <Upload />
@@ -439,8 +403,31 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
               },
             )
           }
+          onCorrectCheckIn={(attendee) => setCorrecting(attendee)}
+          onPrintBadge={(attendee) => badges.printOne(attendee.id, attendee.name)}
+          printingBadgeId={badges.printingId}
         />
       )}
+
+      <CheckInCorrectionDialog
+        key={correcting?.id ?? 'closed'}
+        attendee={correcting}
+        pending={correctCheckIn.isPending}
+        onClose={() => setCorrecting(undefined)}
+        onSubmit={({ action, gate, reason }) => {
+          if (!correcting) return
+          correctCheckIn.mutate(
+            { registrationId: correcting.id, action, gate, reason },
+            {
+              onSuccess: () => {
+                toast.success('Perubahan kehadiran disimpan & dicatat di audit')
+                setCorrecting(undefined)
+              },
+              onError: (err) => toast.error(axiosErrorMessage(err)),
+            },
+          )
+        }}
+      />
 
       <AlertDialog
         open={Boolean(confirmState)}

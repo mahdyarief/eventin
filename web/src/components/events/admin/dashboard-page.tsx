@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { CalendarDays, Mail, Plus, RefreshCw, Users } from 'lucide-react'
 import { useState } from 'react'
 
+import { AttendanceMonitorPanel } from '@/components/events/admin/AttendanceMonitorPanel'
 import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager'
 import CheckIn from '@/components/events/admin/CheckIn'
 import { EventEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
@@ -14,6 +15,7 @@ import {
   EventLifecycleDialog,
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
+import { EventReportsPanel } from '@/components/events/admin/EventReportsPanel'
 import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
 import { InviteManager } from '@/components/events/admin/InviteManager'
 import StaffForm from '@/components/events/admin/StaffForm'
@@ -41,6 +43,8 @@ const titles = {
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
   attendees: 'Kelola peserta',
+  monitor: 'Monitor kehadiran',
+  reports: 'Laporan & statistik',
   waitlist: 'Daftar tunggu',
   invites: 'Undangan privat',
   whatsapp: 'Templat WhatsApp',
@@ -207,6 +211,8 @@ export function Dashboard() {
               panel.mode === 'sessions' ||
               panel.mode === 'form' ||
               panel.mode === 'attendees' ||
+              panel.mode === 'monitor' ||
+              panel.mode === 'reports' ||
               panel.mode === 'waitlist' ||
               panel.mode === 'invites' ||
               panel.mode === 'whatsapp' ||
@@ -234,6 +240,8 @@ export function Dashboard() {
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
+            {panel.mode === 'monitor' && current && <AttendanceMonitorPanel event={current} />}
+            {panel.mode === 'reports' && current && <EventReportsPanel event={current} />}
             {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
             {panel.mode === 'invites' && current && <InviteManager event={current} />}
             {panel.mode === 'whatsapp' && current && (

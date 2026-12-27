@@ -30,6 +30,7 @@ export interface EventDraft {
   waitlist_offer_hours?: number
   is_private?: boolean
   require_approval?: boolean
+  allow_reentry?: boolean
   status: EventStatus
   description_html?: string
   theme_color?: string
@@ -59,14 +60,143 @@ export interface ManagedEvent extends EventDraft {
 
 export interface CheckInRequest {
   requestId?: string
-  credential: { code: string } | { token: string }
+  credential: { code: string } | { token: string } | { registration_id: string }
   gate: string
 }
 
+export type CheckInCandidateStatus =
+  'not_checked_in' | 'checked_in' | 'checked_out' | 'revoked' | 'cancelled' | 'pending' | 'rejected'
+
+export interface CheckInCandidate {
+  id: string
+  name: string
+  phone: string
+  session_title?: string
+  area?: string
+  gate?: string
+  approval_status: string
+  cancelled_at?: string | null
+  revoked: boolean
+  checked_at?: string | null
+  checked_out_at?: string | null
+  checked_in_gate?: string
+  reentry_count?: number
+  status: CheckInCandidateStatus
+}
+
 export interface CheckInResult {
-  result: 'accepted' | 'already_checked_in'
+  registration_id?: string
+  result: 'accepted' | 'already_checked_in' | 'checked_out'
   name: string
   checked_at: string
+  checked_out_at?: string | null
+  gate?: string
+  session_title?: string
+  reentry_count?: number
+  message?: string
+}
+
+export type CheckInCorrectionAction = 'undo' | 'correction' | 'check_out'
+export type CheckInAuditAction = CheckInCorrectionAction | 'reentry'
+
+export interface CheckInCorrectionInput {
+  registrationId: string
+  action: CheckInCorrectionAction
+  gate?: string
+  reason?: string
+}
+
+export interface CheckInAuditLog {
+  id: string
+  event_id: string
+  ticket_id?: string | null
+  registration_id: string
+  attendee_name?: string
+  action: CheckInAuditAction
+  actor_id: string
+  actor_email: string
+  acted_at: string
+  gate: string
+  reason?: string
+  previous_checked_at?: string | null
+  previous_gate?: string
+  previous_status?: string
+}
+
+export interface CheckInAuditFilter {
+  registration_id?: string
+  action?: CheckInAuditAction | ''
+  limit?: number
+  offset?: number
+}
+
+export interface CheckInAuditList {
+  items: CheckInAuditLog[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface EventStaffAssignment {
+  user_id: string
+  email: string
+  role: EventRole
+  assigned_gate: string
+  assigned_session_id?: string | null
+  assigned_session_title?: string
+}
+
+export interface StaffAssignInput {
+  email: string
+  role: EventRole
+  assigned_gate?: string
+  assigned_session_id?: string
+}
+
+export type ScanLogStatus =
+  | 'accepted'
+  | 'already_checked_in'
+  | 'denied'
+  | 'wrong_session'
+  | 'wrong_event'
+  | 'revoked'
+  | 'checked_out'
+  | 'reentered'
+  | 'reentry_denied'
+
+export type ScanLogMethod = 'qr' | 'code' | 'search'
+
+export interface ScanLog {
+  id: string
+  event_id: string
+  ticket_id?: string | null
+  registration_id?: string | null
+  session_id?: string | null
+  session_title?: string
+  scanned_by: string
+  scanned_by_email: string
+  scanned_at: string
+  gate: string
+  method: ScanLogMethod
+  status: ScanLogStatus
+  message?: string
+  attendee_name?: string
+}
+
+export interface ScanLogFilter {
+  status?: ScanLogStatus | ''
+  gate?: string
+  session_id?: string
+  staff_id?: string
+  limit?: number
+  offset?: number
+}
+
+export interface ScanLogList {
+  items: ScanLog[]
+  total: number
+  limit: number
+  offset: number
 }
 
 export interface DuplicateEventInput {
@@ -108,4 +238,91 @@ export interface EventSessionInput {
   gate?: string
   capacity?: number | null
   sort_order: number
+}
+
+export interface DailyRegistrationPoint {
+  date: string
+  count: number
+}
+
+export interface HourlyCheckInPoint {
+  hour: string
+  date: string
+  label: string
+  count: number
+}
+
+export interface EventReport {
+  event_id: string
+  timezone: string
+  capacity: number
+  registered: number
+  checked_in: number
+  no_show: number
+  attendance_rate: number
+  no_show_rate: number
+  page_views: number
+  conversion_rate: number
+  new_attendees: number
+  returning_attendees: number
+  new_attendee_rate: number
+  returning_attendee_rate: number
+  daily_registrations: DailyRegistrationPoint[]
+  hourly_check_ins: HourlyCheckInPoint[]
+  generated_at: string
+}
+
+export interface SessionMonitorStat {
+  session_id: string | null
+  title: string
+  gate: string
+  capacity: number | null
+  registered: number
+  checked_in: number
+  checked_out: number
+  not_checked_in: number
+  remaining_quota: number | null
+  attendance_rate: number
+}
+
+export interface GateMonitorStat {
+  gate: string
+  checked_in: number
+  accepted_scans: number
+  duplicate_scans: number
+  rejected_scans: number
+  checked_out_scans: number
+  total_scans: number
+}
+
+export interface StaffMonitorStat {
+  user_id: string
+  email: string
+  role: string
+  assigned_gate: string
+  assigned_session_id: string | null
+  assigned_session_title: string
+  checked_in: number
+  accepted_scans: number
+  duplicate_scans: number
+  rejected_scans: number
+  checked_out_scans: number
+  total_scans: number
+  last_scan_at: string | null
+}
+
+export interface EventMonitor {
+  event_id: string
+  timezone: string
+  capacity: number
+  registered: number
+  checked_in: number
+  checked_out: number
+  not_checked_in: number
+  remaining_quota: number
+  attendance_rate: number
+  sessions: SessionMonitorStat[]
+  gates: GateMonitorStat[]
+  staff: StaffMonitorStat[]
+  generated_at: string
 }

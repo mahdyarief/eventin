@@ -15,6 +15,7 @@ import (
 
 const (
 	AttendeeStatusCheckedIn    = "checked_in"
+	AttendeeStatusCheckedOut   = "checked_out"
 	AttendeeStatusNotCheckedIn = "not_checked_in"
 	AttendeeStatusRevoked      = "revoked"
 	AttendeeStatusPending      = "pending"
@@ -31,7 +32,12 @@ const attendeeSelect = `
         coalesce(s.title, ''), r.area, r.gate, r.rsvp_status, r.rsvp_updated_at,
         r.approval_status, r.approval_note, r.approved_at, r.rejected_at, r.invite_id,
         r.cancelled_at, r.created_at,
-        c.checked_at, coalesce(c.gate, ''), t.revoked_at
+        CASE WHEN c.status = 'undone' THEN NULL ELSE c.checked_at END,
+        c.checked_out_at,
+        coalesce(c.status, ''),
+        coalesce(c.reentry_count, 0),
+        CASE WHEN c.status = 'undone' THEN '' ELSE coalesce(c.gate, '') END,
+        t.revoked_at
  FROM registrations r
  LEFT JOIN tickets t ON t.registration_id = r.id
  LEFT JOIN event_sessions s ON s.id = r.session_id
@@ -47,7 +53,10 @@ func attendeeStatus(a models.Attendee) string {
 	if a.RevokedAt != nil {
 		return AttendeeStatusRevoked
 	}
-	if a.CheckedAt != nil {
+	if a.CheckInStatus == models.CheckInStateCheckedOut {
+		return AttendeeStatusCheckedOut
+	}
+	if a.CheckedAt != nil && a.CheckInStatus != models.CheckInStateUndone {
 		return AttendeeStatusCheckedIn
 	}
 	return AttendeeStatusNotCheckedIn
@@ -59,7 +68,8 @@ func scanAttendee(row rowScanner) (models.Attendee, error) {
 		&a.ID, &a.Name, &a.Email, &a.Phone, &a.RegistrationGroupID, &a.SessionID,
 		&a.SessionTitle, &a.Area, &a.AssignedGate, &a.RSVPStatus, &a.RSVPUpdatedAt,
 		&a.ApprovalStatus, &a.ApprovalNote, &a.ApprovedAt, &a.RejectedAt, &a.InviteID,
-		&a.CancelledAt, &a.CreatedAt, &a.CheckedAt, &a.Gate, &a.RevokedAt,
+		&a.CancelledAt, &a.CreatedAt, &a.CheckedAt, &a.CheckedOutAt, &a.CheckInStatus,
+		&a.ReentryCount, &a.Gate, &a.RevokedAt,
 	)
 	if err != nil {
 		return a, err
@@ -91,9 +101,11 @@ func (r *EventRepository) Attendees(ctx context.Context, eventID uuid.UUID, filt
 
 	switch filter.Status {
 	case AttendeeStatusCheckedIn:
-		query += ` AND r.approval_status = 'approved' AND c.checked_at IS NOT NULL`
+		query += ` AND r.approval_status = 'approved' AND c.status = 'checked_in'`
+	case AttendeeStatusCheckedOut:
+		query += ` AND r.approval_status = 'approved' AND c.status = 'checked_out'`
 	case AttendeeStatusNotCheckedIn:
-		query += ` AND r.approval_status = 'approved' AND c.checked_at IS NULL AND t.revoked_at IS NULL`
+		query += ` AND r.approval_status = 'approved' AND (c.ticket_id IS NULL OR c.status = 'undone') AND t.revoked_at IS NULL`
 	case AttendeeStatusRevoked:
 		query += ` AND t.revoked_at IS NOT NULL`
 	case AttendeeStatusPending:
@@ -234,7 +246,7 @@ func (r *EventRepository) RevokeAttendee(ctx context.Context, eventID, registrat
 	}
 
 	var checkedIn bool
-	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM checkins WHERE ticket_id=$1)`, ticketID).Scan(&checkedIn); err != nil {
+	if err = tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM checkins WHERE ticket_id=$1 AND status <> 'undone')`, ticketID).Scan(&checkedIn); err != nil {
 		return a, err
 	}
 	if checkedIn {
@@ -279,7 +291,7 @@ func (r *EventRepository) RotateAttendeeTicket(ctx context.Context, eventID, reg
 	}
 
 	res, err := tx.ExecContext(ctx, `UPDATE tickets SET token_hash=$2, code_hash=$3, token=$4, code=$5, recovery_hash=NULL, recovery_expires_at=NULL
-        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1)`, ticketID, digest(token), digest(code), token, code)
+        WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM checkins WHERE ticket_id=$1 AND status <> 'undone')`, ticketID, digest(token), digest(code), token, code)
 	if err != nil {
 		return guest, err
 	}

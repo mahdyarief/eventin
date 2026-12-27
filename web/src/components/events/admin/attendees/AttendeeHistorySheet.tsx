@@ -18,6 +18,7 @@ const statusMeta: Record<
   { label: string; variant: 'success' | 'secondary' | 'destructive' | 'warning' }
 > = {
   checked_in: { label: 'Hadir', variant: 'success' },
+  checked_out: { label: 'Check-out', variant: 'secondary' },
   not_checked_in: { label: 'Belum hadir', variant: 'secondary' },
   revoked: { label: 'Dibatalkan', variant: 'destructive' },
   pending: { label: 'Menunggu', variant: 'warning' },
