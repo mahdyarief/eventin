@@ -91,6 +91,22 @@ func buildEventReport(
 	}
 }
 
+const eventReportHourlyCheckInsQuery = `
+		SELECT
+			to_char(date_trunc('hour', c.checked_at AT TIME ZONE $2), 'YYYY-MM-DD"T"HH24:00') AS hour_key,
+			to_char((c.checked_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day,
+			to_char(date_trunc('hour', c.checked_at AT TIME ZONE $2), 'HH24:00') AS label,
+			count(*)::int AS total
+		FROM registrations r
+		JOIN tickets t ON t.registration_id = r.id
+		JOIN checkins c ON c.ticket_id = t.id AND c.status IN ('checked_in', 'checked_out')
+		WHERE r.event_id = $1
+			AND r.approval_status = 'approved'
+			AND r.cancelled_at IS NULL
+		GROUP BY hour_key, day, label
+		ORDER BY hour_key ASC
+	`
+
 func (r *EventRepository) EventReport(ctx context.Context, eventID uuid.UUID, timezone string, capacity int) (models.EventReport, error) {
 	tz := normalizeReportTimezone(timezone)
 
@@ -117,21 +133,7 @@ func (r *EventRepository) EventReport(ctx context.Context, eventID uuid.UUID, ti
 		return models.EventReport{}, err
 	}
 
-	hourlyRows, err := r.queryContext(ctx, `
-		SELECT
-			to_char(date_trunc('hour', c.checked_at AT TIME ZONE $2), 'YYYY-MM-DD"T"HH24:00') AS hour_key,
-			to_char((c.checked_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS day,
-			to_char(date_trunc('hour', c.checked_at AT TIME ZONE $2), 'HH24:00') AS label,
-			count(*)::int AS total
-		FROM registrations r
-		JOIN tickets t ON t.registration_id = r.id
-		JOIN checkins c ON c.ticket_id = t.id AND c.status = 'checked_in'
-		WHERE r.event_id = $1
-			AND r.approval_status = 'approved'
-			AND r.cancelled_at IS NULL
-		GROUP BY hour_key, day, label
-		ORDER BY hour_key ASC
-	`, eventID, tz)
+	hourlyRows, err := r.queryContext(ctx, eventReportHourlyCheckInsQuery, eventID, tz)
 	if err != nil {
 		return models.EventReport{}, err
 	}

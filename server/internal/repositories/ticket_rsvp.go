@@ -60,12 +60,10 @@ type lockedTicketState struct {
 	checkedIn      bool
 }
 
-func lockTicketByTokenTx(ctx context.Context, tx *sql.Tx, slug, token string) (lockedTicketState, error) {
-	var state lockedTicketState
-	err := tx.QueryRowContext(ctx, `
+const lockTicketByTokenQuery = `
 		SELECT t.id, r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
 		       t.revoked_at, r.cancelled_at,
-		       EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id = t.id)
+		       EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id = t.id AND c.status <> 'undone')
 		FROM tickets t
 		JOIN registrations r ON r.id = t.registration_id
 		JOIN events e ON e.id = r.event_id
@@ -73,7 +71,11 @@ func lockTicketByTokenTx(ctx context.Context, tx *sql.Tx, slug, token string) (l
 		WHERE e.slug = $1
 		  AND e.status IN ('published', 'closed')
 		  AND t.token_hash = $2
-		FOR UPDATE OF t, r`,
+		FOR UPDATE OF t, r`
+
+func lockTicketByTokenTx(ctx context.Context, tx *sql.Tx, slug, token string) (lockedTicketState, error) {
+	var state lockedTicketState
+	err := tx.QueryRowContext(ctx, lockTicketByTokenQuery,
 		slug, digest(token),
 	).Scan(
 		&state.ticketID,
