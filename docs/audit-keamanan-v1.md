@@ -14,14 +14,14 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 | ID | Severity | Kategori | Status | Ringkasan |
 |---|---|---|---|---|
 | SEC-01 | Menengah | QR & Token Tiket | **Diperbaiki** | Token & kode tiket plaintext disimpan di tabel `tickets` |
-| SEC-02 | Menengah | Privasi / Token | **Diperbaiki** | `email_jobs.payload` menyimpan token QR & tautan pemulihan dalam bentuk plaintext setelah terkirim |
+| SEC-02 | Menengah | Privasi / Token | **Diperbaiki** | `email_jobs.payload` menyimpan token QR & tautan pemulihan dalam bentuk plaintext setelah terkirim (tuntas dibersihkan termasuk `ticket_codes` di PR #14) |
 | SEC-03 | Rendah | Otorisasi | **Diperbaiki** | `POST /api/v1/email-template/preview` tidak memasang middleware `m.SuperUser` |
 | SEC-04 | Rendah | XSS (Defense-in-Depth) | **Diperbaiki** | `RichTextEditor.tsx` menulis `value` langsung ke `el.innerHTML` tanpa `sanitizeRichHtml` |
 | SEC-05 | Rendah | Privasi / Caching | **Diperbaiki** | `GET /api/v1/email-jobs` dan `GET /api/v1/events/:id/email-jobs` belum memasang `Cache-Control: no-store` |
 | SEC-06 | Rendah | Pemulihan Tiket / Rate Limit | **Diperbaiki** | Endpoint `POST /api/v1/events/:slug/ticket-requests` hanya dilindungi batas API umum (120 req/mnt/IP) |
 | SEC-07 | Info | Privasi / Caching | **Diperbaiki** | Beberapa endpoint daftar internal (`staff`, `volunteers`, `waitlist`) belum memasang `Cache-Control: no-store` |
 | SEC-08 | Info | Pengelolaan Rahasia / Operasional | **Diperbaiki** | `email-jobs` memakai `uuid.Nil` pada `eventID` untuk email pemulihan tiket & email generik |
-| BUG-01 | Info (Non-Keamanan) | Fungsional | Terbuka | `pathID(c, "registrationId")` dan `pathID(c, "certificateId")` selalu membaca parameter `:id` |
+| BUG-01 | Info (Non-Keamanan) | Fungsional | **Diperbaiki** | `pathID(c, "registrationId")` dan `pathID(c, "certificateId")` selalu membaca parameter `:id` (selesai di PR #8) |
 
 ---
 
@@ -38,14 +38,14 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 
 ### SEC-02 — `email_jobs.payload` Menyimpan Token & Tautan Pemulihan Plaintext
 - **Severity:** Menengah
-- **Status:** **Diperbaiki** pada branch `feat/hardening-security-fixes`
+- **Status:** **Diperbaiki** pada branch `feat/hardening-security-fixes` (PR #8) dan disempurnakan di **PR #14** (`d966e3b` / `b196cc8`)
 - **Bukti:**
   - `server/internal/handlers/ticket_email.go:132,143` (URL tiket & `TicketAttachmentSpec.Token` disimpan dalam JSON payload)
   - `server/internal/handlers/ticket_email.go:205-213` (tautan pemulihan tiket disimpan di `Text`/`HTML` payload)
   - `server/internal/repositories/email_job.go:100-110` (`MarkSent` tidak membersihkan `payload`)
   - Catatan positif: `models.EmailJob.Payload` memiliki tag `json:"-"` (`server/internal/models/email.go:55`), sehingga payload **tidak** bocor lewat respons API.
 - **Dampak:** Backup database atau akses baca langsung ke tabel `email_jobs` mengungkap tautan tiket aktif dan token pemulihan yang pernah dikirim.
-- **Perbaikan:** `EmailJobRepository.MarkSent` kini membersihkan `text`, `html`, dan `attachments` pada `email_jobs.payload` menggunakan `jsonb_strip_nulls(jsonb_build_object('scrubbed', true, 'ticket_codes', ...))` saat status berubah menjadi `sent`, sehingga kompatibilitas riwayat pengiriman dan metadata `ticket_codes` tetap terjaga. Helper `emailqueue.ScrubSentPayload` ditambahkan beserta unit test.
+- **Perbaikan:** Pada PR #8, `EmailJobRepository.MarkSent` mulai membersihkan `text`, `html`, dan `attachments` pada `email_jobs.payload` saat status berubah menjadi `sent`. Pada PR #14 (`b196cc8`), pembersihan disempurnakan sehingga `ticket_codes` juga ikut dihapus (`scrubbed`) dan tidak lagi tersimpan setelah email terkirim. Helper `emailqueue.ScrubSentPayload` dilengkapi unit test.
 
 ### SEC-03 — `POST /api/v1/email-template/preview` Tanpa `m.SuperUser`
 - **Severity:** Rendah
@@ -93,12 +93,12 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 
 ### BUG-01 — Ketidaksesuaian Nama Parameter pada `pathID(...)` (Temuan Sampingan)
 - **Severity:** Info (Non-Keamanan — fail-closed ke 404)
-- **Status:** Terbuka
+- **Status:** **Diperbaiki** pada **PR #8** (`30296c1` / `5cde4d8`)
 - **Bukti:**
-  - `server/internal/handlers/common.go:17-23` selalu memanggil `lib.ContextParamUUID(c, "id")`.
+  - `server/internal/handlers/common.go:17-23` sebelumnya selalu memanggil `lib.ContextParamUUID(c, "id")`.
   - `server/internal/handlers/ticket_pdf.go:93` (`DownloadAttendeeTicketPDF`) dan `line 180` (`DownloadAttendeeBadgePDF`) memanggil `pathID(c, "registrationId")` padahal rute menggunakan `:registrationId`.
   - `server/internal/handlers/series.go:213` (`DownloadCertificatePDF`) memanggil `pathID(c, "certificateId")` padahal rute menggunakan `:certificateId`.
-- **Rekomendasi:** Gunakan `lib.ContextParamUUID(c, "registrationId")` dan `lib.ContextParamUUID(c, "certificateId")` (ditangani di task perbaikan fungsional terpisah).
+- **Perbaikan:** `pathID` diperbaiki agar membaca nama parameter yang diberikan (`registrationId`, `certificateId`, dan sebagainya) beserta unit test di `server/internal/handlers/ticket_pdf_test.go`.
 
 ---
 

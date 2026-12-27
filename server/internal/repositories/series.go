@@ -229,7 +229,113 @@ type seriesAttendanceRecord struct {
 	createdAt time.Time
 }
 
-// AttendanceSummary calculates cross-event attendance grouped by normalized email.
+type seriesAttendeeIdentity struct {
+	email string
+	name  string
+}
+
+func newSeriesAttendeeIdentity(email, name string) seriesAttendeeIdentity {
+	return seriesAttendeeIdentity{
+		email: models.NormalizeEmail(email),
+		name:  models.NormalizeAttendeeName(name),
+	}
+}
+
+func summarizeSeriesAttendance(
+	series models.EventSeries,
+	totalSessions int,
+	records []seriesAttendanceRecord,
+	certs []models.SeriesCertificate,
+) models.SeriesAttendanceSummary {
+	summary := models.SeriesAttendanceSummary{
+		SeriesID:                    series.ID,
+		Title:                       series.Title,
+		TotalSessions:               totalSessions,
+		CertificateThresholdPercent: series.CertificateThresholdPercent,
+		CertificateEnabled:          series.CertificateEnabled,
+		Rows:                        []models.SeriesAttendanceRow{},
+	}
+	if totalSessions == 0 {
+		return summary
+	}
+
+	certByIdentity := make(map[seriesAttendeeIdentity]models.SeriesCertificate, len(certs))
+	for _, cert := range certs {
+		certByIdentity[newSeriesAttendeeIdentity(cert.Email, cert.AttendeeName)] = cert
+	}
+
+	type accumulator struct {
+		name           string
+		attendedEvents map[uuid.UUID]struct{}
+	}
+	byIdentity := make(map[seriesAttendeeIdentity]*accumulator)
+	for _, rec := range records {
+		identity := newSeriesAttendeeIdentity(rec.email, rec.name)
+		if identity.email == "" {
+			continue
+		}
+		acc, ok := byIdentity[identity]
+		if !ok {
+			acc = &accumulator{attendedEvents: make(map[uuid.UUID]struct{})}
+			byIdentity[identity] = acc
+		}
+		if name := strings.TrimSpace(rec.name); name != "" && acc.name == "" {
+			acc.name = name
+		}
+		if rec.attended {
+			acc.attendedEvents[rec.eventID] = struct{}{}
+		}
+	}
+
+	result := make([]models.SeriesAttendanceRow, 0, len(byIdentity))
+	for identity, acc := range byIdentity {
+		attendedIDs := make([]string, 0, len(acc.attendedEvents))
+		for id := range acc.attendedEvents {
+			attendedIDs = append(attendedIDs, id.String())
+		}
+		sort.Strings(attendedIDs)
+
+		attendedCount := len(attendedIDs)
+		percent := models.ComputeAttendancePercent(attendedCount, totalSessions)
+		eligible := models.IsEligibleForCertificate(attendedCount, totalSessions, series.CertificateThresholdPercent)
+		if eligible {
+			summary.EligibleCount++
+		}
+
+		row := models.SeriesAttendanceRow{
+			Email:             identity.email,
+			Name:              acc.name,
+			AttendedCount:     attendedCount,
+			TotalSessions:     totalSessions,
+			AttendancePercent: percent,
+			Eligible:          eligible,
+			AttendedEventIDs:  attendedIDs,
+		}
+		if cert, ok := certByIdentity[identity]; ok {
+			certID := cert.ID
+			issuedAt := cert.IssuedAt
+			row.CertificateID = &certID
+			row.CertificateNumber = cert.CertificateNumber
+			row.IssuedAt = &issuedAt
+			summary.IssuedCount++
+		}
+		result = append(result, row)
+	}
+
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].AttendedCount != result[j].AttendedCount {
+			return result[i].AttendedCount > result[j].AttendedCount
+		}
+		if result[i].Name != result[j].Name {
+			return result[i].Name < result[j].Name
+		}
+		return result[i].Email < result[j].Email
+	})
+	summary.Rows = result
+	return summary
+}
+
+// AttendanceSummary calculates cross-event attendance grouped by normalized email and attendee name.
 func (r *EventSeriesRepository) AttendanceSummary(ctx context.Context, seriesID uuid.UUID) (models.SeriesAttendanceSummary, error) {
 	series, err := r.Get(ctx, seriesID)
 	if err != nil {
@@ -243,17 +349,8 @@ func (r *EventSeriesRepository) AttendanceSummary(ctx context.Context, seriesID 
 		}
 	}
 	totalSessions := len(activeEvents)
-
-	summary := models.SeriesAttendanceSummary{
-		SeriesID:                    series.ID,
-		Title:                       series.Title,
-		TotalSessions:               totalSessions,
-		CertificateThresholdPercent: series.CertificateThresholdPercent,
-		CertificateEnabled:          series.CertificateEnabled,
-		Rows:                        []models.SeriesAttendanceRow{},
-	}
 	if totalSessions == 0 {
-		return summary, nil
+		return summarizeSeriesAttendance(series, 0, nil, nil), nil
 	}
 
 	rows, err := r.queryContext(ctx, `
@@ -290,80 +387,7 @@ func (r *EventSeriesRepository) AttendanceSummary(ctx context.Context, seriesID 
 	if err != nil {
 		return models.SeriesAttendanceSummary{}, err
 	}
-	certByEmail := make(map[string]models.SeriesCertificate, len(certs))
-	for _, cert := range certs {
-		certByEmail[models.NormalizeEmail(cert.Email)] = cert
-	}
-
-	type accumulator struct {
-		name           string
-		attendedEvents map[uuid.UUID]struct{}
-	}
-	byEmail := make(map[string]*accumulator)
-	for _, rec := range records {
-		email := models.NormalizeEmail(rec.email)
-		if email == "" {
-			continue
-		}
-		acc, ok := byEmail[email]
-		if !ok {
-			acc = &accumulator{attendedEvents: make(map[uuid.UUID]struct{})}
-			byEmail[email] = acc
-		}
-		if name := strings.TrimSpace(rec.name); name != "" {
-			acc.name = name
-		}
-		if rec.attended {
-			acc.attendedEvents[rec.eventID] = struct{}{}
-		}
-	}
-
-	result := make([]models.SeriesAttendanceRow, 0, len(byEmail))
-	for email, acc := range byEmail {
-		attendedIDs := make([]string, 0, len(acc.attendedEvents))
-		for id := range acc.attendedEvents {
-			attendedIDs = append(attendedIDs, id.String())
-		}
-		sort.Strings(attendedIDs)
-
-		attendedCount := len(attendedIDs)
-		percent := models.ComputeAttendancePercent(attendedCount, totalSessions)
-		eligible := models.IsEligibleForCertificate(attendedCount, totalSessions, series.CertificateThresholdPercent)
-		if eligible {
-			summary.EligibleCount++
-		}
-
-		row := models.SeriesAttendanceRow{
-			Email:             email,
-			Name:              acc.name,
-			AttendedCount:     attendedCount,
-			TotalSessions:     totalSessions,
-			AttendancePercent: percent,
-			Eligible:          eligible,
-			AttendedEventIDs:  attendedIDs,
-		}
-		if cert, ok := certByEmail[email]; ok {
-			certID := cert.ID
-			issuedAt := cert.IssuedAt
-			row.CertificateID = &certID
-			row.CertificateNumber = cert.CertificateNumber
-			row.IssuedAt = &issuedAt
-			summary.IssuedCount++
-		}
-		result = append(result, row)
-	}
-
-	sort.Slice(result, func(i, j int) bool {
-		if result[i].AttendedCount != result[j].AttendedCount {
-			return result[i].AttendedCount > result[j].AttendedCount
-		}
-		if result[i].Name != result[j].Name {
-			return result[i].Name < result[j].Name
-		}
-		return result[i].Email < result[j].Email
-	})
-	summary.Rows = result
-	return summary, nil
+	return summarizeSeriesAttendance(series, totalSessions, records, certs), nil
 }
 
 // IssueCertificates persists certificates for all eligible attendees in a series.
@@ -405,12 +429,11 @@ func (r *EventSeriesRepository) IssueCertificates(ctx context.Context, seriesID 
 				attended_count, total_sessions, attendance_percent,
 				certificate_number, issued_at
 			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-			ON CONFLICT (series_id, email) DO UPDATE
-			SET attendee_name = EXCLUDED.attendee_name,
-			    attended_count = EXCLUDED.attended_count,
+			ON CONFLICT (series_id, lower(trim(email)), lower(regexp_replace(trim(attendee_name), '\s+', ' ', 'g'))) DO UPDATE
+			SET attended_count = EXCLUDED.attended_count,
 			    total_sessions = EXCLUDED.total_sessions,
 			    attendance_percent = EXCLUDED.attendance_percent`,
-			certID, seriesID, row.Email, row.Name,
+			certID, seriesID, models.NormalizeEmail(row.Email), strings.TrimSpace(row.Name),
 			row.AttendedCount, row.TotalSessions, row.AttendancePercent,
 			number, now,
 		)

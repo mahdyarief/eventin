@@ -1,6 +1,9 @@
 package config
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Accepted App.Env values. Only EnvDevelopment enables development-only
 // behaviour: the loopback rate-limit exemption and session cookies without
@@ -69,4 +72,8 @@ func (c Config) TicketOrigin() string {
 
 func (c ConfigAuth) EmailEnabled() bool {
 	return c.ResendAPIKey != "" && c.ResendAPIKey != "re_test"
+}
+
+func (c ConfigAuth) GoogleEnabled() bool {
+	return strings.TrimSpace(c.GoogleClientID) != "" && strings.TrimSpace(c.GoogleClientSecret) != ""
 }
