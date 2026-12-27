@@ -1,0 +1,96 @@
+# Changelog
+
+Semua perubahan penting pada **Eventin** dicatat dalam berkas ini.
+Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
+
+## [Unreleased] — v1.0
+
+### Ditambahkan
+- Dokumentasi operasional dan rilis di [docs/operasional-dan-rilis.md](docs/operasional-dan-rilis.md) (instalasi Docker, Resend, Google OAuth, migrasi `000001`–`000028`, pencadangan/pemulihan PostgreSQL, pembaruan versi, dan persiapan build APK).
+- Berkas `CHANGELOG.md` yang merangkum rilis v0.1–v0.8.
+
+### Diubah
+- Pembaruan status checklist pada [docs/fitur.md](docs/fitur.md) sesuai fitur yang telah di-merge ke `main`.
+
+## [v0.8] — 2026-12-27 (PR #6 · `4188332`)
+
+Fitur khusus kegiatan Islam dan operasional lanjutan untuk kajian berseri.
+
+### Ditambahkan
+- Rekap kebutuhan konsumsi otomatis dari pendaftaran aktif, termasuk anggota keluarga (`0ed4ec5`, migrasi `000024`).
+- Penukaran QR konsumsi secara atomik lengkap dengan panel pemindai admin tanpa mengubah status check-in (`72a8b97`, migrasi `000025`).
+- Manajemen relawan, pembagian tugas, dan jadwal shift panitia (`b4bf419`, migrasi `000026`).
+- Akses materi kajian (PDF dan rekaman) khusus untuk jamaah yang telah check-in (`bdf28e2`, migrasi `000027`).
+- Kajian berseri dengan pelacakan kehadiran lintas pertemuan dan penerbitan sertifikat kehadiran PDF berdasarkan ambang persentase (`863dfab`, migrasi `000028`).
+- Penampilan tanggal Hijriah bersama tanggal kalender Masehi di antarmuka web (`1a768ce`).
+
+## [v0.6] — 2026-12-27 (PR #5 · `b5d3807`)
+
+Operasional hari-H, pemantauan kehadiran langsung, dan pelaporan acara.
+
+### Ditambahkan
+- Pencarian peserta berdasarkan nama atau nomor telepon langsung dari layar check-in (`0fb0308`).
+- Penugasan petugas per gerbang/sesi dan pencatatan riwayat scan per petugas (`26885f7`, migrasi `000022`).
+- Laporan registrasi harian dan grafik kedatangan (check-in) per jam (`c2729ef`).
+- Koreksi check-in dengan catatan audit, fitur check-out, dan izin masuk kembali sesuai aturan acara (`28b25b9`, migrasi `000023`).
+- Mode kios mandiri (self-service check-in) dan dukungan pemindai keyboard-wedge (USB/Bluetooth) (`668a421`).
+- Monitor kehadiran langsung dengan statistik per sesi, gerbang, dan petugas (`012fb08`).
+- Metrik jamaah baru vs kembali serta konversi kunjungan halaman menjadi pendaftar pada laporan acara (`fdf24ed`).
+- Cetak tanda nama peserta PDF satuan maupun massal untuk kebutuhan di lokasi (`0c07dc9`).
+
+## [v0.5] — 2026-12-27 (PR #4 · `5508ca3`)
+
+Komunikasi tiket, antrean email latar belakang, dan pembuatan PDF/QR massal.
+
+### Ditambahkan
+- Templat pesan WhatsApp yang dapat diedit dan tombol bagikan tiket (`0ff0066`, migrasi `000018`).
+- Templat email HTML beridentitas penyelenggara dan antrean pengiriman email di latar belakang dengan percobaan ulang (`c7919be`, migrasi `000019`).
+- Pengingat acara otomatis (H-1 dan menjelang acara) sesuai zona waktu serta pengumuman perubahan jadwal (`e155fb6`, migrasi `000020`).
+- Halaman dan endpoint riwayat pengiriman email berpaginasi beserta status dan alasan kegagalan (`efecde7`).
+- Unduhan PDF tiket beridentitas penyelenggara dan paket ZIP QR massal (`1e4ca4b`, migrasi `000021`).
+
+## [v0.4] — 2026-12-27 (PR #3 · `bba9fbc`)
+
+Registrasi keluarga, kuota per sesi/area, RSVP, daftar tunggu, dan undangan privat.
+
+### Ditambahkan
+- Registrasi keluarga dengan batas tiket per kontak yang dapat dikonfigurasi (`237ad3c`, migrasi `000013`).
+- Kuota terpisah per sesi dan area ikhwan/akhwat lengkap dengan info sesi serta gerbang pada tiket (`146afd7`, migrasi `000014`).
+- RSVP hadir/tidak hadir dan pembatalan mandiri per peserta dengan pengembalian kuota (`2db3e7c`, migrasi `000015`).
+- Daftar tunggu (waitlist) otomatis FIFO dengan penawaran klaim berbatas waktu (`3e793fa`, migrasi `000016`).
+- Undangan privat dengan tautan unik, kode undangan, dan persetujuan registrasi oleh admin (`96020fa`, migrasi `000017`).
+
+## [v0.3] — 2026-12-27 (PR #2 · `1570285`)
+
+Pengelolaan acara lanjutan, formulir dinamis, direktori reusable, dan analitik kunjungan.
+
+### Ditambahkan
+- Siklus hidup acara: pembatalan, arsip, dan penghapusan draf kosong dengan konfirmasi (`9d812a9`, migrasi `000006`).
+- Unggah poster/banner acara dan editor deskripsi teks berformat yang disanitasi (`7dcb412`, migrasi `000007`).
+- Duplikasi acara dan pembuatan jadwal berulang (`2f2cc4a`).
+- Rundown acara dan jadwal multi-sesi (`8694750`, migrasi `000008`).
+- Pembangun formulir registrasi dinamis dengan kondisi kemunculan dan aturan kelayakan (`d4255d4`, migrasi `000009`).
+- Direktori pemateri/ustaz dan lokasi yang dapat dipakai ulang termasuk tautan Google Maps (`6110faf`, migrasi `000010`).
+- Kustomisasi halaman acara, tautan tambahan HTTPS, dan informasi khusus pemegang tiket (`3b02577`, migrasi `000011`).
+- Pelacakan kunjungan halaman acara harian dan rasio konversi (`6dab004`, migrasi `000012`).
+
+## [v0.2] — 2026-12-27 (PR #1 · `b620fdd`)
+
+Manajemen peserta dan impor/ekspor data. (Catatan: aktivasi verifikasi email Resend dan tombol Google OAuth di `/sign-in` masih menunggu penyelesaian konfigurasi/UI.)
+
+### Ditambahkan
+- Tabel pengelolaan peserta per acara, pencarian/filter status, detail/edit, tambah peserta manual, pencabutan tiket, dan kirim ulang tiket (`33dc903`).
+- Impor peserta CSV/XLSX dengan pratinjau, deteksi duplikat, alasan penolakan per baris, dan validasi kuota atomik (`ae12e47`).
+- Tindakan massal (kirim ulang/cabut) dan ekspor XLSX yang aman terhadap injeksi formula spreadsheet (`05c4394`).
+- Direktori jamaah lintas acara dengan kontrol hak akses per acara (`d2dc295`).
+
+## [v0.1] — 2026-12-27
+
+Rilis fondasi web Eventin dari Govi Starter Kit.
+
+### Ditambahkan
+- Inisialisasi Eventin dari Govi Starter Kit beserta roadmap QR event (`86a4d77`, migrasi `000001`–`000005`).
+- Registrasi acara tamu, tiket QR dan kode manual, portal member, check-in daring, profil penyelenggara, dan dashboard panitia (`9c9c0e1`).
+- Penyederhanaan guard event API dan pengujian request ID check-in (`83c6e2b`).
+- Pemisahan tanggung jawab halaman/UI dan utilitas form bersama di aplikasi web (`360efb2`).
+- Penegakan standar kode dengan Git hooks, ESLint, dan pemeriksaan batas ukuran file sumber (`262f741`).
