@@ -228,25 +228,7 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	gate, status, msg := evaluateCheckInAccess(s.EventID, access, s.Gate, meta)
 	if status != models.ScanStatusAccepted {
 		_ = tx.Rollback()
-		var ticketPtr, regPtr *uuid.UUID
-		if meta.EventID == s.EventID {
-			if meta.HasTicket {
-				ticketPtr = &meta.TicketID
-			}
-			regPtr = &meta.RegistrationID
-		}
-		_ = r.insertScanLog(ctx, models.ScanLog{
-			EventID:        s.EventID,
-			TicketID:       ticketPtr,
-			RegistrationID: regPtr,
-			SessionID:      meta.SessionID,
-			ScannedBy:      s.UserID,
-			Gate:           gate,
-			Method:         method,
-			Status:         status,
-			Message:        msg,
-			AttendeeName:   meta.Name,
-		})
+		_ = r.insertScanLog(ctx, buildDeniedScanLog(s, gate, method, status, msg, meta))
 		return result, checkInAccessError(status, msg)
 	}
 

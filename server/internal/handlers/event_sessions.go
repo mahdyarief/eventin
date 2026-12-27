@@ -23,14 +23,15 @@ const (
 )
 
 type sessionInput struct {
-	Title     string    `json:"title"`
-	StartsAt  time.Time `json:"starts_at"`
-	EndsAt    time.Time `json:"ends_at"`
-	Location  string    `json:"location"`
-	Speaker   string    `json:"speaker"`
-	Gate      string    `json:"gate"`
-	Capacity  *int      `json:"capacity,omitempty"`
-	SortOrder int       `json:"sort_order"`
+	ID        *uuid.UUID `json:"id,omitempty"`
+	Title     string     `json:"title"`
+	StartsAt  time.Time  `json:"starts_at"`
+	EndsAt    time.Time  `json:"ends_at"`
+	Location  string     `json:"location"`
+	Speaker   string     `json:"speaker"`
+	Gate      string     `json:"gate"`
+	Capacity  *int       `json:"capacity,omitempty"`
+	SortOrder int        `json:"sort_order"`
 }
 
 type replaceSessionsRequest struct {
@@ -73,7 +74,12 @@ func validateSessionInput(in sessionInput, defaultOrder int, label string) (mode
 	if order < 0 {
 		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: urutan sesi tidak boleh negatif.", label)
 	}
+	var id uuid.UUID
+	if in.ID != nil && *in.ID != uuid.Nil {
+		id = *in.ID
+	}
 	return models.EventSession{
+		ID:        id,
 		Title:     title,
 		StartsAt:  in.StartsAt.UTC(),
 		EndsAt:    in.EndsAt.UTC(),
@@ -90,11 +96,18 @@ func validateReplaceSessions(req replaceSessionsRequest) ([]models.EventSession,
 		return nil, apperr.New(apperr.KindBadRequest, "Maksimal %d sesi per acara.", maxEventSessions)
 	}
 	out := make([]models.EventSession, 0, len(req.Sessions))
+	seenIDs := make(map[uuid.UUID]struct{}, len(req.Sessions))
 	for i, item := range req.Sessions {
 		label := fmt.Sprintf("Sesi %d", i+1)
 		validated, err := validateSessionInput(item, i, label)
 		if err != nil {
 			return nil, err
+		}
+		if validated.ID != uuid.Nil {
+			if _, dup := seenIDs[validated.ID]; dup {
+				return nil, apperr.New(apperr.KindBadRequest, "%s: ID sesi tidak boleh duplikat.", label)
+			}
+			seenIDs[validated.ID] = struct{}{}
 		}
 		out = append(out, validated)
 	}

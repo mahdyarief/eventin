@@ -102,6 +102,29 @@ func TestValidateReplaceSessions(t *testing.T) {
 	}); err == nil {
 		t.Fatalf("expected error for invalid session time range")
 	}
+
+	existingID := uuid.New()
+	preserved, err := validateReplaceSessions(replaceSessionsRequest{
+		Sessions: []sessionInput{
+			{ID: &existingID, Title: "Sesi Lama", StartsAt: base, EndsAt: base.Add(time.Hour)},
+			{Title: "Sesi Baru", StartsAt: base.Add(time.Hour), EndsAt: base.Add(2 * time.Hour)},
+		},
+	})
+	if err != nil {
+		t.Fatalf("unexpected error preserving session ID: %v", err)
+	}
+	if preserved[0].ID != existingID || preserved[1].ID != uuid.Nil {
+		t.Fatalf("expected IDs [%s, nil], got [%s, %s]", existingID, preserved[0].ID, preserved[1].ID)
+	}
+
+	if _, err := validateReplaceSessions(replaceSessionsRequest{
+		Sessions: []sessionInput{
+			{ID: &existingID, Title: "Duplikat 1", StartsAt: base, EndsAt: base.Add(time.Hour)},
+			{ID: &existingID, Title: "Duplikat 2", StartsAt: base.Add(time.Hour), EndsAt: base.Add(2 * time.Hour)},
+		},
+	}); err == nil {
+		t.Fatalf("expected error for duplicate session IDs")
+	}
 }
 
 func TestShiftEventSessions(t *testing.T) {

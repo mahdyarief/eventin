@@ -19,30 +19,35 @@ const (
 )
 
 type WaitlistJoinRequest struct {
-	Name      string     `json:"name"`
-	Email     string     `json:"email"`
-	Phone     string     `json:"phone"`
-	SessionID *uuid.UUID `json:"session_id,omitempty"`
-	Area      string     `json:"area,omitempty"`
+	Name        string         `json:"name"`
+	Email       string         `json:"email"`
+	Phone       string         `json:"phone"`
+	SessionID   *uuid.UUID     `json:"session_id,omitempty"`
+	Area        string         `json:"area,omitempty"`
+	Answers     map[string]any `json:"answers,omitempty"`
+	InviteCode  string         `json:"invite_code,omitempty"`
+	InviteToken string         `json:"invite_token,omitempty"`
 }
 
 type WaitlistEntry struct {
-	ID             uuid.UUID  `json:"id"`
-	EventID        uuid.UUID  `json:"event_id"`
-	SessionID      *uuid.UUID `json:"session_id,omitempty"`
-	SessionTitle   string     `json:"session_title,omitempty"`
-	Area           string     `json:"area,omitempty"`
-	Name           string     `json:"name"`
-	Email          string     `json:"email"`
-	Phone          string     `json:"phone"`
-	Status         string     `json:"status"`
-	OfferedAt      *time.Time `json:"offered_at,omitempty"`
-	OfferExpiresAt *time.Time `json:"offer_expires_at,omitempty"`
-	ClaimedAt      *time.Time `json:"claimed_at,omitempty"`
-	RegistrationID *uuid.UUID `json:"registration_id,omitempty"`
-	Position       int        `json:"position,omitempty"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ID             uuid.UUID      `json:"id"`
+	EventID        uuid.UUID      `json:"event_id"`
+	SessionID      *uuid.UUID     `json:"session_id,omitempty"`
+	SessionTitle   string         `json:"session_title,omitempty"`
+	Area           string         `json:"area,omitempty"`
+	Name           string         `json:"name"`
+	Email          string         `json:"email"`
+	Phone          string         `json:"phone"`
+	Answers        map[string]any `json:"answers,omitempty"`
+	InviteID       *uuid.UUID     `json:"invite_id,omitempty"`
+	Status         string         `json:"status"`
+	OfferedAt      *time.Time     `json:"offered_at,omitempty"`
+	OfferExpiresAt *time.Time     `json:"offer_expires_at,omitempty"`
+	ClaimedAt      *time.Time     `json:"claimed_at,omitempty"`
+	RegistrationID *uuid.UUID     `json:"registration_id,omitempty"`
+	Position       int            `json:"position,omitempty"`
+	CreatedAt      time.Time      `json:"created_at"`
+	UpdatedAt      time.Time      `json:"updated_at"`
 }
 
 type WaitlistOfferPreview struct {
