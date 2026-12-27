@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
+import { useState } from 'react'
 
+import { MealRedemptionPanel } from '@/components/events/admin/MealRedemptionPanel'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type {
@@ -118,7 +120,10 @@ function AreaConsumptionTable({ areas }: { areas: ConsumptionAreaStat[] }) {
   )
 }
 
+type ConsumptionTab = 'summary' | 'redeem'
+
 export function EventConsumptionPanel({ event }: { event: ManagedEvent }) {
+  const [tab, setTab] = useState<ConsumptionTab>('summary')
   const query = useQuery(adminEventQueries.consumption(event.id))
   const summary = query.data
   const lastUpdated = summary?.generated_at
@@ -131,93 +136,122 @@ export function EventConsumptionPanel({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="grid gap-5 px-5 pb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="text-xs text-muted-foreground">
-          {summary && (
-            <span>
-              Sumber:{' '}
-              {summary.source === 'form_field'
-                ? `Kolom formulir "${summary.field_key}"`
-                : `Default (${summary.portions_per_person} porsi/orang)`}
-              {summary.note ? ` · ${summary.note}` : ''}
-            </span>
-          )}
-          {lastUpdated && <span className="block">Diperbarui {lastUpdated}</span>}
-        </div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu konsumsi">
         <Button
-          variant="outline"
+          type="button"
+          role="tab"
+          aria-selected={tab === 'summary'}
+          variant={tab === 'summary' ? 'primary' : 'outline'}
           size="sm"
-          disabled={query.isFetching}
-          onClick={() => query.refetch()}
+          onClick={() => setTab('summary')}
         >
-          <RefreshCw className={query.isFetching ? 'animate-spin' : ''} />
-          Perbarui
+          Rekap Jatah
+        </Button>
+        <Button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'redeem'}
+          variant={tab === 'redeem' ? 'primary' : 'outline'}
+          size="sm"
+          onClick={() => setTab('redeem')}
+        >
+          Penukaran QR
         </Button>
       </div>
 
-      {query.error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-destructive p-4 text-sm text-destructive"
-        >
-          {axiosErrorMessage(query.error)}
-        </p>
-      )}
+      {tab === 'redeem' && <MealRedemptionPanel event={event} />}
 
-      {query.isPending && !summary && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat rekap konsumsi…
-        </p>
-      )}
-
-      {summary && !summary.enabled && (
-        <p className="rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
-          Perhitungan konsumsi belum diaktifkan untuk acara ini. Aktifkan melalui menu{' '}
-          <strong>Ubah</strong> agar jumlah porsi dihitung otomatis dari pendaftaran aktif.
-        </p>
-      )}
-
-      {summary && (
+      {tab === 'summary' && (
         <>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border bg-card p-4 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Total porsi aktif</dt>
-              <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
-                {summary.total_portions.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Dari {summary.active_registrations.toLocaleString('id-ID')} peserta aktif
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="text-xs text-muted-foreground">
+              {summary && (
+                <span>
+                  Sumber:{' '}
+                  {summary.source === 'form_field'
+                    ? `Kolom formulir "${summary.field_key}"`
+                    : `Default (${summary.portions_per_person} porsi/orang)`}
+                  {summary.note ? ` · ${summary.note}` : ''}
+                </span>
+              )}
+              {lastUpdated && <span className="block">Diperbarui {lastUpdated}</span>}
             </div>
-            <div className="rounded-xl border bg-card p-4 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Penerima konsumsi</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {summary.active_recipients.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {summary.family_registrations.toLocaleString('id-ID')} dari pendaftaran keluarga
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-4 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Porsi dibatalkan</dt>
-              <dd className="mt-1 text-2xl font-semibold text-muted-foreground tabular-nums">
-                {summary.cancelled_portions.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {summary.cancelled_registrations.toLocaleString('id-ID')} pendaftaran batal
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-4 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Menunggu persetujuan</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {summary.pending_registrations.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-1 text-xs text-muted-foreground">Belum masuk hitungan aktif</p>
-            </div>
-          </dl>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={query.isFetching}
+              onClick={() => query.refetch()}
+            >
+              <RefreshCw className={query.isFetching ? 'animate-spin' : ''} />
+              Perbarui
+            </Button>
+          </div>
 
-          <SessionConsumptionTable sessions={summary.by_session} />
-          <AreaConsumptionTable areas={summary.by_area} />
+          {query.error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-destructive p-4 text-sm text-destructive"
+            >
+              {axiosErrorMessage(query.error)}
+            </p>
+          )}
+
+          {query.isPending && !summary && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Memuat rekap konsumsi…
+            </p>
+          )}
+
+          {summary && !summary.enabled && (
+            <p className="rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
+              Perhitungan konsumsi belum diaktifkan untuk acara ini. Aktifkan melalui menu{' '}
+              <strong>Ubah</strong> agar jumlah porsi dihitung otomatis dari pendaftaran aktif.
+            </p>
+          )}
+
+          {summary && (
+            <>
+              <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-xl border bg-card p-4 shadow-xs">
+                  <dt className="text-xs text-muted-foreground">Total porsi aktif</dt>
+                  <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
+                    {summary.total_portions.toLocaleString('id-ID')}
+                  </dd>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Dari {summary.active_registrations.toLocaleString('id-ID')} peserta aktif
+                  </p>
+                </div>
+                <div className="rounded-xl border bg-card p-4 shadow-xs">
+                  <dt className="text-xs text-muted-foreground">Penerima konsumsi</dt>
+                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                    {summary.active_recipients.toLocaleString('id-ID')}
+                  </dd>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {summary.family_registrations.toLocaleString('id-ID')} dari pendaftaran keluarga
+                  </p>
+                </div>
+                <div className="rounded-xl border bg-card p-4 shadow-xs">
+                  <dt className="text-xs text-muted-foreground">Porsi dibatalkan</dt>
+                  <dd className="mt-1 text-2xl font-semibold text-muted-foreground tabular-nums">
+                    {summary.cancelled_portions.toLocaleString('id-ID')}
+                  </dd>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {summary.cancelled_registrations.toLocaleString('id-ID')} pendaftaran batal
+                  </p>
+                </div>
+                <div className="rounded-xl border bg-card p-4 shadow-xs">
+                  <dt className="text-xs text-muted-foreground">Menunggu persetujuan</dt>
+                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                    {summary.pending_registrations.toLocaleString('id-ID')}
+                  </dd>
+                  <p className="mt-1 text-xs text-muted-foreground">Belum masuk hitungan aktif</p>
+                </div>
+              </dl>
+
+              <SessionConsumptionTable sessions={summary.by_session} />
+              <AreaConsumptionTable areas={summary.by_area} />
+            </>
+          )}
         </>
       )}
     </div>

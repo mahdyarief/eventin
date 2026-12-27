@@ -304,6 +304,12 @@ export function EventCard({
             </a>
           </Button>
         )}
+        {!manager && canCheckIn && event.consumption_enabled && (
+          <Button variant="ghost" onClick={() => open({ mode: 'consumption', id: event.id })}>
+            <Utensils />
+            Konsumsi
+          </Button>
+        )}
         {canCheckIn && (
           <Button
             className="w-full bg-teal-800 text-white hover:bg-teal-900 sm:ml-auto sm:w-auto"

@@ -20,6 +20,9 @@ import type {
   EventReport,
   EventSession,
   EventSessionInput,
+  MealRedemptionList,
+  MealRedemptionRequest,
+  MealRedemptionResult,
 } from '../models/admin-event'
 import type { EventFormField, EventFormFieldInput } from '../models/event-form'
 import type { EventInvite, InviteCreateRequest, InviteCreateResult } from '../models/invite'
@@ -103,6 +106,19 @@ export const adminEvents = {
   monitor: (id: string) => api.get<ApiItemResponse<EventMonitor>>(`${events}/${id}/monitor`),
   consumption: (id: string) =>
     api.get<ApiItemResponse<EventConsumptionSummary>>(`${events}/${id}/consumption`),
+  mealRedemptions: (id: string, params?: { limit?: number; offset?: number }) =>
+    api.get<ApiItemResponse<MealRedemptionList>>(`${events}/${id}/consumption/redemptions`, {
+      params,
+    }),
+  redeemMeal: (id: string, request: MealRedemptionRequest) =>
+    api.post<ApiItemResponse<MealRedemptionResult>>(
+      `${events}/${id}/consumption/redeem`,
+      { ...request.credential, note: request.note },
+      {
+        timeout: 12000,
+        validateStatus: (status) => status === 201 || status === 200 || status === 409,
+      },
+    ),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
   ticketsPdf: (id: string) =>

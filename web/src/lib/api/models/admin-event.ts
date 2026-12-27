@@ -367,3 +367,58 @@ export interface EventConsumptionSummary {
   by_area: ConsumptionAreaStat[]
   generated_at: string
 }
+
+export interface MealRedemptionRequest {
+  credential: { code: string } | { token: string } | { registration_id: string }
+  note?: string
+}
+
+export interface MealRedemptionResult {
+  result: 'redeemed' | 'already_redeemed'
+  redemption_id: string
+  registration_id: string
+  name: string
+  area?: string
+  session_title?: string
+  portions: number
+  method: ScanLogMethod
+  redeemed_at: string
+  redeemed_by_email?: string
+  message?: string
+}
+
+export interface MealRedemptionItem {
+  id: string
+  event_id: string
+  registration_id: string
+  ticket_id: string
+  attendee_name: string
+  area?: string
+  session_title?: string
+  portions: number
+  method: ScanLogMethod
+  redeemed_by: string
+  redeemed_by_email: string
+  redeemed_at: string
+  note?: string
+}
+
+export interface MealRedemptionSummary {
+  event_id: string
+  enabled: boolean
+  total_entitled_recipients: number
+  total_entitled_portions: number
+  redeemed_recipients: number
+  redeemed_portions: number
+  remaining_recipients: number
+  remaining_portions: number
+  generated_at: string
+}
+
+export interface MealRedemptionList {
+  summary: MealRedemptionSummary
+  items: MealRedemptionItem[]
+  total: number
+  limit: number
+  offset: number
+}

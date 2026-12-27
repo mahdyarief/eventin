@@ -4,6 +4,7 @@ import type {
   CheckInAuditFilter,
   CheckInCorrectionInput,
   CheckInRequest,
+  MealRedemptionRequest,
   ScanLogFilter,
   StaffAssignInput,
 } from '../models/admin-event'
@@ -278,6 +279,32 @@ export const adminEventQueries = {
         if (!data.data) throw new Error(data.message ?? 'Rekap konsumsi tidak tersedia.')
         return data.data
       },
+    }),
+  mealRedemptions: (id: string, params?: { limit?: number; offset?: number }) =>
+    queryOptions({
+      queryKey: [...key, 'meal-redemptions', id, params?.limit ?? 25, params?.offset ?? 0],
+      enabled: Boolean(id),
+      refetchInterval: 20_000,
+      queryFn: async () => {
+        const { data } = await adminEvents.mealRedemptions(id, params)
+        if (!data.data)
+          throw new Error(data.message ?? 'Riwayat penukaran konsumsi tidak tersedia.')
+        return data.data
+      },
+    }),
+  redeemMeal: (id: string) =>
+    mutationOptions({
+      mutationFn: async (request: MealRedemptionRequest) => {
+        const { data } = await adminEvents.redeemMeal(id, request)
+        if (!data.data) throw new Error(data.message ?? 'Penukaran konsumsi tidak dapat diproses.')
+        return data.data
+      },
+      networkMode: 'always',
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'meal-redemptions', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'consumption', id] })
+      },
+      gcTime: 0,
     }),
   checkIn: (id: string) =>
     mutationOptions({

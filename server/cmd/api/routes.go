@@ -41,6 +41,7 @@ func routes(r *fiber.App, app *app.Application) {
 	r.Get("/api/v1/events/:id/checkins/audit", m.Authorization, h.Event.CheckInAuditLogs)
 	r.Post("/api/v1/events/:id/checkins/checkout", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckOut)
 	r.Post("/api/v1/events/:id/checkins", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckIn)
+	r.Post("/api/v1/events/:id/consumption/redeem", m.Authorization, middlewares.ScanRateLimit(), h.Event.RedeemMeal)
 	v1 := r.Group("/api/v1", middlewares.RateLimit(apiRateLimit, exemptLoopback, exemptIPs))
 
 	// Reads are public; writes need a signed-in super user. Idempotency comes
@@ -90,6 +91,7 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:id/reports", m.Authorization, h.Event.Reports)
 	events.Get("/:id/monitor", m.Authorization, h.Event.Monitor)
 	events.Get("/:id/consumption", m.Authorization, h.Event.Consumption)
+	events.Get("/:id/consumption/redemptions", m.Authorization, h.Event.MealRedemptions)
 	events.Get("/:id/sessions", m.Authorization, h.Event.Sessions)
 	events.Put("/:id/sessions", m.Authorization, idempotent, h.Event.ReplaceSessions)
 	events.Post("/:id/sessions", m.Authorization, idempotent, h.Event.CreateSession)
