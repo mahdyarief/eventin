@@ -38,3 +38,19 @@ export interface CheckInResult {
   name: string
   checked_at: string
 }
+
+export interface DuplicateEventInput {
+  title?: string
+  slug?: string
+  starts_at?: string
+}
+
+export type RecurrenceFrequency = 'weekly' | 'monthly'
+
+export interface CreateRecurrencesInput {
+  frequency: RecurrenceFrequency
+  interval: number
+  count?: number
+  until?: string
+  title?: string
+}

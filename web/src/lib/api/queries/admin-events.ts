@@ -46,6 +46,16 @@ export const adminEventQueries = {
       mutationFn: adminEvents.archive,
       onSuccess: refreshEvents,
     }),
+  duplicate: () =>
+    mutationOptions({
+      mutationFn: adminEvents.duplicate,
+      onSuccess: refreshEvents,
+    }),
+  createRecurrences: () =>
+    mutationOptions({
+      mutationFn: adminEvents.createRecurrences,
+      onSuccess: refreshEvents,
+    }),
   remove: () =>
     mutationOptions({
       mutationFn: adminEvents.remove,

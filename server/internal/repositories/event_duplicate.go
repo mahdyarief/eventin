@@ -1,0 +1,144 @@
+package repositories
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"eventin/internal/lib/apperr"
+	"eventin/internal/models"
+)
+
+const maxSlugLength = 100
+
+func slugWithCounter(base string, counter int) string {
+	if counter <= 1 {
+		return base
+	}
+	suffix := fmt.Sprintf("-%d", counter)
+	maxBase := maxSlugLength - len(suffix)
+	trimmed := strings.TrimRight(base, "-")
+	if len(trimmed) > maxBase {
+		trimmed = strings.TrimRight(trimmed[:maxBase], "-")
+	}
+	return trimmed + suffix
+}
+
+func pickAvailableSlug(existing map[string]bool, base string) (string, error) {
+	for i := 1; i <= 50; i++ {
+		candidate := slugWithCounter(base, i)
+		if !existing[candidate] {
+			return candidate, nil
+		}
+	}
+	return "", apperr.New(apperr.KindConflict, "Tidak dapat membuat slug unik untuk acara baru.")
+}
+
+func loadUsedSlugs(ctx context.Context, tx *sql.Tx, base string) (map[string]bool, error) {
+	used := make(map[string]bool)
+	rows, err := tx.QueryContext(ctx, "SELECT slug FROM events WHERE slug=$1 OR slug LIKE $2", base, base+"-%")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var slug string
+		if err := rows.Scan(&slug); err != nil {
+			return nil, err
+		}
+		used[slug] = true
+	}
+	return used, rows.Err()
+}
+
+// CreateClones inserts one or more draft event copies atomically and grants
+// the creator manager access on each created event. When exactSlug is true,
+// a slug collision returns a 409 conflict instead of appending a counter.
+func (r *EventRepository) CreateClones(ctx context.Context, creator uuid.UUID, clones []models.Event, exactSlug bool) ([]uuid.UUID, error) {
+	if len(clones) == 0 {
+		return nil, apperr.New(apperr.KindBadRequest, "Tidak ada jadwal acara yang dibuat.")
+	}
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+
+	reserved := make(map[string]bool, len(clones))
+	ids := make([]uuid.UUID, 0, len(clones))
+
+	for _, e := range clones {
+		slug, err := resolveCloneSlug(ctx, tx, e.Slug, exactSlug, reserved)
+		if err != nil {
+			return nil, err
+		}
+		reserved[slug] = true
+
+		id, err := insertDraftClone(ctx, tx, e, slug)
+		if err != nil {
+			return nil, err
+		}
+		if err := grantCloneManager(ctx, tx, id, creator); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return ids, nil
+}
+
+func resolveCloneSlug(ctx context.Context, tx *sql.Tx, baseSlug string, exactSlug bool, reserved map[string]bool) (string, error) {
+	if exactSlug {
+		return baseSlug, nil
+	}
+	existing, err := loadUsedSlugs(ctx, tx, baseSlug)
+	if err != nil {
+		return "", err
+	}
+	for s := range reserved {
+		existing[s] = true
+	}
+	return pickAvailableSlug(existing, baseSlug)
+}
+
+func insertDraftClone(ctx context.Context, tx *sql.Tx, e models.Event, slug string) (uuid.UUID, error) {
+	var id uuid.UUID
+	err := tx.QueryRowContext(ctx, `
+		INSERT INTO events(
+			slug, title, speaker, location, gate, starts_at, timezone,
+			registration_opens_at, registration_closes_at, capacity, status,
+			banner_file, description_html
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+		RETURNING id`,
+		slug, e.Title, e.Speaker, e.Location, e.Gate, e.StartsAt, e.Timezone,
+		e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, models.EventStatusDraft,
+		e.BannerFile, e.DescriptionHTML,
+	).Scan(&id)
+	if err == nil {
+		return id, nil
+	}
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return uuid.Nil, apperr.New(apperr.KindConflict, "Slug acara sudah digunakan.")
+	}
+	return uuid.Nil, err
+}
+
+func grantCloneManager(ctx context.Context, tx *sql.Tx, eventID, creator uuid.UUID) error {
+	if creator == uuid.Nil {
+		return nil
+	}
+	_, err := tx.ExecContext(ctx,
+		`INSERT INTO event_staff(event_id, user_id, role) VALUES ($1, $2, 'manager') ON CONFLICT (event_id, user_id) DO NOTHING`,
+		eventID, creator,
+	)
+	return err
+}

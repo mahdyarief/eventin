@@ -68,6 +68,8 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Delete("/:id/banner", m.Authorization, h.Event.DeleteBanner)
 	events.Post("/:id/cancel", m.Authorization, idempotent, h.Event.Cancel)
 	events.Post("/:id/archive", m.Authorization, idempotent, h.Event.Archive)
+	events.Post("/:id/duplicate", m.Authorization, idempotent, h.Event.Duplicate)
+	events.Post("/:id/recurrences", m.Authorization, idempotent, h.Event.CreateRecurrences)
 	events.Delete("/:id", m.Authorization, idempotent, h.Event.Delete)
 	events.Put("/:id/staff", m.Authorization, idempotent, h.Event.Staff)
 	events.Get("/:id/summary", m.Authorization, h.Event.Summary)

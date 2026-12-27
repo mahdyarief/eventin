@@ -4,6 +4,7 @@ import {
   Archive,
   Ban,
   CalendarDays,
+  Copy,
   Download,
   ExternalLink,
   MapPin,
@@ -21,6 +22,7 @@ import { toast } from 'sonner'
 import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager'
 import CheckIn from '@/components/events/admin/CheckIn'
 import { downloadBlob } from '@/components/events/admin/download-blob'
+import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import EventForm from '@/components/events/admin/EventForm'
 import {
   EventLifecycleDialog,
@@ -76,6 +78,7 @@ export function Dashboard() {
   const [panel, setPanel] = useState<Panel>()
   const [filter, setFilter] = useState<Filter>('active')
   const [lifecycle, setLifecycle] = useState<{ event: ManagedEvent; action: LifecycleAction }>()
+  const [duplicating, setDuplicating] = useState<ManagedEvent>()
   const current =
     panel && panel.mode !== 'create' ? list.data?.find((event) => event.id === panel.id) : undefined
   const close = () => setPanel(undefined)
@@ -186,10 +189,14 @@ export function Dashboard() {
             key={event.id}
             event={event}
             open={setPanel}
+            onDuplicate={() => setDuplicating(event)}
             onLifecycle={(action) => setLifecycle({ event, action })}
           />
         ))}
       </div>
+      {duplicating && (
+        <EventDuplicateDialog event={duplicating} onClose={() => setDuplicating(undefined)} />
+      )}
       {lifecycle && (
         <EventLifecycleDialog
           event={lifecycle.event}
@@ -234,10 +241,12 @@ export function Dashboard() {
 function EventCard({
   event,
   open,
+  onDuplicate,
   onLifecycle,
 }: {
   event: ManagedEvent
   open: (panel: Panel) => void
+  onDuplicate: () => void
   onLifecycle: (action: LifecycleAction) => void
 }) {
   const download = useMutation(adminEventQueries.download())
@@ -323,6 +332,10 @@ function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'edit', id: event.id })}>
               <Pencil />
               Ubah
+            </Button>
+            <Button variant="ghost" onClick={onDuplicate}>
+              <Copy />
+              Duplikasi
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'staff', id: event.id })}>
               <UserRoundPlus />

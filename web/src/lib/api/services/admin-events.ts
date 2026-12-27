@@ -6,6 +6,8 @@ import type {
   EventRole,
   CheckInRequest,
   CheckInResult,
+  DuplicateEventInput,
+  CreateRecurrencesInput,
 } from '../models/admin-event'
 
 const events = '/api/v1/events'
@@ -25,6 +27,10 @@ export const adminEvents = {
   cancel: ({ id, reason }: { id: string; reason: string }) =>
     api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/cancel`, { reason }),
   archive: (id: string) => api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/archive`),
+  duplicate: ({ id, body }: { id: string; body: DuplicateEventInput }) =>
+    api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/duplicate`, body),
+  createRecurrences: ({ id, body }: { id: string; body: CreateRecurrencesInput }) =>
+    api.post<ApiItemResponse<ManagedEvent[]>>(`${events}/${id}/recurrences`, body),
   remove: (id: string) =>
     api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(`${events}/${id}`),
   assign: (id: string, body: { email: string; role: EventRole }) =>
