@@ -7,6 +7,7 @@ import type {
   ScanLogFilter,
   StaffAssignInput,
 } from '../models/admin-event'
+import type { VolunteerInput, VolunteerShiftInput } from '../models/volunteer'
 import { adminEvents } from '../services/admin-events'
 
 const key = ['manage-events']
@@ -107,6 +108,67 @@ export const adminEventQueries = {
       onSuccess: () => {
         void getQueryClient().invalidateQueries({ queryKey: [...key, 'staff', id] })
         refreshAttendance()
+      },
+    }),
+  volunteers: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'volunteers', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.volunteers(id)).data.data ?? [],
+    }),
+  createVolunteer: (id: string) =>
+    mutationOptions({
+      mutationFn: (body: VolunteerInput) => adminEvents.createVolunteer({ id, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+      },
+    }),
+  updateVolunteer: (id: string) =>
+    mutationOptions({
+      mutationFn: ({ volunteerId, body }: { volunteerId: string; body: VolunteerInput }) =>
+        adminEvents.updateVolunteer({ id, volunteerId, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+      },
+    }),
+  deleteVolunteer: (id: string) =>
+    mutationOptions({
+      mutationFn: (volunteerId: string) => adminEvents.deleteVolunteer({ id, volunteerId }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+      },
+    }),
+  volunteerShifts: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'volunteer-shifts', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.volunteerShifts(id)).data.data ?? [],
+    }),
+  createVolunteerShift: (id: string) =>
+    mutationOptions({
+      mutationFn: (body: VolunteerShiftInput) => adminEvents.createVolunteerShift({ id, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+      },
+    }),
+  updateVolunteerShift: (id: string) =>
+    mutationOptions({
+      mutationFn: ({ shiftId, body }: { shiftId: string; body: VolunteerShiftInput }) =>
+        adminEvents.updateVolunteerShift({ id, shiftId, body }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
+      },
+    }),
+  deleteVolunteerShift: (id: string) =>
+    mutationOptions({
+      mutationFn: (shiftId: string) => adminEvents.deleteVolunteerShift({ id, shiftId }),
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteer-shifts', id] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'volunteers', id] })
       },
     }),
   download: () =>
