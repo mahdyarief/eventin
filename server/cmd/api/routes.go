@@ -89,6 +89,7 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:id/summary", m.Authorization, h.Event.Summary)
 	events.Get("/:id/reports", m.Authorization, h.Event.Reports)
 	events.Get("/:id/monitor", m.Authorization, h.Event.Monitor)
+	events.Get("/:id/consumption", m.Authorization, h.Event.Consumption)
 	events.Get("/:id/sessions", m.Authorization, h.Event.Sessions)
 	events.Put("/:id/sessions", m.Authorization, idempotent, h.Event.ReplaceSessions)
 	events.Post("/:id/sessions", m.Authorization, idempotent, h.Event.CreateSession)

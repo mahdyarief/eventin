@@ -13,6 +13,7 @@ import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, isValidHexColor } from '@/lib/even
 
 import { AreaQuotaFields } from './AreaQuotaFields'
 import { EventBannerField } from './EventBannerField'
+import { EventConsumptionSettings } from './EventConsumptionSettings'
 import { EventCustomizationFields } from './EventCustomizationFields'
 import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
 import { RichTextEditor } from './RichTextEditor'
@@ -66,6 +67,12 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [isPrivate, setIsPrivate] = useState(Boolean(event?.is_private))
   const [requireApproval, setRequireApproval] = useState(Boolean(event?.require_approval))
   const [allowReentry, setAllowReentry] = useState(Boolean(event?.allow_reentry))
+  const [consumptionEnabled, setConsumptionEnabled] = useState(Boolean(event?.consumption_enabled))
+  const [consumptionPortions, setConsumptionPortions] = useState(
+    String(event?.consumption_portions_per_person ?? 1),
+  )
+  const [consumptionFieldKey, setConsumptionFieldKey] = useState(event?.consumption_field_key ?? '')
+  const [consumptionNote, setConsumptionNote] = useState(event?.consumption_note ?? '')
   const [enableAreaQuota, setEnableAreaQuota] = useState(Boolean(event?.enable_area_quota))
   const [ikhwanCapacity, setIkhwanCapacity] = useState(
     event?.ikhwan_capacity != null ? String(event.ikhwan_capacity) : '',
@@ -150,6 +157,11 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         setValidation('Kuota area ikhwan dan akhwat harus berupa bilangan bulat non-negatif.')
         return
       }
+      const parsedPortions = Number(consumptionPortions || 1)
+      if (!Number.isInteger(parsedPortions) || parsedPortions < 1 || parsedPortions > 20) {
+        setValidation('Jumlah porsi konsumsi per orang harus bilangan bulat antara 1 dan 20.')
+        return
+      }
       setValidation('')
       save.mutate(
         {
@@ -174,6 +186,10 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             is_private: isPrivate,
             require_approval: requireApproval,
             allow_reentry: allowReentry,
+            consumption_enabled: consumptionEnabled,
+            consumption_portions_per_person: parsedPortions,
+            consumption_field_key: consumptionFieldKey.trim(),
+            consumption_note: consumptionNote.trim(),
             timezone: zone.name,
             starts_at: date('starts_at'),
             registration_opens_at: opens,
@@ -418,6 +434,16 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         </label>
       </fieldset>
       <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
+      <EventConsumptionSettings
+        enabled={consumptionEnabled}
+        portionsPerPerson={consumptionPortions}
+        fieldKey={consumptionFieldKey}
+        note={consumptionNote}
+        onEnabledChange={setConsumptionEnabled}
+        onPortionsChange={setConsumptionPortions}
+        onFieldKeyChange={setConsumptionFieldKey}
+        onNoteChange={setConsumptionNote}
+      />
       <EventCustomizationFields
         themeColor={themeColor}
         ctaText={ctaText}

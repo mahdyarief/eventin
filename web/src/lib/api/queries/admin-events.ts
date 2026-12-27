@@ -268,6 +268,17 @@ export const adminEventQueries = {
         return data.data
       },
     }),
+  consumption: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'consumption', id],
+      enabled: Boolean(id),
+      refetchInterval: 20_000,
+      queryFn: async () => {
+        const { data } = await adminEvents.consumption(id)
+        if (!data.data) throw new Error(data.message ?? 'Rekap konsumsi tidak tersedia.')
+        return data.data
+      },
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {

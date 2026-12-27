@@ -8,6 +8,7 @@ import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager
 import CheckIn from '@/components/events/admin/CheckIn'
 import { EventEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
 import { EventCard, type DashboardPanel } from '@/components/events/admin/EventCard'
+import { EventConsumptionPanel } from '@/components/events/admin/EventConsumptionPanel'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import EventForm from '@/components/events/admin/EventForm'
 import { EventFormBuilder } from '@/components/events/admin/EventFormBuilder'
@@ -44,6 +45,7 @@ const titles = {
   staff: 'Atur akses panitia',
   attendees: 'Kelola peserta',
   monitor: 'Monitor kehadiran',
+  consumption: 'Rekap konsumsi',
   reports: 'Laporan & statistik',
   waitlist: 'Daftar tunggu',
   invites: 'Undangan privat',
@@ -212,6 +214,7 @@ export function Dashboard() {
               panel.mode === 'form' ||
               panel.mode === 'attendees' ||
               panel.mode === 'monitor' ||
+              panel.mode === 'consumption' ||
               panel.mode === 'reports' ||
               panel.mode === 'waitlist' ||
               panel.mode === 'invites' ||
@@ -241,6 +244,7 @@ export function Dashboard() {
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
             {panel.mode === 'monitor' && current && <AttendanceMonitorPanel event={current} />}
+            {panel.mode === 'consumption' && current && <EventConsumptionPanel event={current} />}
             {panel.mode === 'reports' && current && <EventReportsPanel event={current} />}
             {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
             {panel.mode === 'invites' && current && <InviteManager event={current} />}

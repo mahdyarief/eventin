@@ -152,6 +152,9 @@ func validateEvent(e *models.Event) error {
 	if err := normalizeWaitlistOfferHours(e); err != nil {
 		return err
 	}
+	if err := normalizeConsumptionSettings(e); err != nil {
+		return err
+	}
 	if e.StartsAt.IsZero() || e.RegistrationOpensAt.IsZero() || !e.RegistrationOpensAt.Before(e.RegistrationClosesAt) {
 		return apperr.New(apperr.KindBadRequest, "Periksa waktu pelaksanaan dan periode pendaftaran.")
 	}

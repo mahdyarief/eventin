@@ -23,6 +23,7 @@ import {
   Trash2,
   UserRoundPlus,
   Users,
+  Utensils,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -45,6 +46,7 @@ export type DashboardPanel =
         | 'staff'
         | 'attendees'
         | 'monitor'
+        | 'consumption'
         | 'reports'
         | 'waitlist'
         | 'invites'
@@ -193,6 +195,10 @@ export function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'monitor', id: event.id })}>
               <Activity />
               Monitor
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'consumption', id: event.id })}>
+              <Utensils />
+              Konsumsi
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'reports', id: event.id })}>
               <BarChart3 />

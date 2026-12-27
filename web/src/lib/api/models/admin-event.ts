@@ -31,6 +31,10 @@ export interface EventDraft {
   is_private?: boolean
   require_approval?: boolean
   allow_reentry?: boolean
+  consumption_enabled?: boolean
+  consumption_portions_per_person?: number
+  consumption_field_key?: string
+  consumption_note?: string
   status: EventStatus
   description_html?: string
   theme_color?: string
@@ -324,5 +328,42 @@ export interface EventMonitor {
   sessions: SessionMonitorStat[]
   gates: GateMonitorStat[]
   staff: StaffMonitorStat[]
+  generated_at: string
+}
+
+export interface ConsumptionSessionStat {
+  session_id: string | null
+  title: string
+  active_registrations: number
+  active_recipients: number
+  total_portions: number
+  cancelled_portions: number
+}
+
+export interface ConsumptionAreaStat {
+  area: string
+  active_registrations: number
+  active_recipients: number
+  total_portions: number
+  cancelled_portions: number
+}
+
+export interface EventConsumptionSummary {
+  event_id: string
+  enabled: boolean
+  portions_per_person: number
+  field_key?: string
+  note?: string
+  source: 'default' | 'form_field'
+  active_registrations: number
+  family_registrations: number
+  active_recipients: number
+  total_portions: number
+  cancelled_registrations: number
+  cancelled_recipients: number
+  cancelled_portions: number
+  pending_registrations: number
+  by_session: ConsumptionSessionStat[]
+  by_area: ConsumptionAreaStat[]
   generated_at: string
 }

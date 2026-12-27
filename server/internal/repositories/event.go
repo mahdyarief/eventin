@@ -21,7 +21,9 @@ const eventColumns = `
  e.registration_opens_at, e.registration_closes_at, e.capacity,
  e.enable_area_quota, e.ikhwan_capacity, e.akhwat_capacity, e.ikhwan_gate, e.akhwat_gate,
  e.allow_family_registration, e.max_tickets_per_contact, e.waitlist_offer_hours,
- e.is_private, e.require_approval, e.allow_reentry, e.status,
+ e.is_private, e.require_approval, e.allow_reentry,
+ e.consumption_enabled, e.consumption_portions_per_person, e.consumption_field_key, e.consumption_note,
+ e.status,
  e.cancelled_at, e.cancel_reason, e.archived_at, e.banner_file, e.description_html,
  e.theme_color, e.cta_text, e.extra_links, e.ticket_holder_info,
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.approval_status='approved' AND r.cancelled_at IS NULL),
@@ -45,7 +47,9 @@ func eventFields(e *models.Event) []any {
 	return []any{&e.ID, &e.Slug, &e.Title, &e.Speaker, &e.SpeakerID, &e.Location, &e.LocationID, &e.LocationMapsURL, &e.Gate, &e.StartsAt, &e.Timezone,
 		&e.RegistrationOpensAt, &e.RegistrationClosesAt, &e.Capacity,
 		&e.EnableAreaQuota, &e.IkhwanCapacity, &e.AkhwatCapacity, &e.IkhwanGate, &e.AkhwatGate,
-		&e.AllowFamilyRegistration, &e.MaxTicketsPerContact, &e.WaitlistOfferHours, &e.IsPrivate, &e.RequireApproval, &e.AllowReentry, &e.Status,
+		&e.AllowFamilyRegistration, &e.MaxTicketsPerContact, &e.WaitlistOfferHours, &e.IsPrivate, &e.RequireApproval, &e.AllowReentry,
+		&e.ConsumptionEnabled, &e.ConsumptionPortionsPerPerson, &e.ConsumptionFieldKey, &e.ConsumptionNote,
+		&e.Status,
 		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.BannerFile, &e.DescriptionHTML,
 		&e.ThemeColor, &e.CTAText, (*jsonbEventLinks)(&e.ExtraLinks), &e.TicketHolderInfo,
 		&e.Registered, &e.IkhwanRegistered, &e.AkhwatRegistered, &e.WaitlistOffered, &e.WaitlistWaiting, &e.PendingApprovals, &e.CheckedIn, &e.PageViews, &e.Role}
@@ -119,15 +123,16 @@ func validateEventUpdate(currentStatus, nextStatus, currentSlug, nextSlug string
 func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, error) {
 	maxTickets := effectiveMaxTicketsPerContact(e.AllowFamilyRegistration, e.MaxTicketsPerContact)
 	offerHours := effectiveWaitlistOfferHours(e.WaitlistOfferHours)
-	args := []any{e.Slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.EnableAreaQuota, e.IkhwanCapacity, e.AkhwatCapacity, e.IkhwanGate, e.AkhwatGate, e.AllowFamilyRegistration, maxTickets, offerHours, e.IsPrivate, e.RequireApproval, e.AllowReentry, e.Status, e.DescriptionHTML, e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo}
+	portionsPerPerson := effectivePortionsPerPerson(e.ConsumptionPortionsPerPerson)
+	args := []any{e.Slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.EnableAreaQuota, e.IkhwanCapacity, e.AkhwatCapacity, e.IkhwanGate, e.AkhwatGate, e.AllowFamilyRegistration, maxTickets, offerHours, e.IsPrivate, e.RequireApproval, e.AllowReentry, e.ConsumptionEnabled, portionsPerPerson, e.ConsumptionFieldKey, e.ConsumptionNote, e.Status, e.DescriptionHTML, e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo}
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	defer tx.Rollback()
 
-	query := `INSERT INTO events(slug,title,speaker,speaker_id,location,location_id,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,enable_area_quota,ikhwan_capacity,akhwat_capacity,ikhwan_gate,akhwat_gate,allow_family_registration,max_tickets_per_contact,waitlist_offer_hours,is_private,require_approval,allow_reentry,status,description_html,theme_color,cta_text,extra_links,ticket_holder_info)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29) RETURNING id`
+	query := `INSERT INTO events(slug,title,speaker,speaker_id,location,location_id,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,enable_area_quota,ikhwan_capacity,akhwat_capacity,ikhwan_gate,akhwat_gate,allow_family_registration,max_tickets_per_contact,waitlist_offer_hours,is_private,require_approval,allow_reentry,consumption_enabled,consumption_portions_per_person,consumption_field_key,consumption_note,status,description_html,theme_color,cta_text,extra_links,ticket_holder_info)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33) RETURNING id`
 	if e.ID != uuid.Nil {
 		// Registration also locks this row before checking capacity.
 		var slug, currentStatus string
@@ -143,8 +148,8 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 		}
 		args = append(args, e.ID)
 		query = `UPDATE events SET slug=$1,title=$2,speaker=$3,speaker_id=$4,location=$5,location_id=$6,gate=$7,starts_at=$8,timezone=$9,
-            registration_opens_at=$10,registration_closes_at=$11,capacity=$12,enable_area_quota=$13,ikhwan_capacity=$14,akhwat_capacity=$15,ikhwan_gate=$16,akhwat_gate=$17,allow_family_registration=$18,max_tickets_per_contact=$19,waitlist_offer_hours=$20,is_private=$21,require_approval=$22,allow_reentry=$23,status=$24,description_html=$25,
-            theme_color=$26,cta_text=$27,extra_links=$28,ticket_holder_info=$29 WHERE id=$30 RETURNING id`
+            registration_opens_at=$10,registration_closes_at=$11,capacity=$12,enable_area_quota=$13,ikhwan_capacity=$14,akhwat_capacity=$15,ikhwan_gate=$16,akhwat_gate=$17,allow_family_registration=$18,max_tickets_per_contact=$19,waitlist_offer_hours=$20,is_private=$21,require_approval=$22,allow_reentry=$23,consumption_enabled=$24,consumption_portions_per_person=$25,consumption_field_key=$26,consumption_note=$27,status=$28,description_html=$29,
+            theme_color=$30,cta_text=$31,extra_links=$32,ticket_holder_info=$33 WHERE id=$34 RETURNING id`
 	}
 	if err = tx.QueryRowContext(ctx, query, args...).Scan(&e.ID); err != nil {
 		var pg *pgconn.PgError
