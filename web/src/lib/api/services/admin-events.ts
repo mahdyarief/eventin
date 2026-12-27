@@ -6,6 +6,7 @@ import type {
   EventRole,
   CheckInRequest,
   CheckInResult,
+  CheckInCandidate,
   DuplicateEventInput,
   CreateRecurrencesInput,
   EventSession,
@@ -80,6 +81,10 @@ export const adminEvents = {
     api.post<ApiItemResponse<InviteCreateResult>>(`${events}/${id}/invites`, body),
   revokeInvite: ({ id, inviteId }: { id: string; inviteId: string }) =>
     api.post<ApiItemResponse<EventInvite>>(`${events}/${id}/invites/${inviteId}/revoke`),
+  searchCheckInAttendees: (id: string, q: string) =>
+    api.get<ApiItemResponse<CheckInCandidate[]>>(`${events}/${id}/checkins/search`, {
+      params: { q },
+    }),
   checkIn: (id: string, request: CheckInRequest) =>
     api.post<ApiItemResponse<CheckInResult>>(
       `${events}/${id}/checkins`,

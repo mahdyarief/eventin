@@ -36,6 +36,7 @@ func routes(r *fiber.App, app *app.Application) {
 
 	// ponytail: the limiters count in memory, so each replica has its own
 	// budget; give them shared storage once there is more than one instance.
+	r.Get("/api/v1/events/:id/checkins/search", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckInSearch)
 	r.Post("/api/v1/events/:id/checkins", m.Authorization, middlewares.ScanRateLimit(), h.Event.CheckIn)
 	v1 := r.Group("/api/v1", middlewares.RateLimit(apiRateLimit, exemptLoopback, exemptIPs))
 

@@ -8,6 +8,7 @@ import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import CheckInSearch from './CheckInSearch'
 
 const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
 
@@ -98,6 +99,11 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
           Pindai QR
         </Button>
       )}
+      <CheckInSearch
+        event={event}
+        disabled={check.isPending || camera}
+        onCheckIn={(registration_id) => verify({ registration_id })}
+      />
       <form className="grid gap-2 border-t pt-5" onSubmit={manual.onSubmit}>
         <label className="grid gap-2 font-medium">
           Kode tiket manual

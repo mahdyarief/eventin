@@ -59,8 +59,26 @@ export interface ManagedEvent extends EventDraft {
 
 export interface CheckInRequest {
   requestId?: string
-  credential: { code: string } | { token: string }
+  credential: { code: string } | { token: string } | { registration_id: string }
   gate: string
+}
+
+export type CheckInCandidateStatus =
+  'not_checked_in' | 'checked_in' | 'revoked' | 'cancelled' | 'pending' | 'rejected'
+
+export interface CheckInCandidate {
+  id: string
+  name: string
+  phone: string
+  session_title?: string
+  area?: string
+  gate?: string
+  approval_status: string
+  cancelled_at?: string | null
+  revoked: boolean
+  checked_at?: string | null
+  checked_in_gate?: string
+  status: CheckInCandidateStatus
 }
 
 export interface CheckInResult {

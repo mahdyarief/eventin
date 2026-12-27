@@ -176,8 +176,8 @@ func (r *EventRepository) replace(ctx context.Context, slug, condition string, c
 }
 
 type Scan struct {
-	EventID, UserID, RequestID uuid.UUID
-	Token, Code, Gate          string
+	EventID, UserID, RequestID, RegistrationID uuid.UUID
+	Token, Code, Gate                          string
 }
 
 func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, error) {
@@ -188,29 +188,27 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	}
 	defer tx.Rollback()
 
-	var allowed bool
-	err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users u WHERE u.id=$1 AND
-        (u.role='super_user' OR EXISTS(SELECT 1 FROM event_staff WHERE event_id=$2 AND user_id=u.id)))`, s.UserID, s.EventID).Scan(&allowed)
-	if err != nil {
+	if err = checkInAuthorizedTx(ctx, tx, s.EventID, s.UserID); err != nil {
 		return result, err
-	}
-	if !allowed {
-		return result, apperr.ErrForbidden
 	}
 
 	var ticket uuid.UUID
-	query := `SELECT t.id,r.name FROM tickets t JOIN registrations r ON r.id=t.registration_id
-        JOIN events e ON e.id=r.event_id WHERE r.event_id=$1 AND e.status IN ('published','closed') AND t.revoked_at IS NULL AND `
-	credential := s.Token
-	if s.Token != "" {
-		query += "t.token_hash=$2"
+	if s.RegistrationID != uuid.Nil {
+		ticket, result.Name, err = lockTicketByRegistrationTx(ctx, tx, s.EventID, s.RegistrationID)
 	} else {
-		query += "t.code_hash=$2"
-		credential = s.Code
-	}
-	err = tx.QueryRowContext(ctx, query+" FOR UPDATE OF t", s.EventID, digest(credential)).Scan(&ticket, &result.Name)
-	if errors.Is(err, sql.ErrNoRows) {
-		return result, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
+		query := `SELECT t.id,r.name FROM tickets t JOIN registrations r ON r.id=t.registration_id
+            JOIN events e ON e.id=r.event_id WHERE r.event_id=$1 AND e.status IN ('published','closed') AND t.revoked_at IS NULL AND `
+		credential := s.Token
+		if s.Token != "" {
+			query += "t.token_hash=$2"
+		} else {
+			query += "t.code_hash=$2"
+			credential = s.Code
+		}
+		err = tx.QueryRowContext(ctx, query+" FOR UPDATE OF t", s.EventID, digest(credential)).Scan(&ticket, &result.Name)
+		if errors.Is(err, sql.ErrNoRows) {
+			return result, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
+		}
 	}
 	if err != nil {
 		return result, err
@@ -229,7 +227,7 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	if s.RequestID != uuid.Nil {
 		var fingerprint []byte
 		var accepted bool
-		input := digest(s.Token + "\x00" + s.Code + "\x00" + s.Gate)
+		input := digest(s.Token + "\x00" + s.Code + "\x00" + s.RegistrationID.String() + "\x00" + s.Gate)
 		// A replay after a lost response must return the first outcome, even across processes.
 		err = tx.QueryRowContext(ctx, `INSERT INTO checkin_requests(event_id,user_id,request_id,ticket_id,fingerprint,accepted)
             VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,request_id)

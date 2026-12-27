@@ -93,6 +93,21 @@ type CheckIn struct {
 	Result    string    `json:"result"`
 }
 
+type CheckInCandidate struct {
+	ID             uuid.UUID  `json:"id"`
+	Name           string     `json:"name"`
+	Phone          string     `json:"phone"`
+	SessionTitle   string     `json:"session_title,omitempty"`
+	Area           string     `json:"area,omitempty"`
+	Gate           string     `json:"gate,omitempty"`
+	ApprovalStatus string     `json:"approval_status"`
+	CancelledAt    *time.Time `json:"cancelled_at,omitempty"`
+	Revoked        bool       `json:"revoked"`
+	CheckedAt      *time.Time `json:"checked_at,omitempty"`
+	CheckedInGate  string     `json:"checked_in_gate,omitempty"`
+	Status         string     `json:"status"`
+}
+
 type Attendee struct {
 	ID uuid.UUID `json:"id"`
 	Registration

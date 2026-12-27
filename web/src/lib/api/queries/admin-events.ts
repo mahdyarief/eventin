@@ -155,6 +155,13 @@ export const adminEventQueries = {
         void getQueryClient().invalidateQueries({ queryKey: [...key, 'invites', id] })
       },
     }),
+  checkInSearch: (id: string, q: string) =>
+    queryOptions({
+      queryKey: [...key, 'checkin-search', id, q.trim()],
+      enabled: Boolean(id && q.trim()),
+      staleTime: 0,
+      queryFn: async () => (await adminEvents.searchCheckInAttendees(id, q.trim())).data.data ?? [],
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {

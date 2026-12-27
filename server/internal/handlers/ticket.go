@@ -138,6 +138,64 @@ func scanRequestID(key string) (uuid.UUID, error) {
 	return id, nil
 }
 
+type checkInBody struct {
+	Code           string `json:"code"`
+	Token          string `json:"token"`
+	RegistrationID string `json:"registration_id"`
+	Gate           string `json:"gate"`
+}
+
+func parseCheckInCredential(body checkInBody, s *repositories.Scan) error {
+	s.Token = strings.TrimSpace(body.Token)
+	s.Code = strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(strings.TrimSpace(body.Code)))
+	rawRegID := strings.TrimSpace(body.RegistrationID)
+	s.Gate = strings.TrimSpace(body.Gate)
+
+	count := 0
+	if s.Token != "" {
+		count++
+	}
+	if s.Code != "" {
+		count++
+	}
+	if rawRegID != "" {
+		count++
+	}
+	if count != 1 || len(s.Code) > 64 || len(s.Token) > 256 || len(s.Gate) > 150 {
+		return apperr.New(apperr.KindBadRequest, "Gunakan satu QR, kode tiket, atau peserta yang valid.")
+	}
+	if rawRegID == "" {
+		return nil
+	}
+	regID, err := uuid.Parse(rawRegID)
+	if err != nil || regID == uuid.Nil {
+		return apperr.New(apperr.KindBadRequest, "ID peserta tidak valid.")
+	}
+	s.RegistrationID = regID
+	return nil
+}
+
+func (h *EventHandler) CheckInSearch(c fiber.Ctx) error {
+	id, err := pathID(c, "event")
+	if err != nil {
+		return err
+	}
+	user, err := lib.ContextGetUID(c)
+	if err != nil {
+		return err
+	}
+	query := strings.TrimSpace(c.Query("q"))
+	if len(query) > 150 {
+		return apperr.New(apperr.KindBadRequest, "Kata kunci pencarian terlalu panjang.")
+	}
+	items, err := h.repo().SearchCheckInAttendees(c.Context(), id, user, query)
+	if err != nil {
+		return err
+	}
+	c.Set("Cache-Control", "no-store")
+	return dtos.OK(c, items)
+}
+
 func (h *EventHandler) CheckIn(c fiber.Ctx) error {
 	id, err := pathID(c, "event")
 	if err != nil {
@@ -147,14 +205,13 @@ func (h *EventHandler) CheckIn(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	var body struct{ Code, Token, Gate string }
+	var body checkInBody
 	if err = readJSON(c, &body); err != nil {
 		return err
 	}
-	s := repositories.Scan{UserID: user, EventID: id, Gate: strings.TrimSpace(body.Gate), Token: strings.TrimSpace(body.Token)}
-	s.Code = strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(strings.TrimSpace(body.Code)))
-	if (s.Code == "") == (s.Token == "") || len(s.Code) > 64 || len(s.Token) > 256 || len(s.Gate) > 150 {
-		return apperr.New(apperr.KindBadRequest, "Gunakan satu QR atau kode tiket yang valid.")
+	s := repositories.Scan{UserID: user, EventID: id}
+	if err = parseCheckInCredential(body, &s); err != nil {
+		return err
 	}
 	s.RequestID, err = scanRequestID(c.Get("X-Idempotency-Key"))
 	if err != nil {
