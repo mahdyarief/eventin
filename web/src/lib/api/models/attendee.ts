@@ -2,6 +2,7 @@ import type { ManagedEvent } from './admin-event'
 
 export type AttendeeStatus = 'checked_in' | 'not_checked_in' | 'revoked'
 export type AttendeeStatusFilter = 'all' | AttendeeStatus
+export type RSVPStatus = 'pending' | 'attending' | 'not_attending'
 
 export interface Attendee {
   id: string
@@ -13,6 +14,9 @@ export interface Attendee {
   session_title?: string
   area?: 'ikhwan' | 'akhwat' | ''
   assigned_gate?: string
+  rsvp_status?: RSVPStatus
+  rsvp_updated_at?: string | null
+  cancelled_at?: string | null
   created_at: string
   checked_at: string | null
   gate: string

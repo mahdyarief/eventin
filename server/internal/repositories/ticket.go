@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -52,7 +53,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	}
 
 	var existing int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2`, e.ID, guest.Email).Scan(&existing); err != nil {
+	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2 AND cancelled_at IS NULL`, e.ID, guest.Email).Scan(&existing); err != nil {
 		return e, assigned, err
 	}
 	if err = checkContactQuota(e.AllowFamilyRegistration, e.MaxTicketsPerContact, existing, 1); err != nil {
@@ -103,7 +104,7 @@ func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, toke
 
 func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]models.MemberTicket, error) {
 	rows, err := r.queryContext(ctx, `SELECT `+eventColumns+`, '', reg.name, coalesce(s.title, ''), reg.area,
- COALESCE(NULLIF(reg.gate, ''), e.gate), ci.checked_at, ticket.revoked_at IS NOT NULL
+ COALESCE(NULLIF(reg.gate, ''), e.gate), reg.rsvp_status, ci.checked_at, reg.cancelled_at, ticket.revoked_at IS NOT NULL
  FROM registrations reg JOIN events e ON e.id=reg.event_id
  JOIN tickets ticket ON ticket.registration_id=reg.id
  LEFT JOIN event_sessions s ON s.id=reg.session_id
@@ -114,7 +115,7 @@ func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]mo
 	}
 	return collectRows(rows, func(row rowScanner) (models.MemberTicket, error) {
 		var ticket models.MemberTicket
-		fields := append(eventFields(&ticket.Event), &ticket.Name, &ticket.SessionTitle, &ticket.Area, &ticket.Gate, &ticket.CheckedAt, &ticket.Revoked)
+		fields := append(eventFields(&ticket.Event), &ticket.Name, &ticket.SessionTitle, &ticket.Area, &ticket.Gate, &ticket.RSVPStatus, &ticket.CheckedAt, &ticket.CancelledAt, &ticket.Revoked)
 		err := row.Scan(fields...)
 		return ticket, err
 	})
@@ -235,20 +236,26 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 }
 
 type TicketPreviewData struct {
+	Name             string
 	TicketHolderInfo string
 	SessionTitle     string
 	Area             string
 	Gate             string
+	RSVPStatus       string
+	RSVPUpdatedAt    *time.Time
+	CheckedAt        *time.Time
 }
 
 func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) (TicketPreviewData, error) {
 	var data TicketPreviewData
-	err := r.queryRowContext(ctx, `SELECT e.ticket_holder_info, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate)
+	err := r.queryRowContext(ctx, `SELECT r.name, e.ticket_holder_info, coalesce(s.title, ''), r.area,
+   COALESCE(NULLIF(r.gate, ''), e.gate), r.rsvp_status, r.rsvp_updated_at, c.checked_at
    FROM tickets t JOIN registrations r ON r.id=t.registration_id
    JOIN events e ON e.id=r.event_id
    LEFT JOIN event_sessions s ON s.id=r.session_id
+   LEFT JOIN checkins c ON c.ticket_id=t.id
    WHERE e.slug=$1 AND e.status IN ('published','closed','cancelled') AND t.token_hash=$2 AND t.revoked_at IS NULL`,
-		slug, digest(token)).Scan(&data.TicketHolderInfo, &data.SessionTitle, &data.Area, &data.Gate)
+		slug, digest(token)).Scan(&data.Name, &data.TicketHolderInfo, &data.SessionTitle, &data.Area, &data.Gate, &data.RSVPStatus, &data.RSVPUpdatedAt, &data.CheckedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return data, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
 	}

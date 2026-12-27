@@ -3,7 +3,7 @@ import { Ban, Mail, Pencil } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import type { Attendee, AttendeeStatus } from '@/lib/api/models/attendee'
+import type { Attendee, AttendeeStatus, RSVPStatus } from '@/lib/api/models/attendee'
 
 const statusMeta: Record<
   AttendeeStatus,
@@ -12,6 +12,15 @@ const statusMeta: Record<
   checked_in: { label: 'Hadir', variant: 'success' },
   not_checked_in: { label: 'Belum hadir', variant: 'secondary' },
   revoked: { label: 'Dibatalkan', variant: 'destructive' },
+}
+
+const rsvpMeta: Record<
+  RSVPStatus,
+  { label: string; variant: 'success' | 'secondary' | 'destructive' }
+> = {
+  pending: { label: 'Belum', variant: 'secondary' },
+  attending: { label: 'Hadir', variant: 'success' },
+  not_attending: { label: 'Tidak hadir', variant: 'destructive' },
 }
 
 interface AttendeeTableProps {
@@ -82,6 +91,7 @@ export function AttendeeTable({
             <th className="px-4 py-3">Peserta</th>
             <th className="px-4 py-3">WhatsApp</th>
             <th className="px-4 py-3">Status</th>
+            <th className="px-4 py-3">RSVP</th>
             <th className="px-4 py-3">Check-in</th>
             <th className="px-4 py-3 text-right">Aksi</th>
           </tr>
@@ -139,6 +149,18 @@ export function AttendeeTable({
                 <td className="px-4 py-3">
                   <Badge variant={meta.variant} appearance="light" size="sm">
                     {meta.label}
+                  </Badge>
+                  {attendee.cancelled_at && (
+                    <div className="mt-0.5 text-[11px] text-muted-foreground">Batal mandiri</div>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  <Badge
+                    variant={rsvpMeta[attendee.rsvp_status ?? 'pending'].variant}
+                    appearance="light"
+                    size="sm"
+                  >
+                    {rsvpMeta[attendee.rsvp_status ?? 'pending'].label}
                   </Badge>
                 </td>
                 <td className="px-4 py-3 text-xs text-muted-foreground">

@@ -34,12 +34,11 @@ func (h *EventHandler) TicketPreview(c fiber.Ctx) error {
 	var input struct {
 		Token string `json:"token"`
 	}
-	if err := readJSON(c, &input); err != nil || len(input.Token) != 43 {
-		return apperr.New(apperr.KindBadRequest, "Token tidak valid")
+	if err := readJSON(c, &input); err != nil {
+		return apperr.New(apperr.KindBadRequest, "Token tidak valid.")
 	}
-	raw, err := base64.RawURLEncoding.DecodeString(input.Token)
-	if err != nil || len(raw) != 32 {
-		return apperr.New(apperr.KindBadRequest, "Token tidak valid")
+	if err := validateTicketToken(input.Token); err != nil {
+		return err
 	}
 	preview, err := h.repo().VerifyTicket(c.Context(), c.Params("slug"), input.Token)
 	if err != nil {
@@ -51,11 +50,15 @@ func (h *EventHandler) TicketPreview(c fiber.Ctx) error {
 	}
 	c.Set("Cache-Control", "no-store")
 	return dtos.Get(c, fiber.Map{
+		"name":               preview.Name,
 		"qr":                 ticket.QR,
 		"ticket_holder_info": preview.TicketHolderInfo,
 		"session_title":      preview.SessionTitle,
 		"area":               preview.Area,
 		"gate":               preview.Gate,
+		"rsvp_status":        preview.RSVPStatus,
+		"rsvp_updated_at":    preview.RSVPUpdatedAt,
+		"checked_at":         preview.CheckedAt,
 	})
 }
 

@@ -43,17 +43,34 @@ export interface PublicEvent {
   form_fields?: EventFormField[]
 }
 
+export type RSVPStatus = 'pending' | 'attending' | 'not_attending'
+
 export interface Ticket {
   name?: string
   qr: string
   code: string
+  token?: string
   session_id?: string | null
   session_title?: string
   area?: 'ikhwan' | 'akhwat' | ''
   gate?: string
+  rsvp_status?: RSVPStatus
+  rsvp_updated_at?: string | null
+  cancelled_at?: string | null
+  checked_at?: string | null
   event: PublicEvent
   email_sent?: boolean
   ticket_holder_info?: string
+}
+
+export interface TicketRSVPState {
+  name: string
+  rsvp_status: RSVPStatus
+  rsvp_updated_at?: string | null
+  cancelled_at?: string | null
+  session_title?: string
+  area?: 'ikhwan' | 'akhwat' | ''
+  gate?: string
 }
 
 export interface Registration {
@@ -101,11 +118,22 @@ export const publicEvents = {
   preview: (slug: string, token: string) =>
     api.post<
       ApiItemResponse<{
+        name?: string
         qr: string
         ticket_holder_info?: string
         session_title?: string
         area?: 'ikhwan' | 'akhwat' | ''
         gate?: string
+        rsvp_status?: RSVPStatus
+        rsvp_updated_at?: string | null
+        checked_at?: string | null
       }>
     >(eventPath(slug) + '/ticket-preview', { token }),
+  updateRsvp: (slug: string, token: string, rsvp_status: Exclude<RSVPStatus, 'pending'>) =>
+    api.post<ApiItemResponse<TicketRSVPState>>(eventPath(slug) + '/ticket-rsvp', {
+      token,
+      rsvp_status,
+    }),
+  cancelTicket: (slug: string, token: string) =>
+    api.post<ApiItemResponse<TicketRSVPState>>(eventPath(slug) + '/ticket-cancel', { token }),
 }

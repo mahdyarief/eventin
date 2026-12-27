@@ -23,9 +23,9 @@ const eventColumns = `
  e.allow_family_registration, e.max_tickets_per_contact, e.status,
  e.cancelled_at, e.cancel_reason, e.archived_at, e.banner_file, e.description_html,
  e.theme_color, e.cta_text, e.extra_links, e.ticket_holder_info,
- (SELECT count(*) FROM registrations r WHERE r.event_id=e.id),
- (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='ikhwan'),
- (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='akhwat'),
+ (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.cancelled_at IS NULL),
+ (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='ikhwan' AND r.cancelled_at IS NULL),
+ (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='akhwat' AND r.cancelled_at IS NULL),
  (SELECT count(*) FROM registrations r JOIN tickets t ON t.registration_id=r.id
   JOIN checkins c ON c.ticket_id=t.id WHERE r.event_id=e.id),
  COALESCE((SELECT sum(pv.view_count) FROM event_page_views pv WHERE pv.event_id=e.id), 0)`

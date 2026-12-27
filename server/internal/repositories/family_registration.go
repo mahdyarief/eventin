@@ -111,7 +111,7 @@ func (r *EventRepository) RegisterFamily(
 	}
 
 	var existing int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2`, e.ID, req.Email).Scan(&existing); err != nil {
+	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2 AND cancelled_at IS NULL`, e.ID, req.Email).Scan(&existing); err != nil {
 		return uuid.Nil, e, assigned, err
 	}
 	if err = checkContactQuota(e.AllowFamilyRegistration, e.MaxTicketsPerContact, existing, len(req.Members)); err != nil {

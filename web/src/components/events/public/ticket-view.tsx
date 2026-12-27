@@ -1,4 +1,4 @@
-import { IconCircleCheck, IconDownload } from '@tabler/icons-react'
+import { IconCircleCheck, IconCircleX, IconDownload } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
 import type { Ticket } from '@/lib/api/queries/public-events'
 import { useOrganizer } from '@/lib/api/queries/organizer'
@@ -6,14 +6,32 @@ import { resolveThemeColor } from '@/lib/event-customization'
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketMetaDetails } from './TicketMetaDetails'
+import { TicketRSVPActions } from './TicketRSVPActions'
 
 export function TicketView({ ticket }: { ticket: Ticket }) {
   const image = useRef<HTMLImageElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
+  const [cancelled, setCancelled] = useState(Boolean(ticket.cancelled_at))
   const profile = useOrganizer()
   const accentColor = resolveThemeColor(ticket.event.theme_color)
   const holderInfo = ticket.ticket_holder_info ?? ticket.event.ticket_holder_info
+
+  if (cancelled) {
+    return (
+      <div className="space-y-3 text-center">
+        <IconCircleX size={40} className="mx-auto text-[#982e10]" aria-hidden />
+        <h2 className="text-2xl font-extrabold text-[#982e10]" role="status">
+          Tiket dibatalkan
+        </h2>
+        {ticket.name && <p className="font-semibold wrap-anywhere">{ticket.name}</p>}
+        <p className="text-sm text-[#526c66]">
+          Tiket ini sudah tidak berlaku dan 1 tempat telah dikembalikan ke kuota sesi &amp; area
+          terkait.
+        </p>
+      </div>
+    )
+  }
 
   function download() {
     if (!image.current) return
@@ -53,6 +71,15 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
         gate={ticket.gate || ticket.event.gate}
       />
       <TicketHolderInfoBox info={holderInfo} />
+      {ticket.token && ticket.event.status !== 'cancelled' && (
+        <TicketRSVPActions
+          slug={ticket.event.slug}
+          token={ticket.token}
+          initialStatus={ticket.rsvp_status}
+          checkedAt={ticket.checked_at}
+          onCancelled={() => setCancelled(true)}
+        />
+      )}
       <button
         type="button"
         onClick={download}

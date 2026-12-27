@@ -90,6 +90,9 @@ type Attendee struct {
 	RegistrationGroupID *uuid.UUID `json:"registration_group_id,omitempty"`
 	SessionTitle        string     `json:"session_title,omitempty"`
 	AssignedGate        string     `json:"assigned_gate,omitempty"`
+	RSVPStatus          string     `json:"rsvp_status"`
+	RSVPUpdatedAt       *time.Time `json:"rsvp_updated_at,omitempty"`
+	CancelledAt         *time.Time `json:"cancelled_at,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
 	CheckedAt           *time.Time `json:"checked_at"`
 	Gate                string     `json:"gate"`

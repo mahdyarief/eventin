@@ -96,6 +96,8 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Post("/:slug/ticket-requests", h.Event.RequestRecovery)
 	events.Post("/:slug/ticket-replacements", h.Event.Replace)
 	events.Post("/:slug/ticket-preview", h.Event.TicketPreview)
+	events.Post("/:slug/ticket-rsvp", h.Event.UpdateTicketRSVP)
+	events.Post("/:slug/ticket-cancel", h.Event.CancelTicket)
 
 	categories := v1.Group("/categories")
 	categories.Get("/", h.Category.List)

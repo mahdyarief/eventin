@@ -459,11 +459,16 @@ function TicketPreview({
         ticket={{
           event,
           code,
+          token,
+          name: preview.data.name,
           qr: preview.data.qr,
           ticket_holder_info: preview.data.ticket_holder_info,
           session_title: preview.data.session_title,
           area: preview.data.area,
           gate: preview.data.gate,
+          rsvp_status: preview.data.rsvp_status,
+          rsvp_updated_at: preview.data.rsvp_updated_at,
+          checked_at: preview.data.checked_at,
         }}
       />
     )

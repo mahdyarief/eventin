@@ -1,8 +1,19 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/providers/react-query'
-import { publicEvents, type FamilyRegistration, type Registration } from '../services/public-events'
+import {
+  publicEvents,
+  type FamilyRegistration,
+  type Registration,
+  type RSVPStatus,
+} from '../services/public-events'
 
-export type { FamilyTicketBatch, PublicEvent, Ticket } from '../services/public-events'
+export type {
+  FamilyTicketBatch,
+  PublicEvent,
+  RSVPStatus,
+  Ticket,
+  TicketRSVPState,
+} from '../services/public-events'
 
 const publicKey = ['public-events'] as const
 // The registration window may change even when the server returns identical dates.
@@ -63,6 +74,20 @@ export const publicEventQueries = {
       queryFn: async () => (await publicEvents.preview(slug, token)).data.data,
       retry: false,
       staleTime: Infinity,
+      gcTime: 0,
+    }),
+  updateRsvp: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (input: { token: string; rsvp_status: Exclude<RSVPStatus, 'pending'> }) =>
+        (await publicEvents.updateRsvp(slug, input.token, input.rsvp_status)).data.data,
+      gcTime: 0,
+    }),
+  cancelTicket: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (token: string) => (await publicEvents.cancelTicket(slug, token)).data.data,
+      onSettled: () => {
+        void getQueryClient().invalidateQueries({ queryKey: publicKey })
+      },
       gcTime: 0,
     }),
 }

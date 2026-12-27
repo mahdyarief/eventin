@@ -65,6 +65,14 @@ function FamilyTicketCard({
         <IconDownload size={17} aria-hidden />
         Simpan tiket
       </button>
+      {ticket.token && (
+        <a
+          href={`#ticket=${encodeURIComponent(ticket.token)}&code=${encodeURIComponent(ticket.code)}`}
+          className="block py-1 text-center text-xs font-bold text-[#086451] underline-offset-4 hover:underline"
+        >
+          Kelola RSVP / Batalkan tiket ini
+        </a>
+      )}
       {error && (
         <p role="alert" className="text-xs text-[#982e10]">
           Tiket gagal diunduh. Simpan tangkapan layar kode masuk.

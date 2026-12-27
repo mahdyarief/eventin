@@ -22,7 +22,7 @@ func scanEventSession(row rowScanner) (models.EventSession, error) {
 
 const eventSessionSelect = `
 	SELECT s.id, s.event_id, s.title, s.starts_at, s.ends_at, s.location, s.speaker, s.gate, s.capacity,
-	       (SELECT count(*) FROM registrations r WHERE r.event_id = s.event_id AND r.session_id = s.id),
+	       (SELECT count(*) FROM registrations r WHERE r.event_id = s.event_id AND r.session_id = s.id AND r.cancelled_at IS NULL),
 	       s.sort_order
 	FROM event_sessions s`
 
@@ -109,7 +109,7 @@ func (r *EventRepository) UpdateSession(ctx context.Context, eventID, sessionID 
 		SET title = $3, starts_at = $4, ends_at = $5, location = $6, speaker = $7, gate = $8, capacity = $9, sort_order = $10
 		WHERE s.event_id = $1 AND s.id = $2
 		RETURNING s.id, s.event_id, s.title, s.starts_at, s.ends_at, s.location, s.speaker, s.gate, s.capacity,
-		          (SELECT count(*) FROM registrations r WHERE r.event_id = s.event_id AND r.session_id = s.id),
+		          (SELECT count(*) FROM registrations r WHERE r.event_id = s.event_id AND r.session_id = s.id AND r.cancelled_at IS NULL),
 		          s.sort_order`,
 		eventID, sessionID, s.Title, s.StartsAt, s.EndsAt, s.Location, s.Speaker, s.Gate, s.Capacity, s.SortOrder)
 	return scanEventSession(row)
