@@ -184,3 +184,29 @@ export interface EventSessionInput {
   capacity?: number | null
   sort_order: number
 }
+
+export interface DailyRegistrationPoint {
+  date: string
+  count: number
+}
+
+export interface HourlyCheckInPoint {
+  hour: string
+  date: string
+  label: string
+  count: number
+}
+
+export interface EventReport {
+  event_id: string
+  timezone: string
+  capacity: number
+  registered: number
+  checked_in: number
+  no_show: number
+  attendance_rate: number
+  no_show_rate: number
+  daily_registrations: DailyRegistrationPoint[]
+  hourly_check_ins: HourlyCheckInPoint[]
+  generated_at: string
+}

@@ -14,6 +14,7 @@ import {
   EventLifecycleDialog,
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
+import { EventReportsPanel } from '@/components/events/admin/EventReportsPanel'
 import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
 import { InviteManager } from '@/components/events/admin/InviteManager'
 import StaffForm from '@/components/events/admin/StaffForm'
@@ -41,6 +42,7 @@ const titles = {
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
   attendees: 'Kelola peserta',
+  reports: 'Laporan & statistik',
   waitlist: 'Daftar tunggu',
   invites: 'Undangan privat',
   whatsapp: 'Templat WhatsApp',
@@ -207,6 +209,7 @@ export function Dashboard() {
               panel.mode === 'sessions' ||
               panel.mode === 'form' ||
               panel.mode === 'attendees' ||
+              panel.mode === 'reports' ||
               panel.mode === 'waitlist' ||
               panel.mode === 'invites' ||
               panel.mode === 'whatsapp' ||
@@ -234,6 +237,7 @@ export function Dashboard() {
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
+            {panel.mode === 'reports' && current && <EventReportsPanel event={current} />}
             {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
             {panel.mode === 'invites' && current && <InviteManager event={current} />}
             {panel.mode === 'whatsapp' && current && (

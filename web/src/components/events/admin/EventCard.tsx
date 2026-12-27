@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import {
   Archive,
   Ban,
+  BarChart3,
   CalendarDays,
   Clock,
   Copy,
@@ -40,6 +41,7 @@ export type DashboardPanel =
         | 'scan'
         | 'staff'
         | 'attendees'
+        | 'reports'
         | 'waitlist'
         | 'invites'
         | 'whatsapp'
@@ -182,6 +184,10 @@ export function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'attendees', id: event.id })}>
               <Users />
               Peserta{event.pending_approvals ? ` (${event.pending_approvals})` : ''}
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'reports', id: event.id })}>
+              <BarChart3 />
+              Laporan
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'invites', id: event.id })}>
               <Link2 />

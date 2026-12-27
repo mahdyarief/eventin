@@ -12,6 +12,7 @@ import type {
   ScanLogList,
   DuplicateEventInput,
   CreateRecurrencesInput,
+  EventReport,
   EventSession,
   EventSessionInput,
 } from '../models/admin-event'
@@ -70,6 +71,7 @@ export const adminEvents = {
     api.put<ApiItemResponse<EventStaffAssignment>>(`${events}/${id}/staff`, body),
   scanLogs: (id: string, params: ScanLogFilter) =>
     api.get<ApiItemResponse<ScanLogList>>(`${events}/${id}/checkins/logs`, { params }),
+  reports: (id: string) => api.get<ApiItemResponse<EventReport>>(`${events}/${id}/reports`),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
   ticketsPdf: (id: string) =>

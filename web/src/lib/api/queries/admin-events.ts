@@ -183,6 +183,17 @@ export const adminEventQueries = {
           offset: filter.offset ?? 0,
         },
     }),
+  reports: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'reports', id],
+      enabled: Boolean(id),
+      refetchInterval: 30_000,
+      queryFn: async () => {
+        const { data } = await adminEvents.reports(id)
+        if (!data.data) throw new Error(data.message ?? 'Laporan acara tidak tersedia.')
+        return data.data
+      },
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {
