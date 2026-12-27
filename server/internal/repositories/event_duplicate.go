@@ -88,6 +88,11 @@ func (r *EventRepository) CreateClones(ctx context.Context, creator uuid.UUID, c
 				return nil, err
 			}
 		}
+		if len(e.FormFields) > 0 {
+			if _, err := insertFormFieldsTx(ctx, tx, id, e.FormFields); err != nil {
+				return nil, err
+			}
+		}
 		if err := grantCloneManager(ctx, tx, id, creator); err != nil {
 			return nil, err
 		}

@@ -75,6 +75,20 @@ export const adminEventQueries = {
         refreshEvents()
       },
     }),
+  formFields: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'form-fields', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.formFields(id)).data.data ?? [],
+    }),
+  replaceFormFields: (id: string) =>
+    mutationOptions({
+      mutationFn: adminEvents.replaceFormFields,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'form-fields', id] })
+        refreshEvents()
+      },
+    }),
   assign: (id: string) =>
     mutationOptions({
       mutationFn: (body: { email: string; role: EventRole }) => adminEvents.assign(id, body),

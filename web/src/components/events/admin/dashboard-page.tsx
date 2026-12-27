@@ -7,6 +7,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  ListChecks,
   ListOrdered,
   MapPin,
   Pencil,
@@ -25,6 +26,7 @@ import CheckIn from '@/components/events/admin/CheckIn'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import EventForm from '@/components/events/admin/EventForm'
+import { EventFormBuilder } from '@/components/events/admin/EventFormBuilder'
 import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
 import {
   EventLifecycleDialog,
@@ -49,12 +51,14 @@ const titles = {
   create: 'Buat acara',
   edit: 'Ubah acara',
   sessions: 'Rundown & sesi',
+  form: 'Formulir pendaftaran',
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
   attendees: 'Kelola peserta',
 }
 type Panel =
-  { mode: 'create' } | { mode: 'edit' | 'sessions' | 'scan' | 'staff' | 'attendees'; id: string }
+  | { mode: 'create' }
+  | { mode: 'edit' | 'sessions' | 'form' | 'scan' | 'staff' | 'attendees'; id: string }
 type Filter = 'active' | 'archived' | 'all'
 const labels: Record<ManagedEvent['status'], string> = {
   draft: 'Draf',
@@ -220,6 +224,7 @@ export function Dashboard() {
               panel.mode === 'create' ||
               panel.mode === 'edit' ||
               panel.mode === 'sessions' ||
+              panel.mode === 'form' ||
               panel.mode === 'attendees'
                 ? 'xl'
                 : 'lg'
@@ -237,6 +242,9 @@ export function Dashboard() {
             )}
             {panel.mode === 'sessions' && current && (
               <EventSessionsEditor event={current} onDone={close} />
+            )}
+            {panel.mode === 'form' && current && (
+              <EventFormBuilder event={current} onDone={close} />
             )}
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
@@ -346,6 +354,10 @@ function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'sessions', id: event.id })}>
               <ListOrdered />
               Rundown
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'form', id: event.id })}>
+              <ListChecks />
+              Formulir
             </Button>
             <Button variant="ghost" onClick={onDuplicate}>
               <Copy />

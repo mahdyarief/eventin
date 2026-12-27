@@ -7,7 +7,9 @@ import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
+import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
 
+import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState, schedule } from './event-time'
 import { EventDescription } from './EventDescription'
 import { EventRundown } from './EventRundown'
@@ -106,6 +108,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const recovery = fragment.get('recover')
   const initialMode = recovery ? 'confirm' : 'register'
   const [mode, setMode] = useState(token ? 'preview' : initialMode)
+  const [answers, setAnswers] = useState<FormAnswers>({})
+  const formFields = event.form_fields ?? []
   const user = usePublicUser()
   const registration = useMutation(publicEventQueries.register(event.slug))
   const request = useMutation(publicEventQueries.request(event.slug))
@@ -126,7 +130,12 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         return
       }
       if (!open) return
-      registration.mutate({ name: values.name.trim(), email, phone: values.phone.trim() })
+      registration.mutate({
+        name: values.name.trim(),
+        email,
+        phone: values.phone.trim(),
+        answers: collectVisibleAnswers(formFields, answers),
+      })
     },
   )
   if (cancelled)
@@ -236,6 +245,13 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
                 maxLength={30}
               />
             </label>
+          )}
+          {!recovering && formFields.length > 0 && (
+            <DynamicFormFields
+              fields={formFields}
+              answers={answers}
+              onChange={(key, value) => setAnswers((prev) => ({ ...prev, [key]: value }))}
+            />
           )}
           <RequestError error={recovering ? request.error : registration.error} />
           <button className={primary} disabled={busy}>

@@ -78,6 +78,8 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Post("/:id/sessions", m.Authorization, idempotent, h.Event.CreateSession)
 	events.Patch("/:id/sessions/:sessionId", m.Authorization, idempotent, h.Event.UpdateSession)
 	events.Delete("/:id/sessions/:sessionId", m.Authorization, idempotent, h.Event.DeleteSession)
+	events.Get("/:id/form-fields", m.Authorization, h.Event.FormFields)
+	events.Put("/:id/form-fields", m.Authorization, idempotent, h.Event.ReplaceFormFields)
 	events.Get("/:id/attendees", m.Authorization, h.Event.Attendees)
 	events.Post("/:id/attendees", m.Authorization, idempotent, h.Event.AddAttendee)
 	events.Post("/:id/attendees/bulk", m.Authorization, idempotent, h.Event.BulkAttendees)

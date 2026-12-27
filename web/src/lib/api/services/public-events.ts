@@ -1,6 +1,7 @@
 import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
 import type { EventSession } from '../models/admin-event'
+import type { EventFormField } from '../models/event-form'
 
 export interface PublicEvent {
   id: string
@@ -23,6 +24,7 @@ export interface PublicEvent {
   cancel_reason?: string
   archived_at?: string | null
   sessions?: EventSession[]
+  form_fields?: EventFormField[]
 }
 
 export interface Ticket {
@@ -37,6 +39,7 @@ export interface Registration {
   name: string
   email: string
   phone?: string
+  answers?: Record<string, unknown>
 }
 
 const path = '/api/v1/events'

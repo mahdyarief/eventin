@@ -298,7 +298,12 @@ func (h *EventHandler) Duplicate(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	sourceFields, err := h.repo().ListFormFields(c.Context(), source.ID)
+	if err != nil {
+		return err
+	}
 	clone.Sessions = shiftEventSessions(sourceSessions, clone.StartsAt.Sub(source.StartsAt))
+	clone.FormFields = cloneFormFields(sourceFields)
 	clones := []models.Event{clone}
 	copiedFiles, err := h.assignBannerCopies(source.BannerFile, clones)
 	if err != nil {
@@ -339,8 +344,13 @@ func (h *EventHandler) CreateRecurrences(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	sourceFields, err := h.repo().ListFormFields(c.Context(), source.ID)
+	if err != nil {
+		return err
+	}
 	for i := range clones {
 		clones[i].Sessions = shiftEventSessions(sourceSessions, clones[i].StartsAt.Sub(source.StartsAt))
+		clones[i].FormFields = cloneFormFields(sourceFields)
 	}
 	copiedFiles, err := h.assignBannerCopies(source.BannerFile, clones)
 	if err != nil {

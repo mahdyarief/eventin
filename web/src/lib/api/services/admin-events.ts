@@ -11,6 +11,7 @@ import type {
   EventSession,
   EventSessionInput,
 } from '../models/admin-event'
+import type { EventFormField, EventFormFieldInput } from '../models/event-form'
 
 const events = '/api/v1/events'
 
@@ -53,6 +54,10 @@ export const adminEvents = {
     api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(
       `${events}/${id}/sessions/${sessionId}`,
     ),
+  formFields: (id: string) =>
+    api.get<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`),
+  replaceFormFields: ({ id, fields }: { id: string; fields: EventFormFieldInput[] }) =>
+    api.put<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`, { fields }),
   assign: (id: string, body: { email: string; role: EventRole }) =>
     api.put(`${events}/${id}/staff`, body),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>

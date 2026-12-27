@@ -68,7 +68,12 @@ func (r *EventRepository) Public(ctx context.Context, slug string) (models.Event
 	if err != nil {
 		return e, err
 	}
+	formFields, err := r.ListFormFields(ctx, e.ID)
+	if err != nil {
+		return e, err
+	}
 	e.Sessions = sessions
+	e.FormFields = formFields
 	return e, nil
 }
 

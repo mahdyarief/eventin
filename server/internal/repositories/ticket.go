@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 
 	"github.com/google/uuid"
@@ -44,12 +45,21 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 		return e, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 
+	answers := guest.Answers
+	if answers == nil {
+		answers = map[string]any{}
+	}
+	answersJSON, err := json.Marshal(answers)
+	if err != nil {
+		return e, err
+	}
+
 	var registration uuid.UUID
-	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone)
-        SELECT $1,$2,$3,$4 WHERE NOT EXISTS (
+	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,answers)
+        SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (
             SELECT 1 FROM registrations WHERE event_id=$1 AND lower(trim(email))=$3
         )
-        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone).Scan(&registration)
+        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, answersJSON).Scan(&registration)
 	if errors.Is(err, sql.ErrNoRows) {
 		return e, apperr.New(apperr.KindConflict, "Email sudah terdaftar. Gunakan pemulihan tiket.")
 	}
