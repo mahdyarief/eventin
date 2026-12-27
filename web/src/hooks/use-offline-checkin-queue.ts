@@ -1,9 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { axiosErrorMessage } from '@/lib/api/axios-error'
-import { adminEvents } from '@/lib/api/services/admin-events'
+import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import {
   clearByStatuses,
   enqueueScan,
@@ -20,6 +20,7 @@ import { useOnlineStatus } from './use-online-status'
 export function useOfflineCheckInQueue(eventId: string) {
   const isOnline = useOnlineStatus()
   const queryClient = useQueryClient()
+  const { mutateAsync: submitCheckIn } = useMutation(adminEventQueries.checkIn(eventId))
   const [items, setItems] = useState<OfflineScanItem[]>(() => loadQueue(eventId))
   const [isSyncing, setIsSyncing] = useState(false)
   const syncingRef = useRef(false)
@@ -41,15 +42,12 @@ export function useOfflineCheckInQueue(eventId: string) {
     try {
       const result = await syncPendingScans(
         eventId,
-        async (item) => {
-          const { data } = await adminEvents.checkIn(eventId, {
+        (item) =>
+          submitCheckIn({
             requestId: item.id,
             credential: item.credential,
             gate: item.gate,
-          })
-          if (!data.data) throw new Error(data.message ?? 'Tiket tidak dapat diverifikasi.')
-          return data.data
-        },
+          }),
         {
           formatError: axiosErrorMessage,
           onUpdate: (nextItems) => setItems(nextItems),
@@ -72,7 +70,7 @@ export function useOfflineCheckInQueue(eventId: string) {
       syncingRef.current = false
       setIsSyncing(false)
     }
-  }, [eventId, queryClient])
+  }, [eventId, queryClient, submitCheckIn])
 
   useEffect(() => {
     const cameBackOnline = !prevOnlineRef.current && isOnline
