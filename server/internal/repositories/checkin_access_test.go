@@ -2,10 +2,12 @@ package repositories
 
 import (
 	"database/sql"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
+	"eventin/internal/lib/apperr"
 	"eventin/internal/models"
 )
 
@@ -143,5 +145,75 @@ func TestBuildScanLogWhere(t *testing.T) {
 	}
 	if args[0] != eventID || args[1] != staffID || args[2] != models.ScanStatusWrongSession || args[3] != "Gerbang A" || args[4] != sessionID {
 		t.Fatalf("unexpected args order: %+v", args)
+	}
+}
+
+func TestTicketCredentialQuery(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		scan    Scan
+		wantCol string
+	}{
+		{name: "qr token", scan: Scan{Token: "tok-123"}, wantCol: "t.token_hash"},
+		{name: "manual code", scan: Scan{Code: "CODE123"}, wantCol: "t.code_hash"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			byEvent, crossEvent, hash := ticketCredentialQuery(tc.scan)
+			if len(hash) == 0 {
+				t.Fatal("expected non-empty digest hash")
+			}
+			if !strings.Contains(byEvent, "r.event_id = $1 AND "+tc.wantCol+" = $2") {
+				t.Fatalf("unexpected byEvent query: %s", byEvent)
+			}
+			if !strings.Contains(crossEvent, "WHERE "+tc.wantCol+" = $1 LIMIT 1") {
+				t.Fatalf("unexpected crossEvent query: %s", crossEvent)
+			}
+			if strings.Contains(crossEvent, "$2") {
+				t.Fatalf("crossEvent query must not reference $2: %s", crossEvent)
+			}
+		})
+	}
+}
+
+func TestBuildDeniedScanLogCrossEvent(t *testing.T) {
+	eventID := uuid.New()
+	otherEventID := uuid.New()
+	staffID := uuid.New()
+	ticketID := uuid.New()
+	regID := uuid.New()
+	sessionID := uuid.New()
+	scan := Scan{EventID: eventID, UserID: staffID, Token: "tok"}
+
+	cross := ticketCheckInMeta{
+		TicketID:       ticketID,
+		RegistrationID: regID,
+		EventID:        otherEventID,
+		Name:           "Peserta Acara Lain",
+		SessionID:      &sessionID,
+		HasTicket:      true,
+	}
+	logCross := buildDeniedScanLog(scan, "Gerbang A", models.ScanMethodQR, models.ScanStatusWrongEvent, "Tiket terdaftar untuk acara lain.", cross)
+	if logCross.TicketID != nil || logCross.RegistrationID != nil || logCross.SessionID != nil || logCross.AttendeeName != "" {
+		t.Fatalf("cross-event scan log leaked foreign event metadata: %+v", logCross)
+	}
+	if logCross.EventID != eventID || logCross.Status != models.ScanStatusWrongEvent {
+		t.Fatalf("unexpected cross-event log envelope: %+v", logCross)
+	}
+
+	same := cross
+	same.EventID = eventID
+	logSame := buildDeniedScanLog(scan, "Gerbang A", models.ScanMethodQR, models.ScanStatusRevoked, "Tiket sudah dicabut.", same)
+	if logSame.TicketID == nil || *logSame.TicketID != ticketID ||
+		logSame.RegistrationID == nil || *logSame.RegistrationID != regID ||
+		logSame.SessionID == nil || *logSame.SessionID != sessionID ||
+		logSame.AttendeeName != "Peserta Acara Lain" {
+		t.Fatalf("same-event scan log missing metadata: %+v", logSame)
+	}
+
+	if status, _ := apperr.From(checkInAccessError(models.ScanStatusWrongEvent, "Tiket terdaftar untuk acara lain.")); status != 404 {
+		t.Fatalf("wrong event status = %d, want 404", status)
+	}
+	if status, _ := apperr.From(checkInAccessError(models.ScanStatusRevoked, "Tiket sudah dicabut.")); status != 404 {
+		t.Fatalf("revoked status = %d, want 404", status)
 	}
 }

@@ -165,6 +165,40 @@ func scanTicketMeta(row rowScanner) (ticketCheckInMeta, error) {
 	return m, nil
 }
 
+func ticketCredentialQuery(s Scan) (byEvent, crossEvent string, hash []byte) {
+	col := "t.code_hash"
+	credential := s.Code
+	if s.Token != "" {
+		col = "t.token_hash"
+		credential = s.Token
+	}
+	byEvent = ticketMetaSelect + ` WHERE r.event_id = $1 AND ` + col + ` = $2 FOR UPDATE OF t`
+	crossEvent = ticketMetaSelect + ` WHERE ` + col + ` = $1 LIMIT 1`
+	return byEvent, crossEvent, digest(credential)
+}
+
+func buildDeniedScanLog(s Scan, gate, method, status, msg string, meta ticketCheckInMeta) models.ScanLog {
+	log := models.ScanLog{
+		EventID:   s.EventID,
+		ScannedBy: s.UserID,
+		Gate:      gate,
+		Method:    method,
+		Status:    status,
+		Message:   msg,
+	}
+	if meta.EventID == s.EventID {
+		if meta.HasTicket {
+			ticketID := meta.TicketID
+			log.TicketID = &ticketID
+		}
+		regID := meta.RegistrationID
+		log.RegistrationID = &regID
+		log.SessionID = meta.SessionID
+		log.AttendeeName = meta.Name
+	}
+	return log
+}
+
 func lookupTicketMetaTx(ctx context.Context, tx *sql.Tx, s Scan) (ticketCheckInMeta, bool, error) {
 	if s.RegistrationID != uuid.Nil {
 		m, err := scanTicketMeta(tx.QueryRowContext(ctx,
@@ -175,23 +209,13 @@ func lookupTicketMetaTx(ctx context.Context, tx *sql.Tx, s Scan) (ticketCheckInM
 		}
 		return m, err == nil, err
 	}
-	cond := "t.code_hash = $2"
-	credential := s.Code
-	if s.Token != "" {
-		cond = "t.token_hash = $2"
-		credential = s.Token
-	}
-	hash := digest(credential)
-	m, err := scanTicketMeta(tx.QueryRowContext(ctx,
-		ticketMetaSelect+` WHERE r.event_id = $1 AND `+cond+` FOR UPDATE OF t`,
-		s.EventID, hash))
+	byEventQuery, crossEventQuery, hash := ticketCredentialQuery(s)
+	m, err := scanTicketMeta(tx.QueryRowContext(ctx, byEventQuery, s.EventID, hash))
 	if !errors.Is(err, sql.ErrNoRows) {
 		return m, err == nil, err
 	}
 	// Check across events to distinguish a wrong-event ticket from an unknown credential.
-	other, err := scanTicketMeta(tx.QueryRowContext(ctx,
-		ticketMetaSelect+` WHERE `+cond+` LIMIT 1`,
-		hash))
+	other, err := scanTicketMeta(tx.QueryRowContext(ctx, crossEventQuery, hash))
 	if errors.Is(err, sql.ErrNoRows) {
 		return other, false, nil
 	}

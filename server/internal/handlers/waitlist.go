@@ -74,7 +74,16 @@ func (h *EventHandler) JoinWaitlist(c fiber.Ctx) error {
 	if err := validateWaitlistJoinRequest(&req); err != nil {
 		return err
 	}
-	entry, _, err := h.repo().JoinWaitlist(c.Context(), c.Params("slug"), req)
+	slug := c.Params("slug")
+	event, err := h.repo().Public(c.Context(), slug)
+	if err != nil {
+		return err
+	}
+	req.Answers, err = ValidateAnswers(event.FormFields, req.Answers)
+	if err != nil {
+		return err
+	}
+	entry, _, err := h.repo().JoinWaitlist(c.Context(), slug, req)
 	if err != nil {
 		return err
 	}
@@ -120,6 +129,20 @@ func (h *EventHandler) ClaimWaitlistOffer(c fiber.Ctx) error {
 	ticket.SessionTitle = assigned.SessionTitle
 	ticket.Area = assigned.Area
 	ticket.Gate = assigned.Gate
+	if event.RequireApproval {
+		pending := models.Ticket{
+			Name:            entry.Name,
+			SessionID:       assigned.SessionID,
+			SessionTitle:    assigned.SessionTitle,
+			Area:            assigned.Area,
+			Gate:            assigned.Gate,
+			ApprovalStatus:  models.ApprovalStatusPending,
+			PendingApproval: true,
+			Event:           event,
+		}
+		c.Set("Cache-Control", "no-store")
+		return dtos.Created(c, pending, "Pendaftaran dari daftar tunggu diterima dan menunggu persetujuan admin.")
+	}
 	if err = h.prepareTicket(&ticket); err != nil {
 		return err
 	}
