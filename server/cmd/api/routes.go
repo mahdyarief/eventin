@@ -150,7 +150,7 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Post("/:slug/waitlist", h.Event.JoinWaitlist)
 	events.Post("/:slug/waitlist/preview", h.Event.PreviewWaitlistOffer)
 	events.Post("/:slug/waitlist/claim", h.Event.ClaimWaitlistOffer)
-	events.Post("/:slug/ticket-requests", h.Event.RequestRecovery)
+	events.Post("/:slug/ticket-requests", middlewares.TicketRecoveryRateLimit(exemptLoopback, exemptIPs), h.Event.RequestRecovery)
 	events.Post("/:slug/ticket-replacements", h.Event.Replace)
 	events.Post("/:slug/ticket-preview", h.Event.TicketPreview)
 	events.Post("/:slug/ticket-pdf", h.Event.DownloadTicketPDF)

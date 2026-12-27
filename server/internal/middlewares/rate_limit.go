@@ -50,3 +50,18 @@ func PageViewRateLimit(exemptLoopback bool, exemptIPs []string) fiber.Handler {
 		LimitReached: func(c fiber.Ctx) error { return apperr.ErrTooManyRequests },
 	})
 }
+
+// TicketRecoveryRateLimit limits public ticket recovery requests per IP and event slug.
+func TicketRecoveryRateLimit(exemptLoopback bool, exemptIPs []string) fiber.Handler {
+	return limiter.New(limiter.Config{
+		Next: func(c fiber.Ctx) bool {
+			return slices.Contains(exemptIPs, c.IP()) || (exemptLoopback && c.IP() == "127.0.0.1")
+		},
+		Max:        5,
+		Expiration: time.Minute,
+		KeyGenerator: func(c fiber.Ctx) string {
+			return c.IP() + ":" + c.Params("slug")
+		},
+		LimitReached: func(c fiber.Ctx) error { return apperr.ErrTooManyRequests },
+	})
+}

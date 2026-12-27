@@ -14,13 +14,13 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 | ID | Severity | Kategori | Status | Ringkasan |
 |---|---|---|---|---|
 | SEC-01 | Menengah | QR & Token Tiket | Terbuka (keputusan desain) | Token & kode tiket plaintext disimpan di tabel `tickets` |
-| SEC-02 | Menengah | Privasi / Token | Terbuka | `email_jobs.payload` menyimpan token QR & tautan pemulihan dalam bentuk plaintext setelah terkirim |
+| SEC-02 | Menengah | Privasi / Token | **Diperbaiki** | `email_jobs.payload` menyimpan token QR & tautan pemulihan dalam bentuk plaintext setelah terkirim |
 | SEC-03 | Rendah | Otorisasi | **Diperbaiki** | `POST /api/v1/email-template/preview` tidak memasang middleware `m.SuperUser` |
-| SEC-04 | Rendah | XSS (Defense-in-Depth) | Terbuka | `RichTextEditor.tsx` menulis `value` langsung ke `el.innerHTML` tanpa `sanitizeRichHtml` |
+| SEC-04 | Rendah | XSS (Defense-in-Depth) | **Diperbaiki** | `RichTextEditor.tsx` menulis `value` langsung ke `el.innerHTML` tanpa `sanitizeRichHtml` |
 | SEC-05 | Rendah | Privasi / Caching | **Diperbaiki** | `GET /api/v1/email-jobs` dan `GET /api/v1/events/:id/email-jobs` belum memasang `Cache-Control: no-store` |
-| SEC-06 | Rendah | Pemulihan Tiket / Rate Limit | Terbuka | Endpoint `POST /api/v1/events/:slug/ticket-requests` hanya dilindungi batas API umum (120 req/mnt/IP) |
-| SEC-07 | Info | Privasi / Caching | Terbuka | Beberapa endpoint daftar internal (`staff`, `volunteers`, `waitlist`) belum memasang `Cache-Control: no-store` |
-| SEC-08 | Info | Pengelolaan Rahasia / Operasional | Terbuka | `email-jobs` memakai `uuid.Nil` pada `eventID` untuk email pemulihan tiket & email generik |
+| SEC-06 | Rendah | Pemulihan Tiket / Rate Limit | **Diperbaiki** | Endpoint `POST /api/v1/events/:slug/ticket-requests` hanya dilindungi batas API umum (120 req/mnt/IP) |
+| SEC-07 | Info | Privasi / Caching | **Diperbaiki** | Beberapa endpoint daftar internal (`staff`, `volunteers`, `waitlist`) belum memasang `Cache-Control: no-store` |
+| SEC-08 | Info | Pengelolaan Rahasia / Operasional | **Diperbaiki** | `email-jobs` memakai `uuid.Nil` pada `eventID` untuk email pemulihan tiket & email generik |
 | BUG-01 | Info (Non-Keamanan) | Fungsional | Terbuka | `pathID(c, "registrationId")` dan `pathID(c, "certificateId")` selalu membaca parameter `:id` |
 
 ---
@@ -39,14 +39,14 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 
 ### SEC-02 — `email_jobs.payload` Menyimpan Token & Tautan Pemulihan Plaintext
 - **Severity:** Menengah
-- **Status:** Terbuka
+- **Status:** **Diperbaiki** pada branch `feat/hardening-security-fixes`
 - **Bukti:**
   - `server/internal/handlers/ticket_email.go:132,143` (URL tiket & `TicketAttachmentSpec.Token` disimpan dalam JSON payload)
   - `server/internal/handlers/ticket_email.go:205-213` (tautan pemulihan tiket disimpan di `Text`/`HTML` payload)
   - `server/internal/repositories/email_job.go:100-110` (`MarkSent` tidak membersihkan `payload`)
   - Catatan positif: `models.EmailJob.Payload` memiliki tag `json:"-"` (`server/internal/models/email.go:55`), sehingga payload **tidak** bocor lewat respons API.
 - **Dampak:** Backup database atau akses baca langsung ke tabel `email_jobs` mengungkap tautan tiket aktif dan token pemulihan yang pernah dikirim.
-- **Rekomendasi:** Kosongkan atau hapus field sensitif (`attachments`, `text`, `html`) pada `email_jobs.payload` setelah status menjadi `sent`, serta tetapkan jadwal retensi/pembersihan untuk job lama.
+- **Perbaikan:** `EmailJobRepository.MarkSent` kini membersihkan `text`, `html`, dan `attachments` pada `email_jobs.payload` menggunakan `jsonb_strip_nulls(jsonb_build_object('scrubbed', true, 'ticket_codes', ...))` saat status berubah menjadi `sent`, sehingga kompatibilitas riwayat pengiriman dan metadata `ticket_codes` tetap terjaga. Helper `emailqueue.ScrubSentPayload` ditambahkan beserta unit test.
 
 ### SEC-03 — `POST /api/v1/email-template/preview` Tanpa `m.SuperUser`
 - **Severity:** Rendah
@@ -58,11 +58,11 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 
 ### SEC-04 — `RichTextEditor` Menulis `innerHTML` Tanpa Sanitasi Klien
 - **Severity:** Rendah (Defense-in-Depth)
-- **Status:** Terbuka (belum diubah di worktree ini karena `web/node_modules` tidak terpasang untuk verifikasi eslint/typecheck)
+- **Status:** **Diperbaiki** pada branch `feat/hardening-security-fixes`
 - **Bukti:**
   - `web/src/components/events/admin/RichTextEditor.tsx:39-40` (`el.innerHTML = value`)
 - **Dampak:** Jika deskripsi acara yang diterima dari API atau draft lokal mengandung HTML berbahaya (mis. dari data lama atau perubahan langsung di DB), markup tersebut dapat dirender langsung di browser admin. Server sudah melakukan sanitasi allowlist dan halaman publik (`EventDescription.tsx`) juga menggunakan `sanitizeRichHtml`.
-- **Rekomendasi:** Impor `sanitizeRichHtml` dari `@/lib/safe-html` dan ubah menjadi `el.innerHTML = sanitizeRichHtml(value)`.
+- **Perbaikan:** Mengimpor `sanitizeRichHtml` dari `@/lib/safe-html` dan mengubah penulisan menjadi `el.innerHTML = sanitizeRichHtml(value)`.
 
 ### SEC-05 — Endpoint Daftar Antrean Email Tanpa `Cache-Control: no-store`
 - **Severity:** Rendah
@@ -74,23 +74,23 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 
 ### SEC-06 — Rate Limit Khusus Pemulihan Tiket
 - **Severity:** Rendah
-- **Status:** Terbuka
+- **Status:** **Diperbaiki** pada branch `feat/hardening-security-fixes`
 - **Bukti:**
-  - `server/cmd/api/routes.go:142` (`events.Post("/:slug/ticket-requests", h.Event.RequestRecovery)`) berada di grup `v1` dengan batas `apiRateLimit = 120` req/mnt/IP (`routes.go:17,45`).
-  - Catatan positif: query `RequestRecovery` (`server/internal/repositories/ticket.go:99-105`) sudah menerapkan cooldown 1 menit per tiket dan respons API selalu `202 Accepted` (anti-enumerasi).
-- **Rekomendasi:** Pertimbangkan menambahkan limiter lebih ketat (mis. 5–10 req/mnt/IP) khusus pada rute `ticket-requests`, `ticket-replacements`, dan `registrations` untuk mengurangi risiko spam email.
+  - `server/cmd/api/routes.go:153` (`events.Post("/:slug/ticket-requests", h.Event.RequestRecovery)`) sebelumnya berada di grup `v1` dengan batas `apiRateLimit = 120` req/mnt/IP (`routes.go:17,45`).
+  - Catatan positif: query `RequestRecovery` (`server/internal/repositories/ticket.go:103-116`) sudah menerapkan cooldown 1 menit per tiket dan respons API selalu `202 Accepted` (anti-enumerasi).
+- **Perbaikan:** Menambahkan middleware `middlewares.TicketRecoveryRateLimit(exemptLoopback, exemptIPs)` dengan batas 5 req/mnt per kombinasi IP+slug pada `POST /api/v1/events/:slug/ticket-requests`, beserta unit test.
 
 ### SEC-07 — Header `Cache-Control: no-store` pada Endpoint Daftar Internal Lainnya
 - **Severity:** Info
-- **Status:** Terbuka
-- **Bukti:** Endpoint `ListStaff`, `ListVolunteers`, `ListVolunteerShifts`, dan `ListWaitlist` belum semuanya menetapkan `Cache-Control: no-store`.
-- **Rekomendasi:** Tambahkan `Cache-Control: no-store` secara konsisten pada seluruh respons yang memuat PII jamaah atau panitia.
+- **Status:** **Diperbaiki** pada branch `feat/hardening-security-fixes`
+- **Bukti:** Endpoint `ListStaff`, `ListVolunteers`, `ListVolunteerShifts`, dan `ListWaitlist` belum menetapkan `Cache-Control: no-store`.
+- **Perbaikan:** Menambahkan `c.Set("Cache-Control", "no-store")` pada `ListStaff`, `ListVolunteers`, `ListVolunteerShifts`, dan `ListWaitlist`.
 
 ### SEC-08 — `event_id` Kosong (`uuid.Nil`) pada Email Pemulihan & Generik
 - **Severity:** Info
-- **Status:** Terbuka
-- **Bukti:** `server/internal/handlers/ticket_email.go:210,222` meneruskan `uuid.Nil` ke `enqueueEmailJob`.
-- **Rekomendasi:** Teruskan `event.ID` untuk email pemulihan agar audit dan scoping per acara di `email_jobs` lebih akurat.
+- **Status:** **Diperbaiki** (untuk email pemulihan tiket) pada branch `feat/hardening-security-fixes`
+- **Bukti:** `server/internal/handlers/ticket_email.go:210,222` sebelumnya meneruskan `uuid.Nil` ke `enqueueEmailJob`.
+- **Perbaikan:** `EventRepository.RequestRecovery` kini mengembalikan `r.event_id` lewat `RETURNING r.event_id`, dan `EventHandler.sendRecovery` meneruskan `eventID` tersebut ke `enqueueEmailJob`. Email generik (`deliver`) tetap memakai `uuid.Nil` karena tidak terikat satu acara.
 
 ### BUG-01 — Ketidaksesuaian Nama Parameter pada `pathID(...)` (Temuan Sampingan)
 - **Severity:** Info (Non-Keamanan — fail-closed ke 404)

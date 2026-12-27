@@ -64,10 +64,32 @@ type TicketAttachmentSpec struct {
 
 // JobPayload is the JSON payload persisted in email_jobs.payload.
 type JobPayload struct {
-	Text        string                 `json:"text"`
-	HTML        string                 `json:"html"`
+	Text        string                 `json:"text,omitempty"`
+	HTML        string                 `json:"html,omitempty"`
 	Attachments []TicketAttachmentSpec `json:"attachments,omitempty"`
 	TicketCodes []string               `json:"ticket_codes,omitempty"`
+	Scrubbed    bool                   `json:"scrubbed,omitempty"`
+}
+
+// ScrubSentPayload strips sensitive delivery contents (text, html, and QR
+// attachment tokens) from a job payload after it has been sent, preserving
+// non-sensitive ticket_codes metadata for delivery history compatibility.
+func ScrubSentPayload(raw json.RawMessage) json.RawMessage {
+	var payload JobPayload
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &payload); err != nil {
+			return json.RawMessage(`{"scrubbed":true}`)
+		}
+	}
+	scrubbed := JobPayload{
+		TicketCodes: payload.TicketCodes,
+		Scrubbed:    true,
+	}
+	out, err := json.Marshal(scrubbed)
+	if err != nil {
+		return json.RawMessage(`{"scrubbed":true}`)
+	}
+	return out
 }
 
 // WorkerOptions configures the background email queue worker loop.

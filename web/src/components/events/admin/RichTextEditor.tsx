@@ -12,7 +12,7 @@ import {
 import { useEffect, useRef, type ClipboardEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { safeUrlInput } from '@/lib/safe-html'
+import { safeUrlInput, sanitizeRichHtml } from '@/lib/safe-html'
 
 interface RichTextEditorProps {
   value: string
@@ -37,7 +37,7 @@ export function RichTextEditor({ value, onChange, maxLength = 20000 }: RichTextE
   useEffect(() => {
     const el = editorRef.current
     if (!el || el.innerHTML === value) return
-    el.innerHTML = value
+    el.innerHTML = sanitizeRichHtml(value)
   }, [value])
 
   function emitChange() {
