@@ -34,5 +34,8 @@ func (h *meHandler) Get(c fiber.Ctx) error {
 }
 
 func (h *meHandler) Options(c fiber.Ctx) error {
-	return dtos.OK(c, fiber.Map{"signup_enabled": h.app.Config.Auth.EmailEnabled()})
+	return dtos.OK(c, fiber.Map{
+		"signup_enabled": h.app.Config.Auth.EmailEnabled(),
+		"google_enabled": h.app.Config.Auth.GoogleEnabled(),
+	})
 }

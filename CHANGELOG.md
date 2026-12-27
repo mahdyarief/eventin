@@ -16,7 +16,14 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ### Diperbaiki
 - **PR #13 (`c9925e9`) — Perbaikan 3 bug P0 (evaluasi Codex Astra 6.3)**: penyelesaian temuan P0-1, P0-2, dan P0-3 pada kuota sesi/area, akses check-in, dan penyimpanan jawaban/undangan daftar tunggu (migrasi `000029_waitlist_answers_invite`) (`56a10a9`).
-- **PR #14 (`d966e3b`) — Perbaikan P1 wave 1**: idempotensi & penguncian transaksi check-in (P1-1), pembersihan payload `ticket_codes` pada `email_jobs` setelah terkirim (P1-3), penghitungan `checked_out` pada laporan acara, pengabaian check-in `undone` pada RSVP, serta penyalinan pengaturan lengkap saat duplikasi acara (`b196cc8`, `89c2bd1`).
+- **PR #14 (`d966e3b`) — Perbaikan P1 wave 1**: idempotensi & penguncian transaksi check-in (P1-1), pembersihan payload `ticket_codes` pada `email_jobs` setelah terkirim (P1-3 / SEC-02), penghitungan `checked_out` pada laporan acara, pengabaian check-in `undone` pada RSVP, serta penyalinan pengaturan lengkap saat duplikasi acara (`b196cc8`, `89c2bd1`).
+- **PR #15 (`10a61a3`) — Perbaikan P1 wave 2**:
+  - Isolasi penyimpanan antrean check-in offline per pengguna, redaksi kredensial setelah sinkronisasi, dan penambahan eksekusi tes web pada `Makefile` (`c38ca84`).
+  - Reservasi kuota pada penawaran daftar tunggu (waitlist), penyaringan impor peserta aktif, dan sinkronisasi pengingat tiket (`1ee2c47`).
+  - Pemulihan tiket keluarga berdasarkan `registration_id` serta pembaruan dokumentasi operasional di [docs/operasional-dan-rilis.md](docs/operasional-dan-rilis.md) (`9411d98`).
+- **P2 Google OAuth & rekonsiliasi dokumentasi (`fix/p2-google-and-docs`)**:
+  - Endpoint `GET /api/v1/member-options` kini mengembalikan field `google_enabled` secara eksplisit (`true` hanya jika `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` terkonfigurasi), dan tombol **Lanjutkan dengan Google** di `/sign-in` menunggu opsi dimuat serta hanya tampil bila `google_enabled === true`.
+  - Rekonsiliasi status temuan pada [docs/audit-keamanan-v1.md](docs/audit-keamanan-v1.md) (`BUG-01` selesai di PR #8, `SEC-02` tuntas termasuk pembersihan `ticket_codes` di PR #14) dan pembaruan [docs/fitur.md](docs/fitur.md) untuk rilis terbaru.
 
 ## [v0.7-fondasi] — 2026-12-27 (PR #8 · `30296c1`)
 

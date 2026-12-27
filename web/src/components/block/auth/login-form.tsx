@@ -39,7 +39,12 @@ export default function LoginForm({ className, admin }: { className: string; adm
 
   const emailVerificationUnavailable =
     !admin && !options.isLoading && !options.isError && options.data?.signup_enabled === false
-  const showGoogleButton = !admin && options.data?.google_enabled !== false && !googleUnavailable
+  const showGoogleButton =
+    !admin &&
+    !options.isLoading &&
+    !options.isError &&
+    options.data?.google_enabled === true &&
+    !googleUnavailable
 
   useEffect(() => {
     if (admin || oauthHandled.current) return

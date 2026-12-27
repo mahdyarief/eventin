@@ -60,7 +60,7 @@ Alur web berikut tersedia untuk pengujian. Petugas perlu terhubung ke server saa
 | Login dan otorisasi | Tersedia | Member di `/sign-in`, admin dan panitia di `/admin`. Hak panitia dibatasi per acara. |
 | Portal member | Tersedia | `/member` menampilkan tiket dan riwayat kehadiran berdasarkan email terverifikasi, termasuk tiket tamu. |
 | Pendaftaran akun dan email tiket | Perlu konfigurasi | Formulir akun dan pengiriman email memerlukan Resend serta alamat pengirim. [Panduan akun](../README.md#akun-member). |
-| Google OAuth | Sebagian | Dukungan server sudah ada. Kredensial, tombol dan alur masuk member belum siap. |
+| Google OAuth | Perlu konfigurasi | Dukungan server, field eksplisit `google_enabled` pada `/api/v1/member-options`, serta tombol dan alur masuk member di `/sign-in` tersedia. Memerlukan kredensial `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET`. |
 | Tiket | Tersedia | QR unik, unduhan PNG, penggantian QR dan penonaktifan kode lama. |
 | Check-in | Tersedia daring | Kamera HP, kode manual dan pencegahan check-in ganda di server. |
 | Pelaporan | Tersedia sebagian | Rekap dasar kehadiran dan ekspor CSV. Belum ada tabel pengelolaan peserta lengkap. |
@@ -73,7 +73,7 @@ Alur web berikut tersedia untuk pengujian. Petugas perlu terhubung ke server saa
 Acuan utama dari Hi.Events, undangan-event dan Nexo Events.
 
 - [ ] P1 · Aktifkan dan uji pendaftaran member dengan verifikasi email. Jelaskan di halaman masuk bila layanan email belum tersedia.
-- [ ] P1 · Tambahkan **Lanjutkan dengan Google** di `/sign-in` untuk mendaftar atau masuk. Pertahankan login admin di `/admin`.
+- [ ] P1 · Tambahkan **Lanjutkan dengan Google** di `/sign-in` untuk mendaftar atau masuk. Pertahankan login admin di `/admin`. _(Tombol & pengecekan eksplisit `google_enabled` sudah tersedia; menunggu konfigurasi kredensial & uji langsung.)_
 - [x] P1 · Tampilkan tabel peserta per acara, pencarian nama, email atau nomor WhatsApp, serta filter hadir, belum hadir dan dibatalkan.
 - [x] P1 · Buka detail, edit data, tambah peserta manual dan cabut tiket dari dashboard.
 - [x] P1 · Impor CSV dan Excel dengan pratinjau, deteksi duplikat dan alasan penolakan per baris.
@@ -166,7 +166,7 @@ Acuan utama dari pretixscan-android dan pretix.
 
 - [ ] P1 · Kemas login, pemilih acara, kamera dan pencarian manual dalam APK Tauri dengan komponen React yang digunakan web. _(Scaffold `web/src-tauri/` sudah disiapkan; entry point Vite `dist-staff` dan build APK menyusul.)_
 - [ ] P1 · Tampilkan status koneksi. Uji server lokal yang bisa dijangkau semua gerbang ketika akses internet terbatas. _(Indikator online/offline web sudah tersedia di PR #8; uji server lokal di perangkat fisik menyusul.)_
-- [x] P1 · Simpan antrean scan offline secara persisten, tandai hasil sebagai sementara dan sinkronkan otomatis saat tersambung. _(Fondasi web PR #8 · `localStorage` + `X-Idempotency-Key` UUID v4.)_
+- [x] P1 · Simpan antrean scan offline secara persisten, tandai hasil sebagai sementara dan sinkronkan otomatis saat tersambung. _(Fondasi web PR #8 · `localStorage` + `X-Idempotency-Key` UUID v4; isolasi storage per pengguna & redaksi kredensial tersinkronisasi di PR #15.)_
 - [x] P1 · Tampilkan konflik beserta keputusan server. Dua HP yang terputus bisa menerima QR yang sama sebelum sinkronisasi. _(Fondasi web PR #8 · `OfflineCheckInPanel.tsx`.)_
 - [ ] P1 · Ukur ukuran APK rilis per ABI, waktu buka kamera dan kecepatan pemindaian pada HP kelas bawah.
 
@@ -193,7 +193,7 @@ Rilis ini mencakup tujuh dari [sepuluh fitur khusus kegiatan Islam](#kegiatan-is
 ## v1.0 · Stabilisasi dan rilis open source
 
 - [ ] Uji beban registrasi, perebutan kuota terakhir, scan serentak dan sinkronisasi. Publikasikan skenario, lingkungan dan hasil pengukuran. _(Skrip `scripts/loadtest/` tersedia dari PR #7; eksekusi pada instance uji menyusul.)_
-- [ ] Tinjau otorisasi per acara, privasi data jamaah, keamanan QR, pemulihan akun dan pengelolaan rahasia. _(Audit statis selesai di PR #7; SEC-02–SEC-08 dan BUG-01 diperbaiki di PR #7–#8; tersisa keputusan/implementasi SEC-01 enkripsi token di DB.)_
+- [ ] Tinjau otorisasi per acara, privasi data jamaah, keamanan QR, pemulihan akun dan pengelolaan rahasia. _(Audit statis selesai di PR #7; SEC-02–SEC-08 dan BUG-01 diperbaiki di PR #7–#8; SEC-01 enkripsi token di DB selesai di PR #9; pembersihan `ticket_codes` pada `email_jobs` di PR #14; isolasi/redaksi antrean offline di PR #15; pengujian dinamis pada instance live menyusul.)_
 - [x] Dokumentasikan instalasi Docker, konfigurasi email dan OAuth, build APK, migrasi, pencadangan, pemulihan dan pembaruan versi. _(PR #7 · `docs/operasional-dan-rilis.md` dan PR #8 · `docs/build-apk-tauri.md`.)_
 - [x] Periksa lisensi dan atribusi dependensi serta aset. Sediakan panduan kontribusi, catatan rilis dan data contoh sintetis. _(PR #7–#8 · `docs/lisensi-dan-atribusi.md`, `CHANGELOG.md`, `scripts/seed-demo.sql`.)_
 
