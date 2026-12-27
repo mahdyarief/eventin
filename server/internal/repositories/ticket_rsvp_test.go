@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"strings"
 	"testing"
 
 	"eventin/internal/lib/apperr"
@@ -91,5 +92,11 @@ func TestValidateSelfCancelState(t *testing.T) {
 				t.Fatalf("expected 409, got %d", status)
 			}
 		})
+	}
+}
+
+func TestLockTicketByTokenQueryIgnoresUndoneCheckin(t *testing.T) {
+	if !strings.Contains(lockTicketByTokenQuery, "c.status <> 'undone'") {
+		t.Fatalf("lockTicketByTokenQuery must ignore undone check-ins, got:\n%s", lockTicketByTokenQuery)
 	}
 }

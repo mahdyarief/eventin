@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -151,4 +152,13 @@ func TestBuildEventReport(t *testing.T) {
 			t.Fatalf("unexpected clamped report: %+v", got)
 		}
 	})
+}
+
+func TestEventReportHourlyCheckInsQueryIncludesCheckedOut(t *testing.T) {
+	if !strings.Contains(eventReportHourlyCheckInsQuery, "c.status IN ('checked_in', 'checked_out')") {
+		t.Fatalf("hourly check-in report query must count both checked_in and checked_out, got:\n%s", eventReportHourlyCheckInsQuery)
+	}
+	if strings.Contains(eventReportHourlyCheckInsQuery, "c.status = 'checked_in'") {
+		t.Fatalf("hourly check-in report query must not exclude checked_out attendees, got:\n%s", eventReportHourlyCheckInsQuery)
+	}
 }
