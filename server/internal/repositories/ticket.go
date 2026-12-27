@@ -240,6 +240,28 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	result.SessionTitle = meta.SessionTitle
 	result.Result = models.ScanStatusAccepted
 
+	var input []byte
+	if s.RequestID != uuid.Nil {
+		input = checkInRequestFingerprint(s)
+		// Check and lock any prior idempotency record BEFORE mutating checkins,
+		// so replaying an old success after undo/check-out never reactivates attendance.
+		existingReq, reqFound, reqErr := lookupCheckInRequestTx(ctx, tx, s.EventID, s.UserID, s.RequestID)
+		if reqErr != nil {
+			return result, reqErr
+		}
+		if reqFound {
+			if !bytes.Equal(input, existingReq.Fingerprint) {
+				return result, apperr.New(apperr.KindConflict, "ID permintaan telah digunakan dengan data lain.")
+			}
+			snap, snapErr := lookupCheckInSnapshotTx(ctx, tx, ticket)
+			if snapErr != nil {
+				return result, snapErr
+			}
+			applyCheckInReplay(&result, existingReq.Accepted, snap)
+			return result, tx.Commit()
+		}
+	}
+
 	var existingStatus, prevGate string
 	var prevCheckedAt time.Time
 	var prevCheckedOutAt sql.NullTime
@@ -318,41 +340,53 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 		}
 	}
 
-	isReplay := false
 	if s.RequestID != uuid.Nil {
-		var fingerprint []byte
-		var accepted bool
-		input := digest(s.Token + "\x00" + s.Code + "\x00" + s.RegistrationID.String() + "\x00" + s.Gate)
 		// A replay after a lost response must return the first outcome, even across processes.
-		err = tx.QueryRowContext(ctx, `INSERT INTO checkin_requests(event_id,user_id,request_id,ticket_id,fingerprint,accepted)
-            VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(event_id,user_id,request_id)
-            DO UPDATE SET request_id=excluded.request_id RETURNING fingerprint,accepted`, s.EventID, s.UserID, s.RequestID, ticket, input, result.Result == models.ScanStatusAccepted).Scan(&fingerprint, &accepted)
-		if err != nil {
-			return result, err
+		res, insertErr := tx.ExecContext(ctx, `
+			INSERT INTO checkin_requests(event_id,user_id,request_id,ticket_id,fingerprint,accepted)
+			VALUES($1,$2,$3,$4,$5,$6)
+			ON CONFLICT(event_id,user_id,request_id) DO NOTHING`,
+			s.EventID, s.UserID, s.RequestID, ticket, input, result.Result == models.ScanStatusAccepted,
+		)
+		if insertErr != nil {
+			return result, insertErr
 		}
-		if !bytes.Equal(input, fingerprint) {
-			return result, apperr.New(apperr.KindConflict, "ID permintaan telah digunakan dengan data lain.")
+		rows, rowsErr := res.RowsAffected()
+		if rowsErr != nil {
+			return result, rowsErr
 		}
-		if accepted && result.Result != models.ScanStatusAccepted {
-			result.Result = models.ScanStatusAccepted
-			isReplay = true
+		if rows == 0 {
+			// Another concurrent request won the same idempotency key: roll back
+			// our checkins/audit mutation and return the winning outcome.
+			_ = tx.Rollback()
+			existingReq, reqFound, reqErr := lookupCheckInRequestDB(ctx, r, s.EventID, s.UserID, s.RequestID)
+			if reqErr != nil {
+				return result, reqErr
+			}
+			if !reqFound || !bytes.Equal(input, existingReq.Fingerprint) {
+				return result, apperr.New(apperr.KindConflict, "ID permintaan telah digunakan dengan data lain.")
+			}
+			snap, snapErr := lookupCheckInSnapshotDB(ctx, r, ticket)
+			if snapErr != nil {
+				return result, snapErr
+			}
+			applyCheckInReplay(&result, existingReq.Accepted, snap)
+			return result, nil
 		}
 	}
-	if !isReplay {
-		if err = insertScanLogTx(ctx, tx, models.ScanLog{
-			EventID:        s.EventID,
-			TicketID:       &ticket,
-			RegistrationID: &meta.RegistrationID,
-			SessionID:      meta.SessionID,
-			ScannedBy:      s.UserID,
-			Gate:           gate,
-			Method:         method,
-			Status:         logStatus,
-			Message:        logMsg,
-			AttendeeName:   meta.Name,
-		}); err != nil {
-			return result, err
-		}
+	if err = insertScanLogTx(ctx, tx, models.ScanLog{
+		EventID:        s.EventID,
+		TicketID:       &ticket,
+		RegistrationID: &meta.RegistrationID,
+		SessionID:      meta.SessionID,
+		ScannedBy:      s.UserID,
+		Gate:           gate,
+		Method:         method,
+		Status:         logStatus,
+		Message:        logMsg,
+		AttendeeName:   meta.Name,
+	}); err != nil {
+		return result, err
 	}
 	return result, tx.Commit()
 }

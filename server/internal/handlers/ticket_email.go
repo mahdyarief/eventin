@@ -141,7 +141,6 @@ func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
 		Text:        rendered.Text,
 		HTML:        rendered.HTML,
 		Attachments: []emailqueue.TicketAttachmentSpec{{Filename: "eventin.png", Token: ticket.Token}},
-		TicketCodes: []string{ticket.Code},
 	}
 	return h.enqueueEmailJob(ctx, ticket.Event.ID, emailqueue.KindTicket, email, rendered.Subject, payload)
 }
@@ -175,7 +174,6 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 	fmt.Fprintf(&htmlBuf, "<p>Assalamu’alaikum,</p><p>Pendaftaran keluarga (<strong>%d tiket</strong>) untuk <strong>%s</strong> di %s berhasil.</p><ol>", len(batch.Tickets), html.EscapeString(batch.Event.Title), html.EscapeString(batch.Event.Location))
 
 	attachments := make([]emailqueue.TicketAttachmentSpec, 0, len(batch.Tickets))
-	codes := make([]string, 0, len(batch.Tickets))
 	for i, ticket := range batch.Tickets {
 		link := h.ticketLink(batch.Event.Slug, url.Values{"ticket": {ticket.Token}, "code": {ticket.Code}})
 		fmt.Fprintf(&textBuf, "\n%d. %s — Kode: %s\n   %s\n", i+1, ticket.Name, ticket.Code, link)
@@ -184,7 +182,6 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 			Filename: fmt.Sprintf("tiket-%d.png", i+1),
 			Token:    ticket.Token,
 		})
-		codes = append(codes, ticket.Code)
 	}
 	textBuf.WriteString("\nTunjukkan QR masing-masing anggota kepada petugas saat check-in.")
 	htmlBuf.WriteString("</ol><p>Tunjukkan QR masing-masing anggota kepada petugas saat check-in.</p>")
@@ -194,7 +191,6 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 		Text:        textBuf.String(),
 		HTML:        emailtpl.WrapBrandedHTML(subject, htmlBuf.String(), data),
 		Attachments: attachments,
-		TicketCodes: codes,
 	})
 }
 
