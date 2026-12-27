@@ -41,7 +41,8 @@ func (h *EventHandler) TicketPreview(c fiber.Ctx) error {
 	if err != nil || len(raw) != 32 {
 		return apperr.New(apperr.KindBadRequest, "Token tidak valid")
 	}
-	if err = h.repo().VerifyTicket(c.Context(), c.Params("slug"), input.Token); err != nil {
+	ticketHolderInfo, err := h.repo().VerifyTicket(c.Context(), c.Params("slug"), input.Token)
+	if err != nil {
 		return err
 	}
 	ticket.Token = input.Token
@@ -49,7 +50,7 @@ func (h *EventHandler) TicketPreview(c fiber.Ctx) error {
 		return err
 	}
 	c.Set("Cache-Control", "no-store")
-	return dtos.Get(c, fiber.Map{"qr": ticket.QR})
+	return dtos.Get(c, fiber.Map{"qr": ticket.QR, "ticket_holder_info": ticketHolderInfo})
 }
 
 func (h *EventHandler) ticketLink(slug string, fragment url.Values) string {

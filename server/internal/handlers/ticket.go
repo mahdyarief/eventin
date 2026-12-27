@@ -46,9 +46,17 @@ func (h *EventHandler) Register(c fiber.Ctx) error {
 	if err := validateRegistration(&guest); err != nil {
 		return err
 	}
+	slug := c.Params("slug")
+	event, err := h.repo().Public(c.Context(), slug)
+	if err != nil {
+		return err
+	}
+	guest.Answers, err = ValidateAnswers(event.FormFields, guest.Answers)
+	if err != nil {
+		return err
+	}
 	ticket := newTicket()
-	var err error
-	ticket.Event, err = h.repo().Register(c.Context(), c.Params("slug"), guest, ticket.Token, ticket.Code)
+	ticket.Event, err = h.repo().Register(c.Context(), slug, guest, ticket.Token, ticket.Code)
 	if err != nil {
 		return err
 	}
@@ -156,6 +164,11 @@ func (h *EventHandler) MemberTickets(c fiber.Ctx) error {
 	tickets, err := h.repo().MemberTickets(c.Context(), email)
 	if err != nil {
 		return err
+	}
+	for i := range tickets {
+		if tickets[i].Revoked {
+			stripPublicEventSecrets(&tickets[i].Event)
+		}
 	}
 	return dtos.OK(c, tickets)
 }

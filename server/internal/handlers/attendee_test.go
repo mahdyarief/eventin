@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -70,7 +71,7 @@ func TestValidateRegistration(t *testing.T) {
 			if (err != nil) != tc.invalid {
 				t.Fatalf("validateRegistration(%+v) err=%v, want invalid=%v", tc.input, err, tc.invalid)
 			}
-			if !tc.invalid && got != tc.want {
+			if !tc.invalid && !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("validateRegistration(%+v) = %+v, want %+v", tc.input, got, tc.want)
 			}
 		})

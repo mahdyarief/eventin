@@ -22,6 +22,12 @@ export const publicEventQueries = {
       retry: false,
       ...refreshSchedule,
     }),
+  recordView: (slug: string) =>
+    mutationOptions({
+      mutationFn: async () => (await publicEvents.recordView(slug)).data.data,
+      retry: false,
+      gcTime: 0,
+    }),
   register: (slug: string) =>
     mutationOptions({
       mutationFn: async (body: Registration) => (await publicEvents.register(slug, body)).data.data,

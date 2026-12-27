@@ -6,8 +6,14 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
-import type { ManagedEvent, EventStatus } from '@/lib/api/models/admin-event'
+import type { EventLink, EventStatus, ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, isValidHexColor } from '@/lib/event-customization'
+
+import { EventBannerField } from './EventBannerField'
+import { EventCustomizationFields } from './EventCustomizationFields'
+import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
+import { RichTextEditor } from './RichTextEditor'
 
 const zones = [
   { name: 'Asia/Jakarta', label: 'WIB · Jakarta', offset: '+07:00' },
@@ -38,8 +44,16 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       .replace(' ', 'T')
   }
   const hasRegistrations = Boolean(event?.registered)
+  const isLifecycleLocked = event?.status === 'cancelled' || event?.status === 'archived'
   const [slug, setSlug] = useState(event?.slug ?? '')
   const [customSlug, setCustomSlug] = useState(Boolean(event))
+  const [speakerId, setSpeakerId] = useState(event?.speaker_id ?? '')
+  const [locationId, setLocationId] = useState(event?.location_id ?? '')
+  const [descriptionHtml, setDescriptionHtml] = useState(event?.description_html ?? '')
+  const [themeColor, setThemeColor] = useState(event?.theme_color ?? '')
+  const [ctaText, setCtaText] = useState(event?.cta_text ?? '')
+  const [extraLinks, setExtraLinks] = useState<EventLink[]>(event?.extra_links ?? [])
+  const [ticketHolderInfo, setTicketHolderInfo] = useState(event?.ticket_holder_info ?? '')
   const [validation, setValidation] = useState('')
   const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
   const save = useMutation(adminEventQueries.save())
@@ -68,6 +82,24 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         setValidation('Tentukan waktu penutupan setelah pendaftaran dibuka.')
         return
       }
+      if (descriptionHtml.length > 20000) {
+        setValidation('Deskripsi acara maksimal 20.000 karakter.')
+        return
+      }
+      const trimmedColor = themeColor.trim()
+      if (trimmedColor && !isValidHexColor(trimmedColor)) {
+        setValidation('Warna tema harus berupa kode hex 6 digit, misalnya #086451.')
+        return
+      }
+      if (extraLinks.length > EVENT_CUSTOM_LIMITS.extraLinks) {
+        setValidation(`Tautan informasi tambahan maksimal ${EVENT_CUSTOM_LIMITS.extraLinks} item.`)
+        return
+      }
+      const invalidLink = extraLinks.find((link) => !link.label.trim() || !isSafeHttpsUrl(link.url))
+      if (invalidLink) {
+        setValidation('Setiap tautan tambahan wajib memiliki label dan URL HTTPS yang valid.')
+        return
+      }
       setValidation('')
       save.mutate(
         {
@@ -76,7 +108,9 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             title: field('title'),
             slug: hasRegistrations && event ? event.slug : slug,
             speaker: field('speaker'),
+            speaker_id: speakerId || null,
             location: field('location'),
+            location_id: locationId || null,
             gate: field('gate'),
             capacity: Number(field('capacity')),
             timezone: zone.name,
@@ -84,6 +118,14 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             registration_opens_at: opens,
             registration_closes_at: closes,
             status: field('status') as EventStatus,
+            description_html: descriptionHtml,
+            theme_color: trimmedColor,
+            cta_text: ctaText.trim(),
+            extra_links: extraLinks.map((link) => ({
+              label: link.label.trim(),
+              url: link.url.trim(),
+            })),
+            ticket_holder_info: ticketHolderInfo.trim(),
           },
         },
         {
@@ -101,6 +143,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       onSubmit={form.onSubmit}
       className="flex flex-col gap-5 px-5 pb-6 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:font-medium [&_select]:h-10 [&_select]:rounded-md [&_select]:border [&_select]:bg-background [&_select]:px-2"
     >
+      <EventBannerField event={event} />
       <label>
         Judul acara
         <Input
@@ -146,11 +189,32 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       </label>
       <label>
         Pemateri (opsional)
-        <Input {...form.field('speaker')} />
+        <SpeakerDirectoryPicker
+          speakerId={speakerId}
+          onSelect={(nextId, displayName) => {
+            setSpeakerId(nextId)
+            if (displayName) form.setValue('speaker', displayName)
+          }}
+        />
+        <Input {...form.field('speaker')} placeholder="Atau ketik nama pemateri secara manual" />
       </label>
       <label>
         Lokasi
-        <Input required {...form.field('location')} />
+        <LocationDirectoryPicker
+          locationId={locationId}
+          onSelect={(nextId, name, defaultGate) => {
+            setLocationId(nextId)
+            if (name) form.setValue('location', name)
+            if (defaultGate && !form.field('gate').value.trim()) {
+              form.setValue('gate', defaultGate)
+            }
+          }}
+        />
+        <Input
+          required
+          {...form.field('location')}
+          placeholder="Atau ketik nama lokasi secara manual"
+        />
       </label>
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
@@ -191,15 +255,33 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           <Input required type="datetime-local" {...form.field('registration_closes_at')} />
         </label>
       </fieldset>
+      <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
+      <EventCustomizationFields
+        themeColor={themeColor}
+        ctaText={ctaText}
+        extraLinks={extraLinks}
+        ticketHolderInfo={ticketHolderInfo}
+        onThemeColorChange={setThemeColor}
+        onCtaTextChange={setCtaText}
+        onExtraLinksChange={setExtraLinks}
+        onTicketHolderInfoChange={setTicketHolderInfo}
+      />
       <label>
         Status acara
-        <select {...form.field('status')}>
+        <select {...form.field('status')} disabled={isLifecycleLocked}>
           <option value="draft" disabled={hasRegistrations}>
             Draf
           </option>
           <option value="published">Terbit</option>
           <option value="closed">Pendaftaran ditutup</option>
+          {event?.status === 'cancelled' && <option value="cancelled">Dibatalkan</option>}
+          {event?.status === 'archived' && <option value="archived">Diarsipkan</option>}
         </select>
+        {isLifecycleLocked && (
+          <span className="text-xs font-normal text-muted-foreground">
+            Status acara dibatalkan atau diarsipkan tidak dapat diubah dari formulir ini.
+          </span>
+        )}
       </label>
       {(validation || save.error) && (
         <p role="alert" className="text-destructive">

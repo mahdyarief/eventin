@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 
 	"github.com/google/uuid"
@@ -44,12 +45,21 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 		return e, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 
+	answers := guest.Answers
+	if answers == nil {
+		answers = map[string]any{}
+	}
+	answersJSON, err := json.Marshal(answers)
+	if err != nil {
+		return e, err
+	}
+
 	var registration uuid.UUID
-	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone)
-        SELECT $1,$2,$3,$4 WHERE NOT EXISTS (
+	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,answers)
+        SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (
             SELECT 1 FROM registrations WHERE event_id=$1 AND lower(trim(email))=$3
         )
-        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone).Scan(&registration)
+        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, answersJSON).Scan(&registration)
 	if errors.Is(err, sql.ErrNoRows) {
 		return e, apperr.New(apperr.KindConflict, "Email sudah terdaftar. Gunakan pemulihan tiket.")
 	}
@@ -66,7 +76,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, token string) (bool, error) {
 	res, err := r.execContext(ctx, `UPDATE tickets t SET recovery_hash=$3,recovery_expires_at=now()+interval '30 minutes'
         FROM registrations r JOIN events e ON e.id=r.event_id
-        WHERE t.registration_id=r.id AND e.slug=$1 AND lower(trim(r.email))=$2 AND e.status<>'draft' AND t.revoked_at IS NULL
+        WHERE t.registration_id=r.id AND e.slug=$1 AND lower(trim(r.email))=$2 AND e.status IN ('published','closed') AND t.revoked_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM registrations other WHERE other.event_id=r.event_id AND other.id<>r.id AND lower(trim(other.email))=$2)
         AND (t.recovery_expires_at IS NULL OR t.recovery_expires_at < now()+interval '29 minutes')
         AND NOT EXISTS (SELECT 1 FROM checkins c WHERE c.ticket_id=t.id)`, slug, email, digest(token))
@@ -113,7 +123,7 @@ func (r *EventRepository) replace(ctx context.Context, slug, condition string, c
 	defer tx.Rollback()
 	var id uuid.UUID
 	err = tx.QueryRowContext(ctx, `SELECT t.id,r.name,r.email FROM tickets t JOIN registrations r ON r.id=t.registration_id
-        JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status<>'draft'
+        JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status IN ('published','closed')
         AND t.revoked_at IS NULL AND `+condition+` FOR UPDATE OF t`, slug, credential).Scan(&id, &guest.Name, &guest.Email)
 	if errors.Is(err, sql.ErrNoRows) {
 		return guest, apperr.New(apperr.KindNotFound, "Tiket tidak tersedia atau tautan kedaluwarsa.")
@@ -161,7 +171,7 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 
 	var ticket uuid.UUID
 	query := `SELECT t.id,r.name FROM tickets t JOIN registrations r ON r.id=t.registration_id
-        JOIN events e ON e.id=r.event_id WHERE r.event_id=$1 AND e.status<>'draft' AND t.revoked_at IS NULL AND `
+        JOIN events e ON e.id=r.event_id WHERE r.event_id=$1 AND e.status IN ('published','closed') AND t.revoked_at IS NULL AND `
 	credential := s.Token
 	if s.Token != "" {
 		query += "t.token_hash=$2"
@@ -208,15 +218,12 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	return result, tx.Commit()
 }
 
-func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) error {
-	var exists bool
-	err := r.queryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM tickets t JOIN registrations r ON r.id=t.registration_id
-   JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status<>'draft' AND t.token_hash=$2 AND t.revoked_at IS NULL)`, slug, digest(token)).Scan(&exists)
-	if err != nil {
-		return err
+func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) (string, error) {
+	var ticketHolderInfo string
+	err := r.queryRowContext(ctx, `SELECT e.ticket_holder_info FROM tickets t JOIN registrations r ON r.id=t.registration_id
+   JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status IN ('published','closed','cancelled') AND t.token_hash=$2 AND t.revoked_at IS NULL`, slug, digest(token)).Scan(&ticketHolderInfo)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
 	}
-	if !exists {
-		return apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
-	}
-	return nil
+	return ticketHolderInfo, err
 }

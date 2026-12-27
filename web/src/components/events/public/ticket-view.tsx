@@ -2,7 +2,9 @@ import { IconCircleCheck, IconDownload } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
 import type { Ticket } from '@/lib/api/queries/public-events'
 import { useOrganizer } from '@/lib/api/queries/organizer'
+import { resolveThemeColor } from '@/lib/event-customization'
 import { schedule } from './event-time'
+import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 
 // Keep the manual code and venue with the QR so the saved image works offline.
 function saveTicket(ticket: Ticket, image: HTMLImageElement, appName: string) {
@@ -52,6 +54,8 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
   const profile = useOrganizer()
+  const accentColor = resolveThemeColor(ticket.event.theme_color)
+  const holderInfo = ticket.ticket_holder_info ?? ticket.event.ticket_holder_info
 
   function download() {
     if (!image.current) return
@@ -85,11 +89,13 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           </span>
         </p>
       )}
+      <TicketHolderInfoBox info={holderInfo} />
       <button
         type="button"
         onClick={download}
         disabled={!ready}
-        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#086451] px-4 py-3 font-bold text-white hover:bg-[#065343] disabled:opacity-60"
+        style={{ backgroundColor: accentColor }}
+        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold text-white hover:opacity-95 disabled:opacity-60"
       >
         <IconDownload size={19} aria-hidden />
         Simpan tiket

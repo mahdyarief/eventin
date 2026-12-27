@@ -15,6 +15,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/sanitize"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -44,6 +45,8 @@ func (h *EventHandler) List(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvents(events)
+	stripPublicEventsSecrets(events)
 	return dtos.OK(c, events)
 }
 
@@ -52,6 +55,8 @@ func (h *EventHandler) Detail(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&e)
+	stripPublicEventSecrets(&e)
 	return dtos.OK(c, e)
 }
 
@@ -71,6 +76,7 @@ func (h *EventHandler) Manage(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvents(events)
 	return dtos.OK(c, events)
 }
 
@@ -95,10 +101,22 @@ func (h *EventHandler) Summary(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&e)
 	return dtos.OK(c, e)
 }
 
 var eventSlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
+
+func isValidEventStatus(status string) bool {
+	switch status {
+	case models.EventStatusDraft, models.EventStatusPublished, models.EventStatusClosed, models.EventStatusCancelled, models.EventStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
+const maxDescriptionBytes = 20_000
 
 func validateEvent(e *models.Event) error {
 	e.Title = strings.TrimSpace(e.Title)
@@ -106,11 +124,18 @@ func validateEvent(e *models.Event) error {
 	if e.Title == "" || len(e.Title) > 250 || e.Location == "" || len(e.Location) > 500 || len(e.Speaker) > 250 || len(e.Gate) > 150 {
 		return apperr.New(apperr.KindBadRequest, "Periksa judul, lokasi, pemateri dan gerbang acara.")
 	}
+	if len(e.DescriptionHTML) > maxDescriptionBytes {
+		return apperr.New(apperr.KindBadRequest, "Deskripsi acara maksimal 20.000 karakter.")
+	}
+	e.DescriptionHTML = sanitize.HTML(e.DescriptionHTML)
 	if len(e.Slug) > 100 || !eventSlug.MatchString(e.Slug) {
 		return apperr.New(apperr.KindBadRequest, "Slug harus menggunakan huruf kecil, angka dan tanda hubung.")
 	}
-	if e.Status != "draft" && e.Status != "published" && e.Status != "closed" {
+	if !isValidEventStatus(e.Status) {
 		return apperr.New(apperr.KindBadRequest, "Status acara tidak valid.")
+	}
+	if e.ID == uuid.Nil && (e.Status == models.EventStatusCancelled || e.Status == models.EventStatusArchived) {
+		return apperr.New(apperr.KindBadRequest, "Acara baru hanya dapat berstatus draf, terbit, atau ditutup.")
 	}
 	if e.Capacity < 1 || e.Capacity > 2147483647 {
 		return apperr.New(apperr.KindBadRequest, "Kuota tidak valid.")
@@ -121,7 +146,59 @@ func validateEvent(e *models.Event) error {
 	if _, err := time.LoadLocation(e.Timezone); err != nil || e.Timezone == "" || e.Timezone == "Local" {
 		return apperr.New(apperr.KindBadRequest, "Zona waktu tidak valid.")
 	}
+	return validateEventCustomization(e)
+}
+
+func normalizeCancelReason(raw string) (string, error) {
+	reason := strings.TrimSpace(raw)
+	if len(reason) > 500 {
+		return "", apperr.New(apperr.KindBadRequest, "Alasan pembatalan maksimal 500 karakter.")
+	}
+	return reason, nil
+}
+
+func (h *EventHandler) applySpeakerRef(c fiber.Ctx, e *models.Event) error {
+	if e.SpeakerID == nil || *e.SpeakerID == uuid.Nil {
+		return nil
+	}
+	speaker, err := h.app.Repositories.Speaker.Get(c.Context(), *e.SpeakerID)
+	if status, _ := apperr.From(err); status == 404 {
+		return apperr.New(apperr.KindBadRequest, "Pemateri tidak ditemukan.")
+	}
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(e.Speaker) == "" {
+		e.Speaker = strings.TrimSpace(strings.TrimSpace(speaker.Title) + " " + speaker.Name)
+	}
 	return nil
+}
+
+func (h *EventHandler) applyLocationRef(c fiber.Ctx, e *models.Event) error {
+	if e.LocationID == nil || *e.LocationID == uuid.Nil {
+		return nil
+	}
+	location, err := h.app.Repositories.Location.Get(c.Context(), *e.LocationID)
+	if status, _ := apperr.From(err); status == 404 {
+		return apperr.New(apperr.KindBadRequest, "Lokasi tidak ditemukan.")
+	}
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(e.Location) == "" {
+		e.Location = location.Name
+	}
+	if strings.TrimSpace(e.Gate) == "" && location.DefaultGate != "" {
+		e.Gate = location.DefaultGate
+	}
+	return nil
+}
+
+func (h *EventHandler) resolveEventRefs(c fiber.Ctx, e *models.Event) error {
+	if err := h.applySpeakerRef(c, e); err != nil {
+		return err
+	}
+	return h.applyLocationRef(c, e)
 }
 
 func (h *EventHandler) Save(c fiber.Ctx) error {
@@ -138,6 +215,9 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 		return err
 	}
 	e.ID = id // Only the authorized route may select a row to update.
+	if err = h.resolveEventRefs(c, &e); err != nil {
+		return err
+	}
 	if err = validateEvent(&e); err != nil {
 		return err
 	}
@@ -153,6 +233,7 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&e)
 	if id == uuid.Nil {
 		return dtos.Created(c, e, "Acara dibuat.")
 	}
@@ -179,4 +260,70 @@ func (h *EventHandler) Staff(c fiber.Ctx) error {
 		return err
 	}
 	return dtos.OK(c, fiber.Map{"email": email, "role": body.Role})
+}
+
+func (h *EventHandler) Cancel(c fiber.Ctx) error {
+	e, err := h.managed(c, true)
+	if err != nil {
+		return err
+	}
+	body := struct {
+		Reason string `json:"reason"`
+	}{}
+	if len(strings.TrimSpace(string(c.Body()))) > 0 {
+		err = readJSON(c, &body)
+	}
+	if err != nil {
+		return err
+	}
+	reason, err := normalizeCancelReason(body.Reason)
+	if err != nil {
+		return err
+	}
+	if err = h.repo().Cancel(c.Context(), e.ID, reason); err != nil {
+		return err
+	}
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return err
+	}
+	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	if err != nil {
+		return err
+	}
+	decorateEvent(&updated)
+	return dtos.OK(c, updated)
+}
+
+func (h *EventHandler) Archive(c fiber.Ctx) error {
+	e, err := h.managed(c, true)
+	if err != nil {
+		return err
+	}
+	if err = h.repo().Archive(c.Context(), e.ID); err != nil {
+		return err
+	}
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return err
+	}
+	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	if err != nil {
+		return err
+	}
+	decorateEvent(&updated)
+	return dtos.OK(c, updated)
+}
+
+func (h *EventHandler) Delete(c fiber.Ctx) error {
+	e, err := h.managed(c, true)
+	if err != nil {
+		return err
+	}
+	bannerFile, err := h.repo().DeleteDraft(c.Context(), e.ID)
+	if err != nil {
+		return err
+	}
+	removeBannerFile(h.bannerDir(), bannerFile)
+	return dtos.OK(c, fiber.Map{"id": e.ID, "deleted": true})
 }

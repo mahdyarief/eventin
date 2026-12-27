@@ -4,6 +4,10 @@ import type { CheckInRequest, EventRole } from '../models/admin-event'
 import { adminEvents } from '../services/admin-events'
 
 const key = ['manage-events']
+function refreshEvents() {
+  void getQueryClient().invalidateQueries({ queryKey: key })
+  void getQueryClient().invalidateQueries({ queryKey: ['public-events'] })
+}
 function refreshAttendance() {
   void getQueryClient().invalidateQueries({ queryKey: key })
 }
@@ -20,9 +24,69 @@ export const adminEventQueries = {
   save: () =>
     mutationOptions({
       mutationFn: adminEvents.save,
+      onSuccess: refreshEvents,
+    }),
+  uploadBanner: () =>
+    mutationOptions({
+      mutationFn: adminEvents.uploadBanner,
+      onSuccess: refreshEvents,
+    }),
+  deleteBanner: () =>
+    mutationOptions({
+      mutationFn: adminEvents.deleteBanner,
+      onSuccess: refreshEvents,
+    }),
+  cancel: () =>
+    mutationOptions({
+      mutationFn: adminEvents.cancel,
+      onSuccess: refreshEvents,
+    }),
+  archive: () =>
+    mutationOptions({
+      mutationFn: adminEvents.archive,
+      onSuccess: refreshEvents,
+    }),
+  duplicate: () =>
+    mutationOptions({
+      mutationFn: adminEvents.duplicate,
+      onSuccess: refreshEvents,
+    }),
+  createRecurrences: () =>
+    mutationOptions({
+      mutationFn: adminEvents.createRecurrences,
+      onSuccess: refreshEvents,
+    }),
+  remove: () =>
+    mutationOptions({
+      mutationFn: adminEvents.remove,
+      onSuccess: refreshEvents,
+    }),
+  sessions: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'sessions', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.sessions(id)).data.data ?? [],
+    }),
+  replaceSessions: (id: string) =>
+    mutationOptions({
+      mutationFn: adminEvents.replaceSessions,
       onSuccess: () => {
-        refreshAttendance()
-        void getQueryClient().invalidateQueries({ queryKey: ['public-events'] })
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'sessions', id] })
+        refreshEvents()
+      },
+    }),
+  formFields: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'form-fields', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.formFields(id)).data.data ?? [],
+    }),
+  replaceFormFields: (id: string) =>
+    mutationOptions({
+      mutationFn: adminEvents.replaceFormFields,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'form-fields', id] })
+        refreshEvents()
       },
     }),
   assign: (id: string) =>

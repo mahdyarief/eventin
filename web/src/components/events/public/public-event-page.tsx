@@ -1,14 +1,26 @@
-import { IconCalendarEvent, IconDoorEnter, IconMapPin, IconMicrophone } from '@tabler/icons-react'
+import {
+  IconCalendarEvent,
+  IconDoorEnter,
+  IconExternalLink,
+  IconMapPin,
+  IconMicrophone,
+} from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
+import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
+import { isSafeHttpsUrl, resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
+import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
 
+import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState, schedule } from './event-time'
+import { EventDescription } from './EventDescription'
+import { EventRundown } from './EventRundown'
 import { LoadState, PublicShell } from './public-shell'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
@@ -27,6 +39,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const event = detail.data
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
+  useRecordEventView(event?.slug, event?.status)
 
   return (
     <PublicShell detail>
@@ -42,7 +55,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
           <section>
             <div className="relative isolate flex min-h-52 items-end overflow-hidden rounded-3xl bg-[#073b36] p-6 sm:min-h-72 sm:p-9">
               <img
-                src="/mosque.webp"
+                src={event.banner_url || '/mosque.webp'}
                 alt=""
                 className="absolute inset-0 -z-20 size-full object-cover"
               />
@@ -63,11 +76,29 @@ export function PublicEventPage({ slug }: { slug: string }) {
                     <div key={label} className="grid grid-cols-[auto_1fr] gap-x-3">
                       <Icon size={21} className="row-span-2 mt-0.5" aria-hidden />
                       <dt className="text-sm text-[#526c66]">{label}</dt>
-                      <dd className="font-bold wrap-anywhere">{value}</dd>
+                      <dd className="font-bold wrap-anywhere">
+                        {value}
+                        {label === 'Lokasi' &&
+                          event.location_maps_url &&
+                          isSafeGoogleMapsUrl(event.location_maps_url) && (
+                            <a
+                              href={event.location_maps_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1 flex w-fit items-center gap-1 text-sm font-semibold text-[#086451] underline-offset-4 hover:underline"
+                            >
+                              <span>Buka di Google Maps</span>
+                              <IconExternalLink size={15} aria-hidden />
+                            </a>
+                          )}
+                      </dd>
                     </div>
                   ),
               )}
             </dl>
+            <EventDescription html={event.description_html} />
+            <EventExtraLinks links={event.extra_links} themeColor={event.theme_color} />
+            <EventRundown sessions={event.sessions} timezone={event.timezone} />
           </section>
           <section
             key={hash}
@@ -80,6 +111,43 @@ export function PublicEventPage({ slug }: { slug: string }) {
       )}
     </PublicShell>
   )
+}
+
+function useRecordEventView(slug?: string, status?: PublicEvent['status']) {
+  const recordedKey = useRef<string | null>(null)
+  const record = useMutation(publicEventQueries.recordView(slug ?? ''))
+  const mutate = record.mutate
+
+  useEffect(() => {
+    if (!slug || !status || status === 'archived') return
+    const day = new Date().toISOString().slice(0, 10)
+    const key = `eventin:view:${slug}:${day}`
+    if (recordedKey.current === key) return
+    if (readSessionFlag(key)) {
+      recordedKey.current = key
+      return
+    }
+    recordedKey.current = key
+    mutate(undefined, {
+      onSuccess: () => writeSessionFlag(key),
+    })
+  }, [slug, status, mutate])
+}
+
+function readSessionFlag(key: string): boolean {
+  try {
+    return window.sessionStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeSessionFlag(key: string) {
+  try {
+    window.sessionStorage.setItem(key, '1')
+  } catch {
+    // Ignore storage errors (private browsing, quota).
+  }
 }
 
 function RequestError({ error }: { error: unknown }) {
@@ -102,28 +170,50 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const recovery = fragment.get('recover')
   const initialMode = recovery ? 'confirm' : 'register'
   const [mode, setMode] = useState(token ? 'preview' : initialMode)
+  const [answers, setAnswers] = useState<FormAnswers>({})
+  const formFields = event.form_fields ?? []
   const user = usePublicUser()
   const registration = useMutation(publicEventQueries.register(event.slug))
   const request = useMutation(publicEventQueries.request(event.slug))
   const replacement = useMutation(publicEventQueries.replace(event.slug))
   const ticket = registration.data ?? replacement.data
   const state = registrationState(event)
+  const cancelled = event.status === 'cancelled'
   const recovering = mode === 'request'
   const busy = registration.isPending || request.isPending
   const open = state === 'Terbuka'
   const attendee = useTextForm(
     { name: user?.name ?? '', email: user?.email ?? '', phone: '' },
     (values) => {
-      if (busy) return
+      if (busy || cancelled) return
       const email = values.email.trim()
       if (recovering) {
         request.mutate(email)
         return
       }
       if (!open) return
-      registration.mutate({ name: values.name.trim(), email, phone: values.phone.trim() })
+      registration.mutate({
+        name: values.name.trim(),
+        email,
+        phone: values.phone.trim(),
+        answers: collectVisibleAnswers(formFields, answers),
+      })
     },
   )
+  if (cancelled)
+    return (
+      <>
+        <h2 className="text-2xl font-extrabold tracking-tight text-[#982e10]">Acara dibatalkan</h2>
+        <p className="text-sm text-[#526c66]">
+          Pendaftaran dan check-in untuk acara ini telah dihentikan.
+        </p>
+        {event.cancel_reason && (
+          <p className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10] wrap-anywhere">
+            {event.cancel_reason}
+          </p>
+        )}
+      </>
+    )
   if (ticket) return <TicketView ticket={ticket} />
   if (mode === 'preview' && token)
     return (
@@ -163,8 +253,9 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
     dateStyle: 'long',
     timeStyle: 'long',
   })
+  const accentColor = resolveThemeColor(event.theme_color)
   const registrationTitle = open ? 'Daftar gratis' : state
-  const submitLabel = recovering ? 'Kirim tautan pemulihan' : 'Daftar dan dapatkan tiket'
+  const submitLabel = recovering ? 'Kirim tautan pemulihan' : resolveCtaText(event.cta_text)
   function renderRegistration() {
     if (recovering && request.isSuccess)
       return (
@@ -218,8 +309,15 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               />
             </label>
           )}
+          {!recovering && formFields.length > 0 && (
+            <DynamicFormFields
+              fields={formFields}
+              answers={answers}
+              onChange={(key, value) => setAnswers((prev) => ({ ...prev, [key]: value }))}
+            />
+          )}
           <RequestError error={recovering ? request.error : registration.error} />
-          <button className={primary} disabled={busy}>
+          <button className={primary} style={{ backgroundColor: accentColor }} disabled={busy}>
             {busy ? 'Memproses…' : submitLabel}
           </button>
         </form>
@@ -254,6 +352,39 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   )
 }
 
+function EventExtraLinks({
+  links,
+  themeColor,
+}: {
+  links?: PublicEvent['extra_links']
+  themeColor?: string
+}) {
+  const safeLinks = (links ?? []).filter((link) => link.label.trim() && isSafeHttpsUrl(link.url))
+  if (safeLinks.length === 0) return null
+  const accentColor = resolveThemeColor(themeColor)
+  return (
+    <section className="mt-6 space-y-2.5 sm:px-2" aria-label="Informasi tambahan">
+      <h2 className="text-sm font-bold text-[#526c66]">Informasi tambahan</h2>
+      <ul className="grid gap-2">
+        {safeLinks.map((link, index) => (
+          <li key={`${link.url}-${index}`}>
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
+              style={{ color: accentColor }}
+            >
+              <span className="wrap-anywhere">{link.label}</span>
+              <IconExternalLink size={15} className="shrink-0" aria-hidden />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function TicketPreview({
   event,
   token,
@@ -267,7 +398,17 @@ function TicketPreview({
 }) {
   const preview = useQuery(publicEventQueries.preview(event.slug, token))
   if (preview.isPending) return <p role="status">Memuat tiket…</p>
-  if (preview.data) return <TicketView ticket={{ event, code, qr: preview.data.qr }} />
+  if (preview.data)
+    return (
+      <TicketView
+        ticket={{
+          event,
+          code,
+          qr: preview.data.qr,
+          ticket_holder_info: preview.data.ticket_holder_info,
+        }}
+      />
+    )
   return (
     <>
       <RequestError error={preview.error} />

@@ -6,7 +6,12 @@ import type {
   EventRole,
   CheckInRequest,
   CheckInResult,
+  DuplicateEventInput,
+  CreateRecurrencesInput,
+  EventSession,
+  EventSessionInput,
 } from '../models/admin-event'
+import type { EventFormField, EventFormFieldInput } from '../models/event-form'
 
 const events = '/api/v1/events'
 
@@ -16,6 +21,43 @@ export const adminEvents = {
     id
       ? api.patch<ApiItemResponse<ManagedEvent>>(`${events}/${id}`, body)
       : api.post<ApiItemResponse<ManagedEvent>>(events, body),
+  uploadBanner: ({ id, file }: { id: string; file: File }) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/banner`, form)
+  },
+  deleteBanner: (id: string) => api.delete<ApiItemResponse<ManagedEvent>>(`${events}/${id}/banner`),
+  cancel: ({ id, reason }: { id: string; reason: string }) =>
+    api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/cancel`, { reason }),
+  archive: (id: string) => api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/archive`),
+  duplicate: ({ id, body }: { id: string; body: DuplicateEventInput }) =>
+    api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/duplicate`, body),
+  createRecurrences: ({ id, body }: { id: string; body: CreateRecurrencesInput }) =>
+    api.post<ApiItemResponse<ManagedEvent[]>>(`${events}/${id}/recurrences`, body),
+  remove: (id: string) =>
+    api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(`${events}/${id}`),
+  sessions: (id: string) => api.get<ApiItemResponse<EventSession[]>>(`${events}/${id}/sessions`),
+  replaceSessions: ({ id, sessions }: { id: string; sessions: EventSessionInput[] }) =>
+    api.put<ApiItemResponse<EventSession[]>>(`${events}/${id}/sessions`, { sessions }),
+  createSession: ({ id, body }: { id: string; body: EventSessionInput }) =>
+    api.post<ApiItemResponse<EventSession>>(`${events}/${id}/sessions`, body),
+  updateSession: ({
+    id,
+    sessionId,
+    body,
+  }: {
+    id: string
+    sessionId: string
+    body: EventSessionInput
+  }) => api.patch<ApiItemResponse<EventSession>>(`${events}/${id}/sessions/${sessionId}`, body),
+  deleteSession: ({ id, sessionId }: { id: string; sessionId: string }) =>
+    api.delete<ApiItemResponse<{ id: string; deleted: boolean }>>(
+      `${events}/${id}/sessions/${sessionId}`,
+    ),
+  formFields: (id: string) =>
+    api.get<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`),
+  replaceFormFields: ({ id, fields }: { id: string; fields: EventFormFieldInput[] }) =>
+    api.put<ApiItemResponse<EventFormField[]>>(`${events}/${id}/form-fields`, { fields }),
   assign: (id: string, body: { email: string; role: EventRole }) =>
     api.put(`${events}/${id}/staff`, body),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>

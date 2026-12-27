@@ -44,6 +44,7 @@ type ConfigApp struct {
 	CORSAllowedOrigins string
 	RateLimitExemptIPs string
 	TrustedProxies     string
+	UploadDir          string
 }
 
 type ConfigDB struct {
