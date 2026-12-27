@@ -65,9 +65,14 @@ func (h *EventHandler) CancelTicket(c fiber.Ctx) error {
 	if err := validateTicketToken(input.Token); err != nil {
 		return err
 	}
-	state, err := h.repo().CancelTicketByToken(c.Context(), c.Params("slug"), input.Token)
+	state, offer, err := h.repo().CancelTicketByToken(c.Context(), c.Params("slug"), input.Token)
 	if err != nil {
 		return err
+	}
+	if offer != nil {
+		if event, evErr := h.repo().Public(c.Context(), c.Params("slug")); evErr == nil {
+			h.sendWaitlistOffer(event, offer)
+		}
 	}
 	c.Set("Cache-Control", "no-store")
 	return dtos.Response(c, fiber.StatusOK, state, nil, "Tiket berhasil dibatalkan.")

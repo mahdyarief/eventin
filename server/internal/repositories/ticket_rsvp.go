@@ -133,22 +133,30 @@ func (r *EventRepository) UpdateTicketRSVP(ctx context.Context, slug, token, raw
 }
 
 // CancelTicketByToken cancels exactly one attendee ticket identified by its token.
-// Sibling tickets in a family registration are untouched, and active event/session/area
-// quota counts automatically release 1 seat once cancelled_at is set.
-func (r *EventRepository) CancelTicketByToken(ctx context.Context, slug, token string) (models.TicketRSVPState, error) {
+// Sibling tickets in a family registration are untouched, active event/session/area
+// quota counts automatically release 1 seat once cancelled_at is set, and the next
+// eligible FIFO waitlist entry (if any) is offered that seat atomically.
+func (r *EventRepository) CancelTicketByToken(ctx context.Context, slug, token string) (models.TicketRSVPState, *models.WaitlistOfferDispatch, error) {
 	var out models.TicketRSVPState
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return out, err
+		return out, nil, err
 	}
 	defer tx.Rollback()
 
+	// Lock the event row first to match Register/Claim/Advance lock ordering and prevent deadlocks.
+	var eventID uuid.UUID
+	err = tx.QueryRowContext(ctx, `SELECT id FROM events WHERE slug=$1 FOR UPDATE`, slug).Scan(&eventID)
+	if err != nil {
+		return out, nil, translateNotFound("events", err)
+	}
+
 	locked, err := lockTicketByTokenTx(ctx, tx, slug, token)
 	if err != nil {
-		return out, err
+		return out, nil, err
 	}
 	if err = validateSelfCancelState(locked.checkedIn, locked.revokedAt.Valid, locked.cancelledAt.Valid); err != nil {
-		return out, err
+		return out, nil, err
 	}
 
 	if _, err = tx.ExecContext(ctx, `
@@ -156,7 +164,7 @@ func (r *EventRepository) CancelTicketByToken(ctx context.Context, slug, token s
 		SET revoked_at = now(), recovery_hash = NULL, recovery_expires_at = NULL
 		WHERE id = $1`, locked.ticketID,
 	); err != nil {
-		return out, err
+		return out, nil, err
 	}
 
 	out = models.TicketRSVPState{
@@ -173,7 +181,15 @@ func (r *EventRepository) CancelTicketByToken(ctx context.Context, slug, token s
 		locked.registrationID, models.RSVPStatusNotAttending,
 	).Scan(&out.RSVPStatus, &out.RSVPUpdatedAt, &out.CancelledAt)
 	if err != nil {
-		return out, err
+		return out, nil, err
 	}
-	return out, tx.Commit()
+
+	if _, err = expireWaitlistOffersTx(ctx, tx, eventID); err != nil {
+		return out, nil, err
+	}
+	offer, err := offerNextWaitlistTx(ctx, tx, eventID)
+	if err != nil {
+		return out, nil, err
+	}
+	return out, offer, tx.Commit()
 }

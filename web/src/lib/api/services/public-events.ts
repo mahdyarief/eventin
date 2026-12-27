@@ -2,6 +2,7 @@ import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
 import type { EventLink, EventSession } from '../models/admin-event'
 import type { EventFormField } from '../models/event-form'
+import type { WaitlistEntry, WaitlistJoinRequest, WaitlistOfferPreview } from '../models/waitlist'
 
 export interface PublicEvent {
   id: string
@@ -29,6 +30,9 @@ export interface PublicEvent {
   checked_in: number
   allow_family_registration?: boolean
   max_tickets_per_contact?: number
+  waitlist_offer_hours?: number
+  waitlist_offered?: number
+  waitlist_waiting?: number
   status: 'published' | 'closed' | 'cancelled' | 'archived'
   banner_url?: string
   description_html?: string
@@ -136,4 +140,12 @@ export const publicEvents = {
     }),
   cancelTicket: (slug: string, token: string) =>
     api.post<ApiItemResponse<TicketRSVPState>>(eventPath(slug) + '/ticket-cancel', { token }),
+  joinWaitlist: (slug: string, body: WaitlistJoinRequest) =>
+    api.post<ApiItemResponse<WaitlistEntry>>(eventPath(slug) + '/waitlist', body),
+  previewWaitlistOffer: (slug: string, token: string) =>
+    api.post<ApiItemResponse<WaitlistOfferPreview>>(eventPath(slug) + '/waitlist/preview', {
+      token,
+    }),
+  claimWaitlistOffer: (slug: string, token: string) =>
+    api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/waitlist/claim', { token }),
 }

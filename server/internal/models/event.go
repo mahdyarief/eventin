@@ -49,6 +49,9 @@ type Event struct {
 	AkhwatRegistered        int              `json:"akhwat_registered"`
 	AllowFamilyRegistration bool             `json:"allow_family_registration"`
 	MaxTicketsPerContact    int              `json:"max_tickets_per_contact"`
+	WaitlistOfferHours      int              `json:"waitlist_offer_hours"`
+	WaitlistOffered         int              `json:"waitlist_offered"`
+	WaitlistWaiting         int              `json:"waitlist_waiting"`
 	Status                  string           `json:"status"`
 	CancelledAt             *time.Time       `json:"cancelled_at"`
 	CancelReason            string           `json:"cancel_reason"`

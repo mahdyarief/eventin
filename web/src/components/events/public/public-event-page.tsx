@@ -14,12 +14,13 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
-import { isSafeHttpsUrl, resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
+import { resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
 import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
 
 import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState, schedule } from './event-time'
 import { EventDescription } from './EventDescription'
+import { EventExtraLinks } from './EventExtraLinks'
 import { EventRundown } from './EventRundown'
 import { FamilyMembersField } from './FamilyMembersField'
 import { FamilyTicketsView } from './FamilyTicketsView'
@@ -27,6 +28,8 @@ import { LoadState, PublicShell } from './public-shell'
 import { SessionAreaSelector } from './SessionAreaSelector'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
+import { WaitlistClaimView } from './WaitlistClaimView'
+import { WaitlistJoinForm } from './WaitlistJoinForm'
 
 const primary =
   'inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#086451] px-4 py-3 font-bold text-white hover:bg-[#065343] disabled:cursor-wait disabled:opacity-60'
@@ -168,11 +171,22 @@ function RequestError({ error }: { error: unknown }) {
   )
 }
 
+function resolveInitialTicketMode(
+  token: string | null,
+  waitlistToken: string | null,
+  recovery: string | null,
+) {
+  if (token) return 'preview'
+  if (waitlistToken) return 'waitlist'
+  if (recovery) return 'confirm'
+  return 'register'
+}
+
 function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSearchParams }) {
   const token = fragment.get('ticket')
   const recovery = fragment.get('recover')
-  const initialMode = recovery ? 'confirm' : 'register'
-  const [mode, setMode] = useState(token ? 'preview' : initialMode)
+  const waitlistToken = fragment.get('waitlist')
+  const [mode, setMode] = useState(() => resolveInitialTicketMode(token, waitlistToken, recovery))
   const [answers, setAnswers] = useState<FormAnswers>({})
   const [extraMembers, setExtraMembers] = useState<string[]>([])
   const [sessionId, setSessionId] = useState('')
@@ -190,7 +204,11 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const recovering = mode === 'request'
   const busy = registration.isPending || familyRegistration.isPending || request.isPending
   const open = state === 'Terbuka'
-  const remainingSeats = Math.max(event.capacity - event.registered, 0)
+  const remainingSeats = Math.max(
+    event.capacity - event.registered - (event.waitlist_offered ?? 0),
+    0,
+  )
+  const full = state === 'Kuota penuh'
   const familyEnabled =
     Boolean(event.allow_family_registration) && (event.max_tickets_per_contact ?? 1) > 1
   const maxAdditionalMembers = familyEnabled
@@ -256,6 +274,16 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
       />
     )
 
+  if (mode === 'waitlist' && waitlistToken)
+    return (
+      <WaitlistClaimView
+        event={event}
+        token={waitlistToken}
+        primaryClassName={primary}
+        secondaryClassName={secondary}
+        onBack={() => setMode('register')}
+      />
+    )
   if (mode === 'confirm' && recovery)
     return (
       <>
@@ -376,6 +404,17 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           </button>
         </form>
       )
+    if (full && !recovering)
+      return (
+        <WaitlistJoinForm
+          event={event}
+          defaultName={user?.name ?? ''}
+          defaultEmail={user?.email ?? ''}
+          primaryClassName={primary}
+          inputClassName={field}
+          accentColor={accentColor}
+        />
+      )
     return (
       <p className="text-sm text-[#526c66]">
         {state === 'Segera dibuka'
@@ -404,39 +443,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         {recovering ? 'Kembali ke acara' : 'Sudah mendaftar? Pulihkan tiket'}
       </button>
     </>
-  )
-}
-
-function EventExtraLinks({
-  links,
-  themeColor,
-}: {
-  links?: PublicEvent['extra_links']
-  themeColor?: string
-}) {
-  const safeLinks = (links ?? []).filter((link) => link.label.trim() && isSafeHttpsUrl(link.url))
-  if (safeLinks.length === 0) return null
-  const accentColor = resolveThemeColor(themeColor)
-  return (
-    <section className="mt-6 space-y-2.5 sm:px-2" aria-label="Informasi tambahan">
-      <h2 className="text-sm font-bold text-[#526c66]">Informasi tambahan</h2>
-      <ul className="grid gap-2">
-        {safeLinks.map((link, index) => (
-          <li key={`${link.url}-${index}`}>
-            <a
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
-              style={{ color: accentColor }}
-            >
-              <span className="wrap-anywhere">{link.label}</span>
-              <IconExternalLink size={15} className="shrink-0" aria-hidden />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 

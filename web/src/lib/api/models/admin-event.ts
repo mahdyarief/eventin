@@ -27,6 +27,7 @@ export interface EventDraft {
   akhwat_gate?: string
   allow_family_registration?: boolean
   max_tickets_per_contact?: number
+  waitlist_offer_hours?: number
   status: EventStatus
   description_html?: string
   theme_color?: string
@@ -40,6 +41,8 @@ export interface ManagedEvent extends EventDraft {
   registered: number
   ikhwan_registered?: number
   akhwat_registered?: number
+  waitlist_offered?: number
+  waitlist_waiting?: number
   checked_in: number
   page_views?: number
   conversion_rate?: number

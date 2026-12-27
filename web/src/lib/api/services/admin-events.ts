@@ -12,6 +12,7 @@ import type {
   EventSessionInput,
 } from '../models/admin-event'
 import type { EventFormField, EventFormFieldInput } from '../models/event-form'
+import type { WaitlistAdvanceResult, WaitlistEntry } from '../models/waitlist'
 
 const events = '/api/v1/events'
 
@@ -62,6 +63,9 @@ export const adminEvents = {
     api.put(`${events}/${id}/staff`, body),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
+  waitlist: (id: string) => api.get<ApiItemResponse<WaitlistEntry[]>>(`${events}/${id}/waitlist`),
+  advanceWaitlist: (id: string) =>
+    api.post<ApiItemResponse<WaitlistAdvanceResult>>(`${events}/${id}/waitlist/advance`),
   checkIn: (id: string, request: CheckInRequest) =>
     api.post<ApiItemResponse<CheckInResult>>(
       `${events}/${id}/checkins`,

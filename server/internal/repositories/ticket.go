@@ -43,7 +43,7 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	if err != nil {
 		return e, assigned, err
 	}
-	if e.Registered >= e.Capacity {
+	if e.Registered+e.WaitlistOffered >= e.Capacity {
 		return e, assigned, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 

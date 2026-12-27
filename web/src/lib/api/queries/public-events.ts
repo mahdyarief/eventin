@@ -1,5 +1,6 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/providers/react-query'
+import type { WaitlistJoinRequest } from '../models/waitlist'
 import {
   publicEvents,
   type FamilyRegistration,
@@ -85,6 +86,32 @@ export const publicEventQueries = {
   cancelTicket: (slug: string) =>
     mutationOptions({
       mutationFn: async (token: string) => (await publicEvents.cancelTicket(slug, token)).data.data,
+      onSettled: () => {
+        void getQueryClient().invalidateQueries({ queryKey: publicKey })
+      },
+      gcTime: 0,
+    }),
+  joinWaitlist: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (body: WaitlistJoinRequest) =>
+        (await publicEvents.joinWaitlist(slug, body)).data.data,
+      onSettled: () => {
+        void getQueryClient().invalidateQueries({ queryKey: publicKey })
+      },
+      gcTime: 0,
+    }),
+  previewWaitlistOffer: (slug: string, token: string) =>
+    queryOptions({
+      queryKey: ['waitlist-offer', slug, token],
+      queryFn: async () => (await publicEvents.previewWaitlistOffer(slug, token)).data.data,
+      retry: false,
+      staleTime: Infinity,
+      gcTime: 0,
+    }),
+  claimWaitlistOffer: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (token: string) =>
+        (await publicEvents.claimWaitlistOffer(slug, token)).data.data,
       onSettled: () => {
         void getQueryClient().invalidateQueries({ queryKey: publicKey })
       },

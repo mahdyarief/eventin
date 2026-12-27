@@ -4,6 +4,7 @@ import {
   Archive,
   Ban,
   CalendarDays,
+  Clock,
   Copy,
   Download,
   ExternalLink,
@@ -33,6 +34,7 @@ import {
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
 import StaffForm from '@/components/events/admin/StaffForm'
+import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -55,10 +57,11 @@ const titles = {
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
   attendees: 'Kelola peserta',
+  waitlist: 'Daftar tunggu',
 }
 type Panel =
   | { mode: 'create' }
-  | { mode: 'edit' | 'sessions' | 'form' | 'scan' | 'staff' | 'attendees'; id: string }
+  | { mode: 'edit' | 'sessions' | 'form' | 'scan' | 'staff' | 'attendees' | 'waitlist'; id: string }
 type Filter = 'active' | 'archived' | 'all'
 const labels: Record<ManagedEvent['status'], string> = {
   draft: 'Draf',
@@ -230,7 +233,8 @@ export function Dashboard() {
               panel.mode === 'edit' ||
               panel.mode === 'sessions' ||
               panel.mode === 'form' ||
-              panel.mode === 'attendees'
+              panel.mode === 'attendees' ||
+              panel.mode === 'waitlist'
                 ? 'xl'
                 : 'lg'
             }
@@ -254,6 +258,7 @@ export function Dashboard() {
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
+            {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
           </SheetContent>
         </Sheet>
       )}
@@ -357,6 +362,10 @@ function EventCard({
             <Button variant="ghost" onClick={() => open({ mode: 'attendees', id: event.id })}>
               <Users />
               Peserta
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'waitlist', id: event.id })}>
+              <Clock />
+              Antrean{event.waitlist_waiting ? ` (${event.waitlist_waiting})` : ''}
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'edit', id: event.id })}>
               <Pencil />

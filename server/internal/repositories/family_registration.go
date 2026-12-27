@@ -101,7 +101,7 @@ func (r *EventRepository) RegisterFamily(
 	if !e.AllowFamilyRegistration {
 		return uuid.Nil, e, assigned, apperr.New(apperr.KindConflict, "Pendaftaran keluarga tidak diaktifkan untuk acara ini.")
 	}
-	if err = checkEventQuota(e.Capacity, e.Registered, len(req.Members)); err != nil {
+	if err = checkEventQuota(e.Capacity, e.Registered+e.WaitlistOffered, len(req.Members)); err != nil {
 		return uuid.Nil, e, assigned, err
 	}
 

@@ -60,6 +60,9 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [maxTicketsPerContact, setMaxTicketsPerContact] = useState(
     String(event?.max_tickets_per_contact ?? 4),
   )
+  const [waitlistOfferHours, setWaitlistOfferHours] = useState(
+    String(event?.waitlist_offer_hours ?? 24),
+  )
   const [enableAreaQuota, setEnableAreaQuota] = useState(Boolean(event?.enable_area_quota))
   const [ikhwanCapacity, setIkhwanCapacity] = useState(
     event?.ikhwan_capacity != null ? String(event.ikhwan_capacity) : '',
@@ -116,6 +119,15 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         return
       }
       const parsedMaxTickets = allowFamily ? Number(maxTicketsPerContact) : 1
+      const parsedWaitlistHours = Number(waitlistOfferHours || 24)
+      if (
+        !Number.isInteger(parsedWaitlistHours) ||
+        parsedWaitlistHours < 1 ||
+        parsedWaitlistHours > 168
+      ) {
+        setValidation('Batas waktu klaim daftar tunggu harus antara 1 dan 168 jam.')
+        return
+      }
       if (
         allowFamily &&
         (!Number.isInteger(parsedMaxTickets) || parsedMaxTickets < 1 || parsedMaxTickets > 20)
@@ -155,6 +167,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             akhwat_gate: enableAreaQuota ? akhwatGate.trim() : '',
             allow_family_registration: allowFamily,
             max_tickets_per_contact: parsedMaxTickets,
+            waitlist_offer_hours: parsedWaitlistHours,
             timezone: zone.name,
             starts_at: date('starts_at'),
             registration_opens_at: opens,
@@ -315,6 +328,17 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           </label>
         )}
       </div>
+      <label className="max-w-xs">
+        Batas klaim daftar tunggu (jam)
+        <Input
+          required
+          type="number"
+          min={1}
+          max={168}
+          value={waitlistOfferHours}
+          onChange={(e) => setWaitlistOfferHours(e.target.value)}
+        />
+      </label>
       <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
         <label>
           Zona waktu

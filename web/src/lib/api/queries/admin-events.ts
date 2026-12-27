@@ -99,6 +99,21 @@ export const adminEventQueries = {
       mutationFn: async ({ id, format = 'csv' }: { id: string; format?: 'csv' | 'xlsx' }) =>
         (await adminEvents.attendees(id, format)).data,
     }),
+  waitlist: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'waitlist', id],
+      enabled: Boolean(id),
+      refetchInterval: 30_000,
+      queryFn: async () => (await adminEvents.waitlist(id)).data.data ?? [],
+    }),
+  advanceWaitlist: (id: string) =>
+    mutationOptions({
+      mutationFn: async () => (await adminEvents.advanceWaitlist(id)).data.data,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'waitlist', id] })
+        refreshEvents()
+      },
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {
