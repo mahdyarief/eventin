@@ -2,6 +2,8 @@ import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
 import type { EventLink, EventSession } from '../models/admin-event'
 import type { EventFormField } from '../models/event-form'
+import type { InvitePreview } from '../models/invite'
+import type { WaitlistEntry, WaitlistJoinRequest, WaitlistOfferPreview } from '../models/waitlist'
 
 export interface PublicEvent {
   id: string
@@ -19,7 +21,21 @@ export interface PublicEvent {
   registration_closes_at: string
   capacity: number
   registered: number
+  enable_area_quota?: boolean
+  ikhwan_capacity?: number | null
+  akhwat_capacity?: number | null
+  ikhwan_gate?: string
+  akhwat_gate?: string
+  ikhwan_registered?: number
+  akhwat_registered?: number
   checked_in: number
+  allow_family_registration?: boolean
+  max_tickets_per_contact?: number
+  waitlist_offer_hours?: number
+  waitlist_offered?: number
+  waitlist_waiting?: number
+  is_private?: boolean
+  require_approval?: boolean
   status: 'published' | 'closed' | 'cancelled' | 'archived'
   banner_url?: string
   description_html?: string
@@ -34,20 +50,67 @@ export interface PublicEvent {
   form_fields?: EventFormField[]
 }
 
+export type RSVPStatus = 'pending' | 'attending' | 'not_attending'
+
 export interface Ticket {
   name?: string
   qr: string
   code: string
+  token?: string
+  session_id?: string | null
+  session_title?: string
+  area?: 'ikhwan' | 'akhwat' | ''
+  gate?: string
+  rsvp_status?: RSVPStatus
+  rsvp_updated_at?: string | null
+  approval_status?: 'pending' | 'approved' | 'rejected'
+  pending_approval?: boolean
+  cancelled_at?: string | null
+  checked_at?: string | null
   event: PublicEvent
   email_sent?: boolean
   ticket_holder_info?: string
+}
+
+export interface TicketRSVPState {
+  name: string
+  rsvp_status: RSVPStatus
+  rsvp_updated_at?: string | null
+  cancelled_at?: string | null
+  session_title?: string
+  area?: 'ikhwan' | 'akhwat' | ''
+  gate?: string
 }
 
 export interface Registration {
   name: string
   email: string
   phone?: string
+  session_id?: string | null
+  area?: 'ikhwan' | 'akhwat' | ''
+  invite_code?: string
+  invite_token?: string
   answers?: Record<string, unknown>
+}
+
+export interface FamilyRegistration {
+  email: string
+  phone?: string
+  members: string[]
+  session_id?: string | null
+  area?: 'ikhwan' | 'akhwat' | ''
+  invite_code?: string
+  invite_token?: string
+  answers?: Record<string, unknown>
+}
+
+export interface FamilyTicketBatch {
+  group_id: string
+  email: string
+  event: PublicEvent
+  tickets: Ticket[]
+  pending_approval?: boolean
+  email_sent: boolean
 }
 
 const path = '/api/v1/events'
@@ -60,13 +123,41 @@ export const publicEvents = {
     api.post<ApiItemResponse<{ recorded: boolean }>>(eventPath(slug) + '/views'),
   register: (slug: string, body: Registration) =>
     api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/registrations', body),
+  registerFamily: (slug: string, body: FamilyRegistration) =>
+    api.post<ApiItemResponse<FamilyTicketBatch>>(eventPath(slug) + '/family-registrations', body),
+  previewInvite: (slug: string, body: { code?: string; token?: string }) =>
+    api.post<ApiItemResponse<InvitePreview>>(eventPath(slug) + '/invite-preview', body),
   request: (slug: string, email: string) =>
     api.post(eventPath(slug) + '/ticket-requests', { email }),
   replace: (slug: string, token: string) =>
     api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/ticket-replacements', { token }),
   preview: (slug: string, token: string) =>
-    api.post<ApiItemResponse<{ qr: string; ticket_holder_info?: string }>>(
-      eventPath(slug) + '/ticket-preview',
-      { token },
-    ),
+    api.post<
+      ApiItemResponse<{
+        name?: string
+        qr: string
+        ticket_holder_info?: string
+        session_title?: string
+        area?: 'ikhwan' | 'akhwat' | ''
+        gate?: string
+        rsvp_status?: RSVPStatus
+        rsvp_updated_at?: string | null
+        checked_at?: string | null
+      }>
+    >(eventPath(slug) + '/ticket-preview', { token }),
+  updateRsvp: (slug: string, token: string, rsvp_status: Exclude<RSVPStatus, 'pending'>) =>
+    api.post<ApiItemResponse<TicketRSVPState>>(eventPath(slug) + '/ticket-rsvp', {
+      token,
+      rsvp_status,
+    }),
+  cancelTicket: (slug: string, token: string) =>
+    api.post<ApiItemResponse<TicketRSVPState>>(eventPath(slug) + '/ticket-cancel', { token }),
+  joinWaitlist: (slug: string, body: WaitlistJoinRequest) =>
+    api.post<ApiItemResponse<WaitlistEntry>>(eventPath(slug) + '/waitlist', body),
+  previewWaitlistOffer: (slug: string, token: string) =>
+    api.post<ApiItemResponse<WaitlistOfferPreview>>(eventPath(slug) + '/waitlist/preview', {
+      token,
+    }),
+  claimWaitlistOffer: (slug: string, token: string) =>
+    api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/waitlist/claim', { token }),
 }

@@ -1,61 +1,37 @@
-import { IconCircleCheck, IconDownload } from '@tabler/icons-react'
+import { IconCircleCheck, IconCircleX, IconDownload } from '@tabler/icons-react'
 import { useRef, useState } from 'react'
 import type { Ticket } from '@/lib/api/queries/public-events'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { resolveThemeColor } from '@/lib/event-customization'
-import { schedule } from './event-time'
+import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
-
-// Keep the manual code and venue with the QR so the saved image works offline.
-function saveTicket(ticket: Ticket, image: HTMLImageElement, appName: string) {
-  const canvas = document.createElement('canvas')
-  canvas.width = 800
-  const context = canvas.getContext('2d')
-  if (!context) throw new Error('Canvas unavailable')
-  const { event, name, code } = ticket
-  const lines = [appName, event.title, schedule(event), event.location, event.gate, name].filter(
-    (line): line is string => Boolean(line),
-  )
-  const wrapped = lines.flatMap((line) => {
-    context.font = 'bold 32px sans-serif'
-    const rows: string[] = []
-    let row = ''
-    for (const word of line.split(/\s+/)) {
-      if (row && context.measureText(row + ' ' + word).width > 720) {
-        rows.push(row)
-        row = ''
-      }
-      row = row ? row + ' ' + word : word
-    }
-    rows.push(row)
-    return rows
-  })
-  canvas.height = wrapped.length * 52 + 680
-  context.fillStyle = '#fff'
-  context.fillRect(0, 0, canvas.width, canvas.height)
-  context.fillStyle = '#103e34'
-  context.textAlign = 'center'
-  wrapped.forEach((line, i) => {
-    context.font = i === 1 ? 'bold 32px sans-serif' : '28px sans-serif'
-    context.fillText(line, 400, 66 + i * 52, 720)
-  })
-  context.imageSmoothingEnabled = false
-  context.drawImage(image, 144, wrapped.length * 52 + 42, 512, 512)
-  context.font = 'bold 38px monospace'
-  context.fillText(code, 400, canvas.height - 64, 720)
-  const link = document.createElement('a')
-  link.download = 'tiket-' + event.slug + '.png'
-  link.href = canvas.toDataURL('image/png')
-  link.click()
-}
+import { TicketMetaDetails } from './TicketMetaDetails'
+import { TicketRSVPActions } from './TicketRSVPActions'
 
 export function TicketView({ ticket }: { ticket: Ticket }) {
   const image = useRef<HTMLImageElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
+  const [cancelled, setCancelled] = useState(Boolean(ticket.cancelled_at))
   const profile = useOrganizer()
   const accentColor = resolveThemeColor(ticket.event.theme_color)
   const holderInfo = ticket.ticket_holder_info ?? ticket.event.ticket_holder_info
+
+  if (cancelled) {
+    return (
+      <div className="space-y-3 text-center">
+        <IconCircleX size={40} className="mx-auto text-[#982e10]" aria-hidden />
+        <h2 className="text-2xl font-extrabold text-[#982e10]" role="status">
+          Tiket dibatalkan
+        </h2>
+        {ticket.name && <p className="font-semibold wrap-anywhere">{ticket.name}</p>}
+        <p className="text-sm text-[#526c66]">
+          Tiket ini sudah tidak berlaku dan 1 tempat telah dikembalikan ke kuota sesi &amp; area
+          terkait.
+        </p>
+      </div>
+    )
+  }
 
   function download() {
     if (!image.current) return
@@ -89,7 +65,21 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           </span>
         </p>
       )}
+      <TicketMetaDetails
+        sessionTitle={ticket.session_title}
+        area={ticket.area}
+        gate={ticket.gate || ticket.event.gate}
+      />
       <TicketHolderInfoBox info={holderInfo} />
+      {ticket.token && ticket.event.status !== 'cancelled' && (
+        <TicketRSVPActions
+          slug={ticket.event.slug}
+          token={ticket.token}
+          initialStatus={ticket.rsvp_status}
+          checkedAt={ticket.checked_at}
+          onCancelled={() => setCancelled(true)}
+        />
+      )}
       <button
         type="button"
         onClick={download}

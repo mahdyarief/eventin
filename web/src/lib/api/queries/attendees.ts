@@ -63,6 +63,24 @@ export const attendeeQueries = {
       },
       onSuccess: () => refreshEventAttendees(eventId),
     }),
+  approve: (eventId: string) =>
+    mutationOptions({
+      mutationFn: async ({ registrationId, note }: { registrationId: string; note?: string }) => {
+        const { data } = await attendeesApi.approve(eventId, registrationId, note)
+        if (!data.data) throw new Error(data.message ?? 'Registrasi gagal disetujui.')
+        return data.data
+      },
+      onSuccess: () => refreshEventAttendees(eventId),
+    }),
+  reject: (eventId: string) =>
+    mutationOptions({
+      mutationFn: async ({ registrationId, note }: { registrationId: string; note?: string }) => {
+        const { data } = await attendeesApi.reject(eventId, registrationId, note)
+        if (!data.data) throw new Error(data.message ?? 'Registrasi gagal ditolak.')
+        return data.data
+      },
+      onSuccess: () => refreshEventAttendees(eventId),
+    }),
   previewImport: (eventId: string) =>
     mutationOptions({
       mutationFn: async (file: File) => {

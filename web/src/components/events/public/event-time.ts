@@ -20,6 +20,6 @@ export function registrationState(event: PublicEvent) {
   const now = Date.now()
   if (event.status === 'closed' || now >= Date.parse(event.registration_closes_at)) return 'Ditutup'
   if (now < Date.parse(event.registration_opens_at)) return 'Segera dibuka'
-  if (event.registered >= event.capacity) return 'Kuota penuh'
+  if (event.registered + (event.waitlist_offered ?? 0) >= event.capacity) return 'Kuota penuh'
   return 'Terbuka'
 }

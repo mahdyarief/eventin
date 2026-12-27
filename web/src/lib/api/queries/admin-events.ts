@@ -99,6 +99,54 @@ export const adminEventQueries = {
       mutationFn: async ({ id, format = 'csv' }: { id: string; format?: 'csv' | 'xlsx' }) =>
         (await adminEvents.attendees(id, format)).data,
     }),
+  waitlist: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'waitlist', id],
+      enabled: Boolean(id),
+      refetchInterval: 30_000,
+      queryFn: async () => (await adminEvents.waitlist(id)).data.data ?? [],
+    }),
+  advanceWaitlist: (id: string) =>
+    mutationOptions({
+      mutationFn: async () => (await adminEvents.advanceWaitlist(id)).data.data,
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'waitlist', id] })
+        refreshEvents()
+      },
+    }),
+  invites: (id: string) =>
+    queryOptions({
+      queryKey: [...key, 'invites', id],
+      enabled: Boolean(id),
+      queryFn: async () => (await adminEvents.invites(id)).data.data ?? [],
+    }),
+  createInvite: (id: string) =>
+    mutationOptions({
+      mutationFn: async (body: {
+        label: string
+        code?: string
+        max_uses: number
+        expires_at?: string | null
+      }) => {
+        const { data } = await adminEvents.createInvite({ id, body })
+        if (!data.data) throw new Error(data.message ?? 'Gagal membuat undangan.')
+        return data.data
+      },
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'invites', id] })
+      },
+    }),
+  revokeInvite: (id: string) =>
+    mutationOptions({
+      mutationFn: async (inviteId: string) => {
+        const { data } = await adminEvents.revokeInvite({ id, inviteId })
+        if (!data.data) throw new Error(data.message ?? 'Gagal mencabut undangan.')
+        return data.data
+      },
+      onSuccess: () => {
+        void getQueryClient().invalidateQueries({ queryKey: [...key, 'invites', id] })
+      },
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {

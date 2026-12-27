@@ -19,6 +19,7 @@ const (
 	maxSessionTitleRunes   = 200
 	maxSessionLocRunes     = 250
 	maxSessionSpeakerRunes = 200
+	maxSessionGateRunes    = 150
 )
 
 type sessionInput struct {
@@ -27,6 +28,8 @@ type sessionInput struct {
 	EndsAt    time.Time `json:"ends_at"`
 	Location  string    `json:"location"`
 	Speaker   string    `json:"speaker"`
+	Gate      string    `json:"gate"`
+	Capacity  *int      `json:"capacity,omitempty"`
 	SortOrder int       `json:"sort_order"`
 }
 
@@ -50,6 +53,13 @@ func validateSessionInput(in sessionInput, defaultOrder int, label string) (mode
 	if utf8.RuneCountInString(speaker) > maxSessionSpeakerRunes {
 		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: pemateri sesi maksimal %d karakter.", label, maxSessionSpeakerRunes)
 	}
+	gate := strings.TrimSpace(in.Gate)
+	if utf8.RuneCountInString(gate) > maxSessionGateRunes {
+		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: gerbang sesi maksimal %d karakter.", label, maxSessionGateRunes)
+	}
+	if in.Capacity != nil && *in.Capacity < 1 {
+		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: kapasitas sesi minimal 1 peserta.", label)
+	}
 	if in.StartsAt.IsZero() || in.EndsAt.IsZero() {
 		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: waktu mulai dan selesai wajib diisi.", label)
 	}
@@ -69,6 +79,8 @@ func validateSessionInput(in sessionInput, defaultOrder int, label string) (mode
 		EndsAt:    in.EndsAt.UTC(),
 		Location:  location,
 		Speaker:   speaker,
+		Gate:      gate,
+		Capacity:  in.Capacity,
 		SortOrder: order,
 	}, nil
 }
@@ -101,6 +113,8 @@ func shiftEventSessions(sessions []models.EventSession, shift time.Duration) []m
 			EndsAt:    s.EndsAt.Add(shift).UTC(),
 			Location:  s.Location,
 			Speaker:   s.Speaker,
+			Gate:      s.Gate,
+			Capacity:  s.Capacity,
 			SortOrder: i,
 		}
 	}

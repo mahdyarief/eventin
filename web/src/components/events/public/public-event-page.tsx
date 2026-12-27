@@ -10,20 +10,28 @@ import { useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { useTextForm } from '@/hooks/use-text-form'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
-import { isSafeHttpsUrl, resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
+import { resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
 import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
 
 import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState, schedule } from './event-time'
 import { EventDescription } from './EventDescription'
+import { EventExtraLinks } from './EventExtraLinks'
 import { EventRundown } from './EventRundown'
+import { FamilyMembersField } from './FamilyMembersField'
+import { FamilyTicketsView } from './FamilyTicketsView'
+import { InviteCodeField } from './InviteCodeField'
+import { PendingApprovalView } from './PendingApprovalView'
 import { LoadState, PublicShell } from './public-shell'
+import { SessionAreaSelector } from './SessionAreaSelector'
 import { TicketView } from './ticket-view'
+import { RequestError, TicketPreview } from './TicketPreview'
 import { usePublicUser } from './use-public-user'
+import { WaitlistClaimView } from './WaitlistClaimView'
+import { WaitlistJoinForm } from './WaitlistJoinForm'
 
 const primary =
   'inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#086451] px-4 py-3 font-bold text-white hover:bg-[#065343] disabled:cursor-wait disabled:opacity-60'
@@ -150,38 +158,51 @@ function writeSessionFlag(key: string) {
   }
 }
 
-function RequestError({ error }: { error: unknown }) {
-  if (!error) return null
-  const status = (error as { response?: { status: number } }).response?.status
-  const fallback =
-    status && status < 500
-      ? axiosErrorMessage(error)
-      : 'Permintaan gagal. Periksa koneksi dan coba lagi.'
-  const message = status === 429 ? 'Terlalu banyak permintaan. Coba lagi sebentar.' : fallback
-  return (
-    <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">
-      {message}
-    </p>
-  )
+function resolveInitialTicketMode(
+  token: string | null,
+  waitlistToken: string | null,
+  recovery: string | null,
+) {
+  if (token) return 'preview'
+  if (waitlistToken) return 'waitlist'
+  if (recovery) return 'confirm'
+  return 'register'
 }
 
 function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSearchParams }) {
   const token = fragment.get('ticket')
   const recovery = fragment.get('recover')
-  const initialMode = recovery ? 'confirm' : 'register'
-  const [mode, setMode] = useState(token ? 'preview' : initialMode)
+  const waitlistToken = fragment.get('waitlist')
+  const inviteToken = fragment.get('invite') ?? ''
+  const [mode, setMode] = useState(() => resolveInitialTicketMode(token, waitlistToken, recovery))
   const [answers, setAnswers] = useState<FormAnswers>({})
+  const [extraMembers, setExtraMembers] = useState<string[]>([])
+  const [sessionId, setSessionId] = useState('')
+  const [area, setArea] = useState<'' | 'ikhwan' | 'akhwat'>('')
+  const [inviteCode, setInviteCode] = useState('')
   const formFields = event.form_fields ?? []
   const user = usePublicUser()
   const registration = useMutation(publicEventQueries.register(event.slug))
+  const familyRegistration = useMutation(publicEventQueries.registerFamily(event.slug))
   const request = useMutation(publicEventQueries.request(event.slug))
   const replacement = useMutation(publicEventQueries.replace(event.slug))
   const ticket = registration.data ?? replacement.data
+  const familyBatch = familyRegistration.data
   const state = registrationState(event)
   const cancelled = event.status === 'cancelled'
   const recovering = mode === 'request'
-  const busy = registration.isPending || request.isPending
+  const busy = registration.isPending || familyRegistration.isPending || request.isPending
   const open = state === 'Terbuka'
+  const remainingSeats = Math.max(
+    event.capacity - event.registered - (event.waitlist_offered ?? 0),
+    0,
+  )
+  const full = state === 'Kuota penuh'
+  const familyEnabled =
+    Boolean(event.allow_family_registration) && (event.max_tickets_per_contact ?? 1) > 1
+  const maxAdditionalMembers = familyEnabled
+    ? Math.max(0, Math.min(event.max_tickets_per_contact ?? 1, remainingSeats) - 1)
+    : 0
   const attendee = useTextForm(
     { name: user?.name ?? '', email: user?.email ?? '', phone: '' },
     (values) => {
@@ -192,11 +213,31 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         return
       }
       if (!open) return
+      const cleanAnswers = collectVisibleAnswers(formFields, answers)
+      const mainName = values.name.trim()
+      const cleanPhone = values.phone.trim()
+      if (familyEnabled && extraMembers.length > 0) {
+        familyRegistration.mutate({
+          email,
+          phone: cleanPhone,
+          members: [mainName, ...extraMembers.map((m) => m.trim())],
+          session_id: sessionId || null,
+          area: event.enable_area_quota ? area : '',
+          invite_code: inviteToken ? '' : inviteCode.trim(),
+          invite_token: inviteToken,
+          answers: cleanAnswers,
+        })
+        return
+      }
       registration.mutate({
-        name: values.name.trim(),
+        name: mainName,
         email,
-        phone: values.phone.trim(),
-        answers: collectVisibleAnswers(formFields, answers),
+        phone: cleanPhone,
+        session_id: sessionId || null,
+        area: event.enable_area_quota ? area : '',
+        invite_code: inviteToken ? '' : inviteCode.trim(),
+        invite_token: inviteToken,
+        answers: cleanAnswers,
       })
     },
   )
@@ -214,6 +255,23 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         )}
       </>
     )
+  if (familyBatch?.pending_approval)
+    return (
+      <PendingApprovalView
+        eventTitle={event.title}
+        names={familyBatch.tickets.map((t) => t.name ?? '')}
+        onBack={() => familyRegistration.reset()}
+      />
+    )
+  if (familyBatch) return <FamilyTicketsView batch={familyBatch} />
+  if (ticket?.pending_approval)
+    return (
+      <PendingApprovalView
+        eventTitle={event.title}
+        names={ticket.name ? [ticket.name] : []}
+        onBack={() => registration.reset()}
+      />
+    )
   if (ticket) return <TicketView ticket={ticket} />
   if (mode === 'preview' && token)
     return (
@@ -221,10 +279,22 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         event={event}
         token={token}
         code={fragment.get('code') ?? ''}
+        primaryClassName={primary}
+        secondaryClassName={secondary}
         onRequest={() => setMode('request')}
       />
     )
 
+  if (mode === 'waitlist' && waitlistToken)
+    return (
+      <WaitlistClaimView
+        event={event}
+        token={waitlistToken}
+        primaryClassName={primary}
+        secondaryClassName={secondary}
+        onBack={() => setMode('register')}
+      />
+    )
   if (mode === 'confirm' && recovery)
     return (
       <>
@@ -270,8 +340,11 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           <p className="text-sm text-[#506860]">
             {recovering
               ? 'Masukkan email yang digunakan saat mendaftar.'
-              : (event.capacity - event.registered).toLocaleString('id-ID') +
-                ' tempat tersisa · Satu tiket per email'}
+              : remainingSeats.toLocaleString('id-ID') +
+                ' tempat tersisa · ' +
+                (familyEnabled
+                  ? `Maks. ${event.max_tickets_per_contact} tiket per email`
+                  : 'Satu tiket per email')}
           </p>
           {!recovering && (
             <label className="block text-sm font-bold">
@@ -309,6 +382,34 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               />
             </label>
           )}
+          {!recovering && (event.is_private || inviteToken) && (
+            <InviteCodeField
+              slug={event.slug}
+              required={Boolean(event.is_private)}
+              code={inviteCode}
+              token={inviteToken}
+              inputClassName={field}
+              onCodeChange={setInviteCode}
+            />
+          )}
+          {!recovering && (
+            <SessionAreaSelector
+              event={event}
+              sessionId={sessionId}
+              area={area}
+              inputClassName={field}
+              onSessionChange={setSessionId}
+              onAreaChange={setArea}
+            />
+          )}
+          {!recovering && familyEnabled && maxAdditionalMembers > 0 && (
+            <FamilyMembersField
+              members={extraMembers}
+              maxAdditional={maxAdditionalMembers}
+              inputClassName={field}
+              onChange={setExtraMembers}
+            />
+          )}
           {!recovering && formFields.length > 0 && (
             <DynamicFormFields
               fields={formFields}
@@ -316,11 +417,24 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               onChange={(key, value) => setAnswers((prev) => ({ ...prev, [key]: value }))}
             />
           )}
-          <RequestError error={recovering ? request.error : registration.error} />
+          <RequestError
+            error={recovering ? request.error : (familyRegistration.error ?? registration.error)}
+          />
           <button className={primary} style={{ backgroundColor: accentColor }} disabled={busy}>
             {busy ? 'Memproses…' : submitLabel}
           </button>
         </form>
+      )
+    if (full && !recovering)
+      return (
+        <WaitlistJoinForm
+          event={event}
+          defaultName={user?.name ?? ''}
+          defaultEmail={user?.email ?? ''}
+          primaryClassName={primary}
+          inputClassName={field}
+          accentColor={accentColor}
+        />
       )
     return (
       <p className="text-sm text-[#526c66]">
@@ -344,79 +458,10 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           setMode(recovering ? 'register' : 'request')
           request.reset()
           registration.reset()
+          familyRegistration.reset()
         }}
       >
         {recovering ? 'Kembali ke acara' : 'Sudah mendaftar? Pulihkan tiket'}
-      </button>
-    </>
-  )
-}
-
-function EventExtraLinks({
-  links,
-  themeColor,
-}: {
-  links?: PublicEvent['extra_links']
-  themeColor?: string
-}) {
-  const safeLinks = (links ?? []).filter((link) => link.label.trim() && isSafeHttpsUrl(link.url))
-  if (safeLinks.length === 0) return null
-  const accentColor = resolveThemeColor(themeColor)
-  return (
-    <section className="mt-6 space-y-2.5 sm:px-2" aria-label="Informasi tambahan">
-      <h2 className="text-sm font-bold text-[#526c66]">Informasi tambahan</h2>
-      <ul className="grid gap-2">
-        {safeLinks.map((link, index) => (
-          <li key={`${link.url}-${index}`}>
-            <a
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold underline-offset-4 hover:underline"
-              style={{ color: accentColor }}
-            >
-              <span className="wrap-anywhere">{link.label}</span>
-              <IconExternalLink size={15} className="shrink-0" aria-hidden />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-function TicketPreview({
-  event,
-  token,
-  code,
-  onRequest,
-}: {
-  event: PublicEvent
-  token: string
-  code: string
-  onRequest: () => void
-}) {
-  const preview = useQuery(publicEventQueries.preview(event.slug, token))
-  if (preview.isPending) return <p role="status">Memuat tiket…</p>
-  if (preview.data)
-    return (
-      <TicketView
-        ticket={{
-          event,
-          code,
-          qr: preview.data.qr,
-          ticket_holder_info: preview.data.ticket_holder_info,
-        }}
-      />
-    )
-  return (
-    <>
-      <RequestError error={preview.error} />
-      <button className={primary} onClick={() => void preview.refetch()}>
-        Coba lagi
-      </button>
-      <button className={secondary} onClick={onRequest}>
-        Pulihkan tiket
       </button>
     </>
   )

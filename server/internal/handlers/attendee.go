@@ -31,7 +31,7 @@ func normalizeAttendeeStatus(raw string) (string, error) {
 	switch status {
 	case "", "all":
 		return "", nil
-	case repositories.AttendeeStatusCheckedIn, repositories.AttendeeStatusNotCheckedIn, repositories.AttendeeStatusRevoked:
+	case repositories.AttendeeStatusCheckedIn, repositories.AttendeeStatusNotCheckedIn, repositories.AttendeeStatusRevoked, repositories.AttendeeStatusPending, repositories.AttendeeStatusRejected:
 		return status, nil
 	default:
 		return "", apperr.New(apperr.KindBadRequest, "Filter status tidak valid.")
@@ -85,6 +85,10 @@ func (h *EventHandler) AddAttendee(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	ticket.SessionID = attendee.SessionID
+	ticket.SessionTitle = attendee.SessionTitle
+	ticket.Area = attendee.Area
+	ticket.Gate = attendee.AssignedGate
 	if err = h.prepareTicket(&ticket); err != nil {
 		return err
 	}

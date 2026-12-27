@@ -15,11 +15,13 @@ import { attendeeQueries } from '@/lib/api/queries/attendees'
 
 const statusMeta: Record<
   AttendeeStatus,
-  { label: string; variant: 'success' | 'secondary' | 'destructive' }
+  { label: string; variant: 'success' | 'secondary' | 'destructive' | 'warning' }
 > = {
   checked_in: { label: 'Hadir', variant: 'success' },
   not_checked_in: { label: 'Belum hadir', variant: 'secondary' },
   revoked: { label: 'Dibatalkan', variant: 'destructive' },
+  pending: { label: 'Menunggu', variant: 'warning' },
+  rejected: { label: 'Ditolak', variant: 'destructive' },
 }
 
 function formatDateTime(value: string, timezone: string) {

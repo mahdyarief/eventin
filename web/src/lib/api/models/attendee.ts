@@ -1,13 +1,28 @@
 import type { ManagedEvent } from './admin-event'
 
-export type AttendeeStatus = 'checked_in' | 'not_checked_in' | 'revoked'
+export type AttendeeStatus = 'checked_in' | 'not_checked_in' | 'revoked' | 'pending' | 'rejected'
 export type AttendeeStatusFilter = 'all' | AttendeeStatus
+export type RSVPStatus = 'pending' | 'attending' | 'not_attending'
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected'
 
 export interface Attendee {
   id: string
   name: string
   email: string
   phone: string
+  registration_group_id?: string | null
+  session_id?: string | null
+  session_title?: string
+  area?: 'ikhwan' | 'akhwat' | ''
+  assigned_gate?: string
+  rsvp_status?: RSVPStatus
+  rsvp_updated_at?: string | null
+  approval_status?: ApprovalStatus
+  approval_note?: string
+  approved_at?: string | null
+  rejected_at?: string | null
+  invite_id?: string | null
+  cancelled_at?: string | null
   created_at: string
   checked_at: string | null
   gate: string
@@ -20,6 +35,8 @@ export interface AttendeePayload {
   name: string
   email: string
   phone: string
+  session_id?: string | null
+  area?: 'ikhwan' | 'akhwat' | ''
 }
 
 export interface IssuedTicket {

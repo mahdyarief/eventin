@@ -4,9 +4,11 @@ import {
   Archive,
   Ban,
   CalendarDays,
+  Clock,
   Copy,
   Download,
   ExternalLink,
+  Link2,
   ListChecks,
   ListOrdered,
   MapPin,
@@ -33,6 +35,8 @@ import {
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
 import StaffForm from '@/components/events/admin/StaffForm'
+import { InviteManager } from '@/components/events/admin/InviteManager'
+import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -55,10 +59,15 @@ const titles = {
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
   attendees: 'Kelola peserta',
+  waitlist: 'Daftar tunggu',
+  invites: 'Undangan privat',
 }
 type Panel =
   | { mode: 'create' }
-  | { mode: 'edit' | 'sessions' | 'form' | 'scan' | 'staff' | 'attendees'; id: string }
+  | {
+      mode: 'edit' | 'sessions' | 'form' | 'scan' | 'staff' | 'attendees' | 'waitlist' | 'invites'
+      id: string
+    }
 type Filter = 'active' | 'archived' | 'all'
 const labels: Record<ManagedEvent['status'], string> = {
   draft: 'Draf',
@@ -230,7 +239,9 @@ export function Dashboard() {
               panel.mode === 'edit' ||
               panel.mode === 'sessions' ||
               panel.mode === 'form' ||
-              panel.mode === 'attendees'
+              panel.mode === 'attendees' ||
+              panel.mode === 'waitlist' ||
+              panel.mode === 'invites'
                 ? 'xl'
                 : 'lg'
             }
@@ -254,6 +265,8 @@ export function Dashboard() {
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
             {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
+            {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
+            {panel.mode === 'invites' && current && <InviteManager event={current} />}
           </SheetContent>
         </Sheet>
       )}
@@ -342,6 +355,11 @@ function EventCard({
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             {event.registered} dari {event.capacity} tempat terisi
+            {event.allow_family_registration &&
+              ` · Keluarga aktif (maks. ${event.max_tickets_per_contact ?? 1}/email)`}
+            {event.is_private && ' · Privat'}
+            {event.require_approval && ' · Wajib approval'}
+            {Boolean(event.pending_approvals) && ` · ${event.pending_approvals} menunggu`}
           </p>
           <p className="mt-1 text-xs text-muted-foreground tabular-nums">
             Kunjungan: {(event.page_views ?? 0).toLocaleString('id-ID')} · Konversi:{' '}
@@ -354,7 +372,15 @@ function EventCard({
           <>
             <Button variant="ghost" onClick={() => open({ mode: 'attendees', id: event.id })}>
               <Users />
-              Peserta
+              Peserta{event.pending_approvals ? ` (${event.pending_approvals})` : ''}
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'invites', id: event.id })}>
+              <Link2 />
+              Undangan
+            </Button>
+            <Button variant="ghost" onClick={() => open({ mode: 'waitlist', id: event.id })}>
+              <Clock />
+              Antrean{event.waitlist_waiting ? ` (${event.waitlist_waiting})` : ''}
             </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'edit', id: event.id })}>
               <Pencil />

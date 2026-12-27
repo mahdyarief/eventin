@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -10,6 +11,7 @@ import type { EventLink, EventStatus, ManagedEvent } from '@/lib/api/models/admi
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, isValidHexColor } from '@/lib/event-customization'
 
+import { AreaQuotaFields } from './AreaQuotaFields'
 import { EventBannerField } from './EventBannerField'
 import { EventCustomizationFields } from './EventCustomizationFields'
 import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
@@ -54,6 +56,24 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [ctaText, setCtaText] = useState(event?.cta_text ?? '')
   const [extraLinks, setExtraLinks] = useState<EventLink[]>(event?.extra_links ?? [])
   const [ticketHolderInfo, setTicketHolderInfo] = useState(event?.ticket_holder_info ?? '')
+  const [allowFamily, setAllowFamily] = useState(Boolean(event?.allow_family_registration))
+  const [maxTicketsPerContact, setMaxTicketsPerContact] = useState(
+    String(event?.max_tickets_per_contact ?? 4),
+  )
+  const [waitlistOfferHours, setWaitlistOfferHours] = useState(
+    String(event?.waitlist_offer_hours ?? 24),
+  )
+  const [isPrivate, setIsPrivate] = useState(Boolean(event?.is_private))
+  const [requireApproval, setRequireApproval] = useState(Boolean(event?.require_approval))
+  const [enableAreaQuota, setEnableAreaQuota] = useState(Boolean(event?.enable_area_quota))
+  const [ikhwanCapacity, setIkhwanCapacity] = useState(
+    event?.ikhwan_capacity != null ? String(event.ikhwan_capacity) : '',
+  )
+  const [akhwatCapacity, setAkhwatCapacity] = useState(
+    event?.akhwat_capacity != null ? String(event.akhwat_capacity) : '',
+  )
+  const [ikhwanGate, setIkhwanGate] = useState(event?.ikhwan_gate ?? '')
+  const [akhwatGate, setAkhwatGate] = useState(event?.akhwat_gate ?? '')
   const [validation, setValidation] = useState('')
   const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
   const save = useMutation(adminEventQueries.save())
@@ -100,6 +120,35 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         setValidation('Setiap tautan tambahan wajib memiliki label dan URL HTTPS yang valid.')
         return
       }
+      const parsedMaxTickets = allowFamily ? Number(maxTicketsPerContact) : 1
+      const parsedWaitlistHours = Number(waitlistOfferHours || 24)
+      if (
+        !Number.isInteger(parsedWaitlistHours) ||
+        parsedWaitlistHours < 1 ||
+        parsedWaitlistHours > 168
+      ) {
+        setValidation('Batas waktu klaim daftar tunggu harus antara 1 dan 168 jam.')
+        return
+      }
+      if (
+        allowFamily &&
+        (!Number.isInteger(parsedMaxTickets) || parsedMaxTickets < 1 || parsedMaxTickets > 20)
+      ) {
+        setValidation('Batas tiket per kontak email harus bilangan bulat antara 1 dan 20.')
+        return
+      }
+      const parseOptionalQuota = (raw: string) => {
+        const trimmed = raw.trim()
+        if (!trimmed) return null
+        const n = Number(trimmed)
+        return Number.isInteger(n) && n >= 0 ? n : Number.NaN
+      }
+      const parsedIkhwanCap = enableAreaQuota ? parseOptionalQuota(ikhwanCapacity) : null
+      const parsedAkhwatCap = enableAreaQuota ? parseOptionalQuota(akhwatCapacity) : null
+      if (Number.isNaN(parsedIkhwanCap) || Number.isNaN(parsedAkhwatCap)) {
+        setValidation('Kuota area ikhwan dan akhwat harus berupa bilangan bulat non-negatif.')
+        return
+      }
       setValidation('')
       save.mutate(
         {
@@ -113,6 +162,16 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             location_id: locationId || null,
             gate: field('gate'),
             capacity: Number(field('capacity')),
+            enable_area_quota: enableAreaQuota,
+            ikhwan_capacity: parsedIkhwanCap,
+            akhwat_capacity: parsedAkhwatCap,
+            ikhwan_gate: enableAreaQuota ? ikhwanGate.trim() : '',
+            akhwat_gate: enableAreaQuota ? akhwatGate.trim() : '',
+            allow_family_registration: allowFamily,
+            max_tickets_per_contact: parsedMaxTickets,
+            waitlist_offer_hours: parsedWaitlistHours,
+            is_private: isPrivate,
+            require_approval: requireApproval,
             timezone: zone.name,
             starts_at: date('starts_at'),
             registration_opens_at: opens,
@@ -230,6 +289,92 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             min={Math.max(1, event?.registered ?? 0)}
           />
         </label>
+      </div>
+      <AreaQuotaFields
+        enabled={enableAreaQuota}
+        ikhwanCapacity={ikhwanCapacity}
+        akhwatCapacity={akhwatCapacity}
+        ikhwanGate={ikhwanGate}
+        akhwatGate={akhwatGate}
+        onEnabledChange={setEnableAreaQuota}
+        onIkhwanCapacityChange={setIkhwanCapacity}
+        onAkhwatCapacityChange={setAkhwatCapacity}
+        onIkhwanGateChange={setIkhwanGate}
+        onAkhwatGateChange={setAkhwatGate}
+      />
+      <div className="grid gap-3 rounded-xl border bg-muted/20 p-4">
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="allow-family-registration"
+            checked={allowFamily}
+            onCheckedChange={(checked) => setAllowFamily(checked === true)}
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="allow-family-registration" className="cursor-pointer font-medium">
+              Izinkan pendaftaran keluarga
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Satu kontak email dapat mendaftarkan beberapa anggota bernama dengan QR terpisah.
+            </p>
+          </div>
+        </div>
+        {allowFamily && (
+          <label className="max-w-xs">
+            Maks. tiket per kontak email
+            <Input
+              required
+              type="number"
+              min={1}
+              max={20}
+              value={maxTicketsPerContact}
+              onChange={(e) => setMaxTicketsPerContact(e.target.value)}
+            />
+          </label>
+        )}
+      </div>
+      <label className="max-w-xs">
+        Batas klaim daftar tunggu (jam)
+        <Input
+          required
+          type="number"
+          min={1}
+          max={168}
+          value={waitlistOfferHours}
+          onChange={(e) => setWaitlistOfferHours(e.target.value)}
+        />
+      </label>
+      <div className="grid gap-3 rounded-xl border bg-muted/20 p-4">
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="event-is-private"
+            checked={isPrivate}
+            onCheckedChange={(checked) => setIsPrivate(checked === true)}
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="event-is-private" className="cursor-pointer font-medium">
+              Acara privat (khusus undangan)
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Disembunyikan dari agenda publik dan hanya dapat didaftari dengan tautan atau kode
+              undangan.
+            </p>
+          </div>
+        </div>
+        <div className="flex items-start gap-2.5">
+          <Checkbox
+            id="event-require-approval"
+            checked={requireApproval}
+            onCheckedChange={(checked) => setRequireApproval(checked === true)}
+          />
+          <div className="grid gap-0.5">
+            <label htmlFor="event-require-approval" className="cursor-pointer font-medium">
+              Wajib persetujuan admin
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Pendaftar masuk status menunggu dan tiket QR hanya terbit setelah disetujui panitia.
+            </p>
+          </div>
+        </div>
       </div>
       <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
         <label>

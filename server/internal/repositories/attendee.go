@@ -17,6 +17,8 @@ const (
 	AttendeeStatusCheckedIn    = "checked_in"
 	AttendeeStatusNotCheckedIn = "not_checked_in"
 	AttendeeStatusRevoked      = "revoked"
+	AttendeeStatusPending      = "pending"
+	AttendeeStatusRejected     = "rejected"
 )
 
 type AttendeeFilter struct {
@@ -25,13 +27,23 @@ type AttendeeFilter struct {
 }
 
 const attendeeSelect = `
- SELECT r.id, r.name, r.email, r.phone, r.created_at,
+ SELECT r.id, r.name, r.email, r.phone, r.registration_group_id, r.session_id,
+        coalesce(s.title, ''), r.area, r.gate, r.rsvp_status, r.rsvp_updated_at,
+        r.approval_status, r.approval_note, r.approved_at, r.rejected_at, r.invite_id,
+        r.cancelled_at, r.created_at,
         c.checked_at, coalesce(c.gate, ''), t.revoked_at
  FROM registrations r
- JOIN tickets t ON t.registration_id = r.id
+ LEFT JOIN tickets t ON t.registration_id = r.id
+ LEFT JOIN event_sessions s ON s.id = r.session_id
  LEFT JOIN checkins c ON c.ticket_id = t.id`
 
 func attendeeStatus(a models.Attendee) string {
+	if a.ApprovalStatus == models.ApprovalStatusPending {
+		return AttendeeStatusPending
+	}
+	if a.ApprovalStatus == models.ApprovalStatusRejected {
+		return AttendeeStatusRejected
+	}
 	if a.RevokedAt != nil {
 		return AttendeeStatusRevoked
 	}
@@ -43,7 +55,12 @@ func attendeeStatus(a models.Attendee) string {
 
 func scanAttendee(row rowScanner) (models.Attendee, error) {
 	var a models.Attendee
-	err := row.Scan(&a.ID, &a.Name, &a.Email, &a.Phone, &a.CreatedAt, &a.CheckedAt, &a.Gate, &a.RevokedAt)
+	err := row.Scan(
+		&a.ID, &a.Name, &a.Email, &a.Phone, &a.RegistrationGroupID, &a.SessionID,
+		&a.SessionTitle, &a.Area, &a.AssignedGate, &a.RSVPStatus, &a.RSVPUpdatedAt,
+		&a.ApprovalStatus, &a.ApprovalNote, &a.ApprovedAt, &a.RejectedAt, &a.InviteID,
+		&a.CancelledAt, &a.CreatedAt, &a.CheckedAt, &a.Gate, &a.RevokedAt,
+	)
 	if err != nil {
 		return a, err
 	}
@@ -74,11 +91,15 @@ func (r *EventRepository) Attendees(ctx context.Context, eventID uuid.UUID, filt
 
 	switch filter.Status {
 	case AttendeeStatusCheckedIn:
-		query += ` AND c.checked_at IS NOT NULL`
+		query += ` AND r.approval_status = 'approved' AND c.checked_at IS NOT NULL`
 	case AttendeeStatusNotCheckedIn:
-		query += ` AND c.checked_at IS NULL AND t.revoked_at IS NULL`
+		query += ` AND r.approval_status = 'approved' AND c.checked_at IS NULL AND t.revoked_at IS NULL`
 	case AttendeeStatusRevoked:
 		query += ` AND t.revoked_at IS NOT NULL`
+	case AttendeeStatusPending:
+		query += ` AND r.approval_status = 'pending'`
+	case AttendeeStatusRejected:
+		query += ` AND r.approval_status = 'rejected'`
 	}
 
 	query += ` ORDER BY r.created_at DESC, r.id DESC`
@@ -97,27 +118,40 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 	}
 	defer tx.Rollback()
 
-	var capacity int
-	err = tx.QueryRowContext(ctx, `SELECT capacity FROM events WHERE id=$1 FOR UPDATE`, eventID).Scan(&capacity)
+	var e models.Event
+	err = tx.QueryRowContext(ctx, `SELECT id, capacity, gate, enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate
+		FROM events WHERE id=$1 FOR UPDATE`, eventID).Scan(&e.ID, &e.Capacity, &e.Gate, &e.EnableAreaQuota, &e.IkhwanCapacity, &e.AkhwatCapacity, &e.IkhwanGate, &e.AkhwatGate)
 	if err != nil {
 		return a, translateNotFound("events", err)
 	}
 
 	// Count in a separate statement so a lock wait cannot leave a stale MVCC snapshot.
 	var registered int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1`, eventID).Scan(&registered); err != nil {
+	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&registered); err != nil {
 		return a, err
 	}
-	if registered >= capacity {
+	if registered >= e.Capacity {
 		return a, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
+	}
+	if e.EnableAreaQuota {
+		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='ikhwan' AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&e.IkhwanRegistered); err != nil {
+			return a, err
+		}
+		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='akhwat' AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&e.AkhwatRegistered); err != nil {
+			return a, err
+		}
+	}
+	assigned, err := resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1)
+	if err != nil {
+		return a, err
 	}
 
 	var registration uuid.UUID
-	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone)
-        SELECT $1,$2,$3,$4 WHERE NOT EXISTS (
+	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,session_id,area,gate)
+        SELECT $1,$2,$3,$4,$5,$6,$7 WHERE NOT EXISTS (
             SELECT 1 FROM registrations WHERE event_id=$1 AND lower(trim(email))=$3
         )
-        ON CONFLICT(event_id,email) DO NOTHING RETURNING id`, eventID, guest.Name, guest.Email, guest.Phone).Scan(&registration)
+        RETURNING id`, eventID, guest.Name, guest.Email, guest.Phone, assigned.SessionID, assigned.Area, assigned.Gate).Scan(&registration)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, apperr.New(apperr.KindConflict, "Email sudah terdaftar pada acara ini.")
 	}
