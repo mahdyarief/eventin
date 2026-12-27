@@ -22,11 +22,21 @@ func normalizeReportTimezone(tz string) string {
 	return trimmed
 }
 
-func roundPercentage(part, total int) float64 {
+func roundPercentageInt64(part, total int64) float64 {
 	if part <= 0 || total <= 0 {
 		return 0
 	}
 	return math.Round((float64(part)/float64(total))*1000) / 10
+}
+
+func roundPercentage(part, total int) float64 {
+	return roundPercentageInt64(int64(part), int64(total))
+}
+
+type eventReportAudience struct {
+	PageViews          int64
+	NewAttendees       int
+	ReturningAttendees int
 }
 
 func buildEventReport(
@@ -35,6 +45,7 @@ func buildEventReport(
 	capacity int,
 	daily []models.DailyRegistrationPoint,
 	hourly []models.HourlyCheckInPoint,
+	audience eventReportAudience,
 	generatedAt time.Time,
 ) models.EventReport {
 	if daily == nil {
@@ -55,18 +66,28 @@ func buildEventReport(
 		checkedIn = registered
 	}
 	noShow := registered - checkedIn
+	pageViews := max(int64(0), audience.PageViews)
+	newAttendees := max(0, audience.NewAttendees)
+	returningAttendees := max(0, audience.ReturningAttendees)
+	uniqueAttendees := newAttendees + returningAttendees
 	return models.EventReport{
-		EventID:            eventID,
-		Timezone:           normalizeReportTimezone(timezone),
-		Capacity:           capacity,
-		Registered:         registered,
-		CheckedIn:          checkedIn,
-		NoShow:             noShow,
-		AttendanceRate:     roundPercentage(checkedIn, registered),
-		NoShowRate:         roundPercentage(noShow, registered),
-		DailyRegistrations: daily,
-		HourlyCheckIns:     hourly,
-		GeneratedAt:        generatedAt.UTC(),
+		EventID:               eventID,
+		Timezone:              normalizeReportTimezone(timezone),
+		Capacity:              capacity,
+		Registered:            registered,
+		CheckedIn:             checkedIn,
+		NoShow:                noShow,
+		AttendanceRate:        roundPercentage(checkedIn, registered),
+		NoShowRate:            roundPercentage(noShow, registered),
+		PageViews:             pageViews,
+		ConversionRate:        roundPercentageInt64(int64(registered), pageViews),
+		NewAttendees:          newAttendees,
+		ReturningAttendees:    returningAttendees,
+		NewAttendeeRate:       roundPercentage(newAttendees, uniqueAttendees),
+		ReturningAttendeeRate: roundPercentage(returningAttendees, uniqueAttendees),
+		DailyRegistrations:    daily,
+		HourlyCheckIns:        hourly,
+		GeneratedAt:           generatedAt.UTC(),
 	}
 }
 
@@ -123,5 +144,57 @@ func (r *EventRepository) EventReport(ctx context.Context, eventID uuid.UUID, ti
 		return models.EventReport{}, err
 	}
 
-	return buildEventReport(eventID, tz, capacity, daily, hourly, time.Now()), nil
+	audience, err := r.queryReportAudience(ctx, eventID)
+	if err != nil {
+		return models.EventReport{}, err
+	}
+
+	return buildEventReport(eventID, tz, capacity, daily, hourly, audience, time.Now()), nil
+}
+
+func (r *EventRepository) queryReportAudience(ctx context.Context, eventID uuid.UUID) (eventReportAudience, error) {
+	var audience eventReportAudience
+	err := r.DB.QueryRowContext(ctx, `
+		SELECT COALESCE(sum(pv.view_count), 0)::bigint
+		FROM event_page_views pv
+		WHERE pv.event_id = $1
+	`, eventID).Scan(&audience.PageViews)
+	if err != nil {
+		return eventReportAudience{}, err
+	}
+
+	err = r.DB.QueryRowContext(ctx, `
+		WITH current_identities AS (
+			SELECT DISTINCT lower(trim(r.email)) AS identity
+			FROM registrations r
+			WHERE r.event_id = $1
+				AND r.approval_status = 'approved'
+				AND r.cancelled_at IS NULL
+				AND btrim(r.email) <> ''
+		),
+		classified AS (
+			SELECT
+				ci.identity,
+				EXISTS (
+					SELECT 1
+					FROM registrations prev
+					JOIN events pe ON pe.id = prev.event_id
+					WHERE prev.event_id <> $1
+						AND lower(trim(prev.email)) = ci.identity
+						AND prev.approval_status = 'approved'
+						AND prev.cancelled_at IS NULL
+						AND pe.starts_at < cur.starts_at
+				) AS is_returning
+			FROM current_identities ci
+			JOIN events cur ON cur.id = $1
+		)
+		SELECT
+			COALESCE(count(*) FILTER (WHERE NOT is_returning), 0)::int,
+			COALESCE(count(*) FILTER (WHERE is_returning), 0)::int
+		FROM classified
+	`, eventID).Scan(&audience.NewAttendees, &audience.ReturningAttendees)
+	if err != nil {
+		return eventReportAudience{}, err
+	}
+	return audience, nil
 }

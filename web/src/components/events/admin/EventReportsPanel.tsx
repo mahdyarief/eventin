@@ -161,6 +161,71 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             </p>
           </section>
 
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Kunjungan halaman</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {report.page_views.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground">agregat harian publik</p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Konversi pendaftar</dt>
+              <dd className="mt-1 text-2xl font-semibold text-sky-700 tabular-nums dark:text-sky-400">
+                {report.page_views > 0 ? formatPercent(report.conversion_rate) : '—'}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {report.page_views > 0
+                  ? 'pendaftar aktif / kunjungan'
+                  : 'belum ada kunjungan tercatat'}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Jamaah baru</dt>
+              <dd className="mt-1 text-2xl font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+                {report.new_attendees.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                {formatPercent(report.new_attendee_rate)}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Jamaah kembali</dt>
+              <dd className="mt-1 text-2xl font-semibold text-indigo-700 tabular-nums dark:text-indigo-400">
+                {report.returning_attendees.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                {formatPercent(report.returning_attendee_rate)}
+              </p>
+            </div>
+          </dl>
+
+          <section className="rounded-xl border bg-card p-4 shadow-xs">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-medium">Komposisi jamaah baru & kembali</span>
+              <span className="text-muted-foreground tabular-nums">
+                Baru {formatPercent(report.new_attendee_rate)} · Kembali{' '}
+                {formatPercent(report.returning_attendee_rate)}
+              </span>
+            </div>
+            <div className="flex h-3 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full bg-emerald-600 transition-all"
+                style={{ width: `${report.new_attendee_rate}%` }}
+                aria-label={`Jamaah baru ${formatPercent(report.new_attendee_rate)}`}
+              />
+              <div
+                className="h-full bg-indigo-600 transition-all"
+                style={{ width: `${report.returning_attendee_rate}%` }}
+                aria-label={`Jamaah kembali ${formatPercent(report.returning_attendee_rate)}`}
+              />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Dihitung berdasarkan identitas email unik pada pendaftar aktif. Jamaah kembali adalah
+              email yang pernah terdaftar aktif pada acara sebelumnya.
+            </p>
+          </section>
+
           <ReportBarChart
             title="Registrasi harian"
             description={`Jumlah pendaftar aktif per tanggal (${report.timezone}).`}

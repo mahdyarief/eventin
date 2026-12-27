@@ -260,6 +260,12 @@ export interface EventReport {
   no_show: number
   attendance_rate: number
   no_show_rate: number
+  page_views: number
+  conversion_rate: number
+  new_attendees: number
+  returning_attendees: number
+  new_attendee_rate: number
+  returning_attendee_rate: number
   daily_registrations: DailyRegistrationPoint[]
   hourly_check_ins: HourlyCheckInPoint[]
   generated_at: string
