@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/base32"
 	"encoding/base64"
@@ -87,8 +88,23 @@ func (h *EventHandler) Register(c fiber.Ctx) error {
 	return h.respondWithTicket(c, guest, ticket)
 }
 
+func parseOptionalRegistrationID(raw string) (uuid.UUID, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return uuid.Nil, nil
+	}
+	id, err := uuid.Parse(trimmed)
+	if err != nil || id == uuid.Nil {
+		return uuid.Nil, apperr.New(apperr.KindBadRequest, "ID pendaftaran tidak valid.")
+	}
+	return id, nil
+}
+
 func (h *EventHandler) RequestRecovery(c fiber.Ctx) error {
-	var body struct{ Email string }
+	var body struct {
+		Email          string `json:"email"`
+		RegistrationID string `json:"registration_id"`
+	}
 	if err := readJSON(c, &body); err != nil {
 		return err
 	}
@@ -96,9 +112,13 @@ func (h *EventHandler) RequestRecovery(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	regID, err := parseOptionalRegistrationID(body.RegistrationID)
+	if err != nil {
+		return err
+	}
 	token := ticketToken()
 	slug := c.Params("slug")
-	eventID, send, err := h.repo().RequestRecovery(c.Context(), slug, email, token)
+	eventID, send, err := h.repo().RequestRecovery(c.Context(), slug, email, token, regID)
 	if err != nil {
 		return err
 	}
@@ -267,6 +287,18 @@ func (h *EventHandler) MemberReplace(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	var body struct {
+		RegistrationID string `json:"registration_id"`
+	}
+	if len(bytes.TrimSpace(c.Body())) > 0 {
+		if err = readJSON(c, &body); err != nil {
+			return err
+		}
+	}
+	regID, err := parseOptionalRegistrationID(body.RegistrationID)
+	if err != nil {
+		return err
+	}
 	slug := c.Params("slug")
 	event, err := h.repo().Public(c.Context(), slug)
 	if err != nil {
@@ -274,7 +306,7 @@ func (h *EventHandler) MemberReplace(c fiber.Ctx) error {
 	}
 	ticket := newTicket()
 	ticket.Event = event
-	guest, err := h.repo().ReplaceMemberTicket(c.Context(), slug, email, ticket.Token, ticket.Code)
+	guest, err := h.repo().ReplaceMemberTicket(c.Context(), slug, email, regID, ticket.Token, ticket.Code)
 	if err != nil {
 		return err
 	}
