@@ -17,24 +17,34 @@ import {
 } from '@/lib/offline-checkin-queue'
 import { useOnlineStatus } from './use-online-status'
 
-export function useOfflineCheckInQueue(eventId: string) {
+const RETRY_BASE_DELAY_MS = 10_000
+const RETRY_MAX_DELAY_MS = 60_000
+
+export function useOfflineCheckInQueue(eventId: string, userId?: string) {
+  const scopeUserId = userId?.trim() || undefined
   const isOnline = useOnlineStatus()
   const queryClient = useQueryClient()
   const { mutateAsync: submitCheckIn } = useMutation(adminEventQueries.checkIn(eventId))
-  const [items, setItems] = useState<OfflineScanItem[]>(() => loadQueue(eventId))
+  const [items, setItems] = useState<OfflineScanItem[]>(() =>
+    scopeUserId ? loadQueue(eventId, undefined, scopeUserId) : [],
+  )
   const [isSyncing, setIsSyncing] = useState(false)
   const syncingRef = useRef(false)
   const prevOnlineRef = useRef(isOnline)
+  const retryAttemptRef = useRef(0)
 
   useEffect(() => {
-    setItems(loadQueue(eventId))
-  }, [eventId])
+    retryAttemptRef.current = 0
+    setItems(scopeUserId ? loadQueue(eventId, undefined, scopeUserId) : [])
+  }, [eventId, scopeUserId])
 
   const summary = useMemo(() => summarizeQueue(items), [items])
 
   const syncNow = useCallback(async () => {
-    if (syncingRef.current) return
-    const pendingCount = loadQueue(eventId).filter((item) => item.status === 'pending').length
+    if (syncingRef.current || !scopeUserId) return
+    const pendingCount = loadQueue(eventId, undefined, scopeUserId).filter(
+      (item) => item.status === 'pending',
+    ).length
     if (pendingCount === 0) return
 
     syncingRef.current = true
@@ -42,18 +52,29 @@ export function useOfflineCheckInQueue(eventId: string) {
     try {
       const result = await syncPendingScans(
         eventId,
-        (item) =>
-          submitCheckIn({
+        (item) => {
+          if (!item.credential) {
+            return Promise.reject(new Error('Kredensial scan sudah dihapus.'))
+          }
+          return submitCheckIn({
             requestId: item.id,
             credential: item.credential,
             gate: item.gate,
-          }),
+          })
+        },
         {
+          userId: scopeUserId,
           formatError: axiosErrorMessage,
           onUpdate: (nextItems) => setItems(nextItems),
         },
       )
       setItems(result.items)
+
+      if (result.deferred > 0) {
+        retryAttemptRef.current += 1
+      } else {
+        retryAttemptRef.current = 0
+      }
 
       if (result.synced > 0 || result.conflict > 0) {
         void queryClient.invalidateQueries({ queryKey: ['manage-events'] })
@@ -70,55 +91,79 @@ export function useOfflineCheckInQueue(eventId: string) {
       syncingRef.current = false
       setIsSyncing(false)
     }
-  }, [eventId, queryClient, submitCheckIn])
+  }, [eventId, scopeUserId, queryClient, submitCheckIn])
 
   useEffect(() => {
     const cameBackOnline = !prevOnlineRef.current && isOnline
     prevOnlineRef.current = isOnline
-    if (cameBackOnline && summary.pending > 0) {
+    if (cameBackOnline && scopeUserId && summary.pending > 0) {
+      retryAttemptRef.current = 0
       void syncNow()
     }
-  }, [isOnline, summary.pending, syncNow])
+  }, [isOnline, scopeUserId, summary.pending, syncNow])
 
   useEffect(() => {
-    if (isOnline && summary.pending > 0 && !syncingRef.current) {
+    if (isOnline && scopeUserId && summary.pending > 0 && !syncingRef.current) {
       void syncNow()
     }
-    // Run only when switching event while online to flush leftover queue from previous session.
+    // Run only when switching event/account while online to flush leftover queue from previous session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eventId])
+  }, [eventId, scopeUserId])
+
+  useEffect(() => {
+    if (summary.pending === 0) {
+      retryAttemptRef.current = 0
+      return
+    }
+    if (!isOnline || !scopeUserId || isSyncing) return
+    const delay = Math.min(RETRY_BASE_DELAY_MS * 2 ** retryAttemptRef.current, RETRY_MAX_DELAY_MS)
+    const timer = window.setTimeout(() => {
+      if (!syncingRef.current) {
+        void syncNow()
+      }
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [isOnline, scopeUserId, summary.pending, isSyncing, syncNow])
 
   const enqueue = useCallback(
     (input: EnqueueScanInput) => {
-      const result = enqueueScan(eventId, input)
+      if (!scopeUserId) {
+        return enqueueScan(eventId, input, null)
+      }
+      const result = enqueueScan(eventId, input, undefined, scopeUserId)
       setItems(result.items)
       return result
     },
-    [eventId],
+    [eventId, scopeUserId],
   )
 
   const retryItem = useCallback(
     (id: string) => {
-      setItems(requeueScanForRetry(eventId, id))
+      if (!scopeUserId) return
+      retryAttemptRef.current = 0
+      setItems(requeueScanForRetry(eventId, id, undefined, undefined, scopeUserId))
       if (isOnline) void syncNow()
     },
-    [eventId, isOnline, syncNow],
+    [eventId, scopeUserId, isOnline, syncNow],
   )
 
   const dismissItem = useCallback(
     (id: string) => {
-      setItems(removeScanItem(eventId, id))
+      if (!scopeUserId) return
+      setItems(removeScanItem(eventId, id, undefined, scopeUserId))
     },
-    [eventId],
+    [eventId, scopeUserId],
   )
 
   const clearSynced = useCallback(() => {
-    setItems(clearByStatuses(eventId, ['synced']))
-  }, [eventId])
+    if (!scopeUserId) return
+    setItems(clearByStatuses(eventId, ['synced'], undefined, scopeUserId))
+  }, [eventId, scopeUserId])
 
   const clearConflicts = useCallback(() => {
-    setItems(clearByStatuses(eventId, ['conflict']))
-  }, [eventId])
+    if (!scopeUserId) return
+    setItems(clearByStatuses(eventId, ['conflict'], undefined, scopeUserId))
+  }, [eventId, scopeUserId])
 
   return {
     isOnline,

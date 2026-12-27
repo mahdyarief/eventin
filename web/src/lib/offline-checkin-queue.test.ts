@@ -230,3 +230,100 @@ test('syncPendingScans stops on retryable network error and preserves pending or
   assert.equal(stored[1].id, s2.id)
   assert.equal(stored[1].status, 'pending')
 })
+
+test('storage keys and queues are isolated per staff userId', () => {
+  const storage = createMemoryStorage()
+  assert.notEqual(
+    storageKeyForEvent('evt-scope', 'user-a'),
+    storageKeyForEvent('evt-scope', 'user-b'),
+  )
+  assert.notEqual(storageKeyForEvent('evt-scope', 'user-a'), storageKeyForEvent('evt-scope'))
+
+  const a = enqueueScan(
+    'evt-scope',
+    { credential: { code: 'USERA111' }, gate: 'G1' },
+    storage,
+    'user-a',
+  ).item
+  const b = enqueueScan(
+    'evt-scope',
+    { credential: { code: 'USERB222' }, gate: 'G2' },
+    storage,
+    'user-b',
+  ).item
+
+  assert.equal(loadQueue('evt-scope', storage, 'user-a').length, 1)
+  assert.equal(loadQueue('evt-scope', storage, 'user-a')[0].id, a.id)
+  assert.equal(loadQueue('evt-scope', storage, 'user-b').length, 1)
+  assert.equal(loadQueue('evt-scope', storage, 'user-b')[0].id, b.id)
+  assert.equal(loadQueue('evt-scope', storage).length, 0)
+
+  clearByStatuses('evt-scope', ['pending'], storage, 'user-a')
+  assert.equal(loadQueue('evt-scope', storage, 'user-a').length, 0)
+  assert.equal(loadQueue('evt-scope', storage, 'user-b').length, 1)
+})
+
+test('enqueueScan reports persisted=false when storage is missing or throws', () => {
+  const missing = enqueueScan('evt-err', { credential: { code: 'FAIL1234' }, gate: 'G1' }, null)
+  assert.equal(missing.persisted, false)
+  assert.equal(missing.items.length, 1)
+
+  const throwingStorage: StorageLike = {
+    getItem: () => null,
+    setItem: () => {
+      throw new Error('QuotaExceededError')
+    },
+    removeItem: () => {},
+  }
+  const quota = enqueueScan(
+    'evt-err',
+    { credential: { code: 'FAIL5678' }, gate: 'G1' },
+    throwingStorage,
+  )
+  assert.equal(quota.persisted, false)
+  assert.equal(quota.items.length, 1)
+})
+
+test('markScanSynced redacts QR token and ticket code credentials in storage', () => {
+  const storage = createMemoryStorage()
+  const codeScan = enqueueScan(
+    'evt-redact',
+    { credential: { code: 'SECRET99' }, gate: 'G1' },
+    storage,
+    'staff-1',
+  ).item
+  const qrScan = enqueueScan(
+    'evt-redact',
+    { credential: { token: 'super-secret-qr-token-xyz' }, gate: 'G1' },
+    storage,
+    'staff-1',
+  ).item
+
+  markScanSynced(
+    'evt-redact',
+    codeScan.id,
+    { result: 'accepted', name: 'Ali', checked_at: '2026-12-27T08:00:00Z' },
+    storage,
+    '2026-12-27T08:00:01Z',
+    'staff-1',
+  )
+  markScanSynced(
+    'evt-redact',
+    qrScan.id,
+    { result: 'accepted', name: 'Bima', checked_at: '2026-12-27T08:00:02Z' },
+    storage,
+    '2026-12-27T08:00:03Z',
+    'staff-1',
+  )
+
+  const raw = storage.getItem(storageKeyForEvent('evt-redact', 'staff-1')) ?? ''
+  assert.equal(raw.includes('SECRET99'), false)
+  assert.equal(raw.includes('super-secret-qr-token-xyz'), false)
+
+  const loaded = loadQueue('evt-redact', storage, 'staff-1')
+  assert.equal(loaded.length, 2)
+  assert.equal(loaded[0].credential, undefined)
+  assert.equal(loaded[0].label, 'Kode (disamarkan)')
+  assert.equal(loaded[1].credential, undefined)
+  assert.equal(loaded[1].label, 'QR (disamarkan)')
+})
