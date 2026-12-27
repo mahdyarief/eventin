@@ -15,6 +15,7 @@ import type {
   CheckInCorrectionInput,
   DuplicateEventInput,
   CreateRecurrencesInput,
+  EventMonitor,
   EventReport,
   EventSession,
   EventSessionInput,
@@ -98,6 +99,7 @@ export const adminEvents = {
       reason: input.reason,
     }),
   reports: (id: string) => api.get<ApiItemResponse<EventReport>>(`${events}/${id}/reports`),
+  monitor: (id: string) => api.get<ApiItemResponse<EventMonitor>>(`${events}/${id}/monitor`),
   attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
     api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
   ticketsPdf: (id: string) =>

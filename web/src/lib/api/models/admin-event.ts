@@ -264,3 +264,58 @@ export interface EventReport {
   hourly_check_ins: HourlyCheckInPoint[]
   generated_at: string
 }
+
+export interface SessionMonitorStat {
+  session_id: string | null
+  title: string
+  gate: string
+  capacity: number | null
+  registered: number
+  checked_in: number
+  checked_out: number
+  not_checked_in: number
+  remaining_quota: number | null
+  attendance_rate: number
+}
+
+export interface GateMonitorStat {
+  gate: string
+  checked_in: number
+  accepted_scans: number
+  duplicate_scans: number
+  rejected_scans: number
+  checked_out_scans: number
+  total_scans: number
+}
+
+export interface StaffMonitorStat {
+  user_id: string
+  email: string
+  role: string
+  assigned_gate: string
+  assigned_session_id: string | null
+  assigned_session_title: string
+  checked_in: number
+  accepted_scans: number
+  duplicate_scans: number
+  rejected_scans: number
+  checked_out_scans: number
+  total_scans: number
+  last_scan_at: string | null
+}
+
+export interface EventMonitor {
+  event_id: string
+  timezone: string
+  capacity: number
+  registered: number
+  checked_in: number
+  checked_out: number
+  not_checked_in: number
+  remaining_quota: number
+  attendance_rate: number
+  sessions: SessionMonitorStat[]
+  gates: GateMonitorStat[]
+  staff: StaffMonitorStat[]
+  generated_at: string
+}

@@ -248,6 +248,17 @@ export const adminEventQueries = {
         return data.data
       },
     }),
+  monitor: (id: string, refetchInterval: number | false = 10_000) =>
+    queryOptions({
+      queryKey: [...key, 'monitor', id],
+      enabled: Boolean(id),
+      refetchInterval,
+      queryFn: async () => {
+        const { data } = await adminEvents.monitor(id)
+        if (!data.data) throw new Error(data.message ?? 'Monitor kehadiran tidak tersedia.')
+        return data.data
+      },
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {
