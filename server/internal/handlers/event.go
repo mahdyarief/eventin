@@ -100,6 +100,15 @@ func (h *EventHandler) Summary(c fiber.Ctx) error {
 
 var eventSlug = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
+func isValidEventStatus(status string) bool {
+	switch status {
+	case models.EventStatusDraft, models.EventStatusPublished, models.EventStatusClosed, models.EventStatusCancelled, models.EventStatusArchived:
+		return true
+	default:
+		return false
+	}
+}
+
 func validateEvent(e *models.Event) error {
 	e.Title = strings.TrimSpace(e.Title)
 	e.Location = strings.TrimSpace(e.Location)
@@ -109,8 +118,11 @@ func validateEvent(e *models.Event) error {
 	if len(e.Slug) > 100 || !eventSlug.MatchString(e.Slug) {
 		return apperr.New(apperr.KindBadRequest, "Slug harus menggunakan huruf kecil, angka dan tanda hubung.")
 	}
-	if e.Status != "draft" && e.Status != "published" && e.Status != "closed" {
+	if !isValidEventStatus(e.Status) {
 		return apperr.New(apperr.KindBadRequest, "Status acara tidak valid.")
+	}
+	if e.ID == uuid.Nil && (e.Status == models.EventStatusCancelled || e.Status == models.EventStatusArchived) {
+		return apperr.New(apperr.KindBadRequest, "Acara baru hanya dapat berstatus draf, terbit, atau ditutup.")
 	}
 	if e.Capacity < 1 || e.Capacity > 2147483647 {
 		return apperr.New(apperr.KindBadRequest, "Kuota tidak valid.")
@@ -122,6 +134,14 @@ func validateEvent(e *models.Event) error {
 		return apperr.New(apperr.KindBadRequest, "Zona waktu tidak valid.")
 	}
 	return nil
+}
+
+func normalizeCancelReason(raw string) (string, error) {
+	reason := strings.TrimSpace(raw)
+	if len(reason) > 500 {
+		return "", apperr.New(apperr.KindBadRequest, "Alasan pembatalan maksimal 500 karakter.")
+	}
+	return reason, nil
 }
 
 func (h *EventHandler) Save(c fiber.Ctx) error {
@@ -179,4 +199,66 @@ func (h *EventHandler) Staff(c fiber.Ctx) error {
 		return err
 	}
 	return dtos.OK(c, fiber.Map{"email": email, "role": body.Role})
+}
+
+func (h *EventHandler) Cancel(c fiber.Ctx) error {
+	e, err := h.managed(c, true)
+	if err != nil {
+		return err
+	}
+	body := struct {
+		Reason string `json:"reason"`
+	}{}
+	if len(strings.TrimSpace(string(c.Body()))) > 0 {
+		err = readJSON(c, &body)
+	}
+	if err != nil {
+		return err
+	}
+	reason, err := normalizeCancelReason(body.Reason)
+	if err != nil {
+		return err
+	}
+	if err = h.repo().Cancel(c.Context(), e.ID, reason); err != nil {
+		return err
+	}
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return err
+	}
+	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	if err != nil {
+		return err
+	}
+	return dtos.OK(c, updated)
+}
+
+func (h *EventHandler) Archive(c fiber.Ctx) error {
+	e, err := h.managed(c, true)
+	if err != nil {
+		return err
+	}
+	if err = h.repo().Archive(c.Context(), e.ID); err != nil {
+		return err
+	}
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return err
+	}
+	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	if err != nil {
+		return err
+	}
+	return dtos.OK(c, updated)
+}
+
+func (h *EventHandler) Delete(c fiber.Ctx) error {
+	e, err := h.managed(c, true)
+	if err != nil {
+		return err
+	}
+	if err = h.repo().DeleteDraft(c.Context(), e.ID); err != nil {
+		return err
+	}
+	return dtos.OK(c, fiber.Map{"id": e.ID, "deleted": true})
 }

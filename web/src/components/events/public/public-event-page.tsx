@@ -108,13 +108,14 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const replacement = useMutation(publicEventQueries.replace(event.slug))
   const ticket = registration.data ?? replacement.data
   const state = registrationState(event)
+  const cancelled = event.status === 'cancelled'
   const recovering = mode === 'request'
   const busy = registration.isPending || request.isPending
   const open = state === 'Terbuka'
   const attendee = useTextForm(
     { name: user?.name ?? '', email: user?.email ?? '', phone: '' },
     (values) => {
-      if (busy) return
+      if (busy || cancelled) return
       const email = values.email.trim()
       if (recovering) {
         request.mutate(email)
@@ -124,6 +125,20 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
       registration.mutate({ name: values.name.trim(), email, phone: values.phone.trim() })
     },
   )
+  if (cancelled)
+    return (
+      <>
+        <h2 className="text-2xl font-extrabold tracking-tight text-[#982e10]">Acara dibatalkan</h2>
+        <p className="text-sm text-[#526c66]">
+          Pendaftaran dan check-in untuk acara ini telah dihentikan.
+        </p>
+        {event.cancel_reason && (
+          <p className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10] wrap-anywhere">
+            {event.cancel_reason}
+          </p>
+        )}
+      </>
+    )
   if (ticket) return <TicketView ticket={ticket} />
   if (mode === 'preview' && token)
     return (

@@ -1,6 +1,8 @@
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
+  Archive,
+  Ban,
   CalendarDays,
   Download,
   ExternalLink,
@@ -9,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   ScanLine,
+  Trash2,
   UserRoundPlus,
   Users,
 } from 'lucide-react'
@@ -19,6 +22,10 @@ import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager
 import CheckIn from '@/components/events/admin/CheckIn'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import EventForm from '@/components/events/admin/EventForm'
+import {
+  EventLifecycleDialog,
+  type LifecycleAction,
+} from '@/components/events/admin/EventLifecycleDialog'
 import StaffForm from '@/components/events/admin/StaffForm'
 import { Button } from '@/components/ui/button'
 import {
@@ -42,7 +49,22 @@ const titles = {
   attendees: 'Kelola peserta',
 }
 type Panel = { mode: 'create' } | { mode: 'edit' | 'scan' | 'staff' | 'attendees'; id: string }
-const labels = { draft: 'Draf', published: 'Terbit', closed: 'Pendaftaran ditutup' }
+type Filter = 'active' | 'archived' | 'all'
+const labels: Record<ManagedEvent['status'], string> = {
+  draft: 'Draf',
+  published: 'Terbit',
+  closed: 'Pendaftaran ditutup',
+  cancelled: 'Dibatalkan',
+  archived: 'Diarsipkan',
+}
+
+function statusBadgeClass(status: ManagedEvent['status']) {
+  if (status === 'published')
+    return 'rounded-full bg-teal-100 px-2.5 py-1 text-xs font-medium text-teal-900'
+  if (status === 'cancelled')
+    return 'rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-900 dark:bg-red-950/60 dark:text-red-200'
+  return 'rounded-full bg-muted px-2.5 py-1 text-xs font-medium'
+}
 
 export function Dashboard() {
   const profile = useQuery(queries.auth.profile())
@@ -52,10 +74,18 @@ export function Dashboard() {
   const canOpenDirectory =
     canCreate || (list.data?.some((event) => event.role === 'manager') ?? false)
   const [panel, setPanel] = useState<Panel>()
+  const [filter, setFilter] = useState<Filter>('active')
+  const [lifecycle, setLifecycle] = useState<{ event: ManagedEvent; action: LifecycleAction }>()
   const current =
     panel && panel.mode !== 'create' ? list.data?.find((event) => event.id === panel.id) : undefined
   const close = () => setPanel(undefined)
   const error = profile.error ?? list.error
+  const filteredEvents = list.data?.filter((event) => {
+    if (filter === 'active') return event.status !== 'archived'
+    if (filter === 'archived') return event.status === 'archived'
+    return true
+  })
+  const archivedCount = list.data?.filter((event) => event.status === 'archived').length ?? 0
   const lastUpdate = list.dataUpdatedAt
     ? new Date(list.dataUpdatedAt).toLocaleTimeString('id-ID', {
         hour: '2-digit',
@@ -120,11 +150,53 @@ export function Dashboard() {
           </p>
         </section>
       )}
+      {!error && list.data && list.data.length > 0 && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter status acara">
+          {(
+            [
+              ['active', 'Aktif'],
+              ['archived', `Arsip (${archivedCount})`],
+              ['all', 'Semua'],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              role="tab"
+              aria-selected={filter === value}
+              variant={filter === value ? 'primary' : 'outline'}
+              size="sm"
+              onClick={() => setFilter(value)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+      )}
+      {!error && filteredEvents?.length === 0 && Boolean(list.data?.length) && (
+        <p
+          role="status"
+          className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground"
+        >
+          {filter === 'archived' ? 'Belum ada acara yang diarsipkan.' : 'Tidak ada acara aktif.'}
+        </p>
+      )}
       <div className="grid min-w-0 gap-4">
-        {list.data?.map((event) => (
-          <EventCard key={event.id} event={event} open={setPanel} />
+        {filteredEvents?.map((event) => (
+          <EventCard
+            key={event.id}
+            event={event}
+            open={setPanel}
+            onLifecycle={(action) => setLifecycle({ event, action })}
+          />
         ))}
       </div>
+      {lifecycle && (
+        <EventLifecycleDialog
+          event={lifecycle.event}
+          action={lifecycle.action}
+          onClose={() => setLifecycle(undefined)}
+        />
+      )}
       {panel && (panel.mode === 'create' || current) && (
         <Sheet
           open
@@ -159,10 +231,25 @@ export function Dashboard() {
   )
 }
 
-function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) => void }) {
+function EventCard({
+  event,
+  open,
+  onLifecycle,
+}: {
+  event: ManagedEvent
+  open: (panel: Panel) => void
+  onLifecycle: (action: LifecycleAction) => void
+}) {
   const download = useMutation(adminEventQueries.download())
   const manager = event.role === 'manager'
-  const published = event.status !== 'draft'
+  const isDraft = event.status === 'draft'
+  const isCancelled = event.status === 'cancelled'
+  const isArchived = event.status === 'archived'
+  const canViewPublic = !isDraft && !isArchived
+  const canCheckIn = event.status === 'published' || event.status === 'closed'
+  const canCancel = event.status === 'published' || event.status === 'closed'
+  const canArchive = !isDraft && !isArchived
+  const canDeleteDraft = isDraft && event.registered === 0
   const start = new Date(event.starts_at)
   const date = start.toLocaleString('id-ID', {
     timeZone: event.timezone,
@@ -182,18 +269,15 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
     <article className="min-w-0 rounded-2xl border bg-card shadow-xs">
       <div className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,36%)] lg:items-center lg:p-6">
         <div className="min-w-0">
-          <span
-            className={
-              event.status === 'published'
-                ? 'rounded-full bg-teal-100 px-2.5 py-1 text-xs font-medium text-teal-900'
-                : 'rounded-full bg-muted px-2.5 py-1 text-xs font-medium'
-            }
-          >
-            {labels[event.status]}
-          </span>
+          <span className={statusBadgeClass(event.status)}>{labels[event.status]}</span>
           <h2 className="mt-3 mb-2 text-xl font-semibold tracking-tight wrap-anywhere">
             {event.title}
           </h2>
+          {isCancelled && event.cancel_reason && (
+            <p className="mb-2 text-sm text-destructive wrap-anywhere">
+              Alasan: {event.cancel_reason}
+            </p>
+          )}
           <div className="grid gap-1 text-sm text-muted-foreground">
             <p className="flex items-start gap-2">
               <CalendarDays className="mt-0.5 size-4 shrink-0" />
@@ -256,24 +340,46 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
               <Download />
               XLSX
             </Button>
+            {canCancel && (
+              <Button variant="ghost" onClick={() => onLifecycle('cancel')}>
+                <Ban />
+                Batalkan
+              </Button>
+            )}
+            {canArchive && (
+              <Button variant="ghost" onClick={() => onLifecycle('archive')}>
+                <Archive />
+                Arsipkan
+              </Button>
+            )}
+            {canDeleteDraft && (
+              <Button
+                variant="ghost"
+                className="text-destructive hover:text-destructive"
+                onClick={() => onLifecycle('delete')}
+              >
+                <Trash2 />
+                Hapus draf
+              </Button>
+            )}
           </>
         )}
-        {published && (
-          <>
-            <Button asChild variant="ghost">
-              <a href={`/e/${event.slug}`} target="_blank" rel="noreferrer">
-                <ExternalLink />
-                Lihat acara
-              </a>
-            </Button>
-            <Button
-              className="w-full bg-teal-800 text-white hover:bg-teal-900 sm:ml-auto sm:w-auto"
-              onClick={() => open({ mode: 'scan', id: event.id })}
-            >
-              <ScanLine />
-              Check-in
-            </Button>
-          </>
+        {canViewPublic && (
+          <Button asChild variant="ghost">
+            <a href={`/e/${event.slug}`} target="_blank" rel="noreferrer">
+              <ExternalLink />
+              Lihat acara
+            </a>
+          </Button>
+        )}
+        {canCheckIn && (
+          <Button
+            className="w-full bg-teal-800 text-white hover:bg-teal-900 sm:ml-auto sm:w-auto"
+            onClick={() => open({ mode: 'scan', id: event.id })}
+          >
+            <ScanLine />
+            Check-in
+          </Button>
         )}
       </footer>
     </article>

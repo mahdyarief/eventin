@@ -4,6 +4,10 @@ import type { CheckInRequest, EventRole } from '../models/admin-event'
 import { adminEvents } from '../services/admin-events'
 
 const key = ['manage-events']
+function refreshEvents() {
+  void getQueryClient().invalidateQueries({ queryKey: key })
+  void getQueryClient().invalidateQueries({ queryKey: ['public-events'] })
+}
 function refreshAttendance() {
   void getQueryClient().invalidateQueries({ queryKey: key })
 }
@@ -20,10 +24,22 @@ export const adminEventQueries = {
   save: () =>
     mutationOptions({
       mutationFn: adminEvents.save,
-      onSuccess: () => {
-        refreshAttendance()
-        void getQueryClient().invalidateQueries({ queryKey: ['public-events'] })
-      },
+      onSuccess: refreshEvents,
+    }),
+  cancel: () =>
+    mutationOptions({
+      mutationFn: adminEvents.cancel,
+      onSuccess: refreshEvents,
+    }),
+  archive: () =>
+    mutationOptions({
+      mutationFn: adminEvents.archive,
+      onSuccess: refreshEvents,
+    }),
+  remove: () =>
+    mutationOptions({
+      mutationFn: adminEvents.remove,
+      onSuccess: refreshEvents,
     }),
   assign: (id: string) =>
     mutationOptions({

@@ -38,6 +38,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       .replace(' ', 'T')
   }
   const hasRegistrations = Boolean(event?.registered)
+  const isLifecycleLocked = event?.status === 'cancelled' || event?.status === 'archived'
   const [slug, setSlug] = useState(event?.slug ?? '')
   const [customSlug, setCustomSlug] = useState(Boolean(event))
   const [validation, setValidation] = useState('')
@@ -193,13 +194,20 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       </fieldset>
       <label>
         Status acara
-        <select {...form.field('status')}>
+        <select {...form.field('status')} disabled={isLifecycleLocked}>
           <option value="draft" disabled={hasRegistrations}>
             Draf
           </option>
           <option value="published">Terbit</option>
           <option value="closed">Pendaftaran ditutup</option>
+          {event?.status === 'cancelled' && <option value="cancelled">Dibatalkan</option>}
+          {event?.status === 'archived' && <option value="archived">Diarsipkan</option>}
         </select>
+        {isLifecycleLocked && (
+          <span className="text-xs font-normal text-muted-foreground">
+            Status acara dibatalkan atau diarsipkan tidak dapat diubah dari formulir ini.
+          </span>
+        )}
       </label>
       {(validation || save.error) && (
         <p role="alert" className="text-destructive">

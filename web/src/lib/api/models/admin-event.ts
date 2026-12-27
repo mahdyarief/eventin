@@ -1,4 +1,4 @@
-export type EventStatus = 'draft' | 'published' | 'closed'
+export type EventStatus = 'draft' | 'published' | 'closed' | 'cancelled' | 'archived'
 export type EventRole = 'staff' | 'manager'
 
 export interface EventDraft {
@@ -20,6 +20,9 @@ export interface ManagedEvent extends EventDraft {
   registered: number
   checked_in: number
   role: EventRole
+  cancelled_at?: string | null
+  cancel_reason?: string
+  archived_at?: string | null
 }
 
 export interface CheckInRequest {

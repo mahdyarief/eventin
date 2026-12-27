@@ -15,7 +15,10 @@ export interface PublicEvent {
   capacity: number
   registered: number
   checked_in: number
-  status: 'published' | 'closed'
+  status: 'published' | 'closed' | 'cancelled' | 'archived'
+  cancelled_at?: string | null
+  cancel_reason?: string
+  archived_at?: string | null
 }
 
 export interface Ticket {

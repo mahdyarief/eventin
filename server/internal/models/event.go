@@ -6,22 +6,33 @@ import (
 	"github.com/google/uuid"
 )
 
+const (
+	EventStatusDraft     = "draft"
+	EventStatusPublished = "published"
+	EventStatusClosed    = "closed"
+	EventStatusCancelled = "cancelled"
+	EventStatusArchived  = "archived"
+)
+
 type Event struct {
-	ID                   uuid.UUID `json:"id"`
-	Slug                 string    `json:"slug"`
-	Title                string    `json:"title"`
-	Speaker              string    `json:"speaker"`
-	Location             string    `json:"location"`
-	Gate                 string    `json:"gate"`
-	StartsAt             time.Time `json:"starts_at"`
-	Timezone             string    `json:"timezone"`
-	RegistrationOpensAt  time.Time `json:"registration_opens_at"`
-	RegistrationClosesAt time.Time `json:"registration_closes_at"`
-	Capacity             int       `json:"capacity"`
-	Status               string    `json:"status"`
-	Registered           int       `json:"registered"`
-	CheckedIn            int       `json:"checked_in"`
-	Role                 string    `json:"role,omitempty"`
+	ID                   uuid.UUID  `json:"id"`
+	Slug                 string     `json:"slug"`
+	Title                string     `json:"title"`
+	Speaker              string     `json:"speaker"`
+	Location             string     `json:"location"`
+	Gate                 string     `json:"gate"`
+	StartsAt             time.Time  `json:"starts_at"`
+	Timezone             string     `json:"timezone"`
+	RegistrationOpensAt  time.Time  `json:"registration_opens_at"`
+	RegistrationClosesAt time.Time  `json:"registration_closes_at"`
+	Capacity             int        `json:"capacity"`
+	Status               string     `json:"status"`
+	CancelledAt          *time.Time `json:"cancelled_at"`
+	CancelReason         string     `json:"cancel_reason"`
+	ArchivedAt           *time.Time `json:"archived_at"`
+	Registered           int        `json:"registered"`
+	CheckedIn            int        `json:"checked_in"`
+	Role                 string     `json:"role,omitempty"`
 }
 
 type Registration struct {
