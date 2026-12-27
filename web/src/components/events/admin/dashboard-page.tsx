@@ -1,29 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
-import { CalendarDays, Mail, Plus, RefreshCw, Users } from 'lucide-react'
+import { CalendarDays, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
-import { AttendanceMonitorPanel } from '@/components/events/admin/AttendanceMonitorPanel'
-import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager'
-import CheckIn from '@/components/events/admin/CheckIn'
-import { EventEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
-import { EventCard, type DashboardPanel } from '@/components/events/admin/EventCard'
-import { EventConsumptionPanel } from '@/components/events/admin/EventConsumptionPanel'
+import { EventCard } from '@/components/events/admin/EventCard'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import EventForm from '@/components/events/admin/EventForm'
-import { EventFormBuilder } from '@/components/events/admin/EventFormBuilder'
 import {
   EventLifecycleDialog,
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
-import { EventReportsPanel } from '@/components/events/admin/EventReportsPanel'
-import { EventMaterialsPanel } from '@/components/events/admin/EventMaterialsPanel'
-import { EventSessionsEditor } from '@/components/events/admin/EventSessionsEditor'
-import { InviteManager } from '@/components/events/admin/InviteManager'
-import StaffForm from '@/components/events/admin/StaffForm'
-import { VolunteerManager } from '@/components/events/admin/volunteers/VolunteerManager'
-import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
-import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
 import {
   Sheet,
@@ -38,25 +23,6 @@ import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { ROLES } from '@/lib/constants/auth'
 
-const titles = {
-  create: 'Buat acara',
-  edit: 'Ubah acara',
-  sessions: 'Rundown & sesi',
-  materials: 'Materi kajian',
-  form: 'Formulir pendaftaran',
-  scan: 'Check-in peserta',
-  staff: 'Atur akses panitia',
-  volunteers: 'Relawan & jadwal giliran',
-  attendees: 'Kelola peserta',
-  monitor: 'Monitor kehadiran',
-  consumption: 'Rekap konsumsi',
-  reports: 'Laporan & statistik',
-  waitlist: 'Daftar tunggu',
-  invites: 'Undangan privat',
-  whatsapp: 'Templat WhatsApp',
-  email: 'Templat & antrean email',
-}
-
 type Filter = 'active' | 'archived' | 'all'
 
 export function Dashboard() {
@@ -64,15 +30,10 @@ export function Dashboard() {
   const user = profile.data?.data
   const canCreate = user?.role === ROLES.SUPER_USER
   const list = useQuery(adminEventQueries.list(user?.id))
-  const canOpenDirectory =
-    canCreate || (list.data?.some((event) => event.role === 'manager') ?? false)
-  const [panel, setPanel] = useState<DashboardPanel>()
+  const [creating, setCreating] = useState(false)
   const [filter, setFilter] = useState<Filter>('active')
   const [lifecycle, setLifecycle] = useState<{ event: ManagedEvent; action: LifecycleAction }>()
   const [duplicating, setDuplicating] = useState<ManagedEvent>()
-  const current =
-    panel && panel.mode !== 'create' ? list.data?.find((event) => event.id === panel.id) : undefined
-  const close = () => setPanel(undefined)
   const error = profile.error ?? list.error
   const filteredEvents = list.data?.filter((event) => {
     if (filter === 'active') return event.status !== 'archived'
@@ -87,6 +48,7 @@ export function Dashboard() {
         second: '2-digit',
       })
     : null
+
   return (
     <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
@@ -106,24 +68,8 @@ export function Dashboard() {
           >
             <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
           </Button>
-          {canOpenDirectory && (
-            <>
-              <Button asChild variant="outline">
-                <Link to="/attendees">
-                  <Users />
-                  Direktori jamaah
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/email-history">
-                  <Mail />
-                  Riwayat email
-                </Link>
-              </Button>
-            </>
-          )}
           {canCreate && (
-            <Button onClick={() => setPanel({ mode: 'create' })}>
+            <Button onClick={() => setCreating(true)}>
               <Plus />
               Buat acara
             </Button>
@@ -187,7 +133,6 @@ export function Dashboard() {
           <EventCard
             key={event.id}
             event={event}
-            open={setPanel}
             onDuplicate={() => setDuplicating(event)}
             onLifecycle={(action) => setLifecycle({ event, action })}
           />
@@ -203,63 +148,19 @@ export function Dashboard() {
           onClose={() => setLifecycle(undefined)}
         />
       )}
-      {panel && (panel.mode === 'create' || current) && (
+      {creating && (
         <Sheet
           open
           onOpenChange={(open) => {
-            if (!open) close()
+            if (!open) setCreating(false)
           }}
         >
-          <SheetContent
-            size={
-              panel.mode === 'create' ||
-              panel.mode === 'edit' ||
-              panel.mode === 'sessions' ||
-              panel.mode === 'materials' ||
-              panel.mode === 'form' ||
-              panel.mode === 'volunteers' ||
-              panel.mode === 'attendees' ||
-              panel.mode === 'monitor' ||
-              panel.mode === 'consumption' ||
-              panel.mode === 'reports' ||
-              panel.mode === 'waitlist' ||
-              panel.mode === 'invites' ||
-              panel.mode === 'whatsapp' ||
-              panel.mode === 'email'
-                ? 'xl'
-                : 'lg'
-            }
-            className="overflow-y-auto data-[side=right]:w-full"
-          >
+          <SheetContent size="xl" className="overflow-y-auto data-[side=right]:w-full">
             <SheetHeader className="border-b px-5 py-5 pr-14">
-              <SheetTitle className="text-xl">{titles[panel.mode]}</SheetTitle>
-              <SheetDescription>
-                {current?.title ?? 'Atur jadwal, lokasi, dan kuota peserta.'}
-              </SheetDescription>
+              <SheetTitle className="text-xl">Buat acara</SheetTitle>
+              <SheetDescription>Atur jadwal, lokasi, dan kuota peserta.</SheetDescription>
             </SheetHeader>
-            {(panel.mode === 'create' || panel.mode === 'edit') && (
-              <EventForm event={current} onDone={close} />
-            )}
-            {panel.mode === 'sessions' && current && (
-              <EventSessionsEditor event={current} onDone={close} />
-            )}
-            {panel.mode === 'materials' && current && <EventMaterialsPanel event={current} />}
-            {panel.mode === 'form' && current && (
-              <EventFormBuilder event={current} onDone={close} />
-            )}
-            {panel.mode === 'scan' && current && <CheckIn event={current} />}
-            {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
-            {panel.mode === 'volunteers' && current && <VolunteerManager event={current} />}
-            {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
-            {panel.mode === 'monitor' && current && <AttendanceMonitorPanel event={current} />}
-            {panel.mode === 'consumption' && current && <EventConsumptionPanel event={current} />}
-            {panel.mode === 'reports' && current && <EventReportsPanel event={current} />}
-            {panel.mode === 'waitlist' && current && <WaitlistManager event={current} />}
-            {panel.mode === 'invites' && current && <InviteManager event={current} />}
-            {panel.mode === 'whatsapp' && current && (
-              <EventWhatsAppTemplateEditor eventId={current.id} />
-            )}
-            {panel.mode === 'email' && current && <EventEmailTemplateEditor eventId={current.id} />}
+            <EventForm onDone={() => setCreating(false)} />
           </SheetContent>
         </Sheet>
       )}
