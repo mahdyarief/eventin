@@ -16,6 +16,8 @@ export interface PublicEvent {
   registered: number
   checked_in: number
   status: 'published' | 'closed' | 'cancelled' | 'archived'
+  banner_url?: string
+  description_html?: string
   cancelled_at?: string | null
   cancel_reason?: string
   archived_at?: string | null

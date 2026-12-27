@@ -17,7 +17,7 @@ type EventRepository struct{ BaseRepository }
 const eventColumns = `
  e.id, e.slug, e.title, e.speaker, e.location, e.gate, e.starts_at, e.timezone,
  e.registration_opens_at, e.registration_closes_at, e.capacity, e.status,
- e.cancelled_at, e.cancel_reason, e.archived_at,
+ e.cancelled_at, e.cancel_reason, e.archived_at, e.banner_file, e.description_html,
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id),
  (SELECT count(*) FROM registrations r JOIN tickets t ON t.registration_id=r.id
   JOIN checkins c ON c.ticket_id=t.id WHERE r.event_id=e.id)`
@@ -32,7 +32,8 @@ const managedEvents = `SELECT ` + eventColumns + `, CASE WHEN u.role='super_user
 func eventFields(e *models.Event) []any {
 	return []any{&e.ID, &e.Slug, &e.Title, &e.Speaker, &e.Location, &e.Gate, &e.StartsAt, &e.Timezone,
 		&e.RegistrationOpensAt, &e.RegistrationClosesAt, &e.Capacity, &e.Status,
-		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.Registered, &e.CheckedIn, &e.Role}
+		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.BannerFile, &e.DescriptionHTML,
+		&e.Registered, &e.CheckedIn, &e.Role}
 }
 
 func scanEvent(row rowScanner) (models.Event, error) {
@@ -87,15 +88,15 @@ func validateEventUpdate(currentStatus, nextStatus, currentSlug, nextSlug string
 }
 
 func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, error) {
-	args := []any{e.Slug, e.Title, e.Speaker, e.Location, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.Status}
+	args := []any{e.Slug, e.Title, e.Speaker, e.Location, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.Status, e.DescriptionHTML}
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	defer tx.Rollback()
 
-	query := `INSERT INTO events(slug,title,speaker,location,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,status)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`
+	query := `INSERT INTO events(slug,title,speaker,location,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,status,description_html)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`
 	if e.ID != uuid.Nil {
 		// Registration also locks this row before checking capacity.
 		var slug, currentStatus string
@@ -111,7 +112,7 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 		}
 		args = append(args, e.ID)
 		query = `UPDATE events SET slug=$1,title=$2,speaker=$3,location=$4,gate=$5,starts_at=$6,timezone=$7,
-            registration_opens_at=$8,registration_closes_at=$9,capacity=$10,status=$11 WHERE id=$12 RETURNING id`
+            registration_opens_at=$8,registration_closes_at=$9,capacity=$10,status=$11,description_html=$12 WHERE id=$13 RETURNING id`
 	}
 	if err = tx.QueryRowContext(ctx, query, args...).Scan(&e.ID); err != nil {
 		var pg *pgconn.PgError
@@ -203,28 +204,45 @@ func (r *EventRepository) Archive(ctx context.Context, id uuid.UUID) error {
 	return tx.Commit()
 }
 
-func (r *EventRepository) DeleteDraft(ctx context.Context, id uuid.UUID) error {
+func (r *EventRepository) SetBanner(ctx context.Context, id uuid.UUID, filename string) (string, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer tx.Rollback()
 
-	var status string
-	if err = tx.QueryRowContext(ctx, "SELECT status FROM events WHERE id=$1 FOR UPDATE", id).Scan(&status); err != nil {
-		return translateNotFound("events", err)
+	var previous string
+	if err = tx.QueryRowContext(ctx, "SELECT banner_file FROM events WHERE id=$1 FOR UPDATE", id).Scan(&previous); err != nil {
+		return "", translateNotFound("events", err)
+	}
+	if _, err = tx.ExecContext(ctx, "UPDATE events SET banner_file=$2 WHERE id=$1", id, filename); err != nil {
+		return "", err
+	}
+	return previous, tx.Commit()
+}
+
+func (r *EventRepository) DeleteDraft(ctx context.Context, id uuid.UUID) (string, error) {
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+
+	var status, bannerFile string
+	if err = tx.QueryRowContext(ctx, "SELECT status, banner_file FROM events WHERE id=$1 FOR UPDATE", id).Scan(&status, &bannerFile); err != nil {
+		return "", translateNotFound("events", err)
 	}
 	var registered int
 	if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM registrations WHERE event_id=$1", id).Scan(&registered); err != nil {
-		return err
+		return "", err
 	}
 	if err = canDeleteDraftEvent(status, registered); err != nil {
-		return err
+		return "", err
 	}
 	if _, err = tx.ExecContext(ctx, "DELETE FROM events WHERE id=$1", id); err != nil {
-		return err
+		return "", err
 	}
-	return tx.Commit()
+	return bannerFile, tx.Commit()
 }
 
 func (r *EventRepository) Assign(ctx context.Context, id uuid.UUID, email, role string) error {

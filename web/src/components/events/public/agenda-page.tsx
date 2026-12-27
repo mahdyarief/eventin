@@ -139,6 +139,13 @@ function AgendaItem({ event }: { event: PublicEvent }) {
           {eventTime(event, { month: 'short' })}
         </span>
       </time>
+      {event.banner_url && (
+        <img
+          src={event.banner_url}
+          alt=""
+          className="hidden h-18 w-28 shrink-0 rounded-xl border border-[#dce4df] object-cover md:block"
+        />
+      )}
       <div className="min-w-0 grow">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg leading-tight font-extrabold tracking-tight wrap-anywhere group-hover:text-[#08705c] sm:text-xl">

@@ -30,6 +30,9 @@ type Event struct {
 	CancelledAt          *time.Time `json:"cancelled_at"`
 	CancelReason         string     `json:"cancel_reason"`
 	ArchivedAt           *time.Time `json:"archived_at"`
+	BannerFile           string     `json:"-"`
+	BannerURL            string     `json:"banner_url"`
+	DescriptionHTML      string     `json:"description_html"`
 	Registered           int        `json:"registered"`
 	CheckedIn            int        `json:"checked_in"`
 	Role                 string     `json:"role,omitempty"`

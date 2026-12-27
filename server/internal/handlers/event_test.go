@@ -75,3 +75,20 @@ func TestNormalizeCancelReason(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateEventDescriptionSanitized(t *testing.T) {
+	ev := validEventForTest()
+	ev.DescriptionHTML = `<p onclick="evil()">Info</p><script>alert(1)</script>`
+	if err := validateEvent(&ev); err != nil {
+		t.Fatalf("validateEvent() unexpected error: %v", err)
+	}
+	if ev.DescriptionHTML != `<p>Info</p>` {
+		t.Fatalf("DescriptionHTML = %q, want %q", ev.DescriptionHTML, `<p>Info</p>`)
+	}
+
+	over := validEventForTest()
+	over.DescriptionHTML = strings.Repeat("a", maxDescriptionBytes+1)
+	if err := validateEvent(&over); err == nil {
+		t.Fatalf("expected error for oversized description")
+	}
+}

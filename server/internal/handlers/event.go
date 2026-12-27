@@ -15,6 +15,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/sanitize"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -44,6 +45,7 @@ func (h *EventHandler) List(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvents(events)
 	return dtos.OK(c, events)
 }
 
@@ -52,6 +54,7 @@ func (h *EventHandler) Detail(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&e)
 	return dtos.OK(c, e)
 }
 
@@ -71,6 +74,7 @@ func (h *EventHandler) Manage(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvents(events)
 	return dtos.OK(c, events)
 }
 
@@ -95,6 +99,7 @@ func (h *EventHandler) Summary(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&e)
 	return dtos.OK(c, e)
 }
 
@@ -109,12 +114,18 @@ func isValidEventStatus(status string) bool {
 	}
 }
 
+const maxDescriptionBytes = 20_000
+
 func validateEvent(e *models.Event) error {
 	e.Title = strings.TrimSpace(e.Title)
 	e.Location = strings.TrimSpace(e.Location)
 	if e.Title == "" || len(e.Title) > 250 || e.Location == "" || len(e.Location) > 500 || len(e.Speaker) > 250 || len(e.Gate) > 150 {
 		return apperr.New(apperr.KindBadRequest, "Periksa judul, lokasi, pemateri dan gerbang acara.")
 	}
+	if len(e.DescriptionHTML) > maxDescriptionBytes {
+		return apperr.New(apperr.KindBadRequest, "Deskripsi acara maksimal 20.000 karakter.")
+	}
+	e.DescriptionHTML = sanitize.HTML(e.DescriptionHTML)
 	if len(e.Slug) > 100 || !eventSlug.MatchString(e.Slug) {
 		return apperr.New(apperr.KindBadRequest, "Slug harus menggunakan huruf kecil, angka dan tanda hubung.")
 	}
@@ -173,6 +184,7 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&e)
 	if id == uuid.Nil {
 		return dtos.Created(c, e, "Acara dibuat.")
 	}
@@ -230,6 +242,7 @@ func (h *EventHandler) Cancel(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&updated)
 	return dtos.OK(c, updated)
 }
 
@@ -249,6 +262,7 @@ func (h *EventHandler) Archive(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	decorateEvent(&updated)
 	return dtos.OK(c, updated)
 }
 
@@ -257,8 +271,10 @@ func (h *EventHandler) Delete(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if err = h.repo().DeleteDraft(c.Context(), e.ID); err != nil {
+	bannerFile, err := h.repo().DeleteDraft(c.Context(), e.ID)
+	if err != nil {
 		return err
 	}
+	removeBannerFile(h.bannerDir(), bannerFile)
 	return dtos.OK(c, fiber.Map{"id": e.ID, "deleted": true})
 }

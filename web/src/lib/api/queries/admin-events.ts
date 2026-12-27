@@ -26,6 +26,16 @@ export const adminEventQueries = {
       mutationFn: adminEvents.save,
       onSuccess: refreshEvents,
     }),
+  uploadBanner: () =>
+    mutationOptions({
+      mutationFn: adminEvents.uploadBanner,
+      onSuccess: refreshEvents,
+    }),
+  deleteBanner: () =>
+    mutationOptions({
+      mutationFn: adminEvents.deleteBanner,
+      onSuccess: refreshEvents,
+    }),
   cancel: () =>
     mutationOptions({
       mutationFn: adminEvents.cancel,

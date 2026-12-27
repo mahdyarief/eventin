@@ -13,6 +13,7 @@ export interface EventDraft {
   registration_closes_at: string
   capacity: number
   status: EventStatus
+  description_html?: string
 }
 
 export interface ManagedEvent extends EventDraft {
@@ -20,6 +21,7 @@ export interface ManagedEvent extends EventDraft {
   registered: number
   checked_in: number
   role: EventRole
+  banner_url?: string
   cancelled_at?: string | null
   cancel_reason?: string
   archived_at?: string | null

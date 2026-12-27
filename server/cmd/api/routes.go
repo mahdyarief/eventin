@@ -54,6 +54,7 @@ func routes(r *fiber.App, app *app.Application) {
 
 	v1.Get("/organizer", h.Organizer.Get)
 	v1.Put("/organizer", m.Authorization, m.SuperUser, idempotent, h.Organizer.Save)
+	v1.Get("/media/events/:filename", h.Event.ServeBanner)
 
 	v1.Get("/manage/events", m.Authorization, h.Event.Manage)
 	v1.Get("/attendees", m.Authorization, h.Event.AttendeeDirectory)
@@ -63,6 +64,8 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:slug", h.Event.Detail)
 	events.Post("/", m.Authorization, m.SuperUser, idempotent, h.Event.Save)
 	events.Patch("/:id", m.Authorization, idempotent, h.Event.Save)
+	events.Post("/:id/banner", m.Authorization, h.Event.UploadBanner)
+	events.Delete("/:id/banner", m.Authorization, h.Event.DeleteBanner)
 	events.Post("/:id/cancel", m.Authorization, idempotent, h.Event.Cancel)
 	events.Post("/:id/archive", m.Authorization, idempotent, h.Event.Archive)
 	events.Delete("/:id", m.Authorization, idempotent, h.Event.Delete)

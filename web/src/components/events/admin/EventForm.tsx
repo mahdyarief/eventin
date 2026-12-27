@@ -9,6 +9,9 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, EventStatus } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
+import { EventBannerField } from './EventBannerField'
+import { RichTextEditor } from './RichTextEditor'
+
 const zones = [
   { name: 'Asia/Jakarta', label: 'WIB · Jakarta', offset: '+07:00' },
   { name: 'Asia/Makassar', label: 'WITA · Makassar', offset: '+08:00' },
@@ -41,6 +44,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const isLifecycleLocked = event?.status === 'cancelled' || event?.status === 'archived'
   const [slug, setSlug] = useState(event?.slug ?? '')
   const [customSlug, setCustomSlug] = useState(Boolean(event))
+  const [descriptionHtml, setDescriptionHtml] = useState(event?.description_html ?? '')
   const [validation, setValidation] = useState('')
   const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
   const save = useMutation(adminEventQueries.save())
@@ -69,6 +73,10 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         setValidation('Tentukan waktu penutupan setelah pendaftaran dibuka.')
         return
       }
+      if (descriptionHtml.length > 20000) {
+        setValidation('Deskripsi acara maksimal 20.000 karakter.')
+        return
+      }
       setValidation('')
       save.mutate(
         {
@@ -85,6 +93,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             registration_opens_at: opens,
             registration_closes_at: closes,
             status: field('status') as EventStatus,
+            description_html: descriptionHtml,
           },
         },
         {
@@ -102,6 +111,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       onSubmit={form.onSubmit}
       className="flex flex-col gap-5 px-5 pb-6 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:font-medium [&_select]:h-10 [&_select]:rounded-md [&_select]:border [&_select]:bg-background [&_select]:px-2"
     >
+      <EventBannerField event={event} />
       <label>
         Judul acara
         <Input
@@ -192,6 +202,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           <Input required type="datetime-local" {...form.field('registration_closes_at')} />
         </label>
       </fieldset>
+      <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
       <label>
         Status acara
         <select {...form.field('status')} disabled={isLifecycleLocked}>

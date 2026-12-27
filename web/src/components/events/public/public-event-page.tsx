@@ -9,6 +9,7 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 
 import { registrationState, schedule } from './event-time'
+import { EventDescription } from './EventDescription'
 import { LoadState, PublicShell } from './public-shell'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
@@ -42,7 +43,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
           <section>
             <div className="relative isolate flex min-h-52 items-end overflow-hidden rounded-3xl bg-[#073b36] p-6 sm:min-h-72 sm:p-9">
               <img
-                src="/mosque.webp"
+                src={event.banner_url || '/mosque.webp'}
                 alt=""
                 className="absolute inset-0 -z-20 size-full object-cover"
               />
@@ -68,6 +69,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
                   ),
               )}
             </dl>
+            <EventDescription html={event.description_html} />
           </section>
           <section
             key={hash}

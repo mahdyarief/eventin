@@ -85,6 +85,9 @@ func parseFlag(cfg *config.Config) {
 	// Trusted Proxies
 	flag.StringVar(&cfg.App.TrustedProxies, "trusted-proxies", envString("TRUSTED_PROXIES", ""), "Comma-separated IPs/CIDRs trusted to supply X-Forwarded-For (e.g. the reverse proxy's address)")
 
+	// Uploads
+	flag.StringVar(&cfg.App.UploadDir, "upload-dir", envString("UPLOAD_DIR", "./uploads"), "Directory for uploaded event posters and banners")
+
 	// Database
 	flag.StringVar(&cfg.DB.DSN, "db-dsn", envString("DB_DSN", ""), "Database DSN")
 	flag.IntVar(&cfg.DB.MaxOpenConns, "db-max-open-conns", envInt("DB_MAX_OPEN_CONNS", 25), "Database max open connections")

@@ -16,6 +16,12 @@ export const adminEvents = {
     id
       ? api.patch<ApiItemResponse<ManagedEvent>>(`${events}/${id}`, body)
       : api.post<ApiItemResponse<ManagedEvent>>(events, body),
+  uploadBanner: ({ id, file }: { id: string; file: File }) => {
+    const form = new FormData()
+    form.append('file', file)
+    return api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/banner`, form)
+  },
+  deleteBanner: (id: string) => api.delete<ApiItemResponse<ManagedEvent>>(`${events}/${id}/banner`),
   cancel: ({ id, reason }: { id: string; reason: string }) =>
     api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/cancel`, { reason }),
   archive: (id: string) => api.post<ApiItemResponse<ManagedEvent>>(`${events}/${id}/archive`),
