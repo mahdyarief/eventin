@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import {
   CalendarDays,
   Download,
@@ -9,11 +10,14 @@ import {
   RefreshCw,
   ScanLine,
   UserRoundPlus,
+  Users,
 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager'
 import CheckIn from '@/components/events/admin/CheckIn'
+import { downloadBlob } from '@/components/events/admin/download-blob'
 import EventForm from '@/components/events/admin/EventForm'
 import StaffForm from '@/components/events/admin/StaffForm'
 import { Button } from '@/components/ui/button'
@@ -35,8 +39,9 @@ const titles = {
   edit: 'Ubah acara',
   scan: 'Check-in peserta',
   staff: 'Atur akses panitia',
+  attendees: 'Kelola peserta',
 }
-type Panel = { mode: 'create' } | { mode: 'edit' | 'scan' | 'staff'; id: string }
+type Panel = { mode: 'create' } | { mode: 'edit' | 'scan' | 'staff' | 'attendees'; id: string }
 const labels = { draft: 'Draf', published: 'Terbit', closed: 'Pendaftaran ditutup' }
 
 export function Dashboard() {
@@ -44,6 +49,8 @@ export function Dashboard() {
   const user = profile.data?.data
   const canCreate = user?.role === ROLES.SUPER_USER
   const list = useQuery(adminEventQueries.list(user?.id))
+  const canOpenDirectory =
+    canCreate || (list.data?.some((event) => event.role === 'manager') ?? false)
   const [panel, setPanel] = useState<Panel>()
   const current =
     panel && panel.mode !== 'create' ? list.data?.find((event) => event.id === panel.id) : undefined
@@ -75,6 +82,14 @@ export function Dashboard() {
           >
             <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
           </Button>
+          {canOpenDirectory && (
+            <Button asChild variant="outline">
+              <Link to="/attendees">
+                <Users />
+                Direktori jamaah
+              </Link>
+            </Button>
+          )}
           {canCreate && (
             <Button onClick={() => setPanel({ mode: 'create' })}>
               <Plus />
@@ -118,7 +133,11 @@ export function Dashboard() {
           }}
         >
           <SheetContent
-            size={panel.mode === 'create' || panel.mode === 'edit' ? 'xl' : 'lg'}
+            size={
+              panel.mode === 'create' || panel.mode === 'edit' || panel.mode === 'attendees'
+                ? 'xl'
+                : 'lg'
+            }
             className="overflow-y-auto data-[side=right]:w-full"
           >
             <SheetHeader className="border-b px-5 py-5 pr-14">
@@ -132,6 +151,7 @@ export function Dashboard() {
             )}
             {panel.mode === 'scan' && current && <CheckIn event={current} />}
             {panel.mode === 'staff' && current && <StaffForm eventId={current.id} onDone={close} />}
+            {panel.mode === 'attendees' && current && <AttendeeManager event={current} />}
           </SheetContent>
         </Sheet>
       )}
@@ -149,18 +169,14 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
     dateStyle: 'full',
     timeStyle: 'short',
   })
-  function exportCsv() {
-    download.mutate(event.id, {
-      onSuccess: (blob) => {
-        const url = URL.createObjectURL(blob)
-        const anchor = document.createElement('a')
-        anchor.href = url
-        anchor.download = `peserta-${event.slug}.csv`
-        anchor.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
+  function exportFile(format: 'csv' | 'xlsx') {
+    download.mutate(
+      { id: event.id, format },
+      {
+        onSuccess: (blob) => downloadBlob(blob, `peserta-${event.slug}.${format}`),
+        onError: () => toast.error('Gagal mengunduh daftar peserta. Coba lagi.'),
       },
-      onError: () => toast.error('Gagal mengunduh daftar peserta. Coba lagi.'),
-    })
+    )
   }
   return (
     <article className="min-w-0 rounded-2xl border bg-card shadow-xs">
@@ -216,6 +232,10 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
       <footer className="flex flex-wrap items-center gap-2 border-t px-4 py-3">
         {manager && (
           <>
+            <Button variant="ghost" onClick={() => open({ mode: 'attendees', id: event.id })}>
+              <Users />
+              Peserta
+            </Button>
             <Button variant="ghost" onClick={() => open({ mode: 'edit', id: event.id })}>
               <Pencil />
               Ubah
@@ -224,9 +244,17 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
               <UserRoundPlus />
               Panitia
             </Button>
-            <Button variant="ghost" disabled={download.isPending} onClick={exportCsv}>
+            <Button variant="ghost" disabled={download.isPending} onClick={() => exportFile('csv')}>
               <Download />
               CSV
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={download.isPending}
+              onClick={() => exportFile('xlsx')}
+            >
+              <Download />
+              XLSX
             </Button>
           </>
         )}

@@ -1,6 +1,7 @@
 import { memberQueries } from './member'
 import { organizerQueries } from './organizer'
 import { adminEventQueries } from './admin-events'
+import { attendeeQueries } from './attendees'
 import { publicEventQueries } from './public-events'
 import { authQueries } from './auth'
 import { categoryQueries } from './category'
@@ -10,6 +11,7 @@ export const queries = {
   member: memberQueries,
   organizer: organizerQueries,
   adminEvents: adminEventQueries,
+  attendees: attendeeQueries,
   publicEvents: publicEventQueries,
   health: healthQueries,
   auth: authQueries,

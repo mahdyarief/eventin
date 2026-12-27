@@ -1,6 +1,7 @@
 import { memberServices } from './member'
 import { organizer } from './organizer'
 import { adminEvents } from './admin-events'
+import { attendeesApi } from './attendees'
 import { publicEvents } from './public-events'
 import { authServices } from './auth'
 import { categoryServices } from './category'
@@ -10,6 +11,7 @@ export const services = {
   member: memberServices,
   organizer,
   adminEvents,
+  attendees: attendeesApi,
   publicEvents,
   health: healthServices,
   auth: authServices,
