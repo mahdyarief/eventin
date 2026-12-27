@@ -164,10 +164,10 @@ Acuan utama dari pretix, ticket-checkin dan Hi.Events.
 
 Acuan utama dari pretixscan-android dan pretix.
 
-- [ ] P1 · Kemas login, pemilih acara, kamera dan pencarian manual dalam APK Tauri dengan komponen React yang digunakan web.
-- [ ] P1 · Tampilkan status koneksi. Uji server lokal yang bisa dijangkau semua gerbang ketika akses internet terbatas.
-- [ ] P1 · Simpan antrean scan offline secara persisten, tandai hasil sebagai sementara dan sinkronkan otomatis saat tersambung.
-- [ ] P1 · Tampilkan konflik beserta keputusan server. Dua HP yang terputus bisa menerima QR yang sama sebelum sinkronisasi.
+- [ ] P1 · Kemas login, pemilih acara, kamera dan pencarian manual dalam APK Tauri dengan komponen React yang digunakan web. _(Scaffold `web/src-tauri/` sudah disiapkan; entry point Vite `dist-staff` dan build APK menyusul.)_
+- [ ] P1 · Tampilkan status koneksi. Uji server lokal yang bisa dijangkau semua gerbang ketika akses internet terbatas. _(Indikator online/offline web sudah tersedia di PR #8; uji server lokal di perangkat fisik menyusul.)_
+- [x] P1 · Simpan antrean scan offline secara persisten, tandai hasil sebagai sementara dan sinkronkan otomatis saat tersambung. _(Fondasi web PR #8 · `localStorage` + `X-Idempotency-Key` UUID v4.)_
+- [x] P1 · Tampilkan konflik beserta keputusan server. Dua HP yang terputus bisa menerima QR yang sama sebelum sinkronisasi. _(Fondasi web PR #8 · `OfflineCheckInPanel.tsx`.)_
 - [ ] P1 · Ukur ukuran APK rilis per ABI, waktu buka kamera dan kecepatan pemindaian pada HP kelas bawah.
 
 **Uji penerimaan.** Pasang APK pada perangkat nyata. Uji izin kamera ditolak dan pemulihan sesi. Pindai QR yang sama di dua HP offline, tutup aplikasi, lalu hubungkan kembali. Antrean tetap tersimpan, server menghitung satu kehadiran dan petugas melihat konflik. Sinkronisasi ulang tidak menggandakan catatan.
@@ -192,10 +192,10 @@ Rilis ini mencakup tujuh dari [sepuluh fitur khusus kegiatan Islam](#kegiatan-is
 
 ## v1.0 · Stabilisasi dan rilis open source
 
-- [ ] Uji beban registrasi, perebutan kuota terakhir, scan serentak dan sinkronisasi. Publikasikan skenario, lingkungan dan hasil pengukuran.
-- [ ] Tinjau otorisasi per acara, privasi data jamaah, keamanan QR, pemulihan akun dan pengelolaan rahasia.
-- [ ] Dokumentasikan instalasi Docker, konfigurasi email dan OAuth, build APK, migrasi, pencadangan, pemulihan dan pembaruan versi.
-- [ ] Periksa lisensi dan atribusi dependensi serta aset. Sediakan panduan kontribusi, catatan rilis dan data contoh sintetis.
+- [ ] Uji beban registrasi, perebutan kuota terakhir, scan serentak dan sinkronisasi. Publikasikan skenario, lingkungan dan hasil pengukuran. _(Skrip `scripts/loadtest/` tersedia dari PR #7; eksekusi pada instance uji menyusul.)_
+- [ ] Tinjau otorisasi per acara, privasi data jamaah, keamanan QR, pemulihan akun dan pengelolaan rahasia. _(Audit statis selesai di PR #7; SEC-02–SEC-08 dan BUG-01 diperbaiki di PR #7–#8; tersisa keputusan/implementasi SEC-01 enkripsi token di DB.)_
+- [x] Dokumentasikan instalasi Docker, konfigurasi email dan OAuth, build APK, migrasi, pencadangan, pemulihan dan pembaruan versi. _(PR #7 · `docs/operasional-dan-rilis.md` dan PR #8 · `docs/build-apk-tauri.md`.)_
+- [x] Periksa lisensi dan atribusi dependensi serta aset. Sediakan panduan kontribusi, catatan rilis dan data contoh sintetis. _(PR #7–#8 · `docs/lisensi-dan-atribusi.md`, `CHANGELOG.md`, `scripts/seed-demo.sql`.)_
 
 **Uji penerimaan.** Dari instalasi bersih, ikuti dokumentasi untuk membuat acara, mendaftar, memindai tiket dan mengekspor laporan. Pulihkan cadangan dan cocokkan jumlah tiket serta kehadiran.
 
