@@ -2,6 +2,7 @@ import { Ban, Mail, Pencil } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import type { Attendee, AttendeeStatus } from '@/lib/api/models/attendee'
 
 const statusMeta: Record<
@@ -17,6 +18,9 @@ interface AttendeeTableProps {
   attendees: Attendee[]
   timezone: string
   busyId?: string
+  selectedIds: Set<string>
+  onToggleOne: (id: string) => void
+  onToggleAll: (ids: string[]) => void
   onEdit: (attendee: Attendee) => void
   onResend: (attendee: Attendee) => void
   onRevoke: (attendee: Attendee) => void
@@ -31,10 +35,19 @@ function formatCheckInTime(value: string | null, timezone: string) {
   })
 }
 
+function headerCheckState(selectedCount: number, totalCount: number): boolean | 'indeterminate' {
+  if (totalCount > 0 && selectedCount === totalCount) return true
+  if (selectedCount > 0) return 'indeterminate'
+  return false
+}
+
 export function AttendeeTable({
   attendees,
   timezone,
   busyId,
+  selectedIds,
+  onToggleOne,
+  onToggleAll,
   onEdit,
   onResend,
   onRevoke,
@@ -47,11 +60,25 @@ export function AttendeeTable({
     )
   }
 
+  const selectableIds = attendees
+    .filter((attendee) => attendee.status === 'not_checked_in')
+    .map((attendee) => attendee.id)
+  const selectedCount = selectableIds.filter((id) => selectedIds.has(id)).length
+  const headerChecked = headerCheckState(selectedCount, selectableIds.length)
+
   return (
     <div className="overflow-x-auto rounded-xl border">
-      <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
+      <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
         <thead className="border-b bg-muted/40 text-xs font-medium text-muted-foreground uppercase">
           <tr>
+            <th className="w-10 px-4 py-3">
+              <Checkbox
+                checked={headerChecked}
+                disabled={selectableIds.length === 0}
+                aria-label="Pilih semua peserta yang belum hadir"
+                onCheckedChange={() => onToggleAll(selectableIds)}
+              />
+            </th>
             <th className="px-4 py-3">Peserta</th>
             <th className="px-4 py-3">WhatsApp</th>
             <th className="px-4 py-3">Status</th>
@@ -64,8 +91,17 @@ export function AttendeeTable({
             const meta = statusMeta[attendee.status]
             const locked = attendee.status !== 'not_checked_in'
             const isBusy = busyId === attendee.id
+            const isChecked = selectedIds.has(attendee.id)
             return (
               <tr key={attendee.id} className="align-top hover:bg-muted/20">
+                <td className="px-4 py-3">
+                  <Checkbox
+                    checked={isChecked}
+                    disabled={locked || isBusy}
+                    aria-label={`Pilih ${attendee.name}`}
+                    onCheckedChange={() => onToggleOne(attendee.id)}
+                  />
+                </td>
                 <td className="px-4 py-3">
                   <div className="font-medium wrap-anywhere">{attendee.name}</div>
                   <div className="text-xs text-muted-foreground wrap-anywhere">

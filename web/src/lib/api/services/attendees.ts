@@ -3,6 +3,8 @@ import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
 import type {
   Attendee,
+  AttendeeBulkPayload,
+  AttendeeBulkResult,
   AttendeeCreated,
   AttendeeImportSummary,
   AttendeePayload,
@@ -46,4 +48,6 @@ export const attendeesApi = {
       `${events}/${eventId}/attendees/import`,
       importFormData(file),
     ),
+  bulk: (eventId: string, body: AttendeeBulkPayload) =>
+    api.post<ApiItemResponse<AttendeeBulkResult>>(`${events}/${eventId}/attendees/bulk`, body),
 }

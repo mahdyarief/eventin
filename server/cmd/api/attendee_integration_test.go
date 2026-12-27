@@ -169,4 +169,26 @@ func testAttendeeManagement(t *testing.T, server *fiber.App, manager, staff stri
 	if badStatus := callList(base+"?status=invalid", manager); badStatus.Status != 400 {
 		t.Fatalf("invalid status filter: %+v", badStatus)
 	}
+
+	// Staff cannot export XLSX or run bulk actions.
+	if status, _ := do("GET", "/events/"+eventID+"/attendees.xlsx", staff, nil); status != 403 {
+		t.Fatalf("staff cannot export xlsx: %d", status)
+	}
+	if status, _ := do("POST", base+"/bulk", staff, map[string]any{"action": "revoke", "registration_ids": []string{firstID}}); status != 403 {
+		t.Fatalf("staff cannot run bulk action: %d", status)
+	}
+
+	// Manager can export XLSX.
+	if status, raw := do("GET", "/events/"+eventID+"/attendees.xlsx", manager, nil); status != 200 || len(raw) == 0 || raw[0] != 'P' || raw[1] != 'K' {
+		t.Fatalf("manager export xlsx failed: status=%d len=%d", status, len(raw))
+	}
+
+	// Bulk resend rotates valid attendee tickets and reports failure for checked-in/revoked rows.
+	bulk := callItem("POST", base+"/bulk", manager, map[string]any{
+		"action":           "revoke",
+		"registration_ids": []string{firstID, secondID},
+	})
+	if bulk.Status != 200 || bulk.Data["failed_count"].(float64) != 2 || bulk.Data["success_count"].(float64) != 0 {
+		t.Fatalf("bulk revoke checked-in & revoked should report 2 failures: %+v", bulk)
+	}
 }

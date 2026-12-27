@@ -32,7 +32,8 @@ export const adminEventQueries = {
     }),
   download: () =>
     mutationOptions({
-      mutationFn: async (id: string) => (await adminEvents.attendees(id)).data,
+      mutationFn: async ({ id, format = 'csv' }: { id: string; format?: 'csv' | 'xlsx' }) =>
+        (await adminEvents.attendees(id, format)).data,
     }),
   checkIn: (id: string) =>
     mutationOptions({

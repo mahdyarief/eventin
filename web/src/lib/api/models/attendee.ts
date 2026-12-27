@@ -61,3 +61,27 @@ export interface AttendeeImportSummary {
   remaining: number
   rows: AttendeeImportRow[]
 }
+
+export type AttendeeBulkAction = 'revoke' | 'resend'
+
+export interface AttendeeBulkPayload {
+  action: AttendeeBulkAction
+  registration_ids: string[]
+}
+
+export interface AttendeeBulkItem {
+  id: string
+  name?: string
+  email?: string
+  status: 'ok' | 'failed'
+  reason?: string
+  email_sent?: boolean
+}
+
+export interface AttendeeBulkResult {
+  action: AttendeeBulkAction
+  total: number
+  success_count: number
+  failed_count: number
+  items: AttendeeBulkItem[]
+}

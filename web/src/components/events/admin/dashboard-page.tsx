@@ -16,6 +16,7 @@ import { toast } from 'sonner'
 
 import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager'
 import CheckIn from '@/components/events/admin/CheckIn'
+import { downloadBlob } from '@/components/events/admin/download-blob'
 import EventForm from '@/components/events/admin/EventForm'
 import StaffForm from '@/components/events/admin/StaffForm'
 import { Button } from '@/components/ui/button'
@@ -157,18 +158,14 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
     dateStyle: 'full',
     timeStyle: 'short',
   })
-  function exportCsv() {
-    download.mutate(event.id, {
-      onSuccess: (blob) => {
-        const url = URL.createObjectURL(blob)
-        const anchor = document.createElement('a')
-        anchor.href = url
-        anchor.download = `peserta-${event.slug}.csv`
-        anchor.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
+  function exportFile(format: 'csv' | 'xlsx') {
+    download.mutate(
+      { id: event.id, format },
+      {
+        onSuccess: (blob) => downloadBlob(blob, `peserta-${event.slug}.${format}`),
+        onError: () => toast.error('Gagal mengunduh daftar peserta. Coba lagi.'),
       },
-      onError: () => toast.error('Gagal mengunduh daftar peserta. Coba lagi.'),
-    })
+    )
   }
   return (
     <article className="min-w-0 rounded-2xl border bg-card shadow-xs">
@@ -236,9 +233,17 @@ function EventCard({ event, open }: { event: ManagedEvent; open: (panel: Panel) 
               <UserRoundPlus />
               Panitia
             </Button>
-            <Button variant="ghost" disabled={download.isPending} onClick={exportCsv}>
+            <Button variant="ghost" disabled={download.isPending} onClick={() => exportFile('csv')}>
               <Download />
               CSV
+            </Button>
+            <Button
+              variant="ghost"
+              disabled={download.isPending}
+              onClick={() => exportFile('xlsx')}
+            >
+              <Download />
+              XLSX
             </Button>
           </>
         )}

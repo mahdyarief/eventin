@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Plus, RefreshCw, Search, Upload } from 'lucide-react'
+import { Download, Plus, RefreshCw, Search, Upload } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { downloadBlob } from '@/components/events/admin/download-blob'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,16 +19,26 @@ import { Input } from '@/components/ui/input'
 import { useDebounce } from '@/hooks/use-debounce'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
-import type { Attendee, AttendeeStatusFilter, IssuedTicket } from '@/lib/api/models/attendee'
+import type {
+  Attendee,
+  AttendeeBulkAction,
+  AttendeeBulkItem,
+  AttendeeStatusFilter,
+  IssuedTicket,
+} from '@/lib/api/models/attendee'
+import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { attendeeQueries } from '@/lib/api/queries/attendees'
 
+import { AttendeeBulkBar } from './AttendeeBulkBar'
 import { AttendeeForm } from './AttendeeForm'
 import { AttendeeImportPanel } from './AttendeeImportPanel'
 import { AttendeeTable } from './AttendeeTable'
 import { IssuedTicketCard } from './IssuedTicketCard'
 
 type FormState = { mode: 'add' } | { mode: 'edit'; attendee: Attendee }
-type ConfirmState = { mode: 'revoke' | 'resend'; attendee: Attendee }
+type ConfirmState =
+  | { scope: 'single'; mode: AttendeeBulkAction; attendee: Attendee }
+  | { scope: 'bulk'; mode: AttendeeBulkAction; ids: string[] }
 
 const filterOptions: { value: AttendeeStatusFilter; label: string }[] = [
   { value: 'all', label: 'Semua status' },
@@ -36,6 +47,40 @@ const filterOptions: { value: AttendeeStatusFilter; label: string }[] = [
   { value: 'revoked', label: 'Dibatalkan' },
 ]
 
+function confirmCopy(state?: ConfirmState) {
+  if (!state) return { title: '', description: '', action: '', destructive: false }
+  const isRevoke = state.mode === 'revoke'
+  if (state.scope === 'bulk') {
+    const count = state.ids.length
+    return isRevoke
+      ? {
+          title: `Cabut ${count} tiket peserta?`,
+          description: `${count} tiket yang dipilih akan dinonaktifkan dan tidak dapat digunakan untuk check-in.`,
+          action: `Ya, cabut ${count} tiket`,
+          destructive: true,
+        }
+      : {
+          title: `Kirim ulang ${count} tiket peserta?`,
+          description: `Sistem akan menerbitkan QR dan kode baru untuk ${count} peserta yang dipilih. Seluruh QR lama mereka akan otomatis nonaktif.`,
+          action: `Ya, kirim ulang ${count} tiket`,
+          destructive: false,
+        }
+  }
+  return isRevoke
+    ? {
+        title: 'Cabut tiket peserta?',
+        description: `Tiket milik ${state.attendee.name} akan dinonaktifkan dan tidak dapat digunakan untuk check-in.`,
+        action: 'Ya, cabut tiket',
+        destructive: true,
+      }
+    : {
+        title: 'Kirim ulang info tiket?',
+        description: `Sistem akan menerbitkan QR dan kode tiket baru untuk ${state.attendee.name}. QR lama akan otomatis nonaktif setelah tindakan ini.`,
+        action: 'Ya, terbitkan & kirim',
+        destructive: false,
+      }
+}
+
 export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<AttendeeStatusFilter>('all')
@@ -43,6 +88,8 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const [confirmState, setConfirmState] = useState<ConfirmState>()
   const [issued, setIssued] = useState<{ heading: string; ticket: IssuedTicket }>()
   const [showImport, setShowImport] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
+  const [bulkFailures, setBulkFailures] = useState<AttendeeBulkItem[]>([])
 
   const debouncedSearch = useDebounce({ value: search.trim(), delay: 250 })
   const list = useQuery(attendeeQueries.list(event.id, debouncedSearch, status))
@@ -50,9 +97,16 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const update = useMutation(attendeeQueries.update(event.id))
   const revoke = useMutation(attendeeQueries.revoke(event.id))
   const resend = useMutation(attendeeQueries.resend(event.id))
+  const bulk = useMutation(attendeeQueries.bulk(event.id))
+  const download = useMutation(adminEventQueries.download())
 
   const remaining = Math.max(event.capacity - event.registered, 0)
-  const busyId = revoke.isPending || resend.isPending ? confirmState?.attendee.id : undefined
+  const singleBusy = revoke.isPending || resend.isPending
+  const busyId =
+    singleBusy && confirmState?.scope === 'single' ? confirmState.attendee.id : undefined
+  const activeSelectedIds = (list.data ?? [])
+    .filter((attendee) => attendee.status === 'not_checked_in' && selectedIds.has(attendee.id))
+    .map((attendee) => attendee.id)
 
   function openAdd() {
     add.reset()
@@ -64,13 +118,46 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
     setFormState({ mode: 'edit', attendee })
   }
 
-  function handleConfirm() {
-    if (!confirmState) return
-    const { mode, attendee } = confirmState
+  function toggleOne(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+        return next
+      }
+      next.add(id)
+      return next
+    })
+  }
+
+  function toggleAll(ids: string[]) {
+    setSelectedIds((prev) => {
+      const allSelected = ids.length > 0 && ids.every((id) => prev.has(id))
+      if (allSelected) return new Set()
+      return new Set(ids)
+    })
+  }
+
+  function exportXlsx() {
+    download.mutate(
+      { id: event.id, format: 'xlsx' },
+      {
+        onSuccess: (blob) => downloadBlob(blob, `peserta-${event.slug}.xlsx`),
+        onError: () => toast.error('Gagal mengunduh file XLSX. Coba lagi.'),
+      },
+    )
+  }
+
+  function runSingleConfirm(mode: AttendeeBulkAction, attendee: Attendee) {
     if (mode === 'revoke') {
       revoke.mutate(attendee.id, {
         onSuccess: () => {
           toast.success(`Tiket ${attendee.name} dicabut`)
+          setSelectedIds((prev) => {
+            const next = new Set(prev)
+            next.delete(attendee.id)
+            return next
+          })
           setConfirmState(undefined)
         },
         onError: (err) => {
@@ -97,7 +184,43 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
     })
   }
 
-  const isRevokeConfirm = confirmState?.mode === 'revoke'
+  function runBulkConfirm(mode: AttendeeBulkAction, ids: string[]) {
+    bulk.mutate(
+      { action: mode, registration_ids: ids },
+      {
+        onSuccess: (result) => {
+          const failures = result.items.filter((item) => item.status === 'failed')
+          setBulkFailures(failures)
+          setSelectedIds(new Set())
+          setConfirmState(undefined)
+          if (failures.length === 0) {
+            const unsent = result.items.filter(
+              (item) => item.status === 'ok' && mode === 'resend' && !item.email_sent,
+            ).length
+            const suffix = unsent > 0 ? ` (${unsent} email belum terkirim)` : ''
+            toast.success(`${result.success_count} peserta berhasil diproses${suffix}`)
+            return
+          }
+          toast.warning(`${result.success_count} berhasil, ${result.failed_count} gagal diproses`)
+        },
+        onError: (err) => {
+          toast.error(axiosErrorMessage(err))
+          setConfirmState(undefined)
+        },
+      },
+    )
+  }
+
+  function handleConfirm() {
+    if (!confirmState) return
+    if (confirmState.scope === 'bulk') {
+      runBulkConfirm(confirmState.mode, confirmState.ids)
+      return
+    }
+    runSingleConfirm(confirmState.mode, confirmState.attendee)
+  }
+
+  const copy = confirmCopy(confirmState)
 
   return (
     <div className="grid gap-4 px-5 pb-6">
@@ -147,6 +270,10 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
         >
           <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
         </Button>
+        <Button variant="outline" disabled={download.isPending} onClick={exportXlsx}>
+          <Download />
+          XLSX
+        </Button>
         <Button variant="outline" onClick={() => setShowImport((prev) => !prev)}>
           <Upload />
           Impor CSV/Excel
@@ -156,6 +283,35 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
           Tambah peserta
         </Button>
       </div>
+
+      <AttendeeBulkBar
+        count={activeSelectedIds.length}
+        pending={bulk.isPending}
+        onResend={() => setConfirmState({ scope: 'bulk', mode: 'resend', ids: activeSelectedIds })}
+        onRevoke={() => setConfirmState({ scope: 'bulk', mode: 'revoke', ids: activeSelectedIds })}
+        onClear={() => setSelectedIds(new Set())}
+      />
+
+      {bulkFailures.length > 0 && (
+        <div
+          role="alert"
+          className="grid gap-1 rounded-xl border border-destructive/50 bg-destructive/5 p-3 text-sm"
+        >
+          <div className="flex items-center justify-between gap-2 font-medium text-destructive">
+            <span>{bulkFailures.length} peserta gagal diproses</span>
+            <Button variant="ghost" size="sm" onClick={() => setBulkFailures([])}>
+              Tutup
+            </Button>
+          </div>
+          <ul className="list-inside list-disc text-xs text-muted-foreground">
+            {bulkFailures.slice(0, 5).map((item) => (
+              <li key={item.id}>
+                {item.name ?? item.id}: {item.reason ?? 'Gagal diproses.'}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {showImport && (
         <AttendeeImportPanel eventId={event.id} onClose={() => setShowImport(false)} />
@@ -227,9 +383,12 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
           attendees={list.data}
           timezone={event.timezone}
           busyId={busyId}
+          selectedIds={selectedIds}
+          onToggleOne={toggleOne}
+          onToggleAll={toggleAll}
           onEdit={openEdit}
-          onResend={(attendee) => setConfirmState({ mode: 'resend', attendee })}
-          onRevoke={(attendee) => setConfirmState({ mode: 'revoke', attendee })}
+          onResend={(attendee) => setConfirmState({ scope: 'single', mode: 'resend', attendee })}
+          onRevoke={(attendee) => setConfirmState({ scope: 'single', mode: 'revoke', attendee })}
         />
       )}
 
@@ -241,22 +400,16 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isRevokeConfirm ? 'Cabut tiket peserta?' : 'Kirim ulang info tiket?'}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {isRevokeConfirm
-                ? `Tiket milik ${confirmState?.attendee.name ?? ''} akan dinonaktifkan dan tidak dapat digunakan untuk check-in.`
-                : `Sistem akan menerbitkan QR dan kode tiket baru untuk ${confirmState?.attendee.name ?? ''}. QR lama akan otomatis nonaktif setelah tindakan ini.`}
-            </AlertDialogDescription>
+            <AlertDialogTitle>{copy.title}</AlertDialogTitle>
+            <AlertDialogDescription>{copy.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <AlertDialogAction
-              variant={isRevokeConfirm ? 'destructive' : 'primary'}
+              variant={copy.destructive ? 'destructive' : 'primary'}
               onClick={handleConfirm}
             >
-              {isRevokeConfirm ? 'Ya, cabut tiket' : 'Ya, terbitkan & kirim'}
+              {copy.action}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

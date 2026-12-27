@@ -2,7 +2,7 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
-import type { AttendeePayload, AttendeeStatusFilter } from '../models/attendee'
+import type { AttendeeBulkPayload, AttendeePayload, AttendeeStatusFilter } from '../models/attendee'
 import { attendeesApi } from '../services/attendees'
 
 const attendeeKey = (eventId: string) => ['event-attendees', eventId] as const
@@ -74,6 +74,15 @@ export const attendeeQueries = {
       mutationFn: async (file: File) => {
         const { data } = await attendeesApi.commitImport(eventId, file)
         if (!data.data) throw new Error(data.message ?? 'Impor peserta gagal diproses.')
+        return data.data
+      },
+      onSuccess: () => refreshEventAttendees(eventId),
+    }),
+  bulk: (eventId: string) =>
+    mutationOptions({
+      mutationFn: async (body: AttendeeBulkPayload) => {
+        const { data } = await attendeesApi.bulk(eventId, body)
+        if (!data.data) throw new Error(data.message ?? 'Tindakan massal gagal diproses.')
         return data.data
       },
       onSuccess: () => refreshEventAttendees(eventId),

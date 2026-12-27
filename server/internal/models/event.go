@@ -74,3 +74,20 @@ type AttendeeImportSummary struct {
 	Remaining      int                 `json:"remaining"`
 	Rows           []AttendeeImportRow `json:"rows"`
 }
+
+type AttendeeBulkItem struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name,omitempty"`
+	Email     string    `json:"email,omitempty"`
+	Status    string    `json:"status"`
+	Reason    string    `json:"reason,omitempty"`
+	EmailSent bool      `json:"email_sent,omitempty"`
+}
+
+type AttendeeBulkResult struct {
+	Action       string             `json:"action"`
+	Total        int                `json:"total"`
+	SuccessCount int                `json:"success_count"`
+	FailedCount  int                `json:"failed_count"`
+	Items        []AttendeeBulkItem `json:"items"`
+}

@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"bytes"
-	"encoding/csv"
 	"encoding/json"
 	"net/mail"
 	"regexp"
@@ -181,49 +179,4 @@ func (h *EventHandler) Staff(c fiber.Ctx) error {
 		return err
 	}
 	return dtos.OK(c, fiber.Map{"email": email, "role": body.Role})
-}
-
-func safeCSV(value string) string {
-	trimmed := strings.TrimSpace(value)
-	if trimmed != "" && strings.ContainsRune("=+-@", rune(trimmed[0])) {
-		return "'" + value
-	}
-	return value
-}
-
-func (h *EventHandler) Export(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
-	if err != nil {
-		return err
-	}
-	people, err := h.repo().Attendees(c.Context(), e.ID, repositories.AttendeeFilter{})
-	if err != nil {
-		return err
-	}
-	var buf bytes.Buffer
-	writer := csv.NewWriter(&buf)
-	if err = writer.Write([]string{"Nama", "Email", "WhatsApp", "Waktu masuk", "Gerbang"}); err != nil {
-		return err
-	}
-	loc, err := time.LoadLocation(e.Timezone)
-	if err != nil {
-		return err
-	}
-	for _, p := range people {
-		entered := ""
-		if p.CheckedAt != nil {
-			entered = p.CheckedAt.In(loc).Format(time.RFC3339)
-		}
-		if err = writer.Write([]string{safeCSV(p.Name), safeCSV(p.Email), safeCSV(p.Phone), entered, safeCSV(p.Gate)}); err != nil {
-			return err
-		}
-	}
-	writer.Flush()
-	if err = writer.Error(); err != nil {
-		return err
-	}
-	c.Set("Cache-Control", "no-store")
-	c.Attachment(e.Slug + ".csv")
-	c.Set("Content-Type", "text/csv; charset=utf-8")
-	return c.Send(buf.Bytes())
 }

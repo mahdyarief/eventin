@@ -18,8 +18,8 @@ export const adminEvents = {
       : api.post<ApiItemResponse<ManagedEvent>>(events, body),
   assign: (id: string, body: { email: string; role: EventRole }) =>
     api.put(`${events}/${id}/staff`, body),
-  attendees: (id: string) =>
-    api.get<Blob>(`${events}/${id}/attendees.csv`, { responseType: 'blob' }),
+  attendees: (id: string, format: 'csv' | 'xlsx' = 'csv') =>
+    api.get<Blob>(`${events}/${id}/attendees.${format}`, { responseType: 'blob' }),
   checkIn: (id: string, request: CheckInRequest) =>
     api.post<ApiItemResponse<CheckInResult>>(
       `${events}/${id}/checkins`,
