@@ -149,3 +149,77 @@ func (r *EventRepository) ActiveTicketsForExport(ctx context.Context, eventID uu
 	}
 	return items, skipped, nil
 }
+
+// BadgeForAdminPDF loads an active registration for on-site name badge PDF rendering.
+// Legacy tickets without stored QR token are returned with an empty Token so the badge still prints.
+func (r *EventRepository) BadgeForAdminPDF(ctx context.Context, eventID, registrationID uuid.UUID) (ExportableTicket, error) {
+	var t ExportableTicket
+	var storedToken, storedCode sql.NullString
+	err := r.queryRowContext(ctx, `SELECT
+		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
+		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color
+		FROM tickets t
+		JOIN registrations r ON r.id = t.registration_id
+		JOIN events e ON e.id = r.event_id
+		LEFT JOIN event_sessions s ON s.id = r.session_id
+		WHERE r.event_id = $1
+		  AND r.id = $2
+		  AND t.revoked_at IS NULL
+		  AND r.cancelled_at IS NULL
+		  AND r.approval_status = 'approved'`,
+		eventID, registrationID).Scan(
+		&t.RegistrationID, &t.AttendeeName, &t.SessionTitle, &t.Area, &t.Gate,
+		&storedToken, &storedCode, &t.EventTitle, &t.EventSlug, &t.Speaker,
+		&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return t, apperr.New(apperr.KindNotFound, "Peserta aktif tidak ditemukan.")
+	}
+	if err != nil {
+		return t, err
+	}
+	t.Token = strings.TrimSpace(storedToken.String)
+	t.Code = strings.TrimSpace(storedCode.String)
+	return t, nil
+}
+
+// ActiveBadgesForExport loads all active approved attendees for bulk name badge printing.
+// Legacy tickets without stored QR token are included with an empty Token.
+func (r *EventRepository) ActiveBadgesForExport(ctx context.Context, eventID uuid.UUID) ([]ExportableTicket, error) {
+	rows, err := r.queryContext(ctx, `SELECT
+		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
+		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color
+		FROM tickets t
+		JOIN registrations r ON r.id = t.registration_id
+		JOIN events e ON e.id = r.event_id
+		LEFT JOIN event_sessions s ON s.id = r.session_id
+		WHERE r.event_id = $1
+		  AND t.revoked_at IS NULL
+		  AND r.cancelled_at IS NULL
+		  AND r.approval_status = 'approved'
+		ORDER BY lower(r.name), r.created_at, r.id`, eventID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var items []ExportableTicket
+	for rows.Next() {
+		var t ExportableTicket
+		var storedToken, storedCode sql.NullString
+		if err := rows.Scan(
+			&t.RegistrationID, &t.AttendeeName, &t.SessionTitle, &t.Area, &t.Gate,
+			&storedToken, &storedCode, &t.EventTitle, &t.EventSlug, &t.Speaker,
+			&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor,
+		); err != nil {
+			return nil, err
+		}
+		t.Token = strings.TrimSpace(storedToken.String)
+		t.Code = strings.TrimSpace(storedCode.String)
+		items = append(items, t)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

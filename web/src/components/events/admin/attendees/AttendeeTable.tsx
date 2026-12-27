@@ -1,4 +1,4 @@
-import { Ban, Check, History, Mail, Pencil, X } from 'lucide-react'
+import { Ban, Check, History, IdCard, Mail, Pencil, X } from 'lucide-react'
 
 import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { Badge } from '@/components/ui/badge'
@@ -44,6 +44,8 @@ interface AttendeeTableProps {
   onApprove: (attendee: Attendee) => void
   onReject: (attendee: Attendee) => void
   onCorrectCheckIn: (attendee: Attendee) => void
+  onPrintBadge?: (attendee: Attendee) => void
+  printingBadgeId?: string
 }
 
 function formatCheckInTime(value: string | null, timezone: string) {
@@ -76,6 +78,8 @@ export function AttendeeTable({
   onApprove,
   onReject,
   onCorrectCheckIn,
+  onPrintBadge,
+  printingBadgeId,
 }: AttendeeTableProps) {
   if (attendees.length === 0) {
     return (
@@ -238,6 +242,18 @@ export function AttendeeTable({
                     </Button>
                     {attendee.status !== 'pending' && attendee.status !== 'rejected' && (
                       <>
+                        {attendee.status !== 'revoked' && onPrintBadge && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={isBusy || printingBadgeId === attendee.id}
+                            aria-label={`Cetak tanda nama ${attendee.name}`}
+                            onClick={() => onPrintBadge(attendee)}
+                          >
+                            <IdCard />
+                            Tanda nama
+                          </Button>
+                        )}
                         {attendee.status !== 'revoked' && (
                           <WhatsAppShareButton
                             phone={attendee.phone}

@@ -1,11 +1,20 @@
 import { useMutation } from '@tanstack/react-query'
-import { CheckCircle2, CircleAlert, Maximize2, ScanLine, Volume2, VolumeX } from 'lucide-react'
+import {
+  CheckCircle2,
+  CircleAlert,
+  IdCard,
+  Maximize2,
+  ScanLine,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useBadgePrint } from '@/hooks/use-badge-print'
 import { useKeyboardWedge } from '@/hooks/use-keyboard-wedge'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -43,6 +52,7 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     },
   })
   const checkOut = useMutation(adminEventQueries.checkOut(event.id))
+  const badges = useBadgePrint(event.id, event.slug)
   const accepted = check.data?.result === 'accepted'
   const StatusIcon = accepted ? CheckCircle2 : CircleAlert
 
@@ -195,6 +205,19 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
+                )}
+                {check.data.registration_id && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 bg-white/80 hover:bg-white"
+                    disabled={badges.printingId === check.data.registration_id}
+                    onClick={() => badges.printOne(check.data.registration_id!, check.data.name)}
+                  >
+                    <IdCard />
+                    Cetak Tanda Nama
+                  </Button>
                 )}
               </div>
             )}

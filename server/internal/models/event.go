@@ -89,14 +89,15 @@ type Registration struct {
 }
 
 type CheckIn struct {
-	Name         string     `json:"name"`
-	CheckedAt    time.Time  `json:"checked_at"`
-	CheckedOutAt *time.Time `json:"checked_out_at,omitempty"`
-	Result       string     `json:"result"`
-	Gate         string     `json:"gate,omitempty"`
-	SessionTitle string     `json:"session_title,omitempty"`
-	ReentryCount int        `json:"reentry_count,omitempty"`
-	Message      string     `json:"message,omitempty"`
+	RegistrationID *uuid.UUID `json:"registration_id,omitempty"`
+	Name           string     `json:"name"`
+	CheckedAt      time.Time  `json:"checked_at"`
+	CheckedOutAt   *time.Time `json:"checked_out_at,omitempty"`
+	Result         string     `json:"result"`
+	Gate           string     `json:"gate,omitempty"`
+	SessionTitle   string     `json:"session_title,omitempty"`
+	ReentryCount   int        `json:"reentry_count,omitempty"`
+	Message        string     `json:"message,omitempty"`
 }
 
 type CheckInCandidate struct {

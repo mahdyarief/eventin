@@ -85,6 +85,7 @@ export interface CheckInCandidate {
 }
 
 export interface CheckInResult {
+  registration_id?: string
   result: 'accepted' | 'already_checked_in' | 'checked_out'
   name: string
   checked_at: string

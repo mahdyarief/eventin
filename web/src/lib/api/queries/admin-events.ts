@@ -122,6 +122,15 @@ export const adminEventQueries = {
         return res.data
       },
     }),
+  downloadBadges: () =>
+    mutationOptions({
+      mutationFn: async (id: string) => (await adminEvents.badgesPdf(id)).data,
+    }),
+  downloadAttendeeBadge: () =>
+    mutationOptions({
+      mutationFn: async ({ id, registrationId }: { id: string; registrationId: string }) =>
+        (await adminEvents.attendeeBadgePdf(id, registrationId)).data,
+    }),
   waitlist: (id: string) =>
     queryOptions({
       queryKey: [...key, 'waitlist', id],

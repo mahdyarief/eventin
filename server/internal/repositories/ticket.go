@@ -239,6 +239,8 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	}
 
 	ticket := meta.TicketID
+	regID := meta.RegistrationID
+	result.RegistrationID = &regID
 	result.Name = meta.Name
 	result.Gate = gate
 	result.SessionTitle = meta.SessionTitle

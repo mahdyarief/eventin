@@ -106,8 +106,13 @@ export const adminEvents = {
     api.get<Blob>(`${events}/${id}/tickets.pdf`, { responseType: 'blob' }),
   ticketsQrZip: (id: string) =>
     api.get<Blob>(`${events}/${id}/tickets-qr.zip`, { responseType: 'blob' }),
+  badgesPdf: (id: string) => api.get<Blob>(`${events}/${id}/badges.pdf`, { responseType: 'blob' }),
   attendeeTicketPdf: (id: string, registrationId: string) =>
     api.get<Blob>(`${events}/${id}/attendees/${registrationId}/ticket.pdf`, {
+      responseType: 'blob',
+    }),
+  attendeeBadgePdf: (id: string, registrationId: string) =>
+    api.get<Blob>(`${events}/${id}/attendees/${registrationId}/badge.pdf`, {
       responseType: 'blob',
     }),
   waitlist: (id: string) => api.get<ApiItemResponse<WaitlistEntry[]>>(`${events}/${id}/waitlist`),
