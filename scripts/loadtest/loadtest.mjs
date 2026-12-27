@@ -17,6 +17,7 @@ function parseArgs(argv) {
     token: process.env.EVENTIN_TICKET_TOKEN || '',
     code: process.env.EVENTIN_TICKET_CODE || '',
     cookie: process.env.EVENTIN_AUTH_COOKIE || '',
+    area: (process.env.EVENTIN_AREA || '').trim().toLowerCase(),
     concurrency: Number(process.env.EVENTIN_CONCURRENCY || 10),
     requests: Number(process.env.EVENTIN_REQUESTS || 20),
     dryRun: false,
@@ -57,6 +58,9 @@ function parseArgs(argv) {
         break;
       case '--cookie':
         opts.cookie = next;
+        break;
+      case '--area':
+        opts.area = next.trim().toLowerCase();
         break;
       case '--concurrency':
         opts.concurrency = Number(next);
@@ -126,31 +130,66 @@ async function postJSON(url, body, headers = {}) {
   }
 }
 
+function pickArea(areaMode, idx) {
+  if (areaMode === 'both') return idx % 2 === 0 ? 'ikhwan' : 'akhwat';
+  if (areaMode === 'ikhwan' || areaMode === 'akhwat') return areaMode;
+  return '';
+}
+
+async function resolveAutoArea(baseUrl, slug, requestedArea, preferSingle = false) {
+  if (requestedArea) return requestedArea;
+  try {
+    const res = await fetch(`${baseUrl}/api/v1/events/${encodeURIComponent(slug)}`);
+    if (res.ok) {
+      const payload = await res.json();
+      const event = payload?.data;
+      if (event?.enable_area_quota) {
+        const ikhwanRem = event.ikhwan_capacity == null ? Infinity : event.ikhwan_capacity - (event.ikhwan_registered || 0);
+        const akhwatRem = event.akhwat_capacity == null ? Infinity : event.akhwat_capacity - (event.akhwat_registered || 0);
+        if (!preferSingle && ikhwanRem > 0 && akhwatRem > 0) return 'both';
+        if (ikhwanRem > 0) return 'ikhwan';
+        if (akhwatRem > 0) return 'akhwat';
+        return 'ikhwan';
+      }
+      return '';
+    }
+  } catch {
+    // Abaikan kegagalan deteksi otomatis; gunakan fallback bila diperlukan.
+  }
+  return slug === 'kajian-demo-keluarga' ? 'ikhwan' : '';
+}
+
 async function scenarioRegister(opts) {
   const runId = randomUUID().slice(0, 8);
   const url = `${opts.baseUrl}/api/v1/events/${encodeURIComponent(opts.slug)}/registrations`;
-  const { results, totalMs } = await runPool(opts.requests, opts.concurrency, (i) =>
-    postJSON(url, {
+  const areaMode = await resolveAutoArea(opts.baseUrl, opts.slug, opts.area);
+  const { results, totalMs } = await runPool(opts.requests, opts.concurrency, (i) => {
+    const area = pickArea(areaMode, i);
+    return postJSON(url, {
       name: `Peserta Uji ${runId}-${i}`,
       email: `loadtest-${runId}-${i}@eventin.example`,
       phone: `0800${String(i).padStart(8, '0')}`,
-    }),
-  );
-  return summarize('register', results, totalMs);
+      ...(area ? { area } : {}),
+    });
+  });
+  return { ...summarize('register', results, totalMs), area: areaMode || 'none' };
 }
 
 async function scenarioLastQuota(opts) {
   const runId = randomUUID().slice(0, 8);
   const url = `${opts.baseUrl}/api/v1/events/${encodeURIComponent(opts.lastQuotaSlug)}/registrations`;
+  const areaMode = await resolveAutoArea(opts.baseUrl, opts.lastQuotaSlug, opts.area, true);
   const total = Math.max(2, opts.concurrency);
-  const { results, totalMs } = await runPool(total, total, (i) =>
-    postJSON(url, {
+  const { results, totalMs } = await runPool(total, total, (i) => {
+    const area = pickArea(areaMode, i);
+    return postJSON(url, {
       name: `Pemburu Kuota ${runId}-${i}`,
       email: `quota-${runId}-${i}@eventin.example`,
       phone: `080099${String(i).padStart(6, '0')}`,
-    }),
-  );
-  const summary = summarize('last-quota', results, totalMs);
+      ...(area ? { area } : {}),
+    });
+  });
+  const summary = { ...summarize('last-quota', results, totalMs), area: areaMode || 'none' };
   const created = summary.statuses['201'] || 0;
   summary.assertion = created === 1 ? 'PASS (tepat 1 tiket 201)' : `CHECK (dapat ${created} status 201)`;
   return summary;
@@ -188,6 +227,10 @@ async function main() {
   const valid = new Set(['register', 'last-quota', 'scan', 'all']);
   if (!valid.has(opts.scenario)) {
     throw new Error(`Skenario tidak valid: ${opts.scenario}. Pilih register | last-quota | scan | all.`);
+  }
+  const validAreas = new Set(['', 'ikhwan', 'akhwat', 'both']);
+  if (!validAreas.has(opts.area)) {
+    throw new Error(`Area tidak valid: ${opts.area}. Pilih ikhwan | akhwat | both.`);
   }
   if (opts.dryRun) {
     console.log(JSON.stringify({ dryRun: true, options: { ...opts, cookie: opts.cookie ? '<redacted>' : '' } }, null, 2));

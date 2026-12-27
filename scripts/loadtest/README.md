@@ -22,11 +22,14 @@ node scripts/loadtest/loadtest.mjs --dry-run --scenario all
 
 ### 2. Registrasi serentak
 
+Untuk acara yang mengaktifkan kuota area ikhwan/akhwat (`enable_area_quota: true`), gunakan flag `--area ikhwan`, `--area akhwat`, atau `--area both` (bergantian). Jika `--area` tidak diisi, skrip mendeteksi otomatis konfigurasi area acara dari `GET /api/v1/events/:slug` (dan memakai fallback `ikhwan` untuk `kajian-demo-keluarga` bila deteksi gagal). Anda juga dapat menyetel variabel lingkungan `EVENTIN_AREA`.
+
 ```sh
 node scripts/loadtest/loadtest.mjs \
   --scenario register \
   --base-url http://localhost:8080 \
   --slug kajian-demo-keluarga \
+  --area both \
   --requests 40 \
   --concurrency 10
 ```
