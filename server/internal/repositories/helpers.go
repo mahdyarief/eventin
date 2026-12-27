@@ -24,6 +24,18 @@ func translateNotFound(table string, err error) error {
 // pgForeignKeyViolation is the Postgres SQLSTATE for a foreign-key violation.
 const pgForeignKeyViolation = "23503"
 
+// pgUniqueViolation is the Postgres SQLSTATE for a unique-constraint violation.
+const pgUniqueViolation = "23505"
+
+// translateUnique maps a unique-constraint violation onto a typed 409.
+func translateUnique(err error, message string) error {
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == pgUniqueViolation {
+		return apperr.New(apperr.KindConflict, "%s", message)
+	}
+	return err
+}
+
 // translateForeignKey maps a foreign-key violation onto a typed 409, so a
 // permanent delete blocked by referencing rows reads as a conflict rather than
 // a server error; any other error passes through unchanged.

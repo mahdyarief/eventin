@@ -8,6 +8,7 @@ import { categoryQueries } from './category'
 import { healthQueries } from './health'
 import { locationQueries } from './location'
 import { speakerQueries } from './speaker'
+import { seriesQueries } from './series'
 
 export const queries = {
   member: memberQueries,
@@ -20,4 +21,5 @@ export const queries = {
   categories: categoryQueries,
   speakers: speakerQueries,
   locations: locationQueries,
+  series: seriesQueries,
 } as const
