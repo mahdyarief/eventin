@@ -13,7 +13,7 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 
 | ID | Severity | Kategori | Status | Ringkasan |
 |---|---|---|---|---|
-| SEC-01 | Menengah | QR & Token Tiket | Terbuka (keputusan desain) | Token & kode tiket plaintext disimpan di tabel `tickets` |
+| SEC-01 | Menengah | QR & Token Tiket | **Diperbaiki** | Token & kode tiket plaintext disimpan di tabel `tickets` |
 | SEC-02 | Menengah | Privasi / Token | **Diperbaiki** | `email_jobs.payload` menyimpan token QR & tautan pemulihan dalam bentuk plaintext setelah terkirim |
 | SEC-03 | Rendah | Otorisasi | **Diperbaiki** | `POST /api/v1/email-template/preview` tidak memasang middleware `m.SuperUser` |
 | SEC-04 | Rendah | XSS (Defense-in-Depth) | **Diperbaiki** | `RichTextEditor.tsx` menulis `value` langsung ke `el.innerHTML` tanpa `sanitizeRichHtml` |
@@ -29,13 +29,12 @@ Ditemukan beberapa temuan risiko **Menengah** dan **Rendah** (tanpa temuan Kriti
 
 ### SEC-01 — Token & Kode Tiket Plaintext di Tabel `tickets`
 - **Severity:** Menengah
-- **Status:** Terbuka (tradeoff desain untuk ekspor PDF/QR massal)
+- **Status:** **Diperbaiki** pada branch `feat/sec01-ticket-encryption`
 - **Bukti:**
-  - `server/internal/repositories/ticket.go:84` (`INSERT INTO tickets(registration_id,token_hash,code_hash,token,code)`)
-  - `server/internal/repositories/ticket.go:154` (`UPDATE tickets SET token_hash=$2,code_hash=$3,token=$4,code=$5,...`)
-  - `server/internal/repositories/ticket_export.go:79,112,159,192`
+  - `server/internal/repositories/ticket.go:87,167` (beserta `family_registration.go`, `attendee.go`, `approval.go`, `waitlist.go`, `attendee_import.go`)
+  - `server/internal/repositories/ticket_export.go:41,79,112,160,191`
 - **Dampak:** Jika isi database bocor (backup dump atau akses baca SQL), seluruh token QR dan kode masuk aktif dapat diekstrak secara langsung sehingga perlindungan `token_hash`/`code_hash` menjadi tidak efektif.
-- **Rekomendasi:** Enkripsi kolom `token` dan `code` saat disimpan (*at rest*) menggunakan AES-GCM dengan kunci khusus (mis. `TICKET_ENCRYPTION_KEY`) atau turunan HKDF dari `APP_SECRET`, sehingga ekspor PDF/QR massal tetap berjalan tanpa menyimpan kredensial mentah di DB.
+- **Perbaikan:** Menambahkan paket `server/internal/lib/ticketcrypto` dengan enkripsi *at rest* AES-256-GCM berprefix versi `enc:v1:...` (nonce acak 12 byte per nilai). Kunci diambil dari `TICKET_ENCRYPTION_KEY` (hex 64 karakter, base64 32 byte, atau passphrase) dan bila tidak diisi diturunkan melalui HKDF-SHA256 dari `AUTH_SECRET` / `APP_SECRET`. Seluruh penulisan `token` dan `code` ke tabel `tickets` kini dienkripsi, sementara pembacaan ekspor PDF/QR ZIP/badge mendekripsi nilai berprefix `enc:v1:` dan tetap kompatibel mundur membaca nilai plaintext lama. Dilengkapi unit test roundtrip, kompatibilitas mundur, penolakan tamper/kunci salah, dan resolusi kunci env.
 
 ### SEC-02 — `email_jobs.payload` Menyimpan Token & Tautan Pemulihan Plaintext
 - **Severity:** Menengah

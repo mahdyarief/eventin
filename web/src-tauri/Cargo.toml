@@ -1,0 +1,15 @@
+[package]
+name = "eventin-checkin"
+version = "0.7.0"
+description = "Aplikasi petugas check-in Android ringan untuk Eventin"
+edition = "2021"
+
+[lib]
+name = "eventin_checkin_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

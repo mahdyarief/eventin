@@ -3,14 +3,38 @@
 Semua perubahan penting pada **Eventin** dicatat dalam berkas ini.
 Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
-## [Unreleased] — v1.0
+## [Unreleased]
 
 ### Ditambahkan
-- Dokumentasi operasional dan rilis di [docs/operasional-dan-rilis.md](docs/operasional-dan-rilis.md) (instalasi Docker, Resend, Google OAuth, migrasi `000001`–`000028`, pencadangan/pemulihan PostgreSQL, pembaruan versi, dan persiapan build APK).
-- Berkas `CHANGELOG.md` yang merangkum rilis v0.1–v0.8.
+- Scaffold konfigurasi minimal Tauri v2 di `web/src-tauri/` (`tauri.conf.json`, `Cargo.toml`, `src/main.rs`, `src/lib.rs`, `capabilities/default.json`) mengacu pada [docs/build-apk-tauri.md](docs/build-apk-tauri.md).
+
+## [v0.7-fondasi] — 2026-12-27 (PR #8 · `30296c1`)
+
+Hardening keamanan pasca-audit v1.0, pembersihan lisensi/layer, dan fondasi check-in offline v0.7.
+
+### Ditambahkan
+- Antrean scan check-in offline persisten berbasis `localStorage` dengan `X-Idempotency-Key` (UUID v4), deteksi koneksi online/offline, sinkronisasi otomatis lewat mutasi TanStack Query, tampilan konflik server (`OfflineCheckInPanel.tsx`), dan unit test (`826108f`, `e7eb54e`).
+- Panduan persiapan build APK Android ringan menggunakan Tauri 2 di [docs/build-apk-tauri.md](docs/build-apk-tauri.md) (`826108f`).
+
+### Diperbaiki
+- Hardening keamanan lanjutan (`5c24897`): pembersihan payload sensitif `email_jobs` saat status `sent` (SEC-02), sanitasi `RichTextEditor` di sisi klien (SEC-04), rate limit khusus `POST /api/v1/events/:slug/ticket-requests` (SEC-06), header `Cache-Control: no-store` untuk daftar internal `staff`, `volunteers`, dan `waitlist` (SEC-07), serta pengisian `event_id` pada antrean email pemulihan tiket (SEC-08).
+- Verifikasi lisensi dependensi npm, penambahan barrel re-export layer API web (`models`, `queries`, `services`), dan perbaikan pembacaan named path parameter (`registrationId`, `certificateId` / BUG-01) pada `pathID` beserta unit test (`5cde4d8`).
+
+## [v1.0-prep] — 2026-12-27 (PR #7 · `843e254`)
+
+Persiapan rilis v1.0 (dokumentasi operasional, lisensi, seed demo, skrip uji beban, dan audit keamanan awal).
+
+### Ditambahkan
+- Dokumentasi operasional dan rilis di [docs/operasional-dan-rilis.md](docs/operasional-dan-rilis.md) (instalasi Docker, Resend, Google OAuth, migrasi `000001`–`000028`, pencadangan/pemulihan PostgreSQL, pembaruan versi, dan persiapan build APK) (`18637f1`).
+- Berkas `CHANGELOG.md` yang merangkum rilis v0.1–v0.8 (`18637f1`).
+- Dokumentasi lisensi dan atribusi dependensi di [docs/lisensi-dan-atribusi.md](docs/lisensi-dan-atribusi.md), data contoh sintetis di `scripts/seed-demo.sql`, serta skrip uji beban di `scripts/loadtest/` (`0f28ade`).
+- Laporan audit keamanan v1.0 di [docs/audit-keamanan-v1.md](docs/audit-keamanan-v1.md) (`c46c808`).
 
 ### Diubah
-- Pembaruan status checklist pada [docs/fitur.md](docs/fitur.md) sesuai fitur yang telah di-merge ke `main`.
+- Pembaruan status checklist pada [docs/fitur.md](docs/fitur.md) sesuai fitur yang telah di-merge ke `main` (`18637f1`).
+
+### Diperbaiki
+- Penambahan middleware `m.SuperUser` pada `POST /api/v1/email-template/preview` (SEC-03) dan header `Cache-Control: no-store` pada `GET /api/v1/email-jobs` serta `GET /api/v1/events/:id/email-jobs` (SEC-05) (`c46c808`).
 
 ## [v0.8] — 2026-12-27 (PR #6 · `4188332`)
 

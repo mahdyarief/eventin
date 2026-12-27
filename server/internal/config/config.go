@@ -32,19 +32,20 @@ type ConfigAuth struct {
 }
 
 type ConfigApp struct {
-	Env                string
-	Debug              bool
-	Port               int
-	Name               string
-	Secret             string
-	MigrateOnBoot      bool
-	SeedOnBoot         bool
-	SuperUserEmail     string
-	SuperUserPassword  string
-	CORSAllowedOrigins string
-	RateLimitExemptIPs string
-	TrustedProxies     string
-	UploadDir          string
+	Env                 string
+	Debug               bool
+	Port                int
+	Name                string
+	Secret              string
+	TicketEncryptionKey string
+	MigrateOnBoot       bool
+	SeedOnBoot          bool
+	SuperUserEmail      string
+	SuperUserPassword   string
+	CORSAllowedOrigins  string
+	RateLimitExemptIPs  string
+	TrustedProxies      string
+	UploadDir           string
 }
 
 type ConfigDB struct {

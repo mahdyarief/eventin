@@ -1,6 +1,10 @@
 package repositories
 
-import "database/sql"
+import (
+	"database/sql"
+
+	"eventin/internal/lib/ticketcrypto"
+)
 
 type Repositories struct {
 	Organizer        OrganizerRepository
@@ -16,11 +20,11 @@ type Repositories struct {
 }
 
 // New builds every repository over db.
-func New(db *sql.DB) Repositories {
+func New(db *sql.DB, ticketCipher *ticketcrypto.Cipher) Repositories {
 	base := BaseRepository{DB: db}
 
 	return Repositories{
-		Event:            EventRepository{base},
+		Event:            EventRepository{BaseRepository: base, ticketCipher: ticketCipher},
 		EventSeries:      EventSeriesRepository{base},
 		Organizer:        OrganizerRepository{base},
 		Category:         CategoryRepository{base},

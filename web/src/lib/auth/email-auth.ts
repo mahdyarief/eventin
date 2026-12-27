@@ -1,3 +1,5 @@
+import { isAxiosError } from 'axios'
+
 import { throwAxiosError } from '../api/axios-error'
 import { getQueryClient } from '../providers/react-query'
 import { services } from '../api/services'
@@ -52,4 +54,66 @@ export async function signOut() {
 
 export async function signUpMember(body: { name: string; email: string; password: string }) {
   await services.auth.signUp({ ...body, callback_url: window.location.origin + '/sign-in' })
+}
+
+export class OAuthUnavailableError extends Error {
+  constructor() {
+    super('Google OAuth is not available')
+    this.name = 'OAuthUnavailableError'
+  }
+}
+
+/**
+ * Start Authula's Google OAuth2 flow and redirect the browser to Google.
+ */
+export async function startGoogleSignIn() {
+  const redirectTo = window.location.origin + '/sign-in?oauth=google'
+  try {
+    const res = await services.auth.googleAuthorize(redirectTo)
+    const authUrl = res?.data?.auth_url
+    if (!authUrl) {
+      throw new OAuthUnavailableError()
+    }
+    const parsed = new URL(authUrl)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      throw new OAuthUnavailableError()
+    }
+    window.location.assign(parsed.toString())
+  } catch (error) {
+    if (error instanceof OAuthUnavailableError) throw error
+    if (
+      isAxiosError(error) &&
+      error.response &&
+      [400, 404, 405, 501].includes(error.response.status)
+    ) {
+      throw new OAuthUnavailableError()
+    }
+    throw error
+  }
+}
+
+/**
+ * Exchange an active Authula cookie session (e.g. after Google OAuth redirect)
+ * for the bearer access/refresh token pair expected by the API client.
+ */
+export async function exchangeSessionForTokens() {
+  try {
+    const res = await services.auth.exchangeSessionToken()
+    const payload = res?.data
+
+    if (!payload?.access_token) {
+      throw new Error('Token response did not include an access token')
+    }
+
+    getQueryClient().clear()
+    setAuthTokens({
+      accessToken: payload.access_token,
+      refreshToken: payload.refresh_token,
+      expiresIn: payload.expires_in,
+    })
+
+    return payload
+  } catch (error) {
+    throwAxiosError(error as Error)
+  }
 }
