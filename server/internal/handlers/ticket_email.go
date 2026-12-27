@@ -142,7 +142,11 @@ func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
 		HTML:        rendered.HTML,
 		Attachments: []emailqueue.TicketAttachmentSpec{{Filename: "eventin.png", Token: ticket.Token}},
 	}
-	return h.enqueueEmailJob(ctx, ticket.Event.ID, emailqueue.KindTicket, email, rendered.Subject, payload)
+	if err := h.enqueueEmailJob(ctx, ticket.Event.ID, emailqueue.KindTicket, email, rendered.Subject, payload); err != nil {
+		return err
+	}
+	h.maybeSyncTicketReminders(ctx, ticket.Event)
+	return nil
 }
 
 func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicketBatch) error {
@@ -187,11 +191,15 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 	htmlBuf.WriteString("</ol><p>Tunjukkan QR masing-masing anggota kepada petugas saat check-in.</p>")
 
 	subject := fmt.Sprintf("Tiket Keluarga (%d tiket) — %s", len(batch.Tickets), batch.Event.Title)
-	return h.enqueueEmailJob(ctx, batch.Event.ID, emailqueue.KindFamilyTickets, email, subject, emailqueue.JobPayload{
+	if err := h.enqueueEmailJob(ctx, batch.Event.ID, emailqueue.KindFamilyTickets, email, subject, emailqueue.JobPayload{
 		Text:        textBuf.String(),
 		HTML:        emailtpl.WrapBrandedHTML(subject, htmlBuf.String(), data),
 		Attachments: attachments,
-	})
+	}); err != nil {
+		return err
+	}
+	h.maybeSyncTicketReminders(ctx, batch.Event)
+	return nil
 }
 
 func (h *EventHandler) sendRecovery(eventID uuid.UUID, email, slug, token string) error {

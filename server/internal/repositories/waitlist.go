@@ -432,7 +432,7 @@ func (r *EventRepository) ClaimWaitlistOffer(
 		return e, entry, assigned, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 
-	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, entry.SessionID, entry.Area, 1)
+	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, entry.SessionID, entry.Area, 1, entry.ID)
 	if err != nil {
 		return e, entry, assigned, err
 	}

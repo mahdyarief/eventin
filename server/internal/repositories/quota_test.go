@@ -99,3 +99,32 @@ func TestCheckSessionQuota(t *testing.T) {
 		t.Fatalf("expected 409, got %d", status)
 	}
 }
+
+func TestWithReservedAreaOffer(t *testing.T) {
+	base := models.Event{
+		EnableAreaQuota:  true,
+		IkhwanCapacity:   intPtr(5),
+		IkhwanRegistered: 3,
+		AkhwatCapacity:   intPtr(5),
+		AkhwatRegistered: 4,
+	}
+
+	reserved := withReservedAreaOffer(base, models.AreaIkhwan, 2)
+	if reserved.IkhwanRegistered != 5 || reserved.AkhwatRegistered != 4 {
+		t.Fatalf("unexpected reserved counts: %+v", reserved)
+	}
+	if err := checkAreaQuota(reserved, models.AreaIkhwan, 1); err == nil {
+		t.Fatal("expected conflict when ikhwan active waitlist offers fill quota")
+	} else if status, _ := apperr.From(err); status != 409 {
+		t.Fatalf("expected 409, got %d", status)
+	}
+
+	unchanged := withReservedAreaOffer(base, models.AreaAkhwat, 0)
+	if unchanged.AkhwatRegistered != 4 {
+		t.Fatalf("zero offers must not change count: %+v", unchanged)
+	}
+	reservedAkhwat := withReservedAreaOffer(base, models.AreaAkhwat, 1)
+	if err := checkAreaQuota(reservedAkhwat, models.AreaAkhwat, 1); err == nil {
+		t.Fatal("expected conflict when akhwat active waitlist offer fills quota")
+	}
+}

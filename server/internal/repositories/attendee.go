@@ -142,7 +142,12 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&registered); err != nil {
 		return a, err
 	}
-	if registered >= e.Capacity {
+	if err = tx.QueryRowContext(ctx, `
+		SELECT count(*) FROM waitlist_entries
+		WHERE event_id=$1 AND status='offered' AND offer_expires_at > now()`, eventID).Scan(&e.WaitlistOffered); err != nil {
+		return a, err
+	}
+	if registered+e.WaitlistOffered >= e.Capacity {
 		return a, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
 	if e.EnableAreaQuota {
@@ -153,7 +158,7 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 			return a, err
 		}
 	}
-	assigned, err := resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1)
+	assigned, err := resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1, uuid.Nil)
 	if err != nil {
 		return a, err
 	}
