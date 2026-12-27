@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+git diff --cached --check
+node scripts/check-code.mjs --staged
+while IFS= read -r -d '' file; do
+  changes=$(git show ":$file" | gofmt -l)
+  if [[ -n "$changes" ]]; then
+    echo "$file: run gofmt and stage the formatted file" >&2
+    exit 1
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.go')

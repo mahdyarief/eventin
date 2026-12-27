@@ -73,9 +73,25 @@ fmt:
 audit:
 	./scripts/skill-audit.sh
 
+## hooks: enable versioned Git hooks in this clone
+.PHONY: hooks
+hooks:
+	@test -z "$$(git config --get core.hooksPath)" || test "$$(git config --get core.hooksPath)" = .githooks || { echo 'Existing hooksPath detected. Integrate .githooks manually.'; exit 1; }
+	git config --local core.hooksPath .githooks
+
+## test-hooks: exercise Git checks with an isolated index
+.PHONY: test-hooks
+test-hooks:
+	bash scripts/test-hooks.sh
+
+## check-size: check all source files, including untracked code
+.PHONY: check-size
+check-size:
+	node scripts/check-code.mjs
+
 ## check: everything CI would run — format check, lint, tests, skill audits
 .PHONY: check
-check:
+check: check-size
 	cd $(WEB_DIR) && $(PNPM) format:check
 	cd $(SERVER_DIR) && gofmt -l . | tee /tmp/eventin-gofmt.out && test ! -s /tmp/eventin-gofmt.out
 	$(MAKE) lint

@@ -20,6 +20,14 @@ export default tseslint.config(
     },
     rules: {
       'no-undef': 'off',
+      'no-nested-ternary': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'IfStatement > BlockStatement > IfStatement, IfStatement > IfStatement',
+          message: 'Use a guard clause or extract a named decision.',
+        },
+      ],
       'react-refresh/only-export-components': [
         'error',
         { allowConstantExport: true, allowExportNames: ['features', 'getQueryClient'] },
@@ -27,6 +35,22 @@ export default tseslint.config(
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
+    },
+  },
+  {
+    files: ['src/{components,routes}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['axios', '**/api/services', '**/api/services/**', '**/api/client-fetch'],
+              message: 'Use the typed API query layer in lib/api/queries.',
+            },
+          ],
+        },
       ],
     },
   },
