@@ -210,29 +210,30 @@ func TestWorkerFailBackoffRecoverWithoutDuplicateTicket(t *testing.T) {
 	if bytes.Contains(job.Payload, []byte(ticketToken)) {
 		t.Fatalf("expected ticket token to be scrubbed from payload after sent, got %s", job.Payload)
 	}
+	if bytes.Contains(job.Payload, []byte(ticketCode)) || bytes.Contains(job.Payload, []byte("ticket_codes")) {
+		t.Fatalf("expected ticket_codes to be scrubbed from payload after sent, got %s", job.Payload)
+	}
 	var scrubbed JobPayload
 	if err := json.Unmarshal(job.Payload, &scrubbed); err != nil {
 		t.Fatalf("unmarshal scrubbed payload: %v", err)
 	}
-	if !scrubbed.Scrubbed || scrubbed.Text != "" || scrubbed.HTML != "" || len(scrubbed.Attachments) != 0 {
+	if !scrubbed.Scrubbed || scrubbed.Text != "" || scrubbed.HTML != "" || len(scrubbed.Attachments) != 0 || len(scrubbed.TicketCodes) != 0 {
 		t.Fatalf("unexpected scrubbed payload: %+v", scrubbed)
-	}
-	if len(scrubbed.TicketCodes) != 1 || scrubbed.TicketCodes[0] != ticketCode {
-		t.Fatalf("expected ticket_codes to be preserved, got %+v", scrubbed.TicketCodes)
 	}
 }
 
 func TestScrubSentPayloadRemovesRecoveryLinkAndHandlesInvalidJSON(t *testing.T) {
 	recoveryRaw, err := json.Marshal(JobPayload{
-		Text: "Buka https://eventin.example/e/kajian#recover=secret-token-xyz",
-		HTML: `<p><a href="https://eventin.example/e/kajian#recover=secret-token-xyz">Ganti</a></p>`,
+		Text:        "Buka https://eventin.example/e/kajian#recover=secret-token-xyz",
+		HTML:        `<p><a href="https://eventin.example/e/kajian#recover=secret-token-xyz">Ganti</a></p>`,
+		TicketCodes: []string{"EVTN-LEGACY-CODE"},
 	})
 	if err != nil {
 		t.Fatalf("marshal recovery payload: %v", err)
 	}
 	got := ScrubSentPayload(recoveryRaw)
-	if bytes.Contains(got, []byte("secret-token-xyz")) || bytes.Contains(got, []byte("recover=")) {
-		t.Fatalf("expected recovery token/link to be removed, got %s", got)
+	if bytes.Contains(got, []byte("secret-token-xyz")) || bytes.Contains(got, []byte("recover=")) || bytes.Contains(got, []byte("EVTN-LEGACY-CODE")) {
+		t.Fatalf("expected recovery token/link and legacy ticket_codes to be removed, got %s", got)
 	}
 	var obj map[string]any
 	if err := json.Unmarshal(got, &obj); err != nil {
@@ -249,6 +250,9 @@ func TestScrubSentPayloadRemovesRecoveryLinkAndHandlesInvalidJSON(t *testing.T) 
 	}
 	if _, ok := obj["attachments"]; ok {
 		t.Fatalf("expected attachments key omitted, got %v", obj)
+	}
+	if _, ok := obj["ticket_codes"]; ok {
+		t.Fatalf("expected ticket_codes key omitted, got %v", obj)
 	}
 
 	invalid := ScrubSentPayload(json.RawMessage(`"not-an-object"`))
