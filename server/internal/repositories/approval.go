@@ -115,8 +115,12 @@ func (r *EventRepository) ApproveRegistration(
 		return out, err
 	}
 	if !ticketExists {
+		encToken, encCode, err := r.encryptTicketCreds(token, code)
+		if err != nil {
+			return out, err
+		}
 		if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id, token_hash, code_hash, token, code) VALUES($1, $2, $3, $4, $5)`,
-			registrationID, digest(token), digest(code), token, code); err != nil {
+			registrationID, digest(token), digest(code), encToken, encCode); err != nil {
 			return out, err
 		}
 		out.IssuedNew = true

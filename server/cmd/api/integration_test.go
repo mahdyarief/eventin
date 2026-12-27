@@ -20,6 +20,7 @@ import (
 	"eventin/internal/config"
 	"eventin/internal/lib"
 	"eventin/internal/lib/constant"
+	"eventin/internal/lib/ticketcrypto"
 	"eventin/internal/repositories"
 	"eventin/internal/seeders"
 )
@@ -86,7 +87,11 @@ func TestIntegration(t *testing.T) {
 	}
 	defer db.Close()
 
-	repos := repositories.New(db)
+	ticketCipher, err := ticketcrypto.NewFromStrings(cfg.App.TicketEncryptionKey, cfg.App.Secret)
+	if err != nil {
+		t.Fatalf("init ticket cipher: %v", err)
+	}
+	repos := repositories.New(db, ticketCipher)
 	mirror := mirrorUser(&repos.User)
 	auth := newAuth(cfg, mirror, logger)
 	defer auth.CloseSystems()
