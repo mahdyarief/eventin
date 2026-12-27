@@ -70,15 +70,16 @@ func (r *EventRepository) RegisterFamily(
 	slug string,
 	req models.FamilyRegistration,
 	creds []TicketCredential,
-) (uuid.UUID, models.Event, error) {
+) (uuid.UUID, models.Event, models.TicketAssignment, error) {
 	var e models.Event
+	var assigned models.TicketAssignment
 	if len(req.Members) == 0 || len(req.Members) != len(creds) {
-		return uuid.Nil, e, apperr.New(apperr.KindBadRequest, "Data anggota keluarga tidak valid.")
+		return uuid.Nil, e, assigned, apperr.New(apperr.KindBadRequest, "Data anggota keluarga tidak valid.")
 	}
 
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return uuid.Nil, e, err
+		return uuid.Nil, e, assigned, err
 	}
 	defer tx.Rollback()
 
@@ -87,29 +88,34 @@ func (r *EventRepository) RegisterFamily(
 	err = tx.QueryRowContext(ctx, `SELECT id,status='published' AND registration_opens_at<=clock_timestamp()
         AND registration_closes_at>clock_timestamp() FROM events WHERE slug=$1 FOR UPDATE`, slug).Scan(&e.ID, &open)
 	if err != nil {
-		return uuid.Nil, e, translateNotFound("events", err)
+		return uuid.Nil, e, assigned, translateNotFound("events", err)
 	}
 	if !open {
-		return uuid.Nil, e, apperr.New(apperr.KindConflict, "Pendaftaran belum dibuka atau sudah ditutup.")
+		return uuid.Nil, e, assigned, apperr.New(apperr.KindConflict, "Pendaftaran belum dibuka atau sudah ditutup.")
 	}
 
 	e, err = scanEvent(tx.QueryRowContext(ctx, publicEvents+" AND e.id=$1", e.ID))
 	if err != nil {
-		return uuid.Nil, e, err
+		return uuid.Nil, e, assigned, err
 	}
 	if !e.AllowFamilyRegistration {
-		return uuid.Nil, e, apperr.New(apperr.KindConflict, "Pendaftaran keluarga tidak diaktifkan untuk acara ini.")
+		return uuid.Nil, e, assigned, apperr.New(apperr.KindConflict, "Pendaftaran keluarga tidak diaktifkan untuk acara ini.")
 	}
 	if err = checkEventQuota(e.Capacity, e.Registered, len(req.Members)); err != nil {
-		return uuid.Nil, e, err
+		return uuid.Nil, e, assigned, err
+	}
+
+	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, req.SessionID, req.Area, len(req.Members))
+	if err != nil {
+		return uuid.Nil, e, assigned, err
 	}
 
 	var existing int
 	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2`, e.ID, req.Email).Scan(&existing); err != nil {
-		return uuid.Nil, e, err
+		return uuid.Nil, e, assigned, err
 	}
 	if err = checkContactQuota(e.AllowFamilyRegistration, e.MaxTicketsPerContact, existing, len(req.Members)); err != nil {
-		return uuid.Nil, e, err
+		return uuid.Nil, e, assigned, err
 	}
 
 	answers := req.Answers
@@ -118,26 +124,32 @@ func (r *EventRepository) RegisterFamily(
 	}
 	answersJSON, err := json.Marshal(answers)
 	if err != nil {
-		return uuid.Nil, e, err
+		return uuid.Nil, e, assigned, err
 	}
 
 	groupID := uuid.New()
 	for i, name := range req.Members {
 		var regID uuid.UUID
-		err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,registration_group_id,name,email,phone,answers)
-            VALUES($1,$2,$3,$4,$5,$6) RETURNING id`, e.ID, groupID, name, req.Email, req.Phone, answersJSON).Scan(&regID)
+		err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,registration_group_id,name,email,phone,session_id,area,gate,answers)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, e.ID, groupID, name, req.Email, req.Phone, assigned.SessionID, assigned.Area, assigned.Gate, answersJSON).Scan(&regID)
 		if err != nil {
-			return uuid.Nil, e, err
+			return uuid.Nil, e, assigned, err
 		}
 		if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id,token_hash,code_hash) VALUES($1,$2,$3)`,
 			regID, digest(creds[i].Token), digest(creds[i].Code)); err != nil {
-			return uuid.Nil, e, err
+			return uuid.Nil, e, assigned, err
 		}
 	}
 
 	e.Registered += len(req.Members)
-	if err = tx.Commit(); err != nil {
-		return uuid.Nil, e, err
+	if assigned.Area == models.AreaIkhwan {
+		e.IkhwanRegistered += len(req.Members)
 	}
-	return groupID, e, nil
+	if assigned.Area == models.AreaAkhwat {
+		e.AkhwatRegistered += len(req.Members)
+	}
+	if err = tx.Commit(); err != nil {
+		return uuid.Nil, e, assigned, err
+	}
+	return groupID, e, assigned, nil
 }

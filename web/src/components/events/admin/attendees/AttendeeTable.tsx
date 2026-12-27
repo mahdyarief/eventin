@@ -110,10 +110,30 @@ export function AttendeeTable({
                         Keluarga
                       </Badge>
                     )}
+                    {attendee.area === 'ikhwan' && (
+                      <Badge variant="outline" size="sm">
+                        Ikhwan
+                      </Badge>
+                    )}
+                    {attendee.area === 'akhwat' && (
+                      <Badge variant="outline" size="sm">
+                        Akhwat
+                      </Badge>
+                    )}
                   </div>
                   <div className="text-xs text-muted-foreground wrap-anywhere">
                     {attendee.email}
                   </div>
+                  {(attendee.session_title || attendee.assigned_gate) && (
+                    <div className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+                      {[
+                        attendee.session_title && `Sesi: ${attendee.session_title}`,
+                        attendee.assigned_gate && `Gerbang: ${attendee.assigned_gate}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-3 tabular-nums">{attendee.phone || '—'}</td>
                 <td className="px-4 py-3">

@@ -19,6 +19,13 @@ export interface PublicEvent {
   registration_closes_at: string
   capacity: number
   registered: number
+  enable_area_quota?: boolean
+  ikhwan_capacity?: number | null
+  akhwat_capacity?: number | null
+  ikhwan_gate?: string
+  akhwat_gate?: string
+  ikhwan_registered?: number
+  akhwat_registered?: number
   checked_in: number
   allow_family_registration?: boolean
   max_tickets_per_contact?: number
@@ -40,6 +47,10 @@ export interface Ticket {
   name?: string
   qr: string
   code: string
+  session_id?: string | null
+  session_title?: string
+  area?: 'ikhwan' | 'akhwat' | ''
+  gate?: string
   event: PublicEvent
   email_sent?: boolean
   ticket_holder_info?: string
@@ -49,6 +60,8 @@ export interface Registration {
   name: string
   email: string
   phone?: string
+  session_id?: string | null
+  area?: 'ikhwan' | 'akhwat' | ''
   answers?: Record<string, unknown>
 }
 
@@ -56,6 +69,8 @@ export interface FamilyRegistration {
   email: string
   phone?: string
   members: string[]
+  session_id?: string | null
+  area?: 'ikhwan' | 'akhwat' | ''
   answers?: Record<string, unknown>
 }
 
@@ -84,8 +99,13 @@ export const publicEvents = {
   replace: (slug: string, token: string) =>
     api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/ticket-replacements', { token }),
   preview: (slug: string, token: string) =>
-    api.post<ApiItemResponse<{ qr: string; ticket_holder_info?: string }>>(
-      eventPath(slug) + '/ticket-preview',
-      { token },
-    ),
+    api.post<
+      ApiItemResponse<{
+        qr: string
+        ticket_holder_info?: string
+        session_title?: string
+        area?: 'ikhwan' | 'akhwat' | ''
+        gate?: string
+      }>
+    >(eventPath(slug) + '/ticket-preview', { token }),
 }

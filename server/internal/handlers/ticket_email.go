@@ -41,7 +41,7 @@ func (h *EventHandler) TicketPreview(c fiber.Ctx) error {
 	if err != nil || len(raw) != 32 {
 		return apperr.New(apperr.KindBadRequest, "Token tidak valid")
 	}
-	ticketHolderInfo, err := h.repo().VerifyTicket(c.Context(), c.Params("slug"), input.Token)
+	preview, err := h.repo().VerifyTicket(c.Context(), c.Params("slug"), input.Token)
 	if err != nil {
 		return err
 	}
@@ -50,7 +50,13 @@ func (h *EventHandler) TicketPreview(c fiber.Ctx) error {
 		return err
 	}
 	c.Set("Cache-Control", "no-store")
-	return dtos.Get(c, fiber.Map{"qr": ticket.QR, "ticket_holder_info": ticketHolderInfo})
+	return dtos.Get(c, fiber.Map{
+		"qr":                 ticket.QR,
+		"ticket_holder_info": preview.TicketHolderInfo,
+		"session_title":      preview.SessionTitle,
+		"area":               preview.Area,
+		"gate":               preview.Gate,
+	})
 }
 
 func (h *EventHandler) ticketLink(slug string, fragment url.Values) string {
@@ -58,13 +64,35 @@ func (h *EventHandler) ticketLink(slug string, fragment url.Values) string {
 	return origin + "/e/" + url.PathEscape(slug) + "#" + fragment.Encode()
 }
 
+func formatTicketDetails(sessionTitle, area, gate string) string {
+	var parts []string
+	if sessionTitle != "" {
+		parts = append(parts, "Sesi: "+sessionTitle)
+	}
+	if label := formatTicketArea(area); label != "" {
+		parts = append(parts, "Area: "+label)
+	}
+	if gate != "" {
+		parts = append(parts, "Gerbang: "+gate)
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return "\n" + strings.Join(parts, "\n")
+}
+
 func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
 	png, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(ticket.QR, pngPrefix))
 	if err != nil {
 		return err
 	}
+	gate := ticket.Gate
+	if gate == "" {
+		gate = ticket.Event.Gate
+	}
+	details := formatTicketDetails(ticket.SessionTitle, ticket.Area, gate)
 	link := h.ticketLink(ticket.Event.Slug, url.Values{"ticket": {ticket.Token}, "code": {ticket.Code}})
-	text := fmt.Sprintf("Assalamu’alaikum %s,\n\nPendaftaran untuk %s di %s berhasil. Tunjukkan QR terlampir atau kode %s kepada petugas.\n\nBuka tiket pribadi Anda\n%s\n\nSimpan tiket ini untuk Anda sendiri.", ticket.Name, ticket.Event.Title, ticket.Event.Location, ticket.Code, link)
+	text := fmt.Sprintf("Assalamu’alaikum %s,\n\nPendaftaran untuk %s di %s berhasil.%s\n\nTunjukkan QR terlampir atau kode %s kepada petugas.\n\nBuka tiket pribadi Anda\n%s\n\nSimpan tiket ini untuk Anda sendiri.", ticket.Name, ticket.Event.Title, ticket.Event.Location, details, ticket.Code, link)
 	return h.deliver(email, &resend.SendEmailRequest{Subject: "Tiket Eventin", Text: text, Attachments: []*resend.Attachment{{Filename: "eventin.png", Content: png}}})
 }
 
@@ -75,8 +103,14 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 	if len(batch.Tickets) == 1 {
 		return h.sendTicket(email, batch.Tickets[0])
 	}
+	first := batch.Tickets[0]
+	gate := first.Gate
+	if gate == "" {
+		gate = batch.Event.Gate
+	}
+	details := formatTicketDetails(first.SessionTitle, first.Area, gate)
 	var body strings.Builder
-	fmt.Fprintf(&body, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil. Setiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location)
+	fmt.Fprintf(&body, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil.%s\n\nSetiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location, details)
 	attachments := make([]*resend.Attachment, 0, len(batch.Tickets))
 	for i, ticket := range batch.Tickets {
 		png, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(ticket.QR, pngPrefix))

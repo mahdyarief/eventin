@@ -19,11 +19,12 @@ func digest(value string) []byte {
 	return sum[:]
 }
 
-func (r *EventRepository) Register(ctx context.Context, slug string, guest models.Registration, token, code string) (models.Event, error) {
+func (r *EventRepository) Register(ctx context.Context, slug string, guest models.Registration, token, code string) (models.Event, models.TicketAssignment, error) {
 	var e models.Event
+	var assigned models.TicketAssignment
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
-		return e, err
+		return e, assigned, err
 	}
 	defer tx.Rollback()
 
@@ -32,25 +33,30 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	err = tx.QueryRowContext(ctx, `SELECT id,status='published' AND registration_opens_at<=clock_timestamp()
         AND registration_closes_at>clock_timestamp() FROM events WHERE slug=$1 FOR UPDATE`, slug).Scan(&e.ID, &open)
 	if err != nil {
-		return e, translateNotFound("events", err)
+		return e, assigned, translateNotFound("events", err)
 	}
 	if !open {
-		return e, apperr.New(apperr.KindConflict, "Pendaftaran belum dibuka atau sudah ditutup.")
+		return e, assigned, apperr.New(apperr.KindConflict, "Pendaftaran belum dibuka atau sudah ditutup.")
 	}
 	e, err = scanEvent(tx.QueryRowContext(ctx, publicEvents+" AND e.id=$1", e.ID))
 	if err != nil {
-		return e, err
+		return e, assigned, err
 	}
 	if e.Registered >= e.Capacity {
-		return e, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
+		return e, assigned, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
+	}
+
+	assigned, err = resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1)
+	if err != nil {
+		return e, assigned, err
 	}
 
 	var existing int
 	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND lower(trim(email))=$2`, e.ID, guest.Email).Scan(&existing); err != nil {
-		return e, err
+		return e, assigned, err
 	}
 	if err = checkContactQuota(e.AllowFamilyRegistration, e.MaxTicketsPerContact, existing, 1); err != nil {
-		return e, err
+		return e, assigned, err
 	}
 
 	answers := guest.Answers
@@ -59,20 +65,26 @@ func (r *EventRepository) Register(ctx context.Context, slug string, guest model
 	}
 	answersJSON, err := json.Marshal(answers)
 	if err != nil {
-		return e, err
+		return e, assigned, err
 	}
 
 	var registration uuid.UUID
-	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,answers)
-        VALUES($1,$2,$3,$4,$5) RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, answersJSON).Scan(&registration)
+	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,session_id,area,gate,answers)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, e.ID, guest.Name, guest.Email, guest.Phone, assigned.SessionID, assigned.Area, assigned.Gate, answersJSON).Scan(&registration)
 	if err != nil {
-		return e, err
+		return e, assigned, err
 	}
 	if _, err = tx.ExecContext(ctx, "INSERT INTO tickets(registration_id,token_hash,code_hash) VALUES($1,$2,$3)", registration, digest(token), digest(code)); err != nil {
-		return e, err
+		return e, assigned, err
 	}
 	e.Registered++
-	return e, tx.Commit()
+	if assigned.Area == models.AreaIkhwan {
+		e.IkhwanRegistered++
+	}
+	if assigned.Area == models.AreaAkhwat {
+		e.AkhwatRegistered++
+	}
+	return e, assigned, tx.Commit()
 }
 
 func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, token string) (bool, error) {
@@ -90,9 +102,11 @@ func (r *EventRepository) RequestRecovery(ctx context.Context, slug, email, toke
 }
 
 func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]models.MemberTicket, error) {
-	rows, err := r.queryContext(ctx, `SELECT `+eventColumns+`, '', reg.name, ci.checked_at, ticket.revoked_at IS NOT NULL
+	rows, err := r.queryContext(ctx, `SELECT `+eventColumns+`, '', reg.name, coalesce(s.title, ''), reg.area,
+ COALESCE(NULLIF(reg.gate, ''), e.gate), ci.checked_at, ticket.revoked_at IS NOT NULL
  FROM registrations reg JOIN events e ON e.id=reg.event_id
  JOIN tickets ticket ON ticket.registration_id=reg.id
+ LEFT JOIN event_sessions s ON s.id=reg.session_id
  LEFT JOIN checkins ci ON ci.ticket_id=ticket.id
  WHERE lower(trim(reg.email))=$1 AND e.status<>'draft' ORDER BY e.starts_at DESC,e.id`, email)
 	if err != nil {
@@ -100,7 +114,7 @@ func (r *EventRepository) MemberTickets(ctx context.Context, email string) ([]mo
 	}
 	return collectRows(rows, func(row rowScanner) (models.MemberTicket, error) {
 		var ticket models.MemberTicket
-		fields := append(eventFields(&ticket.Event), &ticket.Name, &ticket.CheckedAt, &ticket.Revoked)
+		fields := append(eventFields(&ticket.Event), &ticket.Name, &ticket.SessionTitle, &ticket.Area, &ticket.Gate, &ticket.CheckedAt, &ticket.Revoked)
 		err := row.Scan(fields...)
 		return ticket, err
 	})
@@ -220,12 +234,23 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	return result, tx.Commit()
 }
 
-func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) (string, error) {
-	var ticketHolderInfo string
-	err := r.queryRowContext(ctx, `SELECT e.ticket_holder_info FROM tickets t JOIN registrations r ON r.id=t.registration_id
-   JOIN events e ON e.id=r.event_id WHERE e.slug=$1 AND e.status IN ('published','closed','cancelled') AND t.token_hash=$2 AND t.revoked_at IS NULL`, slug, digest(token)).Scan(&ticketHolderInfo)
+type TicketPreviewData struct {
+	TicketHolderInfo string
+	SessionTitle     string
+	Area             string
+	Gate             string
+}
+
+func (r *EventRepository) VerifyTicket(ctx context.Context, slug, token string) (TicketPreviewData, error) {
+	var data TicketPreviewData
+	err := r.queryRowContext(ctx, `SELECT e.ticket_holder_info, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate)
+   FROM tickets t JOIN registrations r ON r.id=t.registration_id
+   JOIN events e ON e.id=r.event_id
+   LEFT JOIN event_sessions s ON s.id=r.session_id
+   WHERE e.slug=$1 AND e.status IN ('published','closed','cancelled') AND t.token_hash=$2 AND t.revoked_at IS NULL`,
+		slug, digest(token)).Scan(&data.TicketHolderInfo, &data.SessionTitle, &data.Area, &data.Gate)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
+		return data, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
 	}
-	return ticketHolderInfo, err
+	return data, err
 }

@@ -24,6 +24,7 @@ import { EventRundown } from './EventRundown'
 import { FamilyMembersField } from './FamilyMembersField'
 import { FamilyTicketsView } from './FamilyTicketsView'
 import { LoadState, PublicShell } from './public-shell'
+import { SessionAreaSelector } from './SessionAreaSelector'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
 
@@ -174,6 +175,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const [mode, setMode] = useState(token ? 'preview' : initialMode)
   const [answers, setAnswers] = useState<FormAnswers>({})
   const [extraMembers, setExtraMembers] = useState<string[]>([])
+  const [sessionId, setSessionId] = useState('')
+  const [area, setArea] = useState<'' | 'ikhwan' | 'akhwat'>('')
   const formFields = event.form_fields ?? []
   const user = usePublicUser()
   const registration = useMutation(publicEventQueries.register(event.slug))
@@ -211,6 +214,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           email,
           phone: cleanPhone,
           members: [mainName, ...extraMembers.map((m) => m.trim())],
+          session_id: sessionId || null,
+          area: event.enable_area_quota ? area : '',
           answers: cleanAnswers,
         })
         return
@@ -219,6 +224,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         name: mainName,
         email,
         phone: cleanPhone,
+        session_id: sessionId || null,
+        area: event.enable_area_quota ? area : '',
         answers: cleanAnswers,
       })
     },
@@ -336,6 +343,16 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               />
             </label>
           )}
+          {!recovering && (
+            <SessionAreaSelector
+              event={event}
+              sessionId={sessionId}
+              area={area}
+              inputClassName={field}
+              onSessionChange={setSessionId}
+              onAreaChange={setArea}
+            />
+          )}
           {!recovering && familyEnabled && maxAdditionalMembers > 0 && (
             <FamilyMembersField
               members={extraMembers}
@@ -444,6 +461,9 @@ function TicketPreview({
           code,
           qr: preview.data.qr,
           ticket_holder_info: preview.data.ticket_holder_info,
+          session_title: preview.data.session_title,
+          area: preview.data.area,
+          gate: preview.data.gate,
         }}
       />
     )

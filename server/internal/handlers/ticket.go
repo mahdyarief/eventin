@@ -56,10 +56,15 @@ func (h *EventHandler) Register(c fiber.Ctx) error {
 		return err
 	}
 	ticket := newTicket()
-	ticket.Event, err = h.repo().Register(c.Context(), slug, guest, ticket.Token, ticket.Code)
+	var assigned models.TicketAssignment
+	ticket.Event, assigned, err = h.repo().Register(c.Context(), slug, guest, ticket.Token, ticket.Code)
 	if err != nil {
 		return err
 	}
+	ticket.SessionID = assigned.SessionID
+	ticket.SessionTitle = assigned.SessionTitle
+	ticket.Area = assigned.Area
+	ticket.Gate = assigned.Gate
 	return h.respondWithTicket(c, guest, ticket)
 }
 

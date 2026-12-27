@@ -20,6 +20,11 @@ export interface EventDraft {
   registration_opens_at: string
   registration_closes_at: string
   capacity: number
+  enable_area_quota?: boolean
+  ikhwan_capacity?: number | null
+  akhwat_capacity?: number | null
+  ikhwan_gate?: string
+  akhwat_gate?: string
   allow_family_registration?: boolean
   max_tickets_per_contact?: number
   status: EventStatus
@@ -33,6 +38,8 @@ export interface EventDraft {
 export interface ManagedEvent extends EventDraft {
   id: string
   registered: number
+  ikhwan_registered?: number
+  akhwat_registered?: number
   checked_in: number
   page_views?: number
   conversion_rate?: number
@@ -79,6 +86,9 @@ export interface EventSession {
   ends_at: string
   location: string
   speaker: string
+  gate?: string
+  capacity?: number | null
+  registered?: number
   sort_order: number
 }
 
@@ -88,5 +98,7 @@ export interface EventSessionInput {
   ends_at: string
   location: string
   speaker: string
+  gate?: string
+  capacity?: number | null
   sort_order: number
 }

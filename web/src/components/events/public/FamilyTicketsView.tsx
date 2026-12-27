@@ -7,6 +7,7 @@ import { resolveThemeColor } from '@/lib/event-customization'
 
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
+import { TicketMetaDetails } from './TicketMetaDetails'
 
 function FamilyTicketCard({
   ticket,
@@ -90,6 +91,11 @@ export function FamilyTicketsView({ batch }: { batch: FamilyTicketBatch }) {
         </p>
       </div>
 
+      <TicketMetaDetails
+        sessionTitle={batch.tickets[0]?.session_title}
+        area={batch.tickets[0]?.area}
+        gate={batch.tickets[0]?.gate || batch.event.gate}
+      />
       <div className="grid gap-3">
         {batch.tickets.map((ticket, index) => (
           <FamilyTicketCard

@@ -8,10 +8,23 @@ export function saveTicket(ticket: Ticket, image: HTMLImageElement, appName: str
   canvas.width = 800
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Canvas unavailable')
-  const { event, name, code } = ticket
-  const lines = [appName, event.title, schedule(event), event.location, event.gate, name].filter(
-    (line): line is string => Boolean(line),
-  )
+  const { event, name, code, session_title, area, gate } = ticket
+  const areaLabels: Record<string, string> = {
+    ikhwan: 'Area: Ikhwan',
+    akhwat: 'Area: Akhwat',
+  }
+  const areaLabel = area ? (areaLabels[area] ?? '') : ''
+  const resolvedGate = gate || event.gate
+  const lines = [
+    appName,
+    event.title,
+    schedule(event),
+    event.location,
+    session_title ? `Sesi: ${session_title}` : '',
+    areaLabel,
+    resolvedGate ? `Gerbang: ${resolvedGate}` : '',
+    name,
+  ].filter((line): line is string => Boolean(line))
   const wrapped = lines.flatMap((line) => {
     context.font = 'bold 32px sans-serif'
     const rows: string[] = []

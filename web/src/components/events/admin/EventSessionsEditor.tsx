@@ -16,6 +16,8 @@ interface DraftSession {
   ends_at: string
   location: string
   speaker: string
+  gate: string
+  capacity: string
 }
 
 const zoneOffsets: Record<string, string> = {
@@ -57,6 +59,8 @@ function fromServerSessions(sessions: EventSession[], timezone: string): DraftSe
     ends_at: toLocalDateTime(session.ends_at, timezone),
     location: session.location,
     speaker: session.speaker,
+    gate: session.gate ?? '',
+    capacity: session.capacity != null ? String(session.capacity) : '',
   }))
 }
 
@@ -74,6 +78,8 @@ function buildDefaultDraft(event: ManagedEvent, previous?: DraftSession): DraftS
     ends_at: toLocalDateTime(endIso, event.timezone),
     location: previous?.location || event.location,
     speaker: '',
+    gate: '',
+    capacity: '',
   }
 }
 
@@ -176,12 +182,20 @@ function SessionsForm({
         setValidation(`Sesi ${i + 1}: waktu selesai harus setelah waktu mulai.`)
         return
       }
+      const rawCapacity = item.capacity.trim()
+      const parsedCapacity = rawCapacity ? Number(rawCapacity) : null
+      if (parsedCapacity !== null && (!Number.isInteger(parsedCapacity) || parsedCapacity < 1)) {
+        setValidation(`Sesi ${i + 1}: kapasitas sesi minimal 1 peserta.`)
+        return
+      }
       payload.push({
         title,
         starts_at: startsAt,
         ends_at: endsAt,
         location: item.location.trim(),
         speaker: item.speaker.trim(),
+        gate: item.gate.trim(),
+        capacity: parsedCapacity,
         sort_order: i,
       })
     }
@@ -314,6 +328,25 @@ function SessionsForm({
                   value={item.location}
                   onChange={(e) => updateItem(index, { location: e.target.value })}
                   placeholder="Aula utama / Ruang B"
+                />
+              </label>
+              <label>
+                Gerbang sesi <span className="font-normal text-muted-foreground">(opsional)</span>
+                <Input
+                  maxLength={150}
+                  value={item.gate}
+                  onChange={(e) => updateItem(index, { gate: e.target.value })}
+                  placeholder="Ikuti gerbang acara"
+                />
+              </label>
+              <label>
+                Kapasitas sesi <span className="font-normal text-muted-foreground">(opsional)</span>
+                <Input
+                  type="number"
+                  min={1}
+                  value={item.capacity}
+                  onChange={(e) => updateItem(index, { capacity: e.target.value })}
+                  placeholder="Ikuti kuota acara"
                 />
               </label>
             </div>

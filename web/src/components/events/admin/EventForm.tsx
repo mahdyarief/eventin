@@ -11,6 +11,7 @@ import type { EventLink, EventStatus, ManagedEvent } from '@/lib/api/models/admi
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, isValidHexColor } from '@/lib/event-customization'
 
+import { AreaQuotaFields } from './AreaQuotaFields'
 import { EventBannerField } from './EventBannerField'
 import { EventCustomizationFields } from './EventCustomizationFields'
 import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
@@ -59,6 +60,15 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   const [maxTicketsPerContact, setMaxTicketsPerContact] = useState(
     String(event?.max_tickets_per_contact ?? 4),
   )
+  const [enableAreaQuota, setEnableAreaQuota] = useState(Boolean(event?.enable_area_quota))
+  const [ikhwanCapacity, setIkhwanCapacity] = useState(
+    event?.ikhwan_capacity != null ? String(event.ikhwan_capacity) : '',
+  )
+  const [akhwatCapacity, setAkhwatCapacity] = useState(
+    event?.akhwat_capacity != null ? String(event.akhwat_capacity) : '',
+  )
+  const [ikhwanGate, setIkhwanGate] = useState(event?.ikhwan_gate ?? '')
+  const [akhwatGate, setAkhwatGate] = useState(event?.akhwat_gate ?? '')
   const [validation, setValidation] = useState('')
   const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
   const save = useMutation(adminEventQueries.save())
@@ -113,6 +123,18 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
         setValidation('Batas tiket per kontak email harus bilangan bulat antara 1 dan 20.')
         return
       }
+      const parseOptionalQuota = (raw: string) => {
+        const trimmed = raw.trim()
+        if (!trimmed) return null
+        const n = Number(trimmed)
+        return Number.isInteger(n) && n >= 0 ? n : Number.NaN
+      }
+      const parsedIkhwanCap = enableAreaQuota ? parseOptionalQuota(ikhwanCapacity) : null
+      const parsedAkhwatCap = enableAreaQuota ? parseOptionalQuota(akhwatCapacity) : null
+      if (Number.isNaN(parsedIkhwanCap) || Number.isNaN(parsedAkhwatCap)) {
+        setValidation('Kuota area ikhwan dan akhwat harus berupa bilangan bulat non-negatif.')
+        return
+      }
       setValidation('')
       save.mutate(
         {
@@ -126,6 +148,11 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             location_id: locationId || null,
             gate: field('gate'),
             capacity: Number(field('capacity')),
+            enable_area_quota: enableAreaQuota,
+            ikhwan_capacity: parsedIkhwanCap,
+            akhwat_capacity: parsedAkhwatCap,
+            ikhwan_gate: enableAreaQuota ? ikhwanGate.trim() : '',
+            akhwat_gate: enableAreaQuota ? akhwatGate.trim() : '',
             allow_family_registration: allowFamily,
             max_tickets_per_contact: parsedMaxTickets,
             timezone: zone.name,
@@ -246,6 +273,18 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           />
         </label>
       </div>
+      <AreaQuotaFields
+        enabled={enableAreaQuota}
+        ikhwanCapacity={ikhwanCapacity}
+        akhwatCapacity={akhwatCapacity}
+        ikhwanGate={ikhwanGate}
+        akhwatGate={akhwatGate}
+        onEnabledChange={setEnableAreaQuota}
+        onIkhwanCapacityChange={setIkhwanCapacity}
+        onAkhwatCapacityChange={setAkhwatCapacity}
+        onIkhwanGateChange={setIkhwanGate}
+        onAkhwatGateChange={setAkhwatGate}
+      />
       <div className="grid gap-3 rounded-xl border bg-muted/20 p-4">
         <div className="flex items-start gap-2.5">
           <Checkbox

@@ -9,6 +9,10 @@ export interface Attendee {
   email: string
   phone: string
   registration_group_id?: string | null
+  session_id?: string | null
+  session_title?: string
+  area?: 'ikhwan' | 'akhwat' | ''
+  assigned_gate?: string
   created_at: string
   checked_at: string | null
   gate: string
@@ -21,6 +25,8 @@ export interface AttendeePayload {
   name: string
   email: string
   phone: string
+  session_id?: string | null
+  area?: 'ikhwan' | 'akhwat' | ''
 }
 
 export interface IssuedTicket {

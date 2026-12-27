@@ -5,6 +5,7 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { resolveThemeColor } from '@/lib/event-customization'
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
+import { TicketMetaDetails } from './TicketMetaDetails'
 
 export function TicketView({ ticket }: { ticket: Ticket }) {
   const image = useRef<HTMLImageElement>(null)
@@ -46,6 +47,11 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           </span>
         </p>
       )}
+      <TicketMetaDetails
+        sessionTitle={ticket.session_title}
+        area={ticket.area}
+        gate={ticket.gate || ticket.event.gate}
+      />
       <TicketHolderInfoBox info={holderInfo} />
       <button
         type="button"

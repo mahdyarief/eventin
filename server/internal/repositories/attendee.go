@@ -25,10 +25,12 @@ type AttendeeFilter struct {
 }
 
 const attendeeSelect = `
- SELECT r.id, r.name, r.email, r.phone, r.registration_group_id, r.created_at,
+ SELECT r.id, r.name, r.email, r.phone, r.registration_group_id, r.session_id,
+        coalesce(s.title, ''), r.area, r.gate, r.created_at,
         c.checked_at, coalesce(c.gate, ''), t.revoked_at
  FROM registrations r
  JOIN tickets t ON t.registration_id = r.id
+ LEFT JOIN event_sessions s ON s.id = r.session_id
  LEFT JOIN checkins c ON c.ticket_id = t.id`
 
 func attendeeStatus(a models.Attendee) string {
@@ -43,7 +45,7 @@ func attendeeStatus(a models.Attendee) string {
 
 func scanAttendee(row rowScanner) (models.Attendee, error) {
 	var a models.Attendee
-	err := row.Scan(&a.ID, &a.Name, &a.Email, &a.Phone, &a.RegistrationGroupID, &a.CreatedAt, &a.CheckedAt, &a.Gate, &a.RevokedAt)
+	err := row.Scan(&a.ID, &a.Name, &a.Email, &a.Phone, &a.RegistrationGroupID, &a.SessionID, &a.SessionTitle, &a.Area, &a.AssignedGate, &a.CreatedAt, &a.CheckedAt, &a.Gate, &a.RevokedAt)
 	if err != nil {
 		return a, err
 	}
@@ -97,8 +99,9 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 	}
 	defer tx.Rollback()
 
-	var capacity int
-	err = tx.QueryRowContext(ctx, `SELECT capacity FROM events WHERE id=$1 FOR UPDATE`, eventID).Scan(&capacity)
+	var e models.Event
+	err = tx.QueryRowContext(ctx, `SELECT id, capacity, gate, enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate
+		FROM events WHERE id=$1 FOR UPDATE`, eventID).Scan(&e.ID, &e.Capacity, &e.Gate, &e.EnableAreaQuota, &e.IkhwanCapacity, &e.AkhwatCapacity, &e.IkhwanGate, &e.AkhwatGate)
 	if err != nil {
 		return a, translateNotFound("events", err)
 	}
@@ -108,16 +111,28 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1`, eventID).Scan(&registered); err != nil {
 		return a, err
 	}
-	if registered >= capacity {
+	if registered >= e.Capacity {
 		return a, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
+	}
+	if e.EnableAreaQuota {
+		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='ikhwan'`, eventID).Scan(&e.IkhwanRegistered); err != nil {
+			return a, err
+		}
+		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='akhwat'`, eventID).Scan(&e.AkhwatRegistered); err != nil {
+			return a, err
+		}
+	}
+	assigned, err := resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1)
+	if err != nil {
+		return a, err
 	}
 
 	var registration uuid.UUID
-	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone)
-        SELECT $1,$2,$3,$4 WHERE NOT EXISTS (
+	err = tx.QueryRowContext(ctx, `INSERT INTO registrations(event_id,name,email,phone,session_id,area,gate)
+        SELECT $1,$2,$3,$4,$5,$6,$7 WHERE NOT EXISTS (
             SELECT 1 FROM registrations WHERE event_id=$1 AND lower(trim(email))=$3
         )
-        RETURNING id`, eventID, guest.Name, guest.Email, guest.Phone).Scan(&registration)
+        RETURNING id`, eventID, guest.Name, guest.Email, guest.Phone, assigned.SessionID, assigned.Area, assigned.Gate).Scan(&registration)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, apperr.New(apperr.KindConflict, "Email sudah terdaftar pada acara ini.")
 	}

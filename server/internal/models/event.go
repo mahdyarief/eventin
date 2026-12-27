@@ -15,6 +15,9 @@ const (
 
 	MinTicketsPerContact = 1
 	MaxTicketsPerContact = 20
+
+	AreaIkhwan = "ikhwan"
+	AreaAkhwat = "akhwat"
 )
 
 type EventLink struct {
@@ -37,6 +40,13 @@ type Event struct {
 	RegistrationOpensAt     time.Time        `json:"registration_opens_at"`
 	RegistrationClosesAt    time.Time        `json:"registration_closes_at"`
 	Capacity                int              `json:"capacity"`
+	EnableAreaQuota         bool             `json:"enable_area_quota"`
+	IkhwanCapacity          *int             `json:"ikhwan_capacity,omitempty"`
+	AkhwatCapacity          *int             `json:"akhwat_capacity,omitempty"`
+	IkhwanGate              string           `json:"ikhwan_gate"`
+	AkhwatGate              string           `json:"akhwat_gate"`
+	IkhwanRegistered        int              `json:"ikhwan_registered"`
+	AkhwatRegistered        int              `json:"akhwat_registered"`
 	AllowFamilyRegistration bool             `json:"allow_family_registration"`
 	MaxTicketsPerContact    int              `json:"max_tickets_per_contact"`
 	Status                  string           `json:"status"`
@@ -60,10 +70,12 @@ type Event struct {
 }
 
 type Registration struct {
-	Name    string         `json:"name"`
-	Email   string         `json:"email"`
-	Phone   string         `json:"phone"`
-	Answers map[string]any `json:"answers,omitempty"`
+	Name      string         `json:"name"`
+	Email     string         `json:"email"`
+	Phone     string         `json:"phone"`
+	SessionID *uuid.UUID     `json:"session_id,omitempty"`
+	Area      string         `json:"area,omitempty"`
+	Answers   map[string]any `json:"answers,omitempty"`
 }
 
 type CheckIn struct {
@@ -76,6 +88,8 @@ type Attendee struct {
 	ID uuid.UUID `json:"id"`
 	Registration
 	RegistrationGroupID *uuid.UUID `json:"registration_group_id,omitempty"`
+	SessionTitle        string     `json:"session_title,omitempty"`
+	AssignedGate        string     `json:"assigned_gate,omitempty"`
 	CreatedAt           time.Time  `json:"created_at"`
 	CheckedAt           *time.Time `json:"checked_at"`
 	Gate                string     `json:"gate"`

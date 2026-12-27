@@ -92,7 +92,7 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 		creds[i] = repositories.TicketCredential{Token: t.Token, Code: t.Code}
 	}
 
-	groupID, updatedEvent, err := h.repo().RegisterFamily(c.Context(), slug, req, creds)
+	groupID, updatedEvent, assigned, err := h.repo().RegisterFamily(c.Context(), slug, req, creds)
 	if err != nil {
 		return err
 	}
@@ -100,6 +100,10 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 	for i := range tickets {
 		tickets[i].Name = req.Members[i]
 		tickets[i].Event = updatedEvent
+		tickets[i].SessionID = assigned.SessionID
+		tickets[i].SessionTitle = assigned.SessionTitle
+		tickets[i].Area = assigned.Area
+		tickets[i].Gate = assigned.Gate
 		if err = h.prepareTicket(&tickets[i]); err != nil {
 			return err
 		}
