@@ -134,6 +134,7 @@ func (h *emailJobHandler) List(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	c.Set("Cache-Control", "no-store")
 	return dtos.OK(c, jobs)
 }
 
@@ -208,6 +209,7 @@ func (h *EventHandler) ListEmailJobs(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	c.Set("Cache-Control", "no-store")
 	return dtos.OK(c, jobs)
 }
 
