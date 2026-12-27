@@ -18,6 +18,7 @@ import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
 import { Route as appAttendeesIndexRouteImport } from './routes/(app)/attendees/index'
 import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/index'
 import { Route as appEmailHistoryIndexRouteImport } from './routes/(app)/email-history/index'
+import { Route as appEventsEventIdRouteImport } from './routes/(app)/events/$eventId'
 import { Route as appSeriesIndexRouteImport } from './routes/(app)/series/index'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
 import { Route as appMasterCategoriesIndexRouteImport } from './routes/(app)/master/categories/index'
@@ -68,6 +69,11 @@ const appEmailHistoryIndexRoute = appEmailHistoryIndexRouteImport.update({
   path: '/email-history/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appEventsEventIdRoute = appEventsEventIdRouteImport.update({
+  id: '/events/$eventId',
+  path: '/events/$eventId',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appSeriesIndexRoute = appSeriesIndexRouteImport.update({
   id: '/series/',
   path: '/series/',
@@ -101,6 +107,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
+  '/events/$eventId': typeof appEventsEventIdRoute
   '/attendees/': typeof appAttendeesIndexRoute
   '/dashboard/': typeof appDashboardIndexRoute
   '/email-history/': typeof appEmailHistoryIndexRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/member': typeof MemberIndexRoute
   '/sign-in': typeof SignInIndexRoute
+  '/events/$eventId': typeof appEventsEventIdRoute
   '/attendees': typeof appAttendeesIndexRoute
   '/dashboard': typeof appDashboardIndexRoute
   '/email-history': typeof appEmailHistoryIndexRoute
@@ -133,6 +141,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
+  '/(app)/events/$eventId': typeof appEventsEventIdRoute
   '/(app)/attendees/': typeof appAttendeesIndexRoute
   '/(app)/dashboard/': typeof appDashboardIndexRoute
   '/(app)/email-history/': typeof appEmailHistoryIndexRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/member/'
     | '/sign-in/'
+    | '/events/$eventId'
     | '/attendees/'
     | '/dashboard/'
     | '/email-history/'
@@ -165,6 +175,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/member'
     | '/sign-in'
+    | '/events/$eventId'
     | '/attendees'
     | '/dashboard'
     | '/email-history'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/member/'
     | '/sign-in/'
+    | '/(app)/events/$eventId'
     | '/(app)/attendees/'
     | '/(app)/dashboard/'
     | '/(app)/email-history/'
@@ -265,6 +277,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appEmailHistoryIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/events/$eventId': {
+      id: '/(app)/events/$eventId'
+      path: '/events/$eventId'
+      fullPath: '/events/$eventId'
+      preLoaderRoute: typeof appEventsEventIdRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/series/': {
       id: '/(app)/series/'
       path: '/series'
@@ -304,6 +323,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface appRouteRouteChildren {
+  appEventsEventIdRoute: typeof appEventsEventIdRoute
   appAttendeesIndexRoute: typeof appAttendeesIndexRoute
   appDashboardIndexRoute: typeof appDashboardIndexRoute
   appEmailHistoryIndexRoute: typeof appEmailHistoryIndexRoute
@@ -315,6 +335,7 @@ interface appRouteRouteChildren {
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
+  appEventsEventIdRoute: appEventsEventIdRoute,
   appAttendeesIndexRoute: appAttendeesIndexRoute,
   appDashboardIndexRoute: appDashboardIndexRoute,
   appEmailHistoryIndexRoute: appEmailHistoryIndexRoute,
