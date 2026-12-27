@@ -16,14 +16,17 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useBadgePrint } from '@/hooks/use-badge-print'
 import { useKeyboardWedge } from '@/hooks/use-keyboard-wedge'
+import { useOfflineCheckInQueue } from '@/hooks/use-offline-checkin-queue'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { playCheckInTone } from '@/lib/keyboard-wedge'
+import { createScanId, isRetryableNetworkError } from '@/lib/offline-checkin-queue'
 import CheckInAuditPanel from './CheckInAuditPanel'
 import CheckInKiosk from './CheckInKiosk'
 import CheckInSearch from './CheckInSearch'
+import OfflineCheckInPanel from './OfflineCheckInPanel'
 import ScanLogsPanel from './ScanLogsPanel'
 
 const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
@@ -40,15 +43,28 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     if (code.trim()) verify({ code: code.trim() })
   })
   const { code } = manual.values
+  function playTone(tone: 'accepted' | 'warning' | 'error') {
+    if (soundEnabled) playCheckInTone(tone)
+  }
+
+  const offlineQueue = useOfflineCheckInQueue(event.id)
   const check = useMutation({
     ...adminEventQueries.checkIn(event.id),
     onSuccess: (res) => {
-      if (soundEnabled) {
-        playCheckInTone(res.result === 'accepted' ? 'accepted' : 'warning')
-      }
+      playTone(res.result === 'accepted' ? 'accepted' : 'warning')
     },
-    onError: () => {
-      if (soundEnabled) playCheckInTone('error')
+    onError: (error, variables) => {
+      if (!isRetryableNetworkError(error)) {
+        playTone('error')
+        return
+      }
+      offlineQueue.enqueue({
+        id: variables.requestId,
+        credential: variables.credential,
+        gate: variables.gate,
+      })
+      toast.warning('Koneksi terputus. Scan disimpan di antrean offline.')
+      playTone('warning')
     },
   })
   const checkOut = useMutation(adminEventQueries.checkOut(event.id))
@@ -56,10 +72,27 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
   const accepted = check.data?.result === 'accepted'
   const StatusIcon = accepted ? CheckCircle2 : CircleAlert
 
+  function queueOffline(
+    requestId: string,
+    credential: CheckInRequest['credential'],
+    gateName: string,
+  ) {
+    check.reset()
+    offlineQueue.enqueue({ id: requestId, credential, gate: gateName })
+    toast.info('Mode offline: scan disimpan sementara dan akan disinkronkan otomatis.')
+    if (soundEnabled) playCheckInTone('warning')
+  }
+
   function verify(credential: CheckInRequest['credential']) {
+    const requestId = createScanId()
+    const cleanGate = gate.trim()
     setCamera(false)
     manual.reset()
-    check.mutate({ requestId: crypto.randomUUID?.(), credential, gate: gate.trim() })
+    if (!offlineQueue.isOnline) {
+      queueOffline(requestId, credential, cleanGate)
+      return
+    }
+    check.mutate({ requestId, credential, gate: cleanGate })
   }
 
   useKeyboardWedge({
@@ -162,6 +195,18 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
               {event.checked_in} dari {event.registered} peserta
             </strong>
           </div>
+          <OfflineCheckInPanel
+            timezone={event.timezone}
+            isOnline={offlineQueue.isOnline}
+            isSyncing={offlineQueue.isSyncing}
+            items={offlineQueue.items}
+            summary={offlineQueue.summary}
+            onSyncNow={() => void offlineQueue.syncNow()}
+            onRetryItem={offlineQueue.retryItem}
+            onDismissItem={offlineQueue.dismissItem}
+            onClearSynced={offlineQueue.clearSynced}
+            onClearConflicts={offlineQueue.clearConflicts}
+          />
           <label className="grid gap-2 font-medium">
             Gerbang
             <Input
