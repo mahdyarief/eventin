@@ -1,16 +1,19 @@
 import { useMutation } from '@tanstack/react-query'
-import { CheckCircle2, CircleAlert, ScanLine } from 'lucide-react'
+import { CheckCircle2, CircleAlert, Maximize2, ScanLine, Volume2, VolumeX } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useKeyboardWedge } from '@/hooks/use-keyboard-wedge'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import { playCheckInTone } from '@/lib/keyboard-wedge'
 import CheckInAuditPanel from './CheckInAuditPanel'
+import CheckInKiosk from './CheckInKiosk'
 import CheckInSearch from './CheckInSearch'
 import ScanLogsPanel from './ScanLogsPanel'
 
@@ -21,12 +24,24 @@ type CheckInTab = 'scan' | 'logs' | 'audit'
 export default function CheckIn({ event }: { event: ManagedEvent }) {
   const [tab, setTab] = useState<CheckInTab>('scan')
   const [camera, setCamera] = useState(false)
+  const [kiosk, setKiosk] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(true)
   const [gate, setGate] = useState(event.gate)
   const manual = useTextForm({ code: '' }, ({ code }) => {
     if (code.trim()) verify({ code: code.trim() })
   })
   const { code } = manual.values
-  const check = useMutation(adminEventQueries.checkIn(event.id))
+  const check = useMutation({
+    ...adminEventQueries.checkIn(event.id),
+    onSuccess: (res) => {
+      if (soundEnabled) {
+        playCheckInTone(res.result === 'accepted' ? 'accepted' : 'warning')
+      }
+    },
+    onError: () => {
+      if (soundEnabled) playCheckInTone('error')
+    },
+  })
   const checkOut = useMutation(adminEventQueries.checkOut(event.id))
   const accepted = check.data?.result === 'accepted'
   const StatusIcon = accepted ? CheckCircle2 : CircleAlert
@@ -36,6 +51,11 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     manual.reset()
     check.mutate({ requestId: crypto.randomUUID?.(), credential, gate: gate.trim() })
   }
+
+  useKeyboardWedge({
+    enabled: tab === 'scan' && !camera && !kiosk && !check.isPending,
+    onScan: (credential) => verify(credential),
+  })
 
   function handleCheckOut(registration_id: string) {
     checkOut.mutate(
@@ -48,43 +68,79 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
   }
   return (
     <div className="grid gap-5 px-5 pb-6">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu check-in">
-        <Button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'scan'}
-          variant={tab === 'scan' ? 'primary' : 'outline'}
-          size="sm"
-          onClick={() => setTab('scan')}
-        >
-          Pindai &amp; Cari
-        </Button>
-        <Button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'logs'}
-          variant={tab === 'logs' ? 'primary' : 'outline'}
-          size="sm"
-          onClick={() => {
-            setCamera(false)
-            setTab('logs')
-          }}
-        >
-          Riwayat Scan
-        </Button>
-        <Button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'audit'}
-          variant={tab === 'audit' ? 'primary' : 'outline'}
-          size="sm"
-          onClick={() => {
-            setCamera(false)
-            setTab('audit')
-          }}
-        >
-          Audit
-        </Button>
+      {kiosk && (
+        <CheckInKiosk
+          event={event}
+          gate={gate}
+          soundEnabled={soundEnabled}
+          onToggleSound={() => setSoundEnabled((prev) => !prev)}
+          onClose={() => setKiosk(false)}
+        />
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu check-in">
+          <Button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'scan'}
+            variant={tab === 'scan' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setTab('scan')}
+          >
+            Pindai &amp; Cari
+          </Button>
+          <Button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'logs'}
+            variant={tab === 'logs' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => {
+              setCamera(false)
+              setTab('logs')
+            }}
+          >
+            Riwayat Scan
+          </Button>
+          <Button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'audit'}
+            variant={tab === 'audit' ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => {
+              setCamera(false)
+              setTab('audit')
+            }}
+          >
+            Audit
+          </Button>
+        </div>
+        {tab === 'scan' && (
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={soundEnabled ? 'Matikan suara umpan balik' : 'Aktifkan suara umpan balik'}
+              onClick={() => setSoundEnabled((prev) => !prev)}
+            >
+              {soundEnabled ? <Volume2 /> : <VolumeX />}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setCamera(false)
+                setKiosk(true)
+              }}
+            >
+              <Maximize2 />
+              Mode Kios
+            </Button>
+          </div>
+        )}
       </div>
       {tab === 'logs' && <ScanLogsPanel event={event} />}
       {tab === 'audit' && <CheckInAuditPanel event={event} />}
@@ -171,6 +227,9 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
               Pindai QR
             </Button>
           )}
+          <p className="text-xs text-muted-foreground">
+            Pemindai barcode/QR USB &amp; Bluetooth aktif otomatis di luar kolom input manual.
+          </p>
           <CheckInSearch
             event={event}
             disabled={check.isPending || checkOut.isPending || camera}
