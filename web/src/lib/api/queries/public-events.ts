@@ -77,6 +77,12 @@ export const publicEventQueries = {
       staleTime: Infinity,
       gcTime: 0,
     }),
+  downloadPdf: (slug: string) =>
+    mutationOptions({
+      mutationFn: async (input: { token: string; code?: string }) =>
+        (await publicEvents.downloadPdf(slug, input.token, input.code)).data,
+      gcTime: 0,
+    }),
   updateRsvp: (slug: string) =>
     mutationOptions({
       mutationFn: async (input: { token: string; rsvp_status: Exclude<RSVPStatus, 'pending'> }) =>

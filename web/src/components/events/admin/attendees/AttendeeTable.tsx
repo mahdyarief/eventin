@@ -1,9 +1,12 @@
 import { Ban, Check, Mail, Pencil, X } from 'lucide-react'
 
+import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { Attendee, AttendeeStatus, RSVPStatus } from '@/lib/api/models/attendee'
+import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
 
 const statusMeta: Record<
   AttendeeStatus,
@@ -27,7 +30,9 @@ const rsvpMeta: Record<
 
 interface AttendeeTableProps {
   attendees: Attendee[]
+  event: ManagedEvent
   timezone: string
+  whatsappTemplate?: string
   busyId?: string
   selectedIds: Set<string>
   onToggleOne: (id: string) => void
@@ -56,7 +61,9 @@ function headerCheckState(selectedCount: number, totalCount: number): boolean | 
 
 export function AttendeeTable({
   attendees,
+  event,
   timezone,
+  whatsappTemplate,
   busyId,
   selectedIds,
   onToggleOne,
@@ -213,6 +220,25 @@ export function AttendeeTable({
                     </Button>
                     {attendee.status !== 'pending' && attendee.status !== 'rejected' && (
                       <>
+                        {attendee.status !== 'revoked' && (
+                          <WhatsAppShareButton
+                            phone={attendee.phone}
+                            template={whatsappTemplate}
+                            variant="ghost"
+                            size="sm"
+                            label="WA"
+                            ariaLabel={`Bagikan ke WhatsApp untuk ${attendee.name}`}
+                            data={{
+                              name: attendee.name,
+                              event: event.title,
+                              time: buildEventTimeLabel(event.starts_at, timezone),
+                              location: event.location,
+                              session: attendee.session_title,
+                              gate: attendee.assigned_gate || attendee.gate || event.gate,
+                              ticket_url: buildTicketShareUrl(event.slug),
+                            }}
+                          />
+                        )}
                         <Button
                           variant="ghost"
                           size="sm"

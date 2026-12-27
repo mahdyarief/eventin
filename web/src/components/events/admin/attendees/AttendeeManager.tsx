@@ -28,6 +28,7 @@ import type {
 } from '@/lib/api/models/attendee'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { attendeeQueries } from '@/lib/api/queries/attendees'
+import { whatsappTemplateQueries } from '@/lib/api/queries/whatsapp'
 
 import { AttendeeBulkBar } from './AttendeeBulkBar'
 import { AttendeeForm } from './AttendeeForm'
@@ -88,13 +89,18 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const [status, setStatus] = useState<AttendeeStatusFilter>('all')
   const [formState, setFormState] = useState<FormState>()
   const [confirmState, setConfirmState] = useState<ConfirmState>()
-  const [issued, setIssued] = useState<{ heading: string; ticket: IssuedTicket }>()
+  const [issued, setIssued] = useState<{
+    heading: string
+    ticket: IssuedTicket
+    phone?: string
+  }>()
   const [showImport, setShowImport] = useState(false)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [bulkFailures, setBulkFailures] = useState<AttendeeBulkItem[]>([])
 
   const debouncedSearch = useDebounce({ value: search.trim(), delay: 250 })
   const list = useQuery(attendeeQueries.list(event.id, debouncedSearch, status))
+  const waTemplate = useQuery(whatsappTemplateQueries.event(event.id))
   const add = useMutation(attendeeQueries.add(event.id))
   const update = useMutation(attendeeQueries.update(event.id))
   const revoke = useMutation(attendeeQueries.revoke(event.id))
@@ -175,7 +181,7 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
     }
     resend.mutate(attendee.id, {
       onSuccess: (ticket) => {
-        setIssued({ heading: 'Tiket baru diterbitkan', ticket })
+        setIssued({ heading: 'Tiket baru diterbitkan', ticket, phone: attendee.phone })
         toast.success(
           ticket.email_sent
             ? `Tiket baru dikirim ke ${attendee.email}`
@@ -332,7 +338,11 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
           onSubmit={(payload) => {
             add.mutate(payload, {
               onSuccess: (created) => {
-                setIssued({ heading: 'Peserta ditambahkan', ticket: created.ticket })
+                setIssued({
+                  heading: 'Peserta ditambahkan',
+                  ticket: created.ticket,
+                  phone: created.attendee.phone,
+                })
                 setFormState(undefined)
                 toast.success(`${created.attendee.name} ditambahkan`)
               },
@@ -367,6 +377,9 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
         <IssuedTicketCard
           ticket={issued.ticket}
           heading={issued.heading}
+          event={event}
+          phone={issued.phone}
+          whatsappTemplate={waTemplate.data?.body}
           onClose={() => setIssued(undefined)}
         />
       )}
@@ -387,7 +400,9 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
       {!list.error && list.data && (
         <AttendeeTable
           attendees={list.data}
+          event={event}
           timezone={event.timezone}
+          whatsappTemplate={waTemplate.data?.body}
           busyId={busyId}
           selectedIds={selectedIds}
           onToggleOne={toggleOne}
@@ -400,7 +415,11 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
               { registrationId: attendee.id },
               {
                 onSuccess: (res) => {
-                  setIssued({ heading: 'Registrasi disetujui', ticket: res.ticket })
+                  setIssued({
+                    heading: 'Registrasi disetujui',
+                    ticket: res.ticket,
+                    phone: attendee.phone,
+                  })
                   toast.success(
                     res.ticket.email_sent
                       ? `${attendee.name} disetujui & tiket dikirim`

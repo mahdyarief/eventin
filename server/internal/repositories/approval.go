@@ -115,8 +115,8 @@ func (r *EventRepository) ApproveRegistration(
 		return out, err
 	}
 	if !ticketExists {
-		if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id, token_hash, code_hash) VALUES($1, $2, $3)`,
-			registrationID, digest(token), digest(code)); err != nil {
+		if _, err = tx.ExecContext(ctx, `INSERT INTO tickets(registration_id, token_hash, code_hash, token, code) VALUES($1, $2, $3, $4, $5)`,
+			registrationID, digest(token), digest(code), token, code); err != nil {
 			return out, err
 		}
 		out.IssuedNew = true

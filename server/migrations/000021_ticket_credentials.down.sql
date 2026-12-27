@@ -1,0 +1,3 @@
+ALTER TABLE "tickets"
+  DROP COLUMN IF EXISTS "code",
+  DROP COLUMN IF EXISTS "token";

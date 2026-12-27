@@ -1,8 +1,12 @@
-import { IconCircleCheck, IconCircleX, IconDownload } from '@tabler/icons-react'
+import { IconCircleCheck, IconCircleX, IconDownload, IconFileTypePdf } from '@tabler/icons-react'
+import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import type { Ticket } from '@/lib/api/queries/public-events'
+import { downloadBlob } from '@/components/events/admin/download-blob'
+import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
+import { publicEventQueries, type Ticket } from '@/lib/api/queries/public-events'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { resolveThemeColor } from '@/lib/event-customization'
+import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketMetaDetails } from './TicketMetaDetails'
@@ -13,6 +17,8 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
   const [cancelled, setCancelled] = useState(Boolean(ticket.cancelled_at))
+  const [pdfError, setPdfError] = useState(false)
+  const downloadPdf = useMutation(publicEventQueries.downloadPdf(ticket.event.slug))
   const profile = useOrganizer()
   const accentColor = resolveThemeColor(ticket.event.theme_color)
   const holderInfo = ticket.ticket_holder_info ?? ticket.event.ticket_holder_info
@@ -40,6 +46,17 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
     } catch {
       setError(true)
     }
+  }
+  function handleDownloadPdf() {
+    if (!ticket.token) return
+    setPdfError(false)
+    downloadPdf.mutate(
+      { token: ticket.token, code: ticket.code },
+      {
+        onSuccess: (blob) => downloadBlob(blob, `tiket-${ticket.event.slug}.pdf`),
+        onError: () => setPdfError(true),
+      },
+    )
   }
   return (
     <div className="space-y-4 text-center">
@@ -90,9 +107,41 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
         <IconDownload size={19} aria-hidden />
         Simpan tiket
       </button>
+      {ticket.token && (
+        <button
+          type="button"
+          onClick={handleDownloadPdf}
+          disabled={downloadPdf.isPending}
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#c6d6cf] bg-white px-4 py-3 font-bold text-[#163a35] hover:bg-[#f2f6f4] disabled:opacity-60"
+        >
+          <IconFileTypePdf size={19} aria-hidden />
+          {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF tiket'}
+        </button>
+      )}
+      <WhatsAppShareButton
+        template={ticket.event.whatsapp_template}
+        variant="outline"
+        size="lg"
+        className="w-full rounded-xl font-bold"
+        data={{
+          name: ticket.name,
+          event: ticket.event.title,
+          time: buildEventTimeLabel(ticket.event.starts_at, ticket.event.timezone),
+          location: ticket.event.location,
+          session: ticket.session_title,
+          gate: ticket.gate || ticket.event.gate,
+          code: ticket.code,
+          ticket_url: buildTicketShareUrl(ticket.event.slug, ticket.token, ticket.code),
+        }}
+      />
       {error && (
         <p role="alert" className="text-sm text-[#982e10]">
           Tiket gagal diunduh. Simpan tangkapan layar kode masuk.
+        </p>
+      )}
+      {pdfError && (
+        <p role="alert" className="text-sm text-[#982e10]">
+          PDF tiket gagal dibuat. Coba lagi atau gunakan tombol Simpan tiket.
         </p>
       )}
       {ticket.email_sent !== undefined && (

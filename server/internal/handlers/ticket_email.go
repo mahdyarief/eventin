@@ -3,18 +3,24 @@ package handlers
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
+	"html"
 	"net/url"
 	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
 	"github.com/resend/resend-go/v4"
 	qrcode "github.com/skip2/go-qrcode"
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/emailqueue"
+	"eventin/internal/lib/emailtpl"
 	"eventin/internal/models"
+	"eventin/internal/repositories"
 )
 
 const pngPrefix = "data:image/png;base64,"
@@ -67,36 +73,77 @@ func (h *EventHandler) ticketLink(slug string, fragment url.Values) string {
 	return origin + "/e/" + url.PathEscape(slug) + "#" + fragment.Encode()
 }
 
-func formatTicketDetails(sessionTitle, area, gate string) string {
-	var parts []string
-	if sessionTitle != "" {
-		parts = append(parts, "Sesi: "+sessionTitle)
+func (h *EventHandler) organizerData(ctx context.Context) emailtpl.TemplateData {
+	org, err := h.app.Repositories.Organizer.Get(ctx)
+	if err != nil || org == nil {
+		return emailtpl.TemplateData{OrganizerAppName: "Eventin", OrganizerName: "Eventin"}
 	}
-	if label := formatTicketArea(area); label != "" {
-		parts = append(parts, "Area: "+label)
+	return emailtpl.TemplateData{
+		OrganizerAppName: org.AppName,
+		OrganizerName:    org.Name,
+		OrganizerContact: org.Contact,
 	}
-	if gate != "" {
-		parts = append(parts, "Gerbang: "+gate)
-	}
-	if len(parts) == 0 {
-		return ""
-	}
-	return "\n" + strings.Join(parts, "\n")
 }
 
-func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
-	png, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(ticket.QR, pngPrefix))
+func formatEventTime(startsAt time.Time, timezone string) string {
+	if startsAt.IsZero() {
+		return ""
+	}
+	loc, err := time.LoadLocation(timezone)
+	if err != nil {
+		loc = time.UTC
+	}
+	return startsAt.In(loc).Format("02 Jan 2006 15:04 MST")
+}
+
+func (h *EventHandler) enqueueEmailJob(ctx context.Context, eventID uuid.UUID, kind, recipient, subject string, payload emailqueue.JobPayload) error {
+	raw, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
+	_, err = h.app.Repositories.EmailJob.Enqueue(ctx, repositories.EmailJobEnqueueInput{
+		EventID:     eventID,
+		Kind:        kind,
+		Recipient:   recipient,
+		Subject:     subject,
+		Payload:     raw,
+		MaxAttempts: emailqueue.DefaultMaxAttempts,
+	})
+	return err
+}
+
+func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
 	gate := ticket.Gate
 	if gate == "" {
 		gate = ticket.Event.Gate
 	}
-	details := formatTicketDetails(ticket.SessionTitle, ticket.Area, gate)
-	link := h.ticketLink(ticket.Event.Slug, url.Values{"ticket": {ticket.Token}, "code": {ticket.Code}})
-	text := fmt.Sprintf("Assalamu’alaikum %s,\n\nPendaftaran untuk %s di %s berhasil.%s\n\nTunjukkan QR terlampir atau kode %s kepada petugas.\n\nBuka tiket pribadi Anda\n%s\n\nSimpan tiket ini untuk Anda sendiri.", ticket.Name, ticket.Event.Title, ticket.Event.Location, details, ticket.Code, link)
-	return h.deliver(email, &resend.SendEmailRequest{Subject: "Tiket Eventin", Text: text, Attachments: []*resend.Attachment{{Filename: "eventin.png", Content: png}}})
+	data := h.organizerData(ctx)
+	data.Name = ticket.Name
+	data.Event = ticket.Event.Title
+	data.Time = formatEventTime(ticket.Event.StartsAt, ticket.Event.Timezone)
+	data.Location = ticket.Event.Location
+	data.Session = ticket.SessionTitle
+	data.Area = formatTicketArea(ticket.Area)
+	data.Gate = gate
+	data.Code = ticket.Code
+	data.TicketURL = h.ticketLink(ticket.Event.Slug, url.Values{"ticket": {ticket.Token}, "code": {ticket.Code}})
+
+	subjTmpl, bodyTmpl, err := h.app.Repositories.EmailTemplate.Effective(ctx, ticket.Event.ID)
+	if err != nil {
+		subjTmpl, bodyTmpl = emailtpl.DefaultSubject, emailtpl.DefaultBodyHTML
+	}
+	rendered := emailtpl.RenderDocument(subjTmpl, bodyTmpl, data)
+
+	payload := emailqueue.JobPayload{
+		Text:        rendered.Text,
+		HTML:        rendered.HTML,
+		Attachments: []emailqueue.TicketAttachmentSpec{{Filename: "eventin.png", Token: ticket.Token}},
+		TicketCodes: []string{ticket.Code},
+	}
+	return h.enqueueEmailJob(ctx, ticket.Event.ID, emailqueue.KindTicket, email, rendered.Subject, payload)
 }
 
 func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicketBatch) error {
@@ -106,49 +153,74 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 	if len(batch.Tickets) == 1 {
 		return h.sendTicket(email, batch.Tickets[0])
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
 	first := batch.Tickets[0]
 	gate := first.Gate
 	if gate == "" {
 		gate = batch.Event.Gate
 	}
-	details := formatTicketDetails(first.SessionTitle, first.Area, gate)
-	var body strings.Builder
-	fmt.Fprintf(&body, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil.%s\n\nSetiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location, details)
-	attachments := make([]*resend.Attachment, 0, len(batch.Tickets))
+	data := h.organizerData(ctx)
+	data.Event = batch.Event.Title
+	data.Time = formatEventTime(batch.Event.StartsAt, batch.Event.Timezone)
+	data.Location = batch.Event.Location
+	data.Session = first.SessionTitle
+	data.Area = formatTicketArea(first.Area)
+	data.Gate = gate
+
+	var textBuf strings.Builder
+	var htmlBuf strings.Builder
+	fmt.Fprintf(&textBuf, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil.\n\nSetiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location)
+	fmt.Fprintf(&htmlBuf, "<p>Assalamu’alaikum,</p><p>Pendaftaran keluarga (<strong>%d tiket</strong>) untuk <strong>%s</strong> di %s berhasil.</p><ol>", len(batch.Tickets), html.EscapeString(batch.Event.Title), html.EscapeString(batch.Event.Location))
+
+	attachments := make([]emailqueue.TicketAttachmentSpec, 0, len(batch.Tickets))
+	codes := make([]string, 0, len(batch.Tickets))
 	for i, ticket := range batch.Tickets {
-		png, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(ticket.QR, pngPrefix))
-		if err != nil {
-			return err
-		}
 		link := h.ticketLink(batch.Event.Slug, url.Values{"ticket": {ticket.Token}, "code": {ticket.Code}})
-		fmt.Fprintf(&body, "\n%d. %s — Kode: %s\n   %s\n", i+1, ticket.Name, ticket.Code, link)
-		attachments = append(attachments, &resend.Attachment{
+		fmt.Fprintf(&textBuf, "\n%d. %s — Kode: %s\n   %s\n", i+1, ticket.Name, ticket.Code, link)
+		fmt.Fprintf(&htmlBuf, `<li><strong>%s</strong> — Kode: <code>%s</code><br /><a href="%s" target="_blank" rel="noopener noreferrer" style="color:#0f766e;">Buka tiket QR</a></li>`, html.EscapeString(ticket.Name), html.EscapeString(ticket.Code), html.EscapeString(link))
+		attachments = append(attachments, emailqueue.TicketAttachmentSpec{
 			Filename: fmt.Sprintf("tiket-%d.png", i+1),
-			Content:  png,
+			Token:    ticket.Token,
 		})
+		codes = append(codes, ticket.Code)
 	}
-	body.WriteString("\nTunjukkan QR masing-masing anggota kepada petugas saat check-in.")
-	return h.deliver(email, &resend.SendEmailRequest{
-		Subject:     fmt.Sprintf("Tiket Keluarga Eventin (%d tiket)", len(batch.Tickets)),
-		Text:        body.String(),
+	textBuf.WriteString("\nTunjukkan QR masing-masing anggota kepada petugas saat check-in.")
+	htmlBuf.WriteString("</ol><p>Tunjukkan QR masing-masing anggota kepada petugas saat check-in.</p>")
+
+	subject := fmt.Sprintf("Tiket Keluarga (%d tiket) — %s", len(batch.Tickets), batch.Event.Title)
+	return h.enqueueEmailJob(ctx, batch.Event.ID, emailqueue.KindFamilyTickets, email, subject, emailqueue.JobPayload{
+		Text:        textBuf.String(),
+		HTML:        emailtpl.WrapBrandedHTML(subject, htmlBuf.String(), data),
 		Attachments: attachments,
+		TicketCodes: codes,
 	})
 }
 
 func (h *EventHandler) sendRecovery(email, slug, token string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
 	link := h.ticketLink(slug, url.Values{"recover": {token}})
-	return h.deliver(email, &resend.SendEmailRequest{Subject: "Ganti tiket Eventin", Text: "Buka tautan berikut untuk mengonfirmasi penggantian tiket. QR lama akan berhenti berlaku setelah Anda mengonfirmasi. Abaikan email ini jika Anda tidak meminta penggantian.\n\n" + link})
+	text := "Buka tautan berikut untuk mengonfirmasi penggantian tiket. QR lama akan berhenti berlaku setelah Anda mengonfirmasi. Abaikan email ini jika Anda tidak meminta penggantian.\n\n" + link
+	data := h.organizerData(ctx)
+	data.TicketURL = link
+	bodyHTML := "<p>Buka tautan berikut untuk mengonfirmasi penggantian tiket. QR lama akan berhenti berlaku setelah Anda mengonfirmasi.</p><p>Abaikan email ini jika Anda tidak meminta penggantian.</p>"
+	return h.enqueueEmailJob(ctx, uuid.Nil, emailqueue.KindRecovery, email, "Ganti tiket Eventin", emailqueue.JobPayload{
+		Text: text,
+		HTML: emailtpl.WrapBrandedHTML("Ganti tiket Eventin", bodyHTML, data),
+	})
 }
 
 func (h *EventHandler) deliver(email string, msg *resend.SendEmailRequest) error {
-	cfg := h.app.Config.Auth
-	if !cfg.EmailEnabled() {
-		return fmt.Errorf("email delivery disabled")
-	}
-	msg.From = cfg.EmailFrom
-	msg.To = []string{email}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	_, err := resend.NewClient(cfg.ResendAPIKey).Emails.SendWithContext(ctx, msg)
-	return err
+
+	data := h.organizerData(ctx)
+	bodyHTML := "<p>" + strings.ReplaceAll(html.EscapeString(msg.Text), "\n", "<br />") + "</p>"
+	return h.enqueueEmailJob(ctx, uuid.Nil, emailqueue.KindGeneric, email, msg.Subject, emailqueue.JobPayload{
+		Text: msg.Text,
+		HTML: emailtpl.WrapBrandedHTML(msg.Subject, bodyHTML, data),
+	})
 }

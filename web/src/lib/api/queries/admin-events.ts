@@ -99,6 +99,14 @@ export const adminEventQueries = {
       mutationFn: async ({ id, format = 'csv' }: { id: string; format?: 'csv' | 'xlsx' }) =>
         (await adminEvents.attendees(id, format)).data,
     }),
+  downloadTickets: () =>
+    mutationOptions({
+      mutationFn: async ({ id, format }: { id: string; format: 'pdf' | 'zip' }) => {
+        const res =
+          format === 'pdf' ? await adminEvents.ticketsPdf(id) : await adminEvents.ticketsQrZip(id)
+        return res.data
+      },
+    }),
   waitlist: (id: string) =>
     queryOptions({
       queryKey: [...key, 'waitlist', id],

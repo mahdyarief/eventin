@@ -1,15 +1,28 @@
 import { CheckCircle2, MailWarning, X } from 'lucide-react'
 
+import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { Button } from '@/components/ui/button'
+import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { IssuedTicket } from '@/lib/api/models/attendee'
+import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
 
 interface IssuedTicketCardProps {
   ticket: IssuedTicket
   heading: string
+  event?: ManagedEvent
+  phone?: string
+  whatsappTemplate?: string
   onClose: () => void
 }
 
-export function IssuedTicketCard({ ticket, heading, onClose }: IssuedTicketCardProps) {
+export function IssuedTicketCard({
+  ticket,
+  heading,
+  event,
+  phone,
+  whatsappTemplate,
+  onClose,
+}: IssuedTicketCardProps) {
   const StatusIcon = ticket.email_sent ? CheckCircle2 : MailWarning
   const statusText = ticket.email_sent
     ? 'Email tiket telah dikirim ke peserta.'
@@ -36,11 +49,28 @@ export function IssuedTicketCard({ ticket, heading, onClose }: IssuedTicketCardP
           alt={`QR tiket ${ticket.name}`}
           className="size-32 rounded-lg border bg-white p-1"
         />
-        <div className="grid gap-1 text-sm">
-          <span className="text-muted-foreground">Kode tiket manual</span>
-          <code className="rounded bg-background px-2.5 py-1 font-mono text-base font-semibold tracking-wider">
-            {ticket.code}
-          </code>
+        <div className="grid gap-2 text-sm">
+          <div className="grid gap-1">
+            <span className="text-muted-foreground">Kode tiket manual</span>
+            <code className="rounded bg-background px-2.5 py-1 font-mono text-base font-semibold tracking-wider">
+              {ticket.code}
+            </code>
+          </div>
+          {event && (
+            <WhatsAppShareButton
+              phone={phone}
+              template={whatsappTemplate}
+              data={{
+                name: ticket.name,
+                event: event.title,
+                time: buildEventTimeLabel(event.starts_at, event.timezone),
+                location: event.location,
+                gate: event.gate,
+                code: ticket.code,
+                ticket_url: buildTicketShareUrl(event.slug, undefined, ticket.code),
+              }}
+            />
+          )}
         </div>
       </div>
     </section>

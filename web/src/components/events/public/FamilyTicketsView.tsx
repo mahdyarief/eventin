@@ -1,9 +1,17 @@
-import { IconCircleCheck, IconDownload } from '@tabler/icons-react'
+import { IconCircleCheck, IconDownload, IconFileTypePdf } from '@tabler/icons-react'
+import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
+import { downloadBlob } from '@/components/events/admin/download-blob'
+import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { useOrganizer } from '@/lib/api/queries/organizer'
-import type { FamilyTicketBatch, Ticket } from '@/lib/api/queries/public-events'
+import {
+  publicEventQueries,
+  type FamilyTicketBatch,
+  type Ticket,
+} from '@/lib/api/queries/public-events'
 import { resolveThemeColor } from '@/lib/event-customization'
+import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
 
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
@@ -23,6 +31,8 @@ function FamilyTicketCard({
   const image = useRef<HTMLImageElement>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState(false)
+  const [pdfError, setPdfError] = useState(false)
+  const downloadPdf = useMutation(publicEventQueries.downloadPdf(ticket.event.slug))
 
   function download() {
     if (!image.current) return
@@ -31,6 +41,18 @@ function FamilyTicketCard({
     } catch {
       setError(true)
     }
+  }
+
+  function handleDownloadPdf() {
+    if (!ticket.token) return
+    setPdfError(false)
+    downloadPdf.mutate(
+      { token: ticket.token, code: ticket.code },
+      {
+        onSuccess: (blob) => downloadBlob(blob, `tiket-${ticket.event.slug}-${index + 1}.pdf`),
+        onError: () => setPdfError(true),
+      },
+    )
   }
 
   return (
@@ -66,6 +88,33 @@ function FamilyTicketCard({
         Simpan tiket
       </button>
       {ticket.token && (
+        <button
+          type="button"
+          onClick={handleDownloadPdf}
+          disabled={downloadPdf.isPending}
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#c6d6cf] bg-white px-3 py-2.5 text-sm font-bold text-[#163a35] hover:bg-[#f2f6f4] disabled:opacity-60"
+        >
+          <IconFileTypePdf size={17} aria-hidden />
+          {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF'}
+        </button>
+      )}
+      <WhatsAppShareButton
+        template={ticket.event.whatsapp_template}
+        variant="outline"
+        size="sm"
+        className="w-full rounded-xl font-bold"
+        data={{
+          name: ticket.name,
+          event: ticket.event.title,
+          time: buildEventTimeLabel(ticket.event.starts_at, ticket.event.timezone),
+          location: ticket.event.location,
+          session: ticket.session_title,
+          gate: ticket.gate || ticket.event.gate,
+          code: ticket.code,
+          ticket_url: buildTicketShareUrl(ticket.event.slug, ticket.token, ticket.code),
+        }}
+      />
+      {ticket.token && (
         <a
           href={`#ticket=${encodeURIComponent(ticket.token)}&code=${encodeURIComponent(ticket.code)}`}
           className="block py-1 text-center text-xs font-bold text-[#086451] underline-offset-4 hover:underline"
@@ -76,6 +125,11 @@ function FamilyTicketCard({
       {error && (
         <p role="alert" className="text-xs text-[#982e10]">
           Tiket gagal diunduh. Simpan tangkapan layar kode masuk.
+        </p>
+      )}
+      {pdfError && (
+        <p role="alert" className="text-xs text-[#982e10]">
+          PDF tiket gagal dibuat. Coba lagi atau gunakan Simpan tiket.
         </p>
       )}
     </div>

@@ -66,6 +66,7 @@ type Event struct {
 	CTAText                 string           `json:"cta_text"`
 	ExtraLinks              []EventLink      `json:"extra_links"`
 	TicketHolderInfo        string           `json:"ticket_holder_info,omitempty"`
+	WhatsAppTemplate        string           `json:"whatsapp_template,omitempty"`
 	Registered              int              `json:"registered"`
 	CheckedIn               int              `json:"checked_in"`
 	PageViews               int64            `json:"page_views,omitempty"`

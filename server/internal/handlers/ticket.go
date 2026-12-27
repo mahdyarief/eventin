@@ -30,6 +30,11 @@ func newTicket() models.Ticket {
 
 func (h *EventHandler) respondWithTicket(c fiber.Ctx, guest models.Registration, ticket models.Ticket) error {
 	ticket.Name = guest.Name
+	if ticket.Event.WhatsAppTemplate == "" {
+		if tmpl, err := h.app.Repositories.WhatsAppTemplate.EffectiveBody(c.Context(), ticket.Event.ID); err == nil {
+			ticket.Event.WhatsAppTemplate = tmpl
+		}
+	}
 	if err := h.prepareTicket(&ticket); err != nil {
 		return err
 	}

@@ -96,6 +96,9 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if tmpl, tmplErr := h.app.Repositories.WhatsAppTemplate.EffectiveBody(c.Context(), updatedEvent.ID); tmplErr == nil {
+		updatedEvent.WhatsAppTemplate = tmpl
+	}
 
 	if event.RequireApproval {
 		for i := range tickets {
