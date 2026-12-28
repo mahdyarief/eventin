@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-func TestComputeSeriesProgress(t *testing.T) {
+func TestComputeSeriesProgressPortal(t *testing.T) {
 	t.Run("spec example 2 of 4 at 75%", func(t *testing.T) {
 		got := ComputeSeriesProgress(2, 4, 3, 75, true)
 		if got.AttendancePercent == nil || *got.AttendancePercent != 50 {

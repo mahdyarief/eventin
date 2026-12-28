@@ -6,12 +6,12 @@ import (
 	"github.com/google/uuid"
 
 	"eventin/internal/lib/validator"
-	"eventin/internal/models"
 )
 
 const (
 	maxSeriesTitleLen       = 250
 	maxSeriesDescriptionLen = 1000
+	maxSeriesSyllabusLen    = 10000
 	maxSeriesSignerLen      = 150
 	maxSeriesThemeColorLen  = 20
 )
@@ -34,7 +34,7 @@ func (dto EventSeriesBody) Validate(v *validator.MapValidator) {
 	v.Field("title").Required().String().MaxLen(maxSeriesTitleLen)
 	v.Field("description").String().MaxLen(maxSeriesDescriptionLen)
 	if dto.Syllabus != nil {
-		v.Field("syllabus").String().MaxLen(models.MaxSeriesSyllabusLen)
+		v.Field("syllabus").String().MaxLen(maxSeriesSyllabusLen)
 	}
 	v.Field("certificate_signer_name").String().MaxLen(maxSeriesSignerLen)
 	v.Field("certificate_signer_title").String().MaxLen(maxSeriesSignerLen)

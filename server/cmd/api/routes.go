@@ -203,4 +203,6 @@ func routes(r *fiber.App, app *app.Application) {
 	series.Get("/:id/certificates", h.Series.ListCertificates)
 	series.Post("/:id/certificates/issue", idempotent, h.Series.IssueCertificates)
 	series.Get("/:id/certificates/:certificateId/pdf", h.Series.DownloadCertificatePDF)
+
+	registerSeriesPortalRoutes(v1, app, m)
 }

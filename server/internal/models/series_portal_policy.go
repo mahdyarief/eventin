@@ -24,32 +24,6 @@ func IsEventCompleted(status string, completedAt *time.Time) bool {
 	return status == EventStatusArchived || completedAt != nil
 }
 
-// ComputeSeriesProgress computes the single-source-of-truth progress struct
-// using the existing exact integer helpers from models/series.go.
-func ComputeSeriesProgress(attended, total, completed, thresholdPercent int, certEnabled bool) SeriesProgress {
-	progress := SeriesProgress{
-		AttendedCount:      attended,
-		TotalSessions:      total,
-		CompletedCount:     completed,
-		ThresholdPercent:   thresholdPercent,
-		CertificateEnabled: certEnabled,
-	}
-	if total <= 0 {
-		return progress
-	}
-	pct := ComputeAttendancePercent(attended, total)
-	required := RequiredSessionsForCertificate(total, thresholdPercent)
-	remaining := required - attended
-	if remaining < 0 {
-		remaining = 0
-	}
-	progress.AttendancePercent = &pct
-	progress.RequiredSessions = required
-	progress.Remaining = remaining
-	progress.Eligible = certEnabled && IsEligibleForCertificate(attended, total, thresholdPercent)
-	return progress
-}
-
 // ResolvePublicMeetingPhase derives the public lifecycle phase from event status,
 // start time, and explicit completion marker.
 func ResolvePublicMeetingPhase(status string, startsAt time.Time, completedAt *time.Time, now time.Time) string {

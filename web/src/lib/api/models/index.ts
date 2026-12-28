@@ -10,6 +10,7 @@ export namespace Models {
   export type Speaker = import('./speaker').Speaker
   export type Location = import('./location').Location
   export type EventSeries = import('./series').EventSeries
+  export type PublicSeriesDetail = import('./portal-series').PublicSeriesDetail
   export type EmailTemplateView = import('./email').EmailTemplateView
   export type EmailJob = import('./email').EmailJob
   export type EventInvite = import('./invite').EventInvite

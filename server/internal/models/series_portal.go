@@ -6,13 +6,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// Material access policy values stored in event_materials.access_policy.
-const (
-	MaterialAccessPublic   = "public"
-	MaterialAccessAttended = "attended"
-	MaterialAccessCatchUp  = "catch_up"
-)
-
 // Public meeting lifecycle phase values, kept distinct from registration state.
 const (
 	SeriesPhaseUpcoming  = "upcoming"
@@ -70,19 +63,6 @@ const (
 	ReasonEventFull                  = "event_full"
 	ReasonIdentityConflict           = "identity_conflict"
 )
-
-// SeriesProgress holds the server-computed progress snapshot for one person in a series.
-type SeriesProgress struct {
-	AttendedCount      int  `json:"attended_count"`
-	TotalSessions      int  `json:"total_sessions"`
-	CompletedCount     int  `json:"completed_count"`
-	AttendancePercent  *int `json:"attendance_percent"`
-	ThresholdPercent   int  `json:"threshold_percent"`
-	RequiredSessions   int  `json:"required_sessions"`
-	Remaining          int  `json:"remaining"`
-	Eligible           bool `json:"eligible"`
-	CertificateEnabled bool `json:"certificate_enabled"`
-}
 
 // SeriesMaterialItem is the safe metadata projection for public and member listings.
 // It intentionally omits external URLs, file names, paths, and tokens.
