@@ -19,6 +19,9 @@ var assets embed.FS
 
 const indexFile = "index.html"
 
+// embedAgendaPath is the only page other sites may frame (the agenda widget).
+const embedAgendaPath = "/embed/agenda"
+
 // ErrNoBuild means the binary was compiled without a web build. The API still
 // runs; only the SPA routes are unavailable.
 var ErrNoBuild = errors.New("web: no embedded build, run `make build-web` before `go build`")
@@ -43,6 +46,9 @@ func newHandler(dist fs.FS, meta metaResolver) (fiber.Handler, error) {
 
 	shell := func(c fiber.Ctx, urlPath string) error {
 		m := meta.resolve(c.Context(), urlPath)
+		if urlPath == embedAgendaPath {
+			allowFraming(c)
+		}
 		return c.Status(m.status).Type("html").Send(renderHead(index, m))
 	}
 
@@ -68,4 +74,10 @@ func newHandler(dist fs.FS, meta metaResolver) (fiber.Handler, error) {
 
 		return c.SendFile(name, fiber.SendFile{FS: dist, CacheDuration: -1})
 	}, nil
+}
+
+// allowFraming lifts helmet's X-Frame-Options: SAMEORIGIN for one response.
+func allowFraming(c fiber.Ctx) {
+	c.Response().Header.Del(fiber.HeaderXFrameOptions)
+	c.Set(fiber.HeaderContentSecurityPolicy, "frame-ancestors *")
 }

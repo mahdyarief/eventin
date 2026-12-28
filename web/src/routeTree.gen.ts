@@ -15,6 +15,7 @@ import { Route as KetentuanRouteImport } from './routes/ketentuan'
 import { Route as PrivasiRouteImport } from './routes/privasi'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
+import { Route as EmbedAgendaRouteImport } from './routes/embed/agenda'
 import { Route as MemberIndexRouteImport } from './routes/member/index'
 import { Route as SSlugRouteImport } from './routes/s/$slug'
 import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
@@ -58,6 +59,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const ESlugRoute = ESlugRouteImport.update({
   id: '/e/$slug',
   path: '/e/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedAgendaRoute = EmbedAgendaRouteImport.update({
+  id: '/embed/agenda',
+  path: '/embed/agenda',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MemberIndexRoute = MemberIndexRouteImport.update({
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/ketentuan': typeof KetentuanRoute
   '/privasi': typeof PrivasiRoute
   '/e/$slug': typeof ESlugRoute
+  '/embed/agenda': typeof EmbedAgendaRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/ketentuan': typeof KetentuanRoute
   '/privasi': typeof PrivasiRoute
   '/e/$slug': typeof ESlugRoute
+  '/embed/agenda': typeof EmbedAgendaRoute
   '/s/$slug': typeof SSlugRoute
   '/admin': typeof AdminIndexRoute
   '/member': typeof MemberIndexRoute
@@ -188,6 +196,7 @@ export interface FileRoutesById {
   '/ketentuan': typeof KetentuanRoute
   '/privasi': typeof PrivasiRoute
   '/e/$slug': typeof ESlugRoute
+  '/embed/agenda': typeof EmbedAgendaRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
@@ -212,6 +221,7 @@ export interface FileRouteTypes {
     | '/ketentuan'
     | '/privasi'
     | '/e/$slug'
+    | '/embed/agenda'
     | '/s/$slug'
     | '/admin/'
     | '/member/'
@@ -234,6 +244,7 @@ export interface FileRouteTypes {
     | '/ketentuan'
     | '/privasi'
     | '/e/$slug'
+    | '/embed/agenda'
     | '/s/$slug'
     | '/admin'
     | '/member'
@@ -257,6 +268,7 @@ export interface FileRouteTypes {
     | '/ketentuan'
     | '/privasi'
     | '/e/$slug'
+    | '/embed/agenda'
     | '/s/$slug'
     | '/admin/'
     | '/member/'
@@ -281,6 +293,7 @@ export interface RootRouteChildren {
   KetentuanRoute: typeof KetentuanRoute
   PrivasiRoute: typeof PrivasiRoute
   ESlugRoute: typeof ESlugRoute
+  EmbedAgendaRoute: typeof EmbedAgendaRoute
   SSlugRoute: typeof SSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
   MemberIndexRoute: typeof MemberIndexRoute
@@ -329,6 +342,13 @@ declare module '@tanstack/react-router' {
       path: '/e/$slug'
       fullPath: '/e/$slug'
       preLoaderRoute: typeof ESlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed/agenda': {
+      id: '/embed/agenda'
+      path: '/embed/agenda'
+      fullPath: '/embed/agenda'
+      preLoaderRoute: typeof EmbedAgendaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/member/': {
@@ -479,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   KetentuanRoute: KetentuanRoute,
   PrivasiRoute: PrivasiRoute,
   ESlugRoute: ESlugRoute,
+  EmbedAgendaRoute: EmbedAgendaRoute,
   SSlugRoute: SSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
   MemberIndexRoute: MemberIndexRoute,

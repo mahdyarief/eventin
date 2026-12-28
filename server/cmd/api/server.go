@@ -120,12 +120,17 @@ func newServer(app *app.Application) (*fiber.App, error) {
 
 	routes(server, app, metrics)
 
-	// The SPA is registered after the API so it only ever answers routes the
-	// router did not match. A binary built without the web bundle still runs.
-	spa, err := web.Handler(app.Config.TicketOrigin(), spaPageSource{
+	pages := spaPageSource{
 		events: &app.Repositories.Event,
 		series: &repositories.PublicSeriesRepository{BaseRepository: repositories.BaseRepository{DB: app.DB}},
-	})
+	}
+	// Crawler files are served even by an API-only binary.
+	server.Get("/robots.txt", web.Robots(app.Config.TicketOrigin()))
+	server.Get("/sitemap.xml", web.Sitemap(app.Config.TicketOrigin(), pages))
+
+	// The SPA is registered after the API so it only ever answers routes the
+	// router did not match. A binary built without the web bundle still runs.
+	spa, err := web.Handler(app.Config.TicketOrigin(), pages)
 	if err != nil {
 		if !errors.Is(err, web.ErrNoBuild) {
 			return nil, err
@@ -150,6 +155,14 @@ func (s spaPageSource) PublicEvent(ctx context.Context, slug string) (models.Eve
 
 func (s spaPageSource) PublicSeries(ctx context.Context, slug string) (models.PublicSeriesDetail, error) {
 	return s.series.GetPublicBySlug(ctx, slug)
+}
+
+func (s spaPageSource) PublicEventSlugs(ctx context.Context) ([]string, error) {
+	return s.events.PublicSlugs(ctx)
+}
+
+func (s spaPageSource) PublicSeriesSlugs(ctx context.Context) ([]string, error) {
+	return s.series.PublicSlugs(ctx)
 }
 
 type emailJobStoreAdapter struct {
