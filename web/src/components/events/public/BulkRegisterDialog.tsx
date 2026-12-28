@@ -82,10 +82,25 @@ export function BulkRegisterDialog({
   })
 
   const eventBySlug = new Map<string, PublicEvent>()
+  const queryBySlug = new Map<string, (typeof detailQueries)[number]>()
   detailQueries.forEach((query, index) => {
     const meeting = eligible[index]
-    if (meeting && query.data) eventBySlug.set(meeting.slug, query.data)
+    if (!meeting) return
+    queryBySlug.set(meeting.slug, query)
+    if (query.data) eventBySlug.set(meeting.slug, query.data)
   })
+
+  const selectedEvents = selectedSlugs
+    .map((slug) => eventBySlug.get(slug))
+    .filter((event): event is PublicEvent => Boolean(event))
+  const selectedFailedSlugs = selectedSlugs.filter(
+    (slug) => !eventBySlug.has(slug) && Boolean(queryBySlug.get(slug)?.isError),
+  )
+  const selectedLoadingSlugs = selectedSlugs.filter(
+    (slug) => !eventBySlug.has(slug) && !queryBySlug.get(slug)?.isError,
+  )
+  const hasBlockedSelected = selectedFailedSlugs.length > 0 || selectedLoadingSlugs.length > 0
+  const anySelectedAreaQuota = selectedEvents.some((event) => Boolean(event.enable_area_quota))
 
   function toggleSlug(slug: string, checked: boolean) {
     setSelectedSlugs((prev) =>
@@ -104,13 +119,30 @@ export function BulkRegisterDialog({
     if (familyMembers.some((member) => !member.name.trim())) {
       return 'Lengkapi nama seluruh anggota keluarga tambahan.'
     }
+    if (anySelectedAreaQuota && familyMembers.some((member) => !member.area)) {
+      return 'Pilih area (Ikhwan/Akhwat) untuk seluruh anggota keluarga tambahan.'
+    }
     return ''
   }
 
   function validate(): string {
     if (selectedSlugs.length === 0) return 'Pilih minimal satu pertemuan.'
+    if (selectedFailedSlugs.length > 0) {
+      return 'Detail beberapa pertemuan terpilih gagal dimuat. Muat ulang atau hapus centang pertemuan tersebut.'
+    }
+    if (selectedLoadingSlugs.length > 0) {
+      return 'Detail beberapa pertemuan terpilih masih dimuat. Tunggu sebentar sebelum mengirim.'
+    }
     if (!name.trim()) return 'Nama lengkap wajib diisi.'
     if (!email.trim()) return 'Email wajib diisi.'
+    const missingArea = selectedEvents.find(
+      (event) => Boolean(event.enable_area_quota) && !drafts[event.slug]?.area,
+    )
+    if (missingArea) {
+      return mode === 'family'
+        ? `Pilih area peserta utama untuk "${missingArea.title}".`
+        : `Pilih area untuk "${missingArea.title}".`
+    }
     if (mode === 'family') return validateFamily()
     return ''
   }
@@ -118,25 +150,33 @@ export function BulkRegisterDialog({
   async function submitOne(meeting: PublicSeriesMeeting): Promise<BulkMeetingResult> {
     const draft = drafts[meeting.slug] ?? EMPTY_DRAFT
     const event = eventBySlug.get(meeting.slug)
-    const fields = event?.form_fields ?? []
+    if (!event) {
+      return {
+        meeting,
+        status: 'failed',
+        message: 'Detail pertemuan belum termuat atau gagal dimuat.',
+      }
+    }
+    const fields = event.form_fields ?? []
     const answers = fields.length > 0 ? collectVisibleAnswers(fields, draft.answers) : undefined
+    const hasAreaQuota = Boolean(event.enable_area_quota)
 
     try {
       if (mode === 'family') {
         const memberItems = [
-          { name: name.trim(), area: draft.area || undefined },
+          { name: name.trim(), area: hasAreaQuota ? draft.area || undefined : undefined },
           ...familyMembers.map((m) => ({
             name: m.name.trim(),
-            area: m.area || draft.area || undefined,
+            area: hasAreaQuota ? m.area || undefined : undefined,
           })),
         ]
         const batch = await registerSeriesFamilyMeeting(meeting.slug, {
           email: email.trim(),
           phone: phone.trim() || undefined,
           members: memberItems.map((m) => m.name),
-          member_items: memberItems,
+          member_items: hasAreaQuota ? memberItems : undefined,
           session_id: draft.session_id || undefined,
-          area: draft.area || undefined,
+          area: hasAreaQuota ? draft.area || undefined : undefined,
           answers,
         })
         return {
@@ -154,7 +194,7 @@ export function BulkRegisterDialog({
         email: email.trim(),
         phone: phone.trim() || undefined,
         session_id: draft.session_id || undefined,
-        area: draft.area || undefined,
+        area: hasAreaQuota ? draft.area || undefined : undefined,
         answers,
       })
       const pending = ticket.pending_approval || ticket.approval_status === 'pending'
@@ -285,6 +325,7 @@ export function BulkRegisterDialog({
               <FamilyMembersField
                 members={familyMembers}
                 maxAdditional={10}
+                enableAreaQuota={anySelectedAreaQuota}
                 inputClassName="mt-1.5 block w-full rounded-xl border border-[#c8d6d1] bg-white px-3.5 py-2.5 text-sm font-normal outline-none focus:border-[#086451]"
                 onChange={setFamilyMembers}
               />
@@ -338,6 +379,26 @@ export function BulkRegisterDialog({
                             }
                           />
                         )}
+                        {checked && !event && queryBySlug.get(meeting.slug)?.isError && (
+                          <div
+                            role="alert"
+                            className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-[#fff0ea] p-2.5 text-xs text-[#982e10]"
+                          >
+                            <span>Detail pertemuan gagal dimuat.</span>
+                            <button
+                              type="button"
+                              onClick={() => void queryBySlug.get(meeting.slug)?.refetch()}
+                              className="cursor-pointer font-bold underline underline-offset-2"
+                            >
+                              Muat ulang
+                            </button>
+                          </div>
+                        )}
+                        {checked && !event && !queryBySlug.get(meeting.slug)?.isError && (
+                          <p className="mt-3 border-t border-[#e5ede9] pt-2.5 text-xs text-[#526c66]">
+                            Memuat detail pertemuan…
+                          </p>
+                        )}
                       </li>
                     )
                   })}
@@ -371,7 +432,11 @@ export function BulkRegisterDialog({
               <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
                 Batal
               </Button>
-              <Button type="button" disabled={eligible.length === 0} onClick={handleSubmit}>
+              <Button
+                type="button"
+                disabled={eligible.length === 0 || hasBlockedSelected}
+                onClick={handleSubmit}
+              >
                 Konfirmasi & daftar ({selectedSlugs.length})
               </Button>
             </DialogFooter>
