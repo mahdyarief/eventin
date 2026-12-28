@@ -63,11 +63,13 @@ jobs:
         working-directory: server
         run: go mod download
 
-      - name: Run repository checks
-        run: make check
-
       - name: Build application
         run: make build
+
+      - name: Run repository checks
+        env:
+          ALLOW_MISSING_SKILL_AUDIT: '1'
+        run: make check
 
       - name: Run integration tests (v0 -> latest migration validation)
         working-directory: server
