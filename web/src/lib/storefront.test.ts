@@ -22,7 +22,6 @@ function event(slug: string, overrides: Partial<PublicEvent> = {}): PublicEvent 
     registration_closes_at: iso(4),
     capacity: 100,
     registered: 10,
-    checked_in: 0,
     status: 'published',
     ...overrides,
   }

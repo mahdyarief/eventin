@@ -69,15 +69,22 @@ export function EventMeta({ event }: { event: PublicEvent }) {
   )
 }
 
-// The text uses the same registered + offered sum as the bar (and as registrationState).
+// item.usedSeats (registered + offered) drives both the bar and the text, as in registrationState.
 function QuotaBar({ item }: { item: StorefrontItem }) {
-  const { capacity, registered } = item.event
-  const offered = item.event.waitlist_offered ?? 0
+  const { capacity } = item.event
+  const { registered, offered } = item
   if (capacity <= 0 || item.seatsLeft === null) return null
   const percent = Math.min(100, Math.round(item.fillRatio * 100))
   return (
     <div className="grid gap-1.5 text-xs text-muted-foreground">
-      <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+      <div
+        role="progressbar"
+        aria-label="Kursi terisi"
+        aria-valuemin={0}
+        aria-valuemax={capacity}
+        aria-valuenow={Math.min(capacity, item.usedSeats)}
+        className="h-1.5 overflow-hidden rounded-full bg-muted"
+      >
         <div className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
       </div>
       <p>
@@ -136,7 +143,14 @@ export function EventCard({ item }: { item: StorefrontItem }) {
   return (
     <Card className="relative h-full transition-shadow hover:shadow-md">
       <CardContent className="flex grow flex-col gap-3 p-5 sm:p-6">
-        <StatusBadge item={item} />
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge item={item} />
+          {item.isStartedWhileOpen && (
+            <Badge variant="info" appearance="outline" className="w-fit">
+              Sedang berlangsung
+            </Badge>
+          )}
+        </div>
         <h3 className="text-lg leading-snug font-extrabold tracking-tight sm:min-h-[2lh] sm:text-xl">
           <EventTitleLink event={event} stretched />
         </h3>

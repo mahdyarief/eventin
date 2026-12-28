@@ -28,7 +28,6 @@ export interface PublicEvent {
   akhwat_gate?: string
   ikhwan_registered?: number
   akhwat_registered?: number
-  checked_in: number
   allow_family_registration?: boolean
   max_tickets_per_contact?: number
   waitlist_offer_hours?: number

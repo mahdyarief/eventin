@@ -1,10 +1,8 @@
-package dtos
+package models
 
 import (
 	"encoding/json"
 	"testing"
-
-	"eventin/internal/models"
 )
 
 // forbiddenPublicKeys are operational fields that must never reach the storefront.
@@ -21,14 +19,14 @@ var requiredPublicKeys = []string{
 	"max_tickets_per_contact", "is_series", "series", "extra_links", "description_html",
 }
 
-func operationalEvent() models.Event {
-	return models.Event{
-		Slug: "kajian-ahad", Title: "Kajian Ahad", Status: models.EventStatusPublished,
+func operationalEvent() Event {
+	return Event{
+		Slug: "kajian-ahad", Title: "Kajian Ahad", Status: EventStatusPublished,
 		ConsumptionEnabled: true, ConsumptionPortionsPerPerson: 2, ConsumptionFieldKey: "menu",
 		ConsumptionNote: "Catatan internal panitia", PendingApprovals: 4, CheckedIn: 12,
 		PageViews: 900, ConversionRate: 0.4, Role: "manager", TicketHolderInfo: "Masuk pintu timur",
 		AllowReentry: true, IsSeries: true,
-		Series: &models.PublicEventSeries{Slug: "tafsir", Title: "Tafsir", Position: 2},
+		Series: &PublicEventSeries{Slug: "tafsir", Title: "Tafsir", Position: 2},
 	}
 }
 
@@ -64,7 +62,7 @@ func TestPublicEventDetailOmitsOperationalFields(t *testing.T) {
 }
 
 func TestPublicEventListOmitsOperationalFields(t *testing.T) {
-	raw, err := json.Marshal(NewPublicEvents([]models.Event{operationalEvent()}))
+	raw, err := json.Marshal(NewPublicEvents([]Event{operationalEvent()}))
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
@@ -79,7 +77,7 @@ func TestPublicEventListOmitsOperationalFields(t *testing.T) {
 }
 
 func TestPublicEventExtraLinksNeverNull(t *testing.T) {
-	links, ok := publicJSONKeys(t, NewPublicEvent(models.Event{}))["extra_links"].([]any)
+	links, ok := publicJSONKeys(t, NewPublicEvent(Event{}))["extra_links"].([]any)
 	if !ok || len(links) != 0 {
 		t.Fatalf("extra_links = %#v, want empty array", links)
 	}

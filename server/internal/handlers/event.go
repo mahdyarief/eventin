@@ -46,7 +46,7 @@ func (h *EventHandler) List(c fiber.Ctx) error {
 		return err
 	}
 	decorateEvents(events)
-	return dtos.OK(c, dtos.NewPublicEvents(events))
+	return dtos.OK(c, models.NewPublicEvents(events))
 }
 
 func (h *EventHandler) Detail(c fiber.Ctx) error {
@@ -58,7 +58,7 @@ func (h *EventHandler) Detail(c fiber.Ctx) error {
 		e.WhatsAppTemplate = tmpl
 	}
 	decorateEvent(&e)
-	return dtos.OK(c, dtos.NewPublicEvent(e))
+	return dtos.OK(c, models.NewPublicEvent(e))
 }
 
 func (h *EventHandler) Manage(c fiber.Ctx) error {
