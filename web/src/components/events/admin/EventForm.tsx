@@ -41,7 +41,7 @@ interface EventFormProps {
   draft?: EventFormSnapshot
   /** Called with every user change, for local autosave. */
   onSnapshotChange?: (snapshot: EventFormSnapshot) => void
-  onSaved?: (saved: ManagedEvent, intent: EventSaveIntent) => void
+  onSaved?: (saved: ManagedEvent, intent: EventSaveIntent, meta: { isLatest: boolean }) => void
 }
 
 function submitLabel(isEdit: boolean, hasId: boolean) {
@@ -70,20 +70,34 @@ export default function EventForm({ event, draft, onSnapshotChange, onSaved }: E
     setValidation(result.error ?? '')
     if (!result.body) return
     const stay = intent.current === 'stay'
+    const submittedRev = snapshotRev.current
     // A server draft is never published by the "save and continue" path.
     const body = stay ? { ...result.body, status: 'draft' as EventStatus } : result.body
     save.submit(body, (saved) => {
-      toast.success(stay ? 'Draf tersimpan di server' : 'Acara disimpan')
-      onSaved?.(saved, stay ? 'stay' : 'final')
+      const isLatest = submittedRev === snapshotRev.current
+      if (stay) {
+        toast.success(
+          isLatest
+            ? 'Draf tersimpan di server'
+            : 'Draf tersimpan, ada perubahan baru belum disimpan',
+        )
+      } else {
+        toast.success(
+          isLatest ? 'Acara disimpan' : 'Acara disimpan, ada perubahan baru belum disimpan',
+        )
+      }
+      onSaved?.(saved, stay ? 'stay' : 'final', { isLatest })
     })
   })
 
   const snapshotJson = JSON.stringify({ fields: form.values, extras })
   const lastSnapshot = useRef(snapshotJson)
+  const snapshotRev = useRef(0)
   useEffect(() => {
     // Only real edits are reported, so mounting never writes an empty draft.
     if (snapshotJson === lastSnapshot.current) return
     lastSnapshot.current = snapshotJson
+    snapshotRev.current += 1
     onSnapshotChange?.(JSON.parse(snapshotJson) as EventFormSnapshot)
   }, [snapshotJson, onSnapshotChange])
 
