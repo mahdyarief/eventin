@@ -11,6 +11,7 @@ import (
 	"eventin/internal/app"
 	"eventin/internal/config"
 	"eventin/internal/lib/ticketcrypto"
+	"eventin/internal/lib/webhooks"
 	"eventin/internal/repositories"
 	"eventin/internal/seeders"
 )
@@ -91,5 +92,6 @@ func run() error {
 		DB:           db,
 		Repositories: repos,
 		Auth:         auth,
+		Webhooks:     webhooks.New(&repos.Webhook, logger),
 	})
 }
