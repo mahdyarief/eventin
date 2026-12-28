@@ -175,7 +175,8 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("reseed: %v", err)
 	}
 
-	server, err := newServer(&app.Application{Config: cfg, Logger: logger, DB: db, Repositories: repos, Auth: auth})
+	application := &app.Application{Config: cfg, Logger: logger, DB: db, Repositories: repos, Auth: auth}
+	server, err := newServer(application)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,6 +325,8 @@ func TestIntegration(t *testing.T) {
 	testAdminAccessFlow(t, server, db, &repos.Access, superToken, userToken, userEmail,
 		func() string { return signIn(userEmail, userPass)["access_token"].(string) })
 	testAdminCreateUser(t, server, db, superToken,
+		func(email, password string) string { return signIn(email, password)["access_token"].(string) })
+	testDeleteAccount(t, application, db, server, superToken,
 		func(email, password string) string { return signIn(email, password)["access_token"].(string) })
 
 	// Signing out revokes the access token.

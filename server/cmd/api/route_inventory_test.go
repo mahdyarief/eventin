@@ -21,14 +21,15 @@ var signedInOnly = map[string]string{
 	"GET /api/v1/me/series/:id/people/:person_ref": "the caller's own series",
 	"POST /api/v1/me/series/:id/people/:person_ref/materials/:material_id/open":     "the caller's own series",
 	"GET /api/v1/me/series/:id/people/:person_ref/certificates/:certificate_id/pdf": "the caller's own series",
-	"GET /api/v1/manage/events":                  "the repository keeps events the caller staffs unless global events.view",
-	"GET /api/v1/attendees":                      "requireDirectoryAccess: managers or global attendees.view",
-	"GET /api/v1/attendees/history":              "requireDirectoryAccess: managers or global attendees.view",
-	"GET /api/v1/email-jobs/history":             "managers or global reports.view; per-event filter uses authorizeEventIn",
-	"GET /api/v1/events/:id/checkins/search":     "event_staff or global check-in (globalCheckinRole)",
-	"POST /api/v1/events/:id/checkins":           "loadStaffAccessTx: event_staff or global check-in role",
-	"POST /api/v1/events/:id/checkins/checkout":  "loadStaffAccessTx: event_staff or global check-in role",
-	"POST /api/v1/events/:id/consumption/redeem": "loadStaffAccessTx: event_staff or global check-in role",
+	"POST /api/v1/me/delete-account":                                                "the caller's own account",
+	"GET /api/v1/manage/events":                                                     "the repository keeps events the caller staffs unless global events.view",
+	"GET /api/v1/attendees":                                                         "requireDirectoryAccess: managers or global attendees.view",
+	"GET /api/v1/attendees/history":                                                 "requireDirectoryAccess: managers or global attendees.view",
+	"GET /api/v1/email-jobs/history":                                                "managers or global reports.view; per-event filter uses authorizeEventIn",
+	"GET /api/v1/events/:id/checkins/search":                                        "event_staff or global check-in (globalCheckinRole)",
+	"POST /api/v1/events/:id/checkins":                                              "loadStaffAccessTx: event_staff or global check-in role",
+	"POST /api/v1/events/:id/checkins/checkout":                                     "loadStaffAccessTx: event_staff or global check-in role",
+	"POST /api/v1/events/:id/consumption/redeem":                                    "loadStaffAccessTx: event_staff or global check-in role",
 }
 
 var eventGuards = map[string]bool{"authorizeEvent": true, "authorizeEventID": true, "authorizeEventIn": true}
@@ -47,7 +48,7 @@ type route struct {
 
 func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
 	guarded := eventHandlersCallingGuards(t)
-	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go")
+	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go", "privacy_routes.go")
 	if len(routes) < 100 {
 		t.Fatalf("found only %d routes; the parser no longer matches routes.go", len(routes))
 	}

@@ -9,6 +9,7 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { signOut } from '@/lib/auth/email-auth'
 
 import { schedule } from './event-time'
+import { DeleteAccountSection } from './DeleteAccountSection'
 import { MemberSeriesSection } from './MemberSeriesSection'
 import { PublicShell } from './public-shell'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
@@ -122,6 +123,7 @@ export function MemberPage() {
         }
       />
       {renderTickets()}
+      {user?.email && <DeleteAccountSection email={user.email} />}
     </PublicShell>
   )
 }

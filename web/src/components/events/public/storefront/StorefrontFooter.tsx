@@ -2,6 +2,8 @@ import { Link } from '@tanstack/react-router'
 
 import { contactLink } from '@/lib/contact-link'
 
+const linkClass = 'underline-offset-4 hover:underline'
+
 export function StorefrontFooter({ contact }: { contact?: string }) {
   const contactURL = contact && contactLink(contact)
   return (
@@ -18,9 +20,17 @@ export function StorefrontFooter({ contact }: { contact?: string }) {
           )}
         </p>
       )}
-      <Link to="/member" className="font-bold text-primary underline-offset-4 hover:underline">
-        Tiket saya
-      </Link>
+      <nav aria-label="Tautan kaki halaman" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link to="/privasi" className={linkClass}>
+          Privasi
+        </Link>
+        <Link to="/ketentuan" className={linkClass}>
+          Ketentuan
+        </Link>
+        <Link to="/member" className={'font-bold text-primary ' + linkClass}>
+          Tiket saya
+        </Link>
+      </nav>
     </footer>
   )
 }

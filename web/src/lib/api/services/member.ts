@@ -1,5 +1,6 @@
 import type { ApiItemResponse } from '@/types/api'
 import { api } from '../client-fetch'
+import type { DeleteAccountDto } from '../dtos/member'
 import type { PublicEvent, Ticket } from './public-events'
 
 export type MemberTicket = {
@@ -20,4 +21,5 @@ export const memberServices = {
       path + '/' + encodeURIComponent(slug) + '/replace',
       registrationId ? { registration_id: registrationId } : undefined,
     ),
+  deleteAccount: (body: DeleteAccountDto) => api.post('/api/v1/me/delete-account', body),
 }
