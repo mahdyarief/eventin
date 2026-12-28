@@ -12,9 +12,10 @@ import (
 )
 
 type monitorTotals struct {
-	Registered int
-	CheckedIn  int
-	CheckedOut int
+	Registered      int
+	WaitlistOffered int
+	CheckedIn       int
+	CheckedOut      int
 }
 
 type gateScanCounts struct {
@@ -32,10 +33,11 @@ type gateCheckInCount struct {
 }
 
 func remainingQuota(capacity, registered int) int {
-	if capacity <= registered {
-		return 0
-	}
-	return capacity - registered
+	return models.ComputeSeatAvailability(capacity, registered, 0).Bookable
+}
+
+func everCheckedInCount(checkedIn, checkedOut int) int {
+	return checkedIn + checkedOut
 }
 
 func notCheckedInCount(registered, checkedIn, checkedOut int) int {
@@ -97,10 +99,11 @@ func finalizeSessionStats(items []models.SessionMonitorStat) []models.SessionMon
 	out := make([]models.SessionMonitorStat, len(items))
 	for i, s := range items {
 		s.Gate = normalizeGateName(s.Gate)
+		s.EverCheckedIn = everCheckedInCount(s.CheckedIn, s.CheckedOut)
 		s.NotCheckedIn = notCheckedInCount(s.Registered, s.CheckedIn, s.CheckedOut)
-		s.AttendanceRate = roundPercentage(s.CheckedIn, s.Registered)
+		s.AttendanceRate = roundPercentage(s.EverCheckedIn, s.Registered)
 		if s.Capacity != nil {
-			rem := remainingQuota(*s.Capacity, s.Registered)
+			rem := models.ComputeSeatAvailability(*s.Capacity, s.Registered, s.WaitlistOffered).Bookable
 			s.RemainingQuota = &rem
 		}
 		out[i] = s
@@ -122,20 +125,25 @@ func buildEventMonitor(
 	if staff == nil {
 		staff = []models.StaffMonitorStat{}
 	}
+	seats := models.ComputeSeatAvailability(capacity, totals.Registered, totals.WaitlistOffered)
+	everCheckedIn := everCheckedInCount(totals.CheckedIn, totals.CheckedOut)
 	return models.EventMonitor{
-		EventID:        eventID,
-		Timezone:       normalizeReportTimezone(timezone),
-		Capacity:       capacity,
-		Registered:     totals.Registered,
-		CheckedIn:      totals.CheckedIn,
-		CheckedOut:     totals.CheckedOut,
-		NotCheckedIn:   notCheckedInCount(totals.Registered, totals.CheckedIn, totals.CheckedOut),
-		RemainingQuota: remainingQuota(capacity, totals.Registered),
-		AttendanceRate: roundPercentage(totals.CheckedIn, totals.Registered),
-		Sessions:       finalizeSessionStats(sessions),
-		Gates:          mergeGateStats(gateCheckIns, gateScans),
-		Staff:          staff,
-		GeneratedAt:    generatedAt.UTC(),
+		EventID:         eventID,
+		Timezone:        normalizeReportTimezone(timezone),
+		Capacity:        seats.Capacity,
+		Registered:      seats.Registered,
+		WaitlistOffered: seats.WaitlistOffered,
+		CheckedIn:       totals.CheckedIn,
+		CheckedOut:      totals.CheckedOut,
+		EverCheckedIn:   everCheckedIn,
+		NotCheckedIn:    notCheckedInCount(totals.Registered, totals.CheckedIn, totals.CheckedOut),
+		RemainingQuota:  seats.Bookable,
+		Bookable:        seats.Bookable,
+		AttendanceRate:  roundPercentage(everCheckedIn, totals.Registered),
+		Sessions:        finalizeSessionStats(sessions),
+		Gates:           mergeGateStats(gateCheckIns, gateScans),
+		Staff:           staff,
+		GeneratedAt:     generatedAt.UTC(),
 	}
 }
 
@@ -169,14 +177,16 @@ func (r *EventRepository) queryMonitorTotals(ctx context.Context, eventID uuid.U
 		SELECT
 			count(*)::int,
 			count(*) FILTER (WHERE c.status = 'checked_in')::int,
-			count(*) FILTER (WHERE c.status = 'checked_out')::int
+			count(*) FILTER (WHERE c.status = 'checked_out')::int,
+			(SELECT count(*)::int FROM waitlist_entries w
+			 WHERE w.event_id = $1 AND `+activeWaitlistOfferCondition+`)
 		FROM registrations r
 		LEFT JOIN tickets t ON t.registration_id = r.id
 		LEFT JOIN checkins c ON c.ticket_id = t.id
 		WHERE r.event_id = $1
 			AND r.approval_status = 'approved'
 			AND r.cancelled_at IS NULL
-	`, eventID).Scan(&t.Registered, &t.CheckedIn, &t.CheckedOut)
+	`, eventID).Scan(&t.Registered, &t.CheckedIn, &t.CheckedOut, &t.WaitlistOffered)
 	return t, err
 }
 
@@ -195,6 +205,15 @@ func (r *EventRepository) querySessionMonitorStats(ctx context.Context, eventID 
 				AND r.approval_status = 'approved'
 				AND r.cancelled_at IS NULL
 			GROUP BY r.session_id
+		),
+		session_offers AS (
+			SELECT
+				w.session_id,
+				count(*)::int AS waitlist_offered
+			FROM waitlist_entries w
+			WHERE w.event_id = $1
+				AND `+activeWaitlistOfferCondition+`
+			GROUP BY w.session_id
 		)
 		SELECT
 			s.id,
@@ -202,10 +221,12 @@ func (r *EventRepository) querySessionMonitorStats(ctx context.Context, eventID 
 			s.gate,
 			s.capacity,
 			COALESCE(sr.registered, 0)::int,
+			COALESCE(so.waitlist_offered, 0)::int,
 			COALESCE(sr.checked_in, 0)::int,
 			COALESCE(sr.checked_out, 0)::int
 		FROM event_sessions s
 		LEFT JOIN session_regs sr ON sr.session_id = s.id
+		LEFT JOIN session_offers so ON so.session_id = s.id
 		WHERE s.event_id = $1
 		UNION ALL
 		SELECT
@@ -213,18 +234,19 @@ func (r *EventRepository) querySessionMonitorStats(ctx context.Context, eventID 
 			'',
 			'',
 			NULL::int,
-			sr.registered,
-			sr.checked_in,
-			sr.checked_out
-		FROM session_regs sr
-		WHERE sr.session_id IS NULL
+			COALESCE((SELECT registered FROM session_regs WHERE session_id IS NULL), 0)::int,
+			COALESCE((SELECT waitlist_offered FROM session_offers WHERE session_id IS NULL), 0)::int,
+			COALESCE((SELECT checked_in FROM session_regs WHERE session_id IS NULL), 0)::int,
+			COALESCE((SELECT checked_out FROM session_regs WHERE session_id IS NULL), 0)::int
+		WHERE EXISTS (SELECT 1 FROM session_regs WHERE session_id IS NULL)
+		   OR EXISTS (SELECT 1 FROM session_offers WHERE session_id IS NULL)
 	`, eventID)
 	if err != nil {
 		return nil, err
 	}
 	return collectRows(rows, func(row rowScanner) (models.SessionMonitorStat, error) {
 		var s models.SessionMonitorStat
-		err := row.Scan(&s.SessionID, &s.Title, &s.Gate, &s.Capacity, &s.Registered, &s.CheckedIn, &s.CheckedOut)
+		err := row.Scan(&s.SessionID, &s.Title, &s.Gate, &s.Capacity, &s.Registered, &s.WaitlistOffered, &s.CheckedIn, &s.CheckedOut)
 		return s, err
 	})
 }

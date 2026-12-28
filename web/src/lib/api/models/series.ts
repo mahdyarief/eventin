@@ -24,6 +24,8 @@ export interface EventSeries {
   description: string
   syllabus?: string
   is_public?: boolean
+  effective_visibility?: 'public' | 'hidden'
+  visibility_reason?: string
   certificate_threshold_percent: number
   certificate_enabled: boolean
   certificate_signer_name: string

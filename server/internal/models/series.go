@@ -13,7 +13,26 @@ const (
 	DefaultCertificateThresholdPercent = 75
 	MinCertificateThresholdPercent     = 1
 	MaxCertificateThresholdPercent     = 100
+
+	SeriesVisibilityPublic = "public"
+	SeriesVisibilityHidden = "hidden"
+
+	SeriesVisibilityReasonPublic            = "public"
+	SeriesVisibilityReasonDisabled          = "series_hidden"
+	SeriesVisibilityReasonHasPrivateMeeting = "has_private_non_draft_meeting"
 )
+
+// ResolveSeriesEffectiveVisibility computes whether a series is effectively visible
+// on public routes and explains why it is hidden when applicable.
+func ResolveSeriesEffectiveVisibility(isPublic, hasNonDraftPrivate bool) (visibility, reason string) {
+	if !isPublic {
+		return SeriesVisibilityHidden, SeriesVisibilityReasonDisabled
+	}
+	if hasNonDraftPrivate {
+		return SeriesVisibilityHidden, SeriesVisibilityReasonHasPrivateMeeting
+	}
+	return SeriesVisibilityPublic, SeriesVisibilityReasonPublic
+}
 
 // EventSeries groups recurring or linked events (e.g. kajian berseri)
 // for cross-event attendance tracking and certificate issuance.
@@ -25,6 +44,8 @@ type EventSeries struct {
 	Description                 string            `json:"description"`
 	Syllabus                    string            `json:"syllabus"`
 	IsPublic                    bool              `json:"is_public"`
+	EffectiveVisibility         string            `json:"effective_visibility"`
+	VisibilityReason            string            `json:"visibility_reason"`
 	CertificateThresholdPercent int               `json:"certificate_threshold_percent"`
 	CertificateEnabled          bool              `json:"certificate_enabled"`
 	CertificateSignerName       string            `json:"certificate_signer_name"`

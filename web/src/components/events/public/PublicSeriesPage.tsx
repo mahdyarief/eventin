@@ -168,7 +168,8 @@ function MeetingCard({
   opening: boolean
   onOpenMaterial: (material: PortalSeriesMaterial) => void
 }) {
-  const canRegister = isMeetingRegistrable(meeting.registration_state, meeting.phase)
+  const isArchived = Boolean(meeting.is_archived || meeting.status === 'archived')
+  const canRegister = !isArchived && isMeetingRegistrable(meeting.registration_state, meeting.phase)
   const pdfCount = meeting.materials.filter((m) => m.material_type === 'pdf').length
   const recordingCount = meeting.materials.filter((m) => m.material_type === 'recording').length
 
@@ -181,6 +182,7 @@ function MeetingCard({
             <Badge variant={meeting.phase === 'cancelled' ? 'destructive' : 'secondary'}>
               {phaseLabel(meeting.phase)}
             </Badge>
+            {isArchived && <Badge variant="outline">Arsip</Badge>}
             <span className="text-xs font-medium text-[#526c66]">
               {readableReason(meeting.reason) || meeting.registration_state}
             </span>
@@ -204,13 +206,20 @@ function MeetingCard({
               </span>
             )}
           </div>
+          {isArchived && (
+            <p className="text-xs text-[#526c66]">
+              Pertemuan telah diarsipkan. Ringkasan dan materi yang diizinkan tersedia di bawah.
+            </p>
+          )}
         </div>
 
-        <Button asChild variant={canRegister ? 'primary' : 'outline'} size="sm">
-          <Link to="/e/$slug" params={{ slug: meeting.slug }}>
-            {canRegister ? 'Daftar' : 'Lihat detail'}
-          </Link>
-        </Button>
+        {!isArchived && (
+          <Button asChild variant={canRegister ? 'primary' : 'outline'} size="sm">
+            <Link to="/e/$slug" params={{ slug: meeting.slug }}>
+              {canRegister ? 'Daftar' : 'Lihat detail'}
+            </Link>
+          </Button>
+        )}
       </div>
 
       <div className="mt-4 space-y-2 border-t border-[#e5ede9] pt-4">

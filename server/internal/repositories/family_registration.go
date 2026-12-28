@@ -53,7 +53,7 @@ func checkContactQuota(allowFamily bool, configuredMax, existing, requested int)
 }
 
 func checkEventQuota(capacity, registered, requested int) error {
-	remaining := capacity - registered
+	remaining := models.ComputeSeatAvailability(capacity, registered, 0).Bookable
 	if remaining <= 0 {
 		return apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
 	}
