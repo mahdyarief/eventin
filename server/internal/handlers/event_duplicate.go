@@ -13,6 +13,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/eventcustom"
 	"eventin/internal/lib/permission"
 	"eventin/internal/lib/sanitize"
 	"eventin/internal/models"
@@ -248,7 +249,7 @@ func buildRecurringEvents(source models.Event, req recurrenceRequest) ([]models.
 }
 
 func (h *EventHandler) copyBannerFile(sourceBanner string) (string, error) {
-	if sourceBanner == "" || !bannerFilenamePattern.MatchString(sourceBanner) {
+	if sourceBanner == "" || !eventcustom.BannerFilenamePattern.MatchString(sourceBanner) {
 		return "", nil
 	}
 	dir := h.bannerDir()
