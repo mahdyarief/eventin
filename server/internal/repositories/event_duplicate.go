@@ -125,11 +125,11 @@ const insertDraftCloneQuery = `
 			registration_opens_at, registration_closes_at, capacity,
 			enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate,
 			allow_family_registration, max_tickets_per_contact,
-			waitlist_offer_hours, is_private, require_approval, allow_reentry,
+			waitlist_offer_hours, is_private, is_series, require_approval, allow_reentry,
 			consumption_enabled, consumption_portions_per_person, consumption_field_key, consumption_note,
 			status, banner_file, description_html,
 			theme_color, cta_text, extra_links, ticket_holder_info
-		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34)
+		) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35)
 		RETURNING id`
 
 func draftCloneArgs(e models.Event, slug string) []any {
@@ -141,7 +141,7 @@ func draftCloneArgs(e models.Event, slug string) []any {
 		e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity,
 		e.EnableAreaQuota, e.IkhwanCapacity, e.AkhwatCapacity, e.IkhwanGate, e.AkhwatGate,
 		e.AllowFamilyRegistration, maxTickets,
-		offerHours, e.IsPrivate, e.RequireApproval, e.AllowReentry,
+		offerHours, e.IsPrivate, e.IsSeries, e.RequireApproval, e.AllowReentry,
 		e.ConsumptionEnabled, portionsPerPerson, e.ConsumptionFieldKey, e.ConsumptionNote,
 		models.EventStatusDraft, e.BannerFile, e.DescriptionHTML,
 		e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo,

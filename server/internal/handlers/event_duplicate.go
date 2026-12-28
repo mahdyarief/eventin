@@ -80,6 +80,7 @@ func cloneEventBase(source models.Event) models.Event {
 		Capacity:           source.Capacity,
 		WaitlistOfferHours: source.WaitlistOfferHours,
 		IsPrivate:          source.IsPrivate,
+		IsSeries:           source.IsSeries,
 		RequireApproval:    source.RequireApproval,
 		AllowReentry:       source.AllowReentry,
 		Status:             models.EventStatusDraft,
@@ -357,6 +358,7 @@ func (h *EventHandler) CreateRecurrences(c fiber.Ctx) error {
 		return err
 	}
 	for i := range clones {
+		clones[i].IsSeries = true
 		clones[i].Sessions = shiftEventSessions(sourceSessions, clones[i].StartsAt.Sub(source.StartsAt))
 		clones[i].FormFields = cloneFormFields(sourceFields)
 	}
