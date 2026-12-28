@@ -1,5 +1,6 @@
 import {
   IconAward,
+  IconBook,
   IconCategory,
   IconCalendarEvent,
   IconMail,
@@ -87,6 +88,13 @@ const NAV_ACCESS: NavMainItem = {
   items: [],
 }
 
+const NAV_DOCS: NavMainItem = {
+  title: 'Dokumentasi',
+  url: '/system/docs',
+  icon: IconBook,
+  items: [],
+}
+
 /** A menu item and the permission it needs; no permission means every user. */
 type GatedItem = { item: NavMainItem; permission?: string }
 type GatedGroup = { title: string; items: GatedItem[] }
@@ -116,6 +124,7 @@ const GATED_GROUPS: GatedGroup[] = [
     items: [
       { item: NAV_SETTINGS, permission: PERMISSIONS.SETTINGS_MANAGE },
       { item: NAV_ACCESS, permission: PERMISSIONS.USERS_VIEW },
+      { item: NAV_DOCS },
       { item: NAV_PUBLIC },
     ],
   },
