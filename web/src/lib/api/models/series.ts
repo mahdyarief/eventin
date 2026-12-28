@@ -166,19 +166,24 @@ export interface SeriesRecurrencePreviewItem {
   title: string
   slug: string
   starts_at: ISO8601DateString
+  local_date?: string
   timezone: string
   registration_opens_at?: ISO8601DateString | null
   registration_closes_at?: ISO8601DateString | null
   sessions_count?: number
-  conflict?: string
+  conflict: boolean
+  conflict_reason?: string
   position: number
 }
 
 export interface SeriesRecurrencePreview {
   source_event_id: string
-  source_title?: string
+  frequency?: string
+  interval?: number
+  count?: number
+  timezone?: string
   preview_hash: string
-  has_conflict?: boolean
+  has_conflicts: boolean
   items: SeriesRecurrencePreviewItem[]
 }
 

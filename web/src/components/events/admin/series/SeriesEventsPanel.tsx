@@ -14,6 +14,16 @@ import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -38,6 +48,22 @@ interface SeriesEventsPanelProps {
   series: EventSeries
 }
 
+type PendingConfirm =
+  | { kind: 'remove'; eventId: string; title: string; isLast: boolean }
+  | { kind: 'reopen'; item: EventSeriesItem }
+  | null
+
+function confirmDescription(pendingConfirm: PendingConfirm): string {
+  if (!pendingConfirm) return ''
+  if (pendingConfirm.kind === 'reopen') {
+    return `Status selesai untuk "${pendingConfirm.item.title}" akan dibuka kembali. Status absen peserta pada pertemuan ini berubah menjadi berlangsung.`
+  }
+  if (pendingConfirm.isLast) {
+    return `"${pendingConfirm.title}" adalah acara terakhir di seri ini. Melepasnya membuat jumlah sesi dinilai (Y) menjadi 0.`
+  }
+  return `Melepas "${pendingConfirm.title}" dapat mengubah jumlah sesi dinilai (Y) dan kelayakan sertifikat.`
+}
+
 export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   const profileQuery = useQuery(queries.auth.profile())
   const user = profileQuery.data?.data
@@ -46,6 +72,9 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   const setEventsMut = useMutation(seriesQueries.setEvents())
   const completionMut = useMutation(seriesQueries.setEventCompletion())
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [syncedSeriesId, setSyncedSeriesId] = useState<string | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null)
   const [onlyPendingClose, setOnlyPendingClose] = useState(false)
   const [recurrenceOpen, setRecurrenceOpen] = useState(false)
 
@@ -57,8 +86,16 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
 
   useEffect(() => {
     if (!detailLoaded) return
-    setSelectedIds(initialIds)
-  }, [series.id, detailLoaded, initialIds])
+    if (syncedSeriesId !== series.id) {
+      setSyncedSeriesId(series.id)
+      setSelectedIds(initialIds)
+      setDirty(false)
+      return
+    }
+    if (!dirty) {
+      setSelectedIds(initialIds)
+    }
+  }, [series.id, detailLoaded, initialIds, syncedSeriesId, dirty])
 
   const allEvents = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data])
   const eventMap = useMemo(() => new Map(allEvents.map((ev) => [ev.id, ev])), [allEvents])
@@ -91,6 +128,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
     const next = [...selectedIds]
     const [item] = next.splice(index, 1)
     next.splice(target, 0, item)
+    setDirty(true)
     setSelectedIds(next)
   }
 
@@ -100,12 +138,13 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
       toast.error('Pertemuan yang sudah ditandai selesai tidak dapat dilepas.')
       return
     }
-    const msg =
-      selectedIds.length === 1
-        ? 'Ini adalah acara terakhir di seri ini. Melepasnya membuat jumlah sesi dinilai (Y) menjadi 0. Lanjutkan?'
-        : 'Melepas pertemuan ini dapat mengubah jumlah sesi dinilai (Y) dan kelayakan sertifikat. Lanjutkan?'
-    if (!window.confirm(msg)) return
-    setSelectedIds((prev) => prev.filter((item) => item !== id))
+    const title = eventMap.get(id)?.title ?? linked?.title ?? 'acara ini'
+    setPendingConfirm({
+      kind: 'remove',
+      eventId: id,
+      title,
+      isLast: selectedIds.length === 1,
+    })
   }
 
   const add = (id: string) => {
@@ -114,6 +153,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
       toast.error(`Acara ini sudah terhubung ke seri "${owner.seriesTitle}".`)
       return
     }
+    setDirty(true)
     setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
@@ -122,21 +162,16 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
     setEventsMut.mutate(
       { id: series.id, eventIds: selectedIds, expectedUpdatedAt: series.updated_at },
       {
-        onSuccess: () => toast.success('Urutan pertemuan seri berhasil diperbarui.'),
+        onSuccess: () => {
+          setDirty(false)
+          toast.success('Urutan pertemuan seri berhasil diperbarui.')
+        },
         onError: (err) => toast.error(axiosErrorMessage(err)),
       },
     )
   }
 
-  const handleToggleCompletion = (item: EventSeriesItem, completed: boolean) => {
-    if (
-      !completed &&
-      !window.confirm(
-        `Buka kembali status selesai untuk "${item.title}"? Status absen peserta pada pertemuan ini akan berubah menjadi berlangsung.`,
-      )
-    ) {
-      return
-    }
+  const submitCompletion = (item: EventSeriesItem, completed: boolean) => {
     completionMut.mutate(
       {
         id: series.id,
@@ -151,6 +186,26 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
         onError: (err) => toast.error(axiosErrorMessage(err)),
       },
     )
+  }
+
+  const handleToggleCompletion = (item: EventSeriesItem, completed: boolean) => {
+    if (!completed) {
+      setPendingConfirm({ kind: 'reopen', item })
+      return
+    }
+    submitCompletion(item, true)
+  }
+
+  const handleConfirmAction = () => {
+    if (!pendingConfirm) return
+    const action = pendingConfirm
+    setPendingConfirm(null)
+    if (action.kind === 'remove') {
+      setDirty(true)
+      setSelectedIds((prev) => prev.filter((item) => item !== action.eventId))
+      return
+    }
+    submitCompletion(action.item, false)
   }
 
   const visibleIds = useMemo(() => {
@@ -392,6 +447,33 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
           onClose={() => setRecurrenceOpen(false)}
         />
       ) : null}
+
+      <AlertDialog
+        open={pendingConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingConfirm(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingConfirm?.kind === 'reopen'
+                ? 'Buka kembali status selesai?'
+                : 'Lepas pertemuan dari seri?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{confirmDescription(pendingConfirm)}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              variant={pendingConfirm?.kind === 'remove' ? 'destructive' : 'primary'}
+              onClick={handleConfirmAction}
+            >
+              {pendingConfirm?.kind === 'reopen' ? 'Buka kembali' : 'Lepas'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   )
 }
