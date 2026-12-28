@@ -7,6 +7,13 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EmailJob, EmailJobKind, EmailJobStatus } from '@/lib/api/models/email'
 import { queries } from '@/lib/api/queries'
@@ -23,9 +30,7 @@ import {
 } from '@/lib/email-job-labels'
 
 const PAGE_SIZE = 20
-
-const selectClassName =
-  'h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-ring/30 focus-visible:ring-[3px] focus-visible:outline-none'
+const ALL_VALUE = '__all__'
 
 export function EmailHistoryPage() {
   const profile = useQuery(queries.auth.profile())
@@ -154,40 +159,48 @@ export function EmailHistoryPage() {
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
             Jenis email
-            <select
-              className={selectClassName}
-              value={kind ?? ''}
-              onChange={(e) => {
-                setKind((e.target.value || undefined) as EmailJobKind | undefined)
+            <Select
+              value={kind ?? ALL_VALUE}
+              onValueChange={(value) => {
+                setKind(value === ALL_VALUE ? undefined : (value as EmailJobKind))
                 setOffset(0)
               }}
             >
-              <option value="">Semua jenis</option>
-              {EMAIL_JOB_KIND_OPTIONS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>Semua jenis</SelectItem>
+                {EMAIL_JOB_KIND_OPTIONS.map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
 
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
             Acara
-            <select
-              className={selectClassName}
-              value={eventId}
-              onChange={(e) => {
-                setEventId(e.target.value)
+            <Select
+              value={eventId || ALL_VALUE}
+              onValueChange={(value) => {
+                setEventId(value === ALL_VALUE ? '' : value)
                 setOffset(0)
               }}
             >
-              <option value="">Semua acara</option>
-              {managedEvents.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.title}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>Semua acara</SelectItem>
+                {managedEvents.map((event) => (
+                  <SelectItem key={event.id} value={event.id}>
+                    {event.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
 
           <form onSubmit={handleSearchSubmit} className="grid gap-1 text-xs font-medium">

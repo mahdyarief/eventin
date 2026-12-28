@@ -5,12 +5,20 @@ import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useDebounce } from '@/hooks/use-debounce'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, ScanLogMethod, ScanLogStatus } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
 const pageSize = 20
+const ALL_VALUE = '__all__'
 
 const statusMeta: Record<
   ScanLogStatus,
@@ -74,21 +82,25 @@ export default function ScanLogsPanel({ event }: { event: ManagedEvent }) {
       <div className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm font-medium">
           Status
-          <select
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as ScanLogStatus | '')
+          <Select
+            value={status || ALL_VALUE}
+            onValueChange={(value) => {
+              setStatus(value === ALL_VALUE ? '' : (value as ScanLogStatus))
               resetPage()
             }}
-            className="h-9 rounded-md border bg-background px-2.5 text-sm font-normal"
           >
-            <option value="">Semua status</option>
-            {(Object.keys(statusMeta) as ScanLogStatus[]).map((key) => (
-              <option key={key} value={key}>
-                {statusMeta[key].label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="font-normal">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_VALUE}>Semua status</SelectItem>
+              {(Object.keys(statusMeta) as ScanLogStatus[]).map((key) => (
+                <SelectItem key={key} value={key}>
+                  {statusMeta[key].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
         <label className="grid gap-1 text-sm font-medium">
           Gerbang
@@ -105,41 +117,49 @@ export default function ScanLogsPanel({ event }: { event: ManagedEvent }) {
         {(sessions.data?.length ?? 0) > 0 && (
           <label className="grid gap-1 text-sm font-medium">
             Sesi
-            <select
-              value={sessionId}
-              onChange={(e) => {
-                setSessionId(e.target.value)
+            <Select
+              value={sessionId || ALL_VALUE}
+              onValueChange={(value) => {
+                setSessionId(value === ALL_VALUE ? '' : value)
                 resetPage()
               }}
-              className="h-9 rounded-md border bg-background px-2.5 text-sm font-normal"
             >
-              <option value="">Semua sesi</option>
-              {sessions.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="font-normal">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>Semua sesi</SelectItem>
+                {sessions.data?.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.title}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         )}
         {isManager && (staff.data?.length ?? 0) > 0 && (
           <label className="grid gap-1 text-sm font-medium">
             Petugas
-            <select
-              value={staffId}
-              onChange={(e) => {
-                setStaffId(e.target.value)
+            <Select
+              value={staffId || ALL_VALUE}
+              onValueChange={(value) => {
+                setStaffId(value === ALL_VALUE ? '' : value)
                 resetPage()
               }}
-              className="h-9 rounded-md border bg-background px-2.5 text-sm font-normal"
             >
-              <option value="">Semua petugas</option>
-              {staff.data?.map((s) => (
-                <option key={s.user_id} value={s.user_id}>
-                  {s.email}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger className="font-normal">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>Semua petugas</SelectItem>
+                {staff.data?.map((s) => (
+                  <SelectItem key={s.user_id} value={s.user_id}>
+                    {s.email}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
         )}
       </div>

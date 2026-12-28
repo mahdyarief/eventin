@@ -14,10 +14,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventStaffAssignment } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+
+const ALL_SESSIONS = '__all__'
 
 export default function StaffForm({ eventId, onDone }: { eventId: string; onDone: () => void }) {
   const assign = useMutation(adminEventQueries.assign(eventId))
@@ -196,17 +205,24 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
             {sessionList.length > 0 && (
               <label className="grid gap-2 text-sm font-medium">
                 Sesi tugas (opsional)
-                <select
-                  {...form.field('assigned_session_id')}
-                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                <Select
+                  value={form.values.assigned_session_id || ALL_SESSIONS}
+                  onValueChange={(value) =>
+                    form.setValue('assigned_session_id', value === ALL_SESSIONS ? '' : value)
+                  }
                 >
-                  <option value="">Semua sesi</option>
-                  {sessionList.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger size="lg" className="font-normal">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_SESSIONS}>Semua sesi</SelectItem>
+                    {sessionList.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </label>
             )}
             {assign.error && (

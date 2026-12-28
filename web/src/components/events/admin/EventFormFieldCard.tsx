@@ -11,6 +11,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
   FORM_FIELD_TYPE_LABELS,
   OPTION_FIELD_TYPES,
   type ConditionOperator,
@@ -20,8 +27,7 @@ import {
 
 import { slugifyFieldKey, type DraftFormField } from './event-form-draft'
 
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20'
+const NONE_VALUE = '__none__'
 
 export function EventFormFieldCard({
   item,
@@ -114,11 +120,10 @@ export function EventFormFieldCard({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-xs font-medium">
           Jenis input
-          <select
-            className={selectClass}
+          <Select
             value={item.field_type}
-            onChange={(e) => {
-              const nextType = e.target.value as FormFieldType
+            onValueChange={(value) => {
+              const nextType = value as FormFieldType
               onChange({
                 field_type: nextType,
                 eligibilityOperator:
@@ -129,14 +134,19 @@ export function EventFormFieldCard({
               })
             }}
           >
-            {(Object.entries(FORM_FIELD_TYPE_LABELS) as [FormFieldType, string][]).map(
-              ([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ),
-            )}
-          </select>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.entries(FORM_FIELD_TYPE_LABELS) as [FormFieldType, string][]).map(
+                ([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ),
+              )}
+            </SelectContent>
+          </Select>
         </label>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
           <input
@@ -183,32 +193,42 @@ export function EventFormFieldCard({
         <div className="grid gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-3">
           <label className="grid gap-1 text-xs font-medium">
             Tampilkan jika (show_if)
-            <select
-              className={selectClass}
-              value={item.showIfField}
-              onChange={(e) => onChange({ showIfField: e.target.value })}
+            <Select
+              value={item.showIfField || NONE_VALUE}
+              onValueChange={(value) =>
+                onChange({ showIfField: value === NONE_VALUE ? '' : value })
+              }
             >
-              <option value="">Selalu tampil</option>
-              {otherKeys.map((other) => (
-                <option key={other.field_key} value={other.field_key}>
-                  {other.label || other.field_key}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE_VALUE}>Selalu tampil</SelectItem>
+                {otherKeys.map((other) => (
+                  <SelectItem key={other.field_key} value={other.field_key}>
+                    {other.label || other.field_key}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </label>
           {item.showIfField && (
             <label className="grid gap-1 text-xs font-medium">
               Operator
-              <select
-                className={selectClass}
+              <Select
                 value={item.showIfOperator}
-                onChange={(e) => onChange({ showIfOperator: e.target.value as ConditionOperator })}
+                onValueChange={(value) => onChange({ showIfOperator: value as ConditionOperator })}
               >
-                <option value="eq">Sama dengan</option>
-                <option value="neq">Tidak sama dengan</option>
-                <option value="in">Salah satu (pisah koma)</option>
-                <option value="not_empty">Tidak kosong</option>
-              </select>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="eq">Sama dengan</SelectItem>
+                  <SelectItem value="neq">Tidak sama dengan</SelectItem>
+                  <SelectItem value="in">Salah satu (pisah koma)</SelectItem>
+                  <SelectItem value="not_empty">Tidak kosong</SelectItem>
+                </SelectContent>
+              </Select>
             </label>
           )}
           {showValueInput && (
@@ -227,20 +247,26 @@ export function EventFormFieldCard({
       <div className="grid gap-3 rounded-lg bg-muted/50 p-3 sm:grid-cols-3">
         <label className="grid gap-1 text-xs font-medium">
           Aturan kelayakan
-          <select
-            className={selectClass}
-            value={item.eligibilityOperator}
-            onChange={(e) =>
-              onChange({ eligibilityOperator: e.target.value as '' | EligibilityOperator })
+          <Select
+            value={item.eligibilityOperator || NONE_VALUE}
+            onValueChange={(value) =>
+              onChange({
+                eligibilityOperator: value === NONE_VALUE ? '' : (value as EligibilityOperator),
+              })
             }
           >
-            <option value="">Tidak ada</option>
-            <option value="eq">Harus sama dengan</option>
-            <option value="neq">Tidak boleh sama dengan</option>
-            <option value="in">Harus salah satu (pisah koma)</option>
-            {isNumber && <option value="min">Minimal angka</option>}
-            {isNumber && <option value="max">Maksimal angka</option>}
-          </select>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NONE_VALUE}>Tidak ada</SelectItem>
+              <SelectItem value="eq">Harus sama dengan</SelectItem>
+              <SelectItem value="neq">Tidak boleh sama dengan</SelectItem>
+              <SelectItem value="in">Harus salah satu (pisah koma)</SelectItem>
+              {isNumber && <SelectItem value="min">Minimal angka</SelectItem>}
+              {isNumber && <SelectItem value="max">Maksimal angka</SelectItem>}
+            </SelectContent>
+          </Select>
         </label>
         {item.eligibilityOperator && (
           <>
