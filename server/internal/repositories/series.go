@@ -328,14 +328,6 @@ func (r *EventSeriesRepository) SetEvents(ctx context.Context, seriesID uuid.UUI
 	return r.ListEvents(ctx, seriesID)
 }
 
-type seriesAttendanceRecord struct {
-	email     string
-	name      string
-	eventID   uuid.UUID
-	attended  bool
-	createdAt time.Time
-}
-
 type seriesAttendeeIdentity struct {
 	email string
 	name  string
