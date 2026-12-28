@@ -73,7 +73,7 @@ export function BulkRegisterMeetingFields({
 
       {event.enable_area_quota && (
         <div className="space-y-1.5">
-          <Label htmlFor={`area-${event.id}`}>Area</Label>
+          <Label htmlFor={`area-${event.id}`}>{familyMode ? 'Area peserta utama' : 'Area'}</Label>
           <Select
             value={draft.area}
             onValueChange={(value) =>
@@ -88,6 +88,11 @@ export function BulkRegisterMeetingFields({
               <SelectItem value="akhwat">Akhwat</SelectItem>
             </SelectContent>
           </Select>
+          {familyMode && (
+            <p className="text-xs text-[#526c66]">
+              Area anggota tambahan mengikuti pilihan pada daftar anggota keluarga.
+            </p>
+          )}
         </div>
       )}
 

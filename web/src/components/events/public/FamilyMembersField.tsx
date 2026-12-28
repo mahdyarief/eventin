@@ -13,6 +13,7 @@ interface FamilyMembersFieldProps {
   defaultArea?: '' | 'ikhwan' | 'akhwat'
   ikhwanFull?: boolean
   akhwatFull?: boolean
+  remainingSeats?: number
   onChange: (members: FamilyMemberDraft[]) => void
 }
 
@@ -69,6 +70,7 @@ export function FamilyMembersField({
   defaultArea = '',
   ikhwanFull = false,
   akhwatFull = false,
+  remainingSeats,
   onChange,
 }: FamilyMembersFieldProps) {
   function updateMember(index: number, patch: Partial<FamilyMemberDraft>) {
@@ -83,8 +85,6 @@ export function FamilyMembersField({
     if (!enableAreaQuota) return ''
     if (defaultArea === 'ikhwan' && !ikhwanFull) return 'ikhwan'
     if (defaultArea === 'akhwat' && !akhwatFull) return 'akhwat'
-    if (!ikhwanFull) return 'ikhwan'
-    if (!akhwatFull) return 'akhwat'
     return ''
   }
 
@@ -94,6 +94,8 @@ export function FamilyMembersField({
   }
 
   const canAdd = members.length < maxAdditional
+  const seatShortage = Math.max(0, members.length - maxAdditional)
+  const totalRequested = 1 + members.length
 
   return (
     <div className="space-y-3 rounded-2xl border border-[#dbe5df] bg-[#f7faf8] p-4">
@@ -114,6 +116,17 @@ export function FamilyMembersField({
           Tambah
         </button>
       </div>
+
+      {seatShortage > 0 && (
+        <p
+          role="alert"
+          className="rounded-lg bg-[#fff0ea] p-2.5 text-xs font-medium text-[#982e10]"
+        >
+          {remainingSeats != null && remainingSeats < totalRequested
+            ? `Kursi tersisa hanya ${remainingSeats} (kurang ${seatShortage} kursi untuk ${totalRequested} peserta). Hapus ${seatShortage} anggota tambahan sebelum mengirim.`
+            : `Jumlah peserta melebihi batas ${1 + maxAdditional} tiket per email. Hapus ${seatShortage} anggota tambahan sebelum mengirim.`}
+        </p>
+      )}
 
       {members.length > 0 && (
         <div className="space-y-2.5">
@@ -143,7 +156,7 @@ export function FamilyMembersField({
               </div>
               {enableAreaQuota && (
                 <AreaToggle
-                  value={member.area || defaultArea}
+                  value={member.area}
                   memberNumber={index + 2}
                   ikhwanFull={ikhwanFull}
                   akhwatFull={akhwatFull}

@@ -143,9 +143,7 @@ function useRecordEventView(slug?: string, status?: PublicEvent['status']) {
       return
     }
     recordedKey.current = key
-    mutate(undefined, {
-      onSuccess: () => writeSessionFlag(key),
-    })
+    mutate(undefined, { onSuccess: () => writeSessionFlag(key) })
   }, [slug, status, mutate])
 }
 
@@ -161,7 +159,7 @@ function writeSessionFlag(key: string) {
   try {
     window.sessionStorage.setItem(key, '1')
   } catch {
-    // Ignore storage errors (private browsing, quota).
+    /* ignore storage errors */
   }
 }
 
@@ -210,6 +208,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const maxAdditionalMembers = familyEnabled
     ? Math.max(0, Math.min(event.max_tickets_per_contact ?? 1, remainingSeats) - 1)
     : 0
+  const seatShortage = familyEnabled ? Math.max(0, extraMembers.length - maxAdditionalMembers) : 0
   const attendee = useTextForm(
     { name: user?.name ?? '', email: user?.email ?? '', phone: '' },
     (values) => {
@@ -219,7 +218,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         request.mutate(email)
         return
       }
-      if (!open) return
+      if (!open || seatShortage > 0) return
       const cleanAnswers = collectVisibleAnswers(formFields, answers)
       const mainName = values.name.trim()
       const cleanPhone = values.phone.trim()
@@ -417,24 +416,27 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               onAreaChange={setArea}
             />
           )}
-          {!recovering && familyEnabled && maxAdditionalMembers > 0 && (
-            <FamilyMembersField
-              members={extraMembers}
-              maxAdditional={maxAdditionalMembers}
-              inputClassName={field}
-              enableAreaQuota={Boolean(event.enable_area_quota)}
-              defaultArea={area}
-              ikhwanFull={
-                event.ikhwan_capacity != null &&
-                event.ikhwan_capacity - (event.ikhwan_registered ?? 0) <= 0
-              }
-              akhwatFull={
-                event.akhwat_capacity != null &&
-                event.akhwat_capacity - (event.akhwat_registered ?? 0) <= 0
-              }
-              onChange={setExtraMembers}
-            />
-          )}
+          {!recovering &&
+            familyEnabled &&
+            (maxAdditionalMembers > 0 || extraMembers.length > 0) && (
+              <FamilyMembersField
+                members={extraMembers}
+                maxAdditional={maxAdditionalMembers}
+                inputClassName={field}
+                enableAreaQuota={Boolean(event.enable_area_quota)}
+                defaultArea={area}
+                ikhwanFull={
+                  event.ikhwan_capacity != null &&
+                  event.ikhwan_capacity - (event.ikhwan_registered ?? 0) <= 0
+                }
+                akhwatFull={
+                  event.akhwat_capacity != null &&
+                  event.akhwat_capacity - (event.akhwat_registered ?? 0) <= 0
+                }
+                remainingSeats={remainingSeats}
+                onChange={setExtraMembers}
+              />
+            )}
           {!recovering && formFields.length > 0 && (
             <DynamicFormFields
               fields={formFields}
@@ -445,7 +447,11 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           <RequestError
             error={recovering ? request.error : (familyRegistration.error ?? registration.error)}
           />
-          <button className={primary} style={{ backgroundColor: accentColor }} disabled={busy}>
+          <button
+            className={primary}
+            style={{ backgroundColor: accentColor }}
+            disabled={busy || (!recovering && seatShortage > 0)}
+          >
             {busy ? 'Memproses…' : submitLabel}
           </button>
         </form>
