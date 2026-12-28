@@ -14,10 +14,9 @@ export function schedule(event: PublicEvent) {
   )
 }
 
-export function registrationState(event: PublicEvent) {
+export function registrationState(event: PublicEvent, now = Date.now()) {
   if (event.status === 'cancelled') return 'Dibatalkan'
   if (event.status === 'archived') return 'Diarsipkan'
-  const now = Date.now()
   if (event.status === 'closed' || now >= Date.parse(event.registration_closes_at)) return 'Ditutup'
   if (now < Date.parse(event.registration_opens_at)) return 'Segera dibuka'
   if (event.registered + (event.waitlist_offered ?? 0) >= event.capacity) return 'Kuota penuh'

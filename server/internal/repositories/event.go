@@ -44,7 +44,6 @@ const eventColumns = `
   JOIN checkins c ON c.ticket_id=t.id AND c.status='checked_in' WHERE r.event_id=e.id),
  COALESCE((SELECT sum(pv.view_count) FROM event_page_views pv WHERE pv.event_id=e.id), 0)`
 
-const publicAgendaEvents = `SELECT ` + eventColumns + `, '' FROM events e WHERE e.status IN ('published','closed') AND e.is_private=false`
 const publicEvents = `SELECT ` + eventColumns + `, '' FROM events e WHERE e.status IN ('published','closed','cancelled')`
 const managedEvents = `SELECT ` + eventColumns + `, CASE WHEN u.role='super_user' THEN 'manager' ELSE s.role END
  FROM events e JOIN users u ON u.id=$1
@@ -65,21 +64,26 @@ func eventFields(e *models.Event) []any {
 
 func scanEvent(row rowScanner) (models.Event, error) {
 	var e models.Event
-	err := row.Scan(eventFields(&e)...)
+	return e, eventScanError(row.Scan(eventFields(&e)...))
+}
+
+func eventScanError(err error) error {
 	if errors.Is(err, sql.ErrNoRows) {
-		return e, apperr.New(apperr.KindNotFound, "Acara tidak ditemukan.")
+		return apperr.New(apperr.KindNotFound, "Acara tidak ditemukan.")
 	}
-	return e, err
+	return err
 }
 
 func (r *EventRepository) List(ctx context.Context, user uuid.UUID) ([]models.Event, error) {
-	query := publicAgendaEvents
-	var args []any
-	if user != uuid.Nil {
-		query = managedEvents
-		args = append(args, user)
+	const order = " ORDER BY e.starts_at, e.id"
+	if user == uuid.Nil {
+		rows, err := r.queryContext(ctx, publicAgendaEventsWithSeries+order)
+		if err != nil {
+			return nil, err
+		}
+		return collectRows(rows, scanPublicEvent)
 	}
-	rows, err := r.queryContext(ctx, query+" ORDER BY e.starts_at, e.id", args...)
+	rows, err := r.queryContext(ctx, managedEvents+order, user)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +91,7 @@ func (r *EventRepository) List(ctx context.Context, user uuid.UUID) ([]models.Ev
 }
 
 func (r *EventRepository) Public(ctx context.Context, slug string) (models.Event, error) {
-	e, err := scanEvent(r.queryRowContext(ctx, publicEvents+" AND e.slug=$1", slug))
+	e, err := scanPublicEvent(r.queryRowContext(ctx, publicEventsWithSeries+" AND e.slug=$1", slug))
 	if err != nil {
 		return e, err
 	}

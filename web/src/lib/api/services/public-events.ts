@@ -35,6 +35,8 @@ export interface PublicEvent {
   waitlist_offered?: number
   waitlist_waiting?: number
   is_private?: boolean
+  is_series?: boolean
+  series?: { slug: string; title: string; position: number } | null
   require_approval?: boolean
   status: 'published' | 'closed' | 'cancelled' | 'archived'
   banner_url?: string
