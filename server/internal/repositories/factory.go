@@ -14,6 +14,7 @@ type Repositories struct {
 	Speaker          SpeakerRepository
 	Location         LocationRepository
 	User             UserRepository
+	Access           AccessRepository
 	WhatsAppTemplate WhatsAppTemplateRepository
 	EmailTemplate    EmailTemplateRepository
 	EmailJob         EmailJobRepository
@@ -31,6 +32,7 @@ func New(db *sql.DB, ticketCipher *ticketcrypto.Cipher) Repositories {
 		Speaker:          SpeakerRepository{base},
 		Location:         LocationRepository{base},
 		User:             UserRepository{base},
+		Access:           newAccessRepository(base),
 		WhatsAppTemplate: WhatsAppTemplateRepository{base},
 		EmailTemplate:    EmailTemplateRepository{base},
 		EmailJob:         EmailJobRepository{base},

@@ -46,15 +46,6 @@ func (r *UserRepository) Reconcile(ctx context.Context) error {
 	return err
 }
 
-// SetRole changes a mirrored user's role.
-func (r *UserRepository) SetRole(ctx context.Context, id uuid.UUID, role string) error {
-	res, err := r.execContext(ctx, `UPDATE users SET role = $2, updated_at = now() WHERE id = $1`, id, role)
-	if err != nil {
-		return err
-	}
-	return requireAffected(res, "user")
-}
-
 // Role returns a mirrored user's role.
 func (r *UserRepository) Role(ctx context.Context, id uuid.UUID) (string, error) {
 	var role string

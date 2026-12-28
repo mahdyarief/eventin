@@ -63,9 +63,12 @@ func run() error {
 	// Repairs mirror rows a failed hook left missing or stale.
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	err = repos.User.Reconcile(ctx)
+	if err == nil {
+		err = repos.Access.SyncCatalog(ctx)
+	}
 	cancel()
 	if err != nil {
-		return fmt.Errorf("reconcile users mirror: %w", err)
+		return fmt.Errorf("reconcile users mirror and permissions: %w", err)
 	}
 
 	// Seeding follows Authula because the super user is created through it.
@@ -73,7 +76,7 @@ func run() error {
 		superUser := seeders.SuperUserSeeder{
 			DB:       db,
 			Auth:     auth.CoreServices(),
-			Promote:  promoteSuperUser(&repos.User, mirror),
+			Promote:  promoteSuperUser(&repos.Access, mirror),
 			Email:    cfg.App.SuperUserEmail,
 			Password: cfg.App.SuperUserPassword,
 		}
