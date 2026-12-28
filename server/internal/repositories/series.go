@@ -101,7 +101,7 @@ func (r *EventSeriesRepository) Get(ctx context.Context, id uuid.UUID) (models.E
 	if err != nil {
 		return models.EventSeries{}, err
 	}
-	series.Events = items
+	series.Events = append(make([]models.EventSeriesItem, 0, len(items)), items...)
 	return series, nil
 }
 
