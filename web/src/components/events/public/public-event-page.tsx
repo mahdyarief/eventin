@@ -20,7 +20,7 @@ import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
 import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState, schedule } from './event-time'
 import { EventDescription } from './EventDescription'
-import { EventExtraLinks } from './EventExtraLinks'
+import { EventExtraLinks, EventSeriesLink } from './EventExtraLinks'
 import { EventRundown } from './EventRundown'
 import { FamilyMembersField, type FamilyMemberDraft } from './FamilyMembersField'
 import { FamilyTicketsView } from './FamilyTicketsView'
@@ -111,6 +111,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
                   ),
               )}
             </dl>
+            <EventSeriesLink series={event.series} />
             <EventDescription html={event.description_html} />
             <EventExtraLinks links={event.extra_links} themeColor={event.theme_color} />
             <EventRundown sessions={event.sessions} timezone={event.timezone} />
