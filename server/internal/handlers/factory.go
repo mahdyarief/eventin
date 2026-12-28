@@ -16,6 +16,8 @@ type Handlers struct {
 	EmailJob         *emailJobHandler
 	AdminAccess      *adminAccessHandler
 	Privacy          *privacyHandler
+	APIKey           *apiKeyHandler
+	Webhook          *webhookHandler
 }
 
 func New(app *app.Application) *Handlers {
@@ -33,5 +35,7 @@ func New(app *app.Application) *Handlers {
 		EmailJob:         &emailJobHandler{app: app},
 		AdminAccess:      &adminAccessHandler{app: app},
 		Privacy:          &privacyHandler{app: app},
+		APIKey:           &apiKeyHandler{app: app},
+		Webhook:          &webhookHandler{app: app},
 	}
 }

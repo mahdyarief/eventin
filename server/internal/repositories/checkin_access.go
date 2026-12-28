@@ -62,6 +62,15 @@ func effectiveCheckInGate(access staffAccess, scanGate string) (string, bool) {
 	return assigned, false
 }
 
+// pinGate makes access a gate-only assignment at gate, dropping any session
+// limit, when gate is set (a public check-in link); "" keeps access as is.
+func pinGate(access staffAccess, gate string) staffAccess {
+	if gate == "" {
+		return access
+	}
+	return staffAccess{Role: access.Role, AssignedGate: gate}
+}
+
 func evaluateCheckInAccess(expectedEventID uuid.UUID, access staffAccess, scanGate string, t ticketCheckInMeta) (string, string, string) {
 	gate, gateAllowed := effectiveCheckInGate(access, scanGate)
 	if t.EventID != expectedEventID {

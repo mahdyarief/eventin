@@ -246,6 +246,9 @@ type Scan struct {
 	// GlobalRole is the event role an unassigned caller acts with, from
 	// global check-in permissions; "" refuses unassigned callers.
 	GlobalRole string
+	// FixedGate pins the scan to one gate, overriding the scanner's own
+	// assignment; public check-in links use it.
+	FixedGate string
 }
 
 func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, error) {
@@ -261,6 +264,7 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	if err != nil {
 		return result, err
 	}
+	access = pinGate(access, s.FixedGate)
 	effectiveGate, _ := effectiveCheckInGate(access, s.Gate)
 
 	meta, found, err := lookupTicketMetaTx(ctx, tx, s)

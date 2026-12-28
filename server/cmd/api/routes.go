@@ -215,4 +215,7 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	registerAdminAccessRoutes(v1, h, m)
 	registerPrivacyRoutes(v1, h, m)
 	registerOfflineRoutes(v1, h, m)
+	registerTicketTransferRoutes(v1, h, m)
+	registerTotpCheckinRoutes(v1, h, m)
+	registerIntegrationRoutes(v1, h, m)
 }
