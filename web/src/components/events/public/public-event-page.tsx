@@ -22,7 +22,7 @@ import { registrationState, schedule } from './event-time'
 import { EventDescription } from './EventDescription'
 import { EventExtraLinks } from './EventExtraLinks'
 import { EventRundown } from './EventRundown'
-import { FamilyMembersField } from './FamilyMembersField'
+import { FamilyMembersField, type FamilyMemberDraft } from './FamilyMembersField'
 import { FamilyTicketsView } from './FamilyTicketsView'
 import { InviteCodeField } from './InviteCodeField'
 import { PendingApprovalView } from './PendingApprovalView'
@@ -183,7 +183,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   const inviteToken = fragment.get('invite') ?? ''
   const [mode, setMode] = useState(() => resolveInitialTicketMode(token, waitlistToken, recovery))
   const [answers, setAnswers] = useState<FormAnswers>({})
-  const [extraMembers, setExtraMembers] = useState<string[]>([])
+  const [extraMembers, setExtraMembers] = useState<FamilyMemberDraft[]>([])
   const [sessionId, setSessionId] = useState('')
   const [area, setArea] = useState<'' | 'ikhwan' | 'akhwat'>('')
   const [inviteCode, setInviteCode] = useState('')
@@ -224,12 +224,21 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
       const mainName = values.name.trim()
       const cleanPhone = values.phone.trim()
       if (familyEnabled && extraMembers.length > 0) {
+        const mainArea = event.enable_area_quota ? area : ''
+        const memberItems = [
+          { name: mainName, area: mainArea },
+          ...extraMembers.map((m) => ({
+            name: m.name.trim(),
+            area: event.enable_area_quota ? m.area || area : '',
+          })),
+        ]
         familyRegistration.mutate({
           email,
           phone: cleanPhone,
-          members: [mainName, ...extraMembers.map((m) => m.trim())],
+          members: memberItems.map((m) => m.name),
+          member_items: event.enable_area_quota ? memberItems : undefined,
           session_id: sessionId || null,
-          area: event.enable_area_quota ? area : '',
+          area: mainArea,
           invite_code: inviteToken ? '' : inviteCode.trim(),
           invite_token: inviteToken,
           answers: cleanAnswers,
@@ -404,7 +413,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               event={event}
               sessionId={sessionId}
               area={area}
-              inputClassName={field}
               onSessionChange={setSessionId}
               onAreaChange={setArea}
             />
@@ -414,6 +422,16 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               members={extraMembers}
               maxAdditional={maxAdditionalMembers}
               inputClassName={field}
+              enableAreaQuota={Boolean(event.enable_area_quota)}
+              defaultArea={area}
+              ikhwanFull={
+                event.ikhwan_capacity != null &&
+                event.ikhwan_capacity - (event.ikhwan_registered ?? 0) <= 0
+              }
+              akhwatFull={
+                event.akhwat_capacity != null &&
+                event.akhwat_capacity - (event.akhwat_registered ?? 0) <= 0
+              }
               onChange={setExtraMembers}
             />
           )}

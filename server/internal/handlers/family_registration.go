@@ -27,6 +27,16 @@ func normalizeFamilySettings(e *models.Event) error {
 	return nil
 }
 
+func validateMemberArea(raw string) (string, error) {
+	area := strings.ToLower(strings.TrimSpace(raw))
+	switch area {
+	case "", models.AreaIkhwan, models.AreaAkhwat:
+		return area, nil
+	default:
+		return "", apperr.New(apperr.KindBadRequest, "Pilihan area harus ikhwan atau akhwat.")
+	}
+}
+
 func validateFamilyRegistration(req *models.FamilyRegistration) error {
 	email, err := normalizeEmail(req.Email)
 	if err != nil {
@@ -37,6 +47,42 @@ func validateFamilyRegistration(req *models.FamilyRegistration) error {
 	if len(req.Phone) > 32 {
 		return apperr.New(apperr.KindBadRequest, "Periksa nama dan nomor telepon.")
 	}
+	req.Area, err = validateMemberArea(req.Area)
+	if err != nil {
+		return err
+	}
+
+	if len(req.MemberItems) > 0 {
+		if len(req.MemberItems) > models.MaxTicketsPerContact {
+			return apperr.New(
+				apperr.KindBadRequest,
+				"Maksimal %d anggota per pendaftaran keluarga.",
+				models.MaxTicketsPerContact,
+			)
+		}
+		items := make([]models.FamilyMemberInput, 0, len(req.MemberItems))
+		names := make([]string, 0, len(req.MemberItems))
+		for i, raw := range req.MemberItems {
+			name := strings.TrimSpace(raw.Name)
+			if name == "" || len(name) > 150 {
+				return apperr.New(
+					apperr.KindBadRequest,
+					"Nama anggota ke-%d wajib diisi (maks. 150 karakter).",
+					i+1,
+				)
+			}
+			area, err := validateMemberArea(raw.Area)
+			if err != nil {
+				return err
+			}
+			items = append(items, models.FamilyMemberInput{Name: name, Area: area})
+			names = append(names, name)
+		}
+		req.MemberItems = items
+		req.Members = names
+		return nil
+	}
+
 	if len(req.Members) == 0 {
 		return apperr.New(apperr.KindBadRequest, "Tambahkan minimal satu nama peserta.")
 	}
@@ -92,7 +138,7 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 		creds[i] = repositories.TicketCredential{Token: t.Token, Code: t.Code}
 	}
 
-	groupID, updatedEvent, assigned, err := h.repo().RegisterFamily(c.Context(), slug, req, creds)
+	groupID, updatedEvent, assignments, err := h.repo().RegisterFamily(c.Context(), slug, req, creds)
 	if err != nil {
 		return err
 	}
@@ -102,6 +148,7 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 
 	if event.RequireApproval {
 		for i := range tickets {
+			assigned := assignments[i]
 			tickets[i] = models.Ticket{
 				Name:            req.Members[i],
 				Event:           updatedEvent,
@@ -125,6 +172,7 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 	}
 
 	for i := range tickets {
+		assigned := assignments[i]
 		tickets[i].Name = req.Members[i]
 		tickets[i].Event = updatedEvent
 		tickets[i].SessionID = assigned.SessionID

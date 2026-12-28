@@ -73,3 +73,33 @@ func TestCheckEventQuota(t *testing.T) {
 		})
 	}
 }
+
+func TestExpandFamilyMembers(t *testing.T) {
+	t.Run("member_items overrides area and falls back when empty", func(t *testing.T) {
+		req := models.FamilyRegistration{
+			Area: models.AreaIkhwan,
+			MemberItems: []models.FamilyMemberInput{
+				{Name: "Ayah"},
+				{Name: "Ibu", Area: models.AreaAkhwat},
+			},
+		}
+		items, areas := expandFamilyMembers(req)
+		if len(items) != 2 || len(areas) != 2 {
+			t.Fatalf("unexpected lengths: items=%d areas=%d", len(items), len(areas))
+		}
+		if areas[0] != models.AreaIkhwan || areas[1] != models.AreaAkhwat {
+			t.Fatalf("got areas %v, want [ikhwan akhwat]", areas)
+		}
+	})
+
+	t.Run("backward compatible members uses shared area", func(t *testing.T) {
+		req := models.FamilyRegistration{
+			Members: []string{"Ayah", "Putra"},
+			Area:    models.AreaIkhwan,
+		}
+		items, areas := expandFamilyMembers(req)
+		if len(items) != 2 || areas[0] != models.AreaIkhwan || areas[1] != models.AreaIkhwan {
+			t.Fatalf("unexpected expanded result: items=%+v areas=%v", items, areas)
+		}
+	})
+}

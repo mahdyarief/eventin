@@ -128,3 +128,60 @@ func TestWithReservedAreaOffer(t *testing.T) {
 		t.Fatal("expected conflict when akhwat active waitlist offer fills quota")
 	}
 }
+
+func TestResolveAreaCounts(t *testing.T) {
+	t.Run("mixed ikhwan and akhwat counts 1 each and resolves different gates", func(t *testing.T) {
+		areas, counts, err := resolveAreaCounts(true, []string{" Ikhwan ", "akhwat"})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if counts[models.AreaIkhwan] != 1 || counts[models.AreaAkhwat] != 1 {
+			t.Fatalf("unexpected counts: %+v", counts)
+		}
+		gateIkhwan := resolveTicketGate("Gerbang Utama", "", areas[0], "Pintu A (Ikhwan)", "Pintu B (Akhwat)")
+		gateAkhwat := resolveTicketGate("Gerbang Utama", "", areas[1], "Pintu A (Ikhwan)", "Pintu B (Akhwat)")
+		if gateIkhwan != "Pintu A (Ikhwan)" || gateAkhwat != "Pintu B (Akhwat)" {
+			t.Fatalf("unexpected gates: %q, %q", gateIkhwan, gateAkhwat)
+		}
+
+		e := models.Event{
+			EnableAreaQuota:  true,
+			IkhwanCapacity:   intPtr(2),
+			IkhwanRegistered: 1,
+			AkhwatCapacity:   intPtr(2),
+			AkhwatRegistered: 1,
+		}
+		if err := checkAreaQuota(e, models.AreaIkhwan, counts[models.AreaIkhwan]); err != nil {
+			t.Fatalf("expected ikhwan quota to fit: %v", err)
+		}
+		if err := checkAreaQuota(e, models.AreaAkhwat, counts[models.AreaAkhwat]); err != nil {
+			t.Fatalf("expected akhwat quota to fit: %v", err)
+		}
+
+		eFullAkhwat := e
+		eFullAkhwat.AkhwatRegistered = 2
+		if err := checkAreaQuota(eFullAkhwat, models.AreaAkhwat, counts[models.AreaAkhwat]); err == nil {
+			t.Fatal("expected conflict when akhwat area is full")
+		} else if status, _ := apperr.From(err); status != 409 {
+			t.Fatalf("expected 409, got %d", status)
+		}
+	})
+
+	t.Run("missing area rejected when area quota enabled", func(t *testing.T) {
+		if _, _, err := resolveAreaCounts(true, []string{"ikhwan", ""}); err == nil {
+			t.Fatal("expected error for missing member area")
+		} else if status, _ := apperr.From(err); status != 400 {
+			t.Fatalf("expected 400, got %d", status)
+		}
+	})
+
+	t.Run("area cleared when quota disabled", func(t *testing.T) {
+		areas, counts, err := resolveAreaCounts(false, []string{"ikhwan", ""})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if areas[0] != "" || areas[1] != "" || counts[""] != 2 {
+			t.Fatalf("expected empty areas count 2, got areas=%v counts=%v", areas, counts)
+		}
+	})
+}

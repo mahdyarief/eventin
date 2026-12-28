@@ -55,15 +55,21 @@ type TicketRSVPState struct {
 	Gate          string     `json:"gate,omitempty"`
 }
 
+type FamilyMemberInput struct {
+	Name string `json:"name"`
+	Area string `json:"area,omitempty"`
+}
+
 type FamilyRegistration struct {
-	Email       string         `json:"email"`
-	Phone       string         `json:"phone"`
-	Members     []string       `json:"members"`
-	SessionID   *uuid.UUID     `json:"session_id,omitempty"`
-	Area        string         `json:"area,omitempty"`
-	InviteCode  string         `json:"invite_code,omitempty"`
-	InviteToken string         `json:"invite_token,omitempty"`
-	Answers     map[string]any `json:"answers,omitempty"`
+	Email       string              `json:"email"`
+	Phone       string              `json:"phone"`
+	Members     []string            `json:"members"`
+	MemberItems []FamilyMemberInput `json:"member_items,omitempty"`
+	SessionID   *uuid.UUID          `json:"session_id,omitempty"`
+	Area        string              `json:"area,omitempty"`
+	InviteCode  string              `json:"invite_code,omitempty"`
+	InviteToken string              `json:"invite_token,omitempty"`
+	Answers     map[string]any      `json:"answers,omitempty"`
 }
 
 type TicketAssignment struct {
