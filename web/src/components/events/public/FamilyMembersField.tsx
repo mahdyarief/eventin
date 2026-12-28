@@ -1,5 +1,9 @@
 import { IconPlus, IconTrash } from '@tabler/icons-react'
 
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
 export interface FamilyMemberDraft {
   name: string
   area: '' | 'ikhwan' | 'akhwat'
@@ -44,18 +48,20 @@ function AreaToggle({
       ).map((opt) => {
         const active = value === opt.value
         return (
-          <button
+          <Button
             key={opt.value}
             type="button"
+            variant={active ? 'primary' : 'ghost'}
+            size="xs"
             disabled={opt.disabled}
             aria-pressed={active}
             onClick={() => onSelect(opt.value)}
-            className={`cursor-pointer rounded-md px-2.5 py-1 transition disabled:cursor-not-allowed disabled:opacity-45 ${
-              active ? 'bg-[#086451] text-white' : 'text-[#215247] hover:bg-[#edf6f3]'
+            className={`h-7 rounded-md px-2.5 text-xs font-bold ${
+              active ? 'bg-[#086451] text-white hover:bg-[#086451]/90' : 'text-[#215247]'
             }`}
           >
             {opt.label}
-          </button>
+          </Button>
         )
       })}
     </div>
@@ -106,15 +112,17 @@ export function FamilyMembersField({
             Setiap anggota mendapat QR dan kode masuk terpisah.
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={addMember}
           disabled={!canAdd}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-[#086451] bg-white px-2.5 py-1.5 text-xs font-bold text-[#086451] hover:bg-[#edf6f3] disabled:cursor-not-allowed disabled:opacity-50"
+          className="shrink-0 border-[#086451] bg-white text-xs font-bold text-[#086451] hover:bg-[#edf6f3] hover:text-[#086451]"
         >
           <IconPlus size={15} aria-hidden />
           Tambah
-        </button>
+        </Button>
       </div>
 
       {seatShortage > 0 && (
@@ -133,9 +141,12 @@ export function FamilyMembersField({
           {members.map((member, index) => (
             <div key={index} className="space-y-1">
               <div className="flex items-end gap-2">
-                <label className="block min-w-0 flex-1 text-sm font-bold">
-                  Nama anggota #{index + 2}
-                  <input
+                <div className="min-w-0 flex-1">
+                  <Label htmlFor={`family-member-${index}`} className="text-sm font-bold">
+                    Nama anggota #{index + 2}
+                  </Label>
+                  <Input
+                    id={`family-member-${index}`}
                     className={inputClassName}
                     value={member.name}
                     onChange={(e) => updateMember(index, { name: e.target.value })}
@@ -144,15 +155,17 @@ export function FamilyMembersField({
                     pattern=".*\S.*"
                     placeholder="Nama lengkap anggota"
                   />
-                </label>
-                <button
+                </div>
+                <Button
                   type="button"
+                  variant="outline"
+                  size="icon"
                   aria-label={`Hapus anggota #${index + 2}`}
                   onClick={() => removeMember(index)}
-                  className="mb-1 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#dbe5df] bg-white text-[#982e10] hover:bg-[#fff0ea]"
+                  className="mb-1 size-11 shrink-0 rounded-xl border-[#dbe5df] bg-white text-[#982e10] hover:bg-[#fff0ea] hover:text-[#982e10]"
                 >
                   <IconTrash size={17} aria-hidden />
-                </button>
+                </Button>
               </div>
               {enableAreaQuota && (
                 <AreaToggle

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { memberQueries, type MemberTicket } from '@/lib/api/queries/member'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { signOut } from '@/lib/auth/email-auth'
@@ -14,8 +15,8 @@ import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
 
-const button =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#ccd9d3] bg-white px-4 py-2.5 text-sm font-bold hover:bg-[#edf5f1] disabled:opacity-60'
+const outlineButtonClass =
+  'h-auto rounded-xl border-[#ccd9d3] bg-white px-4 py-2.5 text-sm font-bold text-[#163a35] hover:bg-[#edf5f1]'
 
 export function MemberPage() {
   const user = usePublicUser()
@@ -51,9 +52,14 @@ export function MemberPage() {
               ? 'Verifikasi email akun Anda untuk melihat tiket.'
               : 'Tiket gagal dimuat. Periksa koneksi internet Anda.'}
           </p>
-          <button type="button" className={button} onClick={() => void tickets.refetch()}>
+          <Button
+            type="button"
+            variant="outline"
+            className={outlineButtonClass}
+            onClick={() => void tickets.refetch()}
+          >
             Coba lagi
-          </button>
+          </Button>
         </div>
       )
     if (tickets.data.length === 0)
@@ -72,10 +78,16 @@ export function MemberPage() {
   return (
     <PublicShell
       accountAction={
-        <button type="button" className={button} onClick={logout} disabled={leaving}>
+        <Button
+          type="button"
+          variant="outline"
+          className={outlineButtonClass}
+          onClick={logout}
+          disabled={leaving}
+        >
           <IconLogout size={18} aria-hidden />
           Keluar
-        </button>
+        </Button>
       }
     >
       <title>{'Tiket saya · ' + organizer.app_name}</title>
@@ -91,9 +103,11 @@ export function MemberPage() {
               Panel panitia
             </Link>
           )}
-          <Link to="/" className={button + ' text-[#163a35]'}>
-            Jelajahi acara <IconArrowRight size={18} aria-hidden />
-          </Link>
+          <Button asChild variant="outline" className={outlineButtonClass}>
+            <Link to="/">
+              Jelajahi acara <IconArrowRight size={18} aria-hidden />
+            </Link>
+          </Button>
         </div>
       </section>
       <MemberSeriesSection
@@ -158,17 +172,18 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button
+            <Button
               type="button"
-              className="cursor-pointer rounded-xl bg-[#086451] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"
+              className="h-auto rounded-xl bg-[#086451] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#086451]/90"
               disabled={replacement.isPending}
               onClick={() => replacement.mutate()}
             >
               {replacement.isPending ? 'Memproses…' : 'Ya, terbitkan tiket baru'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className={button}
+              variant="outline"
+              className={outlineButtonClass}
               disabled={replacement.isPending}
               onClick={() => {
                 setConfirm(false)
@@ -176,15 +191,20 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
               }}
             >
               Batal
-            </button>
+            </Button>
           </div>
         </div>
       )
     return (
-      <button type="button" className={button} onClick={() => setConfirm(true)}>
+      <Button
+        type="button"
+        variant="outline"
+        className={outlineButtonClass}
+        onClick={() => setConfirm(true)}
+      >
         <IconQrcode size={18} aria-hidden />
         Ganti tiket QR
-      </button>
+      </Button>
     )
   }
   return (

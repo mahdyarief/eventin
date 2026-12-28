@@ -3,6 +3,13 @@ import { Pause, Play, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type {
   GateMonitorStat,
@@ -13,9 +20,9 @@ import type {
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
 const INTERVAL_OPTIONS = [
-  { label: '5 dtk', value: 5_000 },
-  { label: '10 dtk', value: 10_000 },
-  { label: '30 dtk', value: 30_000 },
+  { label: 'Setiap 5 detik', value: '5000' },
+  { label: 'Setiap 10 detik', value: '10000' },
+  { label: 'Setiap 30 detik', value: '30000' },
 ] as const
 
 const ROLE_LABELS: Record<string, string> = {
@@ -274,31 +281,29 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
                   : 'size-1.5 animate-pulse rounded-full bg-teal-600'
               }
             />
-            {paused ? 'Dijeda' : `Auto ${intervalMs / 1000} dtk`}
+            {paused ? 'Dijeda' : `Setiap ${intervalMs / 1000} detik`}
           </span>
           {lastUpdated && <span>Diperbarui {lastUpdated}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-md border bg-background p-0.5">
-            {INTERVAL_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={!paused && intervalMs === option.value}
-                onClick={() => {
-                  setIntervalMs(option.value)
-                  setPaused(false)
-                }}
-                className={
-                  !paused && intervalMs === option.value
-                    ? 'rounded px-2 py-1 text-xs font-medium bg-muted text-foreground'
-                    : 'rounded px-2 py-1 text-xs text-muted-foreground hover:text-foreground'
-                }
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <Select
+            value={String(intervalMs)}
+            onValueChange={(value) => {
+              setIntervalMs(Number(value))
+              setPaused(false)
+            }}
+          >
+            <SelectTrigger size="sm" className="w-[148px]" aria-label="Interval pembaruan otomatis">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {INTERVAL_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button variant="outline" size="sm" onClick={() => setPaused((prev) => !prev)}>
             {paused ? <Play /> : <Pause />}
             {paused ? 'Lanjutkan' : 'Jeda'}
@@ -310,7 +315,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
             onClick={() => void query.refetch()}
           >
             <RefreshCw className={query.isFetching ? 'animate-spin' : ''} />
-            Muat ulang
+            Segarkan
           </Button>
         </div>
       </div>

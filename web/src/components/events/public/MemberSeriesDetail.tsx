@@ -207,7 +207,8 @@ export function MemberSeriesDetail({
                 {certificate.attended_count !== undefined &&
                   certificate.total_sessions !== undefined && (
                     <p className="text-xs text-[#526c66]">
-                      Snapshot terbit: {certificate.attended_count}/{certificate.total_sessions}
+                      Kehadiran saat sertifikat terbit: {certificate.attended_count}/
+                      {certificate.total_sessions}
                       {certificate.attendance_percent != null
                         ? ` (${Math.round(certificate.attendance_percent)}%)`
                         : ''}
@@ -244,7 +245,7 @@ export function MemberSeriesDetail({
       {missedMaterials.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Materi terlewat (catch-up)</CardTitle>
+            <CardTitle className="text-base">Materi terlewat</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="space-y-2">
