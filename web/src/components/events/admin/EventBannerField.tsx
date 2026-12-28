@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { ImagePlus, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,15 @@ import { adminEventQueries } from '@/lib/api/queries/admin-events'
 const MAX_BANNER_BYTES = 3 * 1024 * 1024
 const ACCEPTED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
-export function EventBannerField({ event }: { event?: ManagedEvent }) {
+interface EventBannerFieldProps {
+  event?: ManagedEvent
+  /** Receives the event returned by an upload or removal, so the preview updates without a list refetch. */
+  onChange?: (event: ManagedEvent) => void
+  /** Shown instead of the upload controls before the event exists on the server. */
+  pendingAction?: ReactNode
+}
+
+export function EventBannerField({ event, onChange, pendingAction }: EventBannerFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [clientError, setClientError] = useState('')
   const upload = useMutation(adminEventQueries.uploadBanner())
@@ -34,7 +42,10 @@ export function EventBannerField({ event }: { event?: ManagedEvent }) {
     upload.mutate(
       { id: event.id, file },
       {
-        onSuccess: () => toast.success('Poster atau banner diperbarui'),
+        onSuccess: (response) => {
+          onChange?.(response.data.data)
+          toast.success('Poster atau banner diperbarui')
+        },
       },
     )
   }
@@ -43,7 +54,10 @@ export function EventBannerField({ event }: { event?: ManagedEvent }) {
     if (!event) return
     setClientError('')
     remove.mutate(event.id, {
-      onSuccess: () => toast.success('Banner dikembalikan ke gambar bawaan'),
+      onSuccess: (response) => {
+        onChange?.(response.data.data)
+        toast.success('Banner dikembalikan ke gambar bawaan')
+      },
     })
   }
 
@@ -103,9 +117,11 @@ export function EventBannerField({ event }: { event?: ManagedEvent }) {
           )}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          Simpan acara terlebih dahulu untuk mengunggah poster atau banner.
-        </p>
+        (pendingAction ?? (
+          <p className="text-xs text-muted-foreground">
+            Simpan acara terlebih dahulu untuk mengunggah poster atau banner.
+          </p>
+        ))
       )}
       {errorMessage && (
         <p role="alert" className="text-xs text-destructive">

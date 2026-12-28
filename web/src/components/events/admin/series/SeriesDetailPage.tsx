@@ -109,7 +109,7 @@ export function SeriesDetailPage({
   ).length
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 overflow-x-hidden">
       <div className="flex items-center gap-2">
         <Button size="sm" variant="ghost" asChild>
           <Link to="/series">
@@ -203,7 +203,7 @@ export function SeriesDetailPage({
       <Tabs
         value={tab}
         onValueChange={(value) => onTabChange(value as SeriesDetailTab)}
-        className="gap-4"
+        className="min-w-0 gap-4"
       >
         <TabsList className="h-10 w-fit max-w-full justify-start overflow-x-auto border border-border/60 bg-muted/60 p-1">
           {SERIES_DETAIL_TABS.map((item) => (
@@ -213,16 +213,16 @@ export function SeriesDetailPage({
           ))}
         </TabsList>
 
-        <TabsContent value="meetings">
+        <TabsContent value="meetings" className="min-w-0">
           <SeriesEventsPanel series={series} />
         </TabsContent>
-        <TabsContent value="materials">
+        <TabsContent value="materials" className="min-w-0">
           <SeriesMaterialsPanel series={series} />
         </TabsContent>
-        <TabsContent value="participants">
+        <TabsContent value="participants" className="min-w-0">
           <SeriesMatrixPanel series={series} />
         </TabsContent>
-        <TabsContent value="certificates">
+        <TabsContent value="certificates" className="min-w-0">
           <SeriesAttendancePanel series={series} />
         </TabsContent>
       </Tabs>

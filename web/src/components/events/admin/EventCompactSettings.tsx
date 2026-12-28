@@ -5,11 +5,13 @@ interface EventCompactSettingsProps {
   allowFamily: boolean
   maxTicketsPerContact: string
   isPrivate: boolean
+  isSeries?: boolean
   requireApproval: boolean
   allowReentry: boolean
   onAllowFamilyChange: (checked: boolean) => void
   onMaxTicketsChange: (value: string) => void
   onIsPrivateChange: (checked: boolean) => void
+  onIsSeriesChange?: (checked: boolean) => void
   onRequireApprovalChange: (checked: boolean) => void
   onAllowReentryChange: (checked: boolean) => void
 }
@@ -18,11 +20,13 @@ export function EventCompactSettings({
   allowFamily,
   maxTicketsPerContact,
   isPrivate,
+  isSeries = false,
   requireApproval,
   allowReentry,
   onAllowFamilyChange,
   onMaxTicketsChange,
   onIsPrivateChange,
+  onIsSeriesChange,
   onRequireApprovalChange,
   onAllowReentryChange,
 }: EventCompactSettingsProps) {
@@ -68,6 +72,22 @@ export function EventCompactSettings({
             Acara privat (khusus undangan)
           </label>
           <p className="text-xs text-muted-foreground">Disembunyikan dari agenda publik.</p>
+        </div>
+      </div>
+      <div className="flex items-start gap-2.5">
+        <Checkbox
+          id="event-is-series"
+          checked={isSeries}
+          disabled={!onIsSeriesChange}
+          onCheckedChange={(checked) => onIsSeriesChange?.(checked === true)}
+        />
+        <div className="grid gap-0.5">
+          <label htmlFor="event-is-series" className="cursor-pointer font-medium">
+            Acara kajian berseri
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Tampilkan acara ini dalam daftar pemilih seri kajian.
+          </p>
         </div>
       </div>
       <div className="flex items-start gap-2.5">

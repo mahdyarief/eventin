@@ -38,10 +38,20 @@ const events = '/api/v1/events'
 
 export const adminEvents = {
   list: () => api.get<ApiItemResponse<ManagedEvent[]>>('/api/v1/manage/events'),
-  save: ({ id, body }: { id?: string; body: EventDraft }) =>
-    id
-      ? api.patch<ApiItemResponse<ManagedEvent>>(`${events}/${id}`, body)
-      : api.post<ApiItemResponse<ManagedEvent>>(events, body),
+  save: ({
+    id,
+    body,
+    idempotencyKey,
+  }: {
+    id?: string
+    body: EventDraft
+    idempotencyKey?: string
+  }) => {
+    const config = idempotencyKey ? { headers: { 'X-Idempotency-Key': idempotencyKey } } : {}
+    return id
+      ? api.patch<ApiItemResponse<ManagedEvent>>(`${events}/${id}`, body, config)
+      : api.post<ApiItemResponse<ManagedEvent>>(events, body, config)
+  },
   uploadBanner: ({ id, file }: { id: string; file: File }) => {
     const form = new FormData()
     form.append('file', file)

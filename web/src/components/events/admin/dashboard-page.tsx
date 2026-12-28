@@ -1,22 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { CalendarDays, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
 import { EventCard } from '@/components/events/admin/EventCard'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
-import EventForm from '@/components/events/admin/EventForm'
 import {
   EventLifecycleDialog,
   type LifecycleAction,
 } from '@/components/events/admin/EventLifecycleDialog'
 import { Button } from '@/components/ui/button'
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { queries } from '@/lib/api/queries'
@@ -30,7 +23,6 @@ export function Dashboard() {
   const user = profile.data?.data
   const canCreate = user?.role === ROLES.SUPER_USER
   const list = useQuery(adminEventQueries.list(user?.id))
-  const [creating, setCreating] = useState(false)
   const [filter, setFilter] = useState<Filter>('active')
   const [lifecycle, setLifecycle] = useState<{ event: ManagedEvent; action: LifecycleAction }>()
   const [duplicating, setDuplicating] = useState<ManagedEvent>()
@@ -69,9 +61,11 @@ export function Dashboard() {
             <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
           </Button>
           {canCreate && (
-            <Button onClick={() => setCreating(true)}>
-              <Plus />
-              Buat acara
+            <Button asChild>
+              <Link to="/events/new">
+                <Plus />
+                Buat acara
+              </Link>
             </Button>
           )}
         </div>
@@ -147,22 +141,6 @@ export function Dashboard() {
           action={lifecycle.action}
           onClose={() => setLifecycle(undefined)}
         />
-      )}
-      {creating && (
-        <Sheet
-          open
-          onOpenChange={(open) => {
-            if (!open) setCreating(false)
-          }}
-        >
-          <SheetContent size="xl" className="overflow-y-auto data-[side=right]:w-full">
-            <SheetHeader className="border-b px-5 py-5 pr-14">
-              <SheetTitle className="text-xl">Buat acara</SheetTitle>
-              <SheetDescription>Atur jadwal, lokasi, dan kuota peserta.</SheetDescription>
-            </SheetHeader>
-            <EventForm onDone={() => setCreating(false)} />
-          </SheetContent>
-        </Sheet>
       )}
     </main>
   )

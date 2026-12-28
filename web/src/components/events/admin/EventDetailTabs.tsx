@@ -145,7 +145,7 @@ export function EventContentTab({ event, isManager }: { event: ManagedEvent; isM
       <div className="rounded-xl border bg-card">
         {isManager && (
           <TabsContent value="edit">
-            <EventForm event={event} onDone={noop} />
+            <EventForm event={event} />
           </TabsContent>
         )}
         {isManager && (

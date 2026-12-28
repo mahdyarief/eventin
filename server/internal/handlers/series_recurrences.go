@@ -232,6 +232,7 @@ func (h *seriesHandler) CreateRecurrences(c fiber.Ctx) error {
 		return apperr.New(apperr.KindConflict, "Terdapat konflik slug pada jadwal yang diusulkan. Seluruh batch dibatalkan.")
 	}
 	for i := range clones {
+		clones[i].IsSeries = true
 		clones[i].Sessions = shiftEventSessions(sourceSessions, clones[i].StartsAt.Sub(source.StartsAt))
 		clones[i].FormFields = cloneFormFields(sourceFields)
 	}
