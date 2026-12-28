@@ -18,11 +18,9 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/config"
-	"eventin/internal/handlers"
 	"eventin/internal/lib"
 	"eventin/internal/lib/constant"
 	"eventin/internal/lib/ticketcrypto"
-	"eventin/internal/middlewares"
 	"eventin/internal/repositories"
 	"eventin/internal/seeders"
 )
@@ -177,14 +175,10 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("reseed: %v", err)
 	}
 
-	application := &app.Application{Config: cfg, Logger: logger, DB: db, Repositories: repos, Auth: auth}
-	server, err := newServer(application)
+	server, err := newServer(&app.Application{Config: cfg, Logger: logger, DB: db, Repositories: repos, Auth: auth})
 	if err != nil {
 		t.Fatal(err)
 	}
-	// routes() mounts these only once the RBAC enforcement branch (which owns
-	// routes.go) merges; until then the test mounts them, and must stop then.
-	registerAdminAccessRoutes(server.Group("/api/v1"), handlers.New(application), middlewares.New(application))
 
 	// cookies holds the Set-Cookie pairs of the last answer.
 	var cookies string

@@ -212,4 +212,5 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	series.Get("/:id/certificates/:certificateId/pdf", h.Series.DownloadCertificatePDF)
 
 	registerSeriesPortalRoutes(v1, app, m)
+	registerAdminAccessRoutes(v1, h, m)
 }

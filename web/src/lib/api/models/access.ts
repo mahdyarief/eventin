@@ -7,6 +7,13 @@ import type { ISO8601DateString } from '@/types/time'
 
 export type AccessUserStatus = 'active' | 'disabled'
 
+/** `metadata` of GET /admin/users: the page is 1-based and fixed in size. */
+export interface AccessUserMeta {
+  total: number
+  page: number
+  per_page: number
+}
+
 /** One row of GET /admin/users. */
 export interface AccessUser {
   id: string
@@ -51,18 +58,24 @@ export interface AccessRole {
 export interface AccessAuditLog {
   id: string
   actor_id: string | null
-  actor_name: string
+  actor_name: string | null
   action: string
   target_type: string
   target_id: string
-  target_label: string
+  target_label: string | null
   before: unknown
   after: unknown
   request_id: string
   created_at: ISO8601DateString
 }
 
-/** Keyset page of the audit log: `next_cursor` is empty on the last page. */
+/** `metadata` of GET /admin/access-audit: `next_cursor` is empty on the last page. */
+export interface AccessAuditMeta {
+  limit: number
+  next_cursor: string
+}
+
+/** One keyset page of the audit log, as the audit tab consumes it. */
 export interface AccessAuditPage {
   items: AccessAuditLog[]
   next_cursor: string

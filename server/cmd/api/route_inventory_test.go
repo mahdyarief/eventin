@@ -47,7 +47,7 @@ type route struct {
 
 func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
 	guarded := eventHandlersCallingGuards(t)
-	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go")
+	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go")
 	if len(routes) < 100 {
 		t.Fatalf("found only %d routes; the parser no longer matches routes.go", len(routes))
 	}
@@ -81,15 +81,17 @@ func declaredRoutes(t *testing.T, files ...string) []route {
 			t.Fatal(err)
 		}
 		groups := map[string]routeGroup{"r": {}, "v1": {prefix: "/api/v1"}}
+		guards := map[string]bool{}
 		ast.Inspect(f, func(n ast.Node) bool {
 			if assign, ok := n.(*ast.AssignStmt); ok {
-				recordGroup(groups, assign)
+				recordGuard(guards, assign)
+				recordGroup(groups, guards, assign)
 			}
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
 				return true
 			}
-			if r, ok := routeFromCall(groups, call); ok {
+			if r, ok := routeFromCall(groups, guards, call); ok {
 				routes = append(routes, r)
 			}
 			return true
@@ -98,7 +100,20 @@ func declaredRoutes(t *testing.T, files ...string) []route {
 	return routes
 }
 
-func recordGroup(groups map[string]routeGroup, assign *ast.AssignStmt) {
+// recordGuard remembers variables holding a permission middleware, such as
+// usersView := m.RequirePermission(permission.UsersView).
+func recordGuard(guards map[string]bool, assign *ast.AssignStmt) {
+	ident, ok := assign.Lhs[0].(*ast.Ident)
+	if ok && len(assign.Rhs) == 1 && isPermissionCall(assign.Rhs[0]) {
+		guards[ident.Name] = true
+	}
+}
+
+func isPermissionCall(e ast.Expr) bool {
+	return strings.HasPrefix(exprString(e), "m.RequirePermission(")
+}
+
+func recordGroup(groups map[string]routeGroup, guards map[string]bool, assign *ast.AssignStmt) {
 	ident, ok := assign.Lhs[0].(*ast.Ident)
 	if !ok || len(assign.Rhs) != 1 {
 		return
@@ -112,12 +127,12 @@ func recordGroup(groups map[string]routeGroup, assign *ast.AssignStmt) {
 	if !ok || !known || method != "Group" {
 		return
 	}
-	g := withMiddleware(parent, call.Args[1:])
+	g := withMiddleware(parent, guards, call.Args[1:])
 	g.prefix = parent.prefix + stringArg(call.Args[0])
 	groups[ident.Name] = g
 }
 
-func routeFromCall(groups map[string]routeGroup, call *ast.CallExpr) (route, bool) {
+func routeFromCall(groups map[string]routeGroup, guards map[string]bool, call *ast.CallExpr) (route, bool) {
 	base, method, ok := receiverCall(call)
 	parent, known := groups[base]
 	httpMethods := map[string]bool{"Get": true, "Post": true, "Put": true, "Patch": true, "Delete": true}
@@ -125,18 +140,18 @@ func routeFromCall(groups map[string]routeGroup, call *ast.CallExpr) (route, boo
 		return route{}, false
 	}
 	path := strings.TrimSuffix(parent.prefix+stringArg(call.Args[0]), "/")
-	r := route{method: strings.ToUpper(method), path: path, routeGroup: withMiddleware(parent, call.Args[1:])}
+	r := route{method: strings.ToUpper(method), path: path, routeGroup: withMiddleware(parent, guards, call.Args[1:])}
 	if sel, ok := call.Args[len(call.Args)-1].(*ast.SelectorExpr); ok && exprString(sel.X) == "h.Event" {
 		r.handler = sel.Sel.Name
 	}
 	return r, true
 }
 
-func withMiddleware(g routeGroup, args []ast.Expr) routeGroup {
+func withMiddleware(g routeGroup, guards map[string]bool, args []ast.Expr) routeGroup {
 	for _, arg := range args {
 		s := exprString(arg)
 		g.authenticated = g.authenticated || s == "m.Authorization"
-		g.permissionized = g.permissionized || strings.HasPrefix(s, "m.RequirePermission(") || s == "masterManage"
+		g.permissionized = g.permissionized || isPermissionCall(arg) || guards[s]
 	}
 	return g
 }

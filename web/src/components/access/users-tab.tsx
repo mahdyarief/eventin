@@ -53,7 +53,7 @@ export function UsersTab({
   const roles = rolesQuery.data ?? []
   const users = usersQuery.data?.data ?? []
   const total = usersQuery.data?.metadata.total ?? 0
-  const limit = usersQuery.data?.metadata.limit || users.length || 1
+  const limit = usersQuery.data?.metadata.per_page || users.length || 1
   const page = filter.page ?? 1
   const canManage = actor.can('users.manage')
 

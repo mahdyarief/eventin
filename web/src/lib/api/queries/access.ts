@@ -2,6 +2,7 @@ import { infiniteQueryOptions, mutationOptions, queryOptions } from '@tanstack/r
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
+import type { AccessAuditPage } from '../models/access'
 import type {
   AccessAuditFilter,
   AccessUserFilter,
@@ -51,16 +52,20 @@ export const accessQueries = {
   audit: (filter: Omit<AccessAuditFilter, 'cursor'>) =>
     infiniteQueryOptions({
       queryKey: accessKeys.audit(filter),
-      queryFn: async ({ pageParam, signal }) =>
-        (await accessServices.audit({ ...filter, cursor: pageParam || undefined }, signal)).data
-          .data,
+      queryFn: async ({ pageParam, signal }): Promise<AccessAuditPage> => {
+        const { data } = await accessServices.audit(
+          { ...filter, cursor: pageParam || undefined },
+          signal,
+        )
+        return { items: data.data, next_cursor: data.metadata.next_cursor }
+      },
       initialPageParam: '',
       getNextPageParam: (page) => page.next_cursor || undefined,
     }),
 
   updateUser: mutationOptions({
     mutationFn: async ({ id, ...body }: UpdateAccessUserDto & { id: string }) =>
-      (await accessServices.updateUser(id, body)).data.data,
+      (await accessServices.updateUser(id, body)).data,
     onSuccess: invalidateAccess,
   }),
   createRole: mutationOptions({

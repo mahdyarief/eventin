@@ -17,8 +17,8 @@ export interface RoleFormDto {
   key: string
   name: string
   description: string
-  /** Role whose permissions the new role starts with. */
-  copy_from?: string
+  /** Initial matrix, e.g. copied from another role; omitted means none. */
+  permissions?: string[]
 }
 
 export type RenameRoleDto = Pick<RoleFormDto, 'name' | 'description'>

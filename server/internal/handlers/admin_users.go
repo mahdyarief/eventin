@@ -8,7 +8,6 @@ import (
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/permission"
-	"eventin/internal/middlewares"
 	"eventin/internal/repositories"
 )
 
@@ -32,7 +31,7 @@ func actor(c fiber.Ctx) (permission.Access, repositories.AuditMeta, error) {
 	if !ok {
 		return access, repositories.AuditMeta{}, apperr.ErrForbidden
 	}
-	return access, repositories.AuditMeta{ActorID: access.UserID, RequestID: middlewares.RequestID(c)}, nil
+	return access, repositories.AuditMeta{ActorID: access.UserID, RequestID: lib.RequestID(c)}, nil
 }
 
 // ListUsers answers GET /admin/users?q=&role=&status=&page=.
@@ -90,7 +89,7 @@ func (h *adminAccessHandler) revokeSessions(c fiber.Ctx, uid string) {
 		return
 	}
 	if err := h.app.Auth.CoreServices().SessionService.DeleteAllByUserID(c.Context(), uid); err != nil {
-		h.app.Logger.Error("revoke sessions of disabled user", "user_id", uid, "request_id", middlewares.RequestID(c), "err", err)
+		h.app.Logger.Error("revoke sessions of disabled user", "user_id", uid, "request_id", lib.RequestID(c), "err", err)
 	}
 }
 

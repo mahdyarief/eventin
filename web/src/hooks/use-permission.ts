@@ -13,6 +13,7 @@ export function usePermission() {
   const profile = useQuery(queries.auth.profile())
   const user = profile.data?.data
   return {
+    userId: user?.id ?? '',
     permissions: user?.permissions ?? NO_PERMISSIONS,
     isSuperUser: user?.is_superuser ?? false,
     has: (permission: string) => hasPermission(user, permission),

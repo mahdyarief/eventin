@@ -7,7 +7,14 @@ import type {
   RoleFormDto,
   UpdateAccessUserDto,
 } from '../dtos/access'
-import type { AccessAuditPage, AccessRole, AccessUser, PermissionGroup } from '../models/access'
+import type {
+  AccessAuditLog,
+  AccessAuditMeta,
+  AccessRole,
+  AccessUser,
+  AccessUserMeta,
+  PermissionGroup,
+} from '../models/access'
 
 import { api } from '../client-fetch'
 
@@ -19,9 +26,9 @@ const once = () => ({ headers: { 'X-Idempotency-Key': crypto.randomUUID() } })
 
 export const accessServices = {
   users: (params: AccessUserFilter, signal?: AbortSignal) =>
-    api.get<ApiListResponse<AccessUser>>(`${base}/users`, { params, signal }),
+    api.get<ApiListResponse<AccessUser, AccessUserMeta>>(`${base}/users`, { params, signal }),
   updateUser: (id: string, body: UpdateAccessUserDto) =>
-    api.patch<ApiItemResponse<AccessUser>>(`${base}/users/${id}`, body, once()),
+    api.patch<ApiDeleteResponse>(`${base}/users/${id}`, body, once()),
   permissions: (signal?: AbortSignal) =>
     api.get<ApiItemResponse<PermissionGroup[]>>(`${base}/permissions`, { signal }),
   roles: (signal?: AbortSignal) =>
@@ -40,5 +47,8 @@ export const accessServices = {
       once(),
     ),
   audit: (params: AccessAuditFilter, signal?: AbortSignal) =>
-    api.get<ApiItemResponse<AccessAuditPage>>(`${base}/access-audit`, { params, signal }),
+    api.get<ApiListResponse<AccessAuditLog, AccessAuditMeta>>(`${base}/access-audit`, {
+      params,
+      signal,
+    }),
 }

@@ -41,6 +41,8 @@ export function EmailHistoryPage() {
   const eventsQuery = useQuery(adminEventQueries.list(user?.id))
   const managedEvents = (eventsQuery.data ?? []).filter((event) => event.role === 'manager')
   const allowed = canViewAll || managedEvents.length > 0
+  // Same rule as the retry routes: global comms.send, or manager of the job's event.
+  const managedEventIds = new Set(managedEvents.map((event) => event.id))
 
   const [status, setStatus] = useState<EmailJobStatus | undefined>()
   const [kind, setKind] = useState<EmailJobKind | undefined>()
@@ -264,7 +266,7 @@ export function EmailHistoryPage() {
               job={job}
               canRetry={
                 (job.status === 'failed' || job.status === 'pending') &&
-                (Boolean(job.event_id) || canRetryGlobal)
+                (canRetryGlobal || managedEventIds.has(job.event_id ?? ''))
               }
               retrying={retryMutation.isPending}
               onRetry={() => retryMutation.mutate(job)}

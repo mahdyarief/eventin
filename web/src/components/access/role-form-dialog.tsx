@@ -84,8 +84,9 @@ export function RoleFormDialog({
       rename.mutate({ id: mode.role.id, name, description }, callbacks)
       return
     }
-    const copyFrom = values.copy_from === NONE ? undefined : values.copy_from
-    create.mutate({ key: values.key, name, description, copy_from: copyFrom }, callbacks)
+    // The API takes the initial matrix itself, so copy the source role's list.
+    const permissions = roles.find((role) => role.id === values.copy_from)?.permissions
+    create.mutate({ key: values.key, name, description, permissions }, callbacks)
   })
 
   return (

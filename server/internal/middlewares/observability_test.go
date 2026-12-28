@@ -13,6 +13,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/requestid"
 
+	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
 )
 
@@ -20,7 +21,7 @@ func TestRequestIDCorrelation(t *testing.T) {
 	app := fiber.New()
 	app.Use(requestid.New())
 	app.Get("/ping", func(c fiber.Ctx) error {
-		return c.SendString(RequestID(c))
+		return c.SendString(lib.RequestID(c))
 	})
 
 	// Preserves incoming X-Request-ID.
