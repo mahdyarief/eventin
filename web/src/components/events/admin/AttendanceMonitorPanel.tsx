@@ -3,6 +3,13 @@ import { Pause, Play, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type {
   GateMonitorStat,
@@ -13,9 +20,9 @@ import type {
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
 const INTERVAL_OPTIONS = [
-  { label: '5 dtk', value: 5_000 },
-  { label: '10 dtk', value: 10_000 },
-  { label: '30 dtk', value: 30_000 },
+  { label: 'Setiap 5 detik', value: '5000' },
+  { label: 'Setiap 10 detik', value: '10000' },
+  { label: 'Setiap 30 detik', value: '30000' },
 ] as const
 
 const ROLE_LABELS: Record<string, string> = {
@@ -79,10 +86,12 @@ function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
               <tr className="border-b text-xs text-muted-foreground">
                 <th className="py-2 pr-3 font-medium">Sesi</th>
                 <th className="px-2 py-2 font-medium">Gerbang</th>
-                <th className="px-2 py-2 text-right font-medium">Hadir</th>
+                <th className="px-2 py-2 text-right font-medium">Di lokasi</th>
+                <th className="px-2 py-2 text-right font-medium">Pernah hadir</th>
                 <th className="px-2 py-2 text-right font-medium">Terdaftar</th>
+                <th className="px-2 py-2 text-right font-medium">Daftar tunggu</th>
                 <th className="px-2 py-2 text-right font-medium">Belum hadir</th>
-                <th className="px-2 py-2 text-right font-medium">Sisa kuota</th>
+                <th className="px-2 py-2 text-right font-medium">Dapat dipesan</th>
                 <th className="py-2 pl-2 text-right font-medium">Tingkat</th>
               </tr>
             </thead>
@@ -97,7 +106,13 @@ function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
                     {session.checked_in.toLocaleString('id-ID')}
                   </td>
                   <td className="px-2 py-2.5 text-right tabular-nums">
+                    {session.ever_checked_in.toLocaleString('id-ID')}
+                  </td>
+                  <td className="px-2 py-2.5 text-right tabular-nums">
                     {session.registered.toLocaleString('id-ID')}
+                  </td>
+                  <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
+                    {session.waitlist_offered.toLocaleString('id-ID')}
                   </td>
                   <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
                     {session.not_checked_in.toLocaleString('id-ID')}
@@ -266,31 +281,29 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
                   : 'size-1.5 animate-pulse rounded-full bg-teal-600'
               }
             />
-            {paused ? 'Dijeda' : `Auto ${intervalMs / 1000} dtk`}
+            {paused ? 'Dijeda' : `Setiap ${intervalMs / 1000} detik`}
           </span>
           {lastUpdated && <span>Diperbarui {lastUpdated}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-md border bg-background p-0.5">
-            {INTERVAL_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={!paused && intervalMs === option.value}
-                onClick={() => {
-                  setIntervalMs(option.value)
-                  setPaused(false)
-                }}
-                className={
-                  !paused && intervalMs === option.value
-                    ? 'rounded px-2 py-1 text-xs font-medium bg-muted text-foreground'
-                    : 'rounded px-2 py-1 text-xs text-muted-foreground hover:text-foreground'
-                }
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <Select
+            value={String(intervalMs)}
+            onValueChange={(value) => {
+              setIntervalMs(Number(value))
+              setPaused(false)
+            }}
+          >
+            <SelectTrigger size="sm" className="w-[148px]" aria-label="Interval pembaruan otomatis">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {INTERVAL_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button variant="outline" size="sm" onClick={() => setPaused((prev) => !prev)}>
             {paused ? <Play /> : <Pause />}
             {paused ? 'Lanjutkan' : 'Jeda'}
@@ -302,7 +315,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
             onClick={() => void query.refetch()}
           >
             <RefreshCw className={query.isFetching ? 'animate-spin' : ''} />
-            Muat ulang
+            Segarkan
           </Button>
         </div>
       </div>
@@ -324,15 +337,24 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
 
       {monitor && (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Hadir</dt>
+              <dt className="text-xs text-muted-foreground">Sedang di lokasi</dt>
               <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
                 {monitor.checked_in.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                check-out: {monitor.checked_out.toLocaleString('id-ID')}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Pernah hadir</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {monitor.ever_checked_in.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                 {formatPercent(monitor.attendance_rate)} dari{' '}
-                {monitor.registered.toLocaleString('id-ID')} aktif
+                {monitor.registered.toLocaleString('id-ID')} terdaftar
               </p>
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
@@ -343,19 +365,30 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
               <p className="mt-0.5 text-xs text-muted-foreground">peserta aktif belum scan</p>
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Check-out</dt>
+              <dt className="text-xs text-muted-foreground">Terdaftar</dt>
               <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.checked_out.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">sedang di luar area</p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Sisa kuota</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.remaining_quota.toLocaleString('id-ID')}
+                {monitor.registered.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                dari {monitor.capacity.toLocaleString('id-ID')} kapasitas
+                kapasitas {monitor.capacity.toLocaleString('id-ID')}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Dicadangkan daftar tunggu</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {monitor.waitlist_offered.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                tawaran aktif belum kedaluwarsa
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Dapat dipesan</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {monitor.bookable.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                tersisa dari {monitor.capacity.toLocaleString('id-ID')} kursi
               </p>
             </div>
           </dl>

@@ -50,6 +50,7 @@ func routes(r *fiber.App, app *app.Application) {
 	// write route: its keys are already scoped per route, and a shared cache
 	// means a single in-memory store instead of one per route.
 	idempotent := middlewares.Idempotency()
+	publicIdempotent := middlewares.PublicIdempotency()
 
 	// The application profile: Authula knows the user, eventin knows the role.
 	v1.Get("/member-options", h.Me.Options)
@@ -144,8 +145,8 @@ func routes(r *fiber.App, app *app.Application) {
 	events.Get("/:id/reminders", m.Authorization, h.Event.GetReminders)
 	events.Post("/:id/reminders/sync", m.Authorization, idempotent, h.Event.SyncReminders)
 	events.Post("/:id/announcements", m.Authorization, idempotent, h.Event.SendAnnouncement)
-	events.Post("/:slug/registrations", h.Event.Register)
-	events.Post("/:slug/family-registrations", h.Event.RegisterFamily)
+	events.Post("/:slug/registrations", publicIdempotent, h.Event.Register)
+	events.Post("/:slug/family-registrations", publicIdempotent, h.Event.RegisterFamily)
 	events.Post("/:slug/invite-preview", h.Event.PreviewInvite)
 	events.Post("/:slug/waitlist", h.Event.JoinWaitlist)
 	events.Post("/:slug/waitlist/preview", h.Event.PreviewWaitlistOffer)

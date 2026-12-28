@@ -63,7 +63,7 @@ func TestFinalizeSessionStats(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("len(got) = %d, want 2", len(got))
 	}
-	if got[0].Gate != "Pintu Utama" || got[0].NotCheckedIn != 2 || got[0].AttendanceRate != 75 {
+	if got[0].Gate != "Pintu Utama" || got[0].NotCheckedIn != 2 || got[0].EverCheckedIn != 10 || got[0].AttendanceRate != 83.3 {
 		t.Fatalf("unexpected session 0: %+v", got[0])
 	}
 	if got[0].RemainingQuota == nil || *got[0].RemainingQuota != 8 {
@@ -71,6 +71,30 @@ func TestFinalizeSessionStats(t *testing.T) {
 	}
 	if got[1].NotCheckedIn != 0 || got[1].RemainingQuota != nil {
 		t.Fatalf("unexpected session 1: %+v", got[1])
+	}
+}
+
+func TestFinalizeSessionStatsReservesWaitlistOffers(t *testing.T) {
+	sessionID := uuid.New()
+	got := finalizeSessionStats([]models.SessionMonitorStat{
+		{
+			SessionID:       &sessionID,
+			Title:           "Sesi Sore",
+			Capacity:        intPtr(10),
+			Registered:      6,
+			WaitlistOffered: 3,
+			CheckedIn:       4,
+			CheckedOut:      1,
+		},
+	})
+	if len(got) != 1 {
+		t.Fatalf("len(got) = %d, want 1", len(got))
+	}
+	if got[0].RemainingQuota == nil || *got[0].RemainingQuota != 1 {
+		t.Fatalf("expected remaining_quota=1 after reserving active waitlist offers, got %+v", got[0].RemainingQuota)
+	}
+	if got[0].EverCheckedIn != 5 || got[0].NotCheckedIn != 1 {
+		t.Fatalf("unexpected attendance breakdown: %+v", got[0])
 	}
 }
 
@@ -82,7 +106,7 @@ func TestBuildEventMonitor(t *testing.T) {
 		eventID,
 		"Asia/Jakarta",
 		100,
-		monitorTotals{Registered: 40, CheckedIn: 25, CheckedOut: 5},
+		monitorTotals{Registered: 40, WaitlistOffered: 5, CheckedIn: 25, CheckedOut: 5},
 		nil,
 		nil,
 		nil,
@@ -93,10 +117,51 @@ func TestBuildEventMonitor(t *testing.T) {
 	if got.Sessions == nil || got.Gates == nil || got.Staff == nil {
 		t.Fatal("expected non-nil empty slices")
 	}
-	if got.RemainingQuota != 60 || got.NotCheckedIn != 10 || got.AttendanceRate != 62.5 {
+	if got.WaitlistOffered != 5 || got.RemainingQuota != 55 || got.Bookable != 55 {
+		t.Fatalf("unexpected seat availability: %+v", got)
+	}
+	if got.CheckedIn != 25 || got.CheckedOut != 5 || got.EverCheckedIn != 30 {
+		t.Fatalf("unexpected check-in split: %+v", got)
+	}
+	if got.NotCheckedIn != 10 || got.AttendanceRate != 75 {
 		t.Fatalf("unexpected monitor totals: %+v", got)
 	}
 	if got.Timezone != "Asia/Jakarta" || !got.GeneratedAt.Equal(now) {
 		t.Fatalf("unexpected metadata: %+v", got)
+	}
+}
+
+func TestBuildEventMonitorCheckOutAndReentry(t *testing.T) {
+	eventID := uuid.New()
+	now := time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)
+
+	// After check-out: on-site (checked_in) drops, ever_checked_in and attendance rate stay steady.
+	afterCheckOut := buildEventMonitor(
+		eventID,
+		"Asia/Jakarta",
+		10,
+		monitorTotals{Registered: 4, CheckedIn: 1, CheckedOut: 2},
+		nil, nil, nil, nil, now,
+	)
+	if afterCheckOut.CheckedIn != 1 || afterCheckOut.EverCheckedIn != 3 || afterCheckOut.NotCheckedIn != 1 || afterCheckOut.AttendanceRate != 75 {
+		t.Fatalf("after check-out unexpected: %+v", afterCheckOut)
+	}
+
+	// After re-entry: attendee moves from checked_out back to checked_in; ever_checked_in stays unchanged.
+	afterReentry := buildEventMonitor(
+		eventID,
+		"Asia/Jakarta",
+		10,
+		monitorTotals{Registered: 4, CheckedIn: 2, CheckedOut: 1},
+		nil, nil, nil, nil, now,
+	)
+	if afterReentry.CheckedIn != 2 || afterReentry.CheckedOut != 1 || afterReentry.EverCheckedIn != 3 || afterReentry.NotCheckedIn != 1 || afterReentry.AttendanceRate != 75 {
+		t.Fatalf("after re-entry unexpected: %+v", afterReentry)
+	}
+}
+
+func TestActiveWaitlistOfferConditionRequiresUnexpiredOffer(t *testing.T) {
+	if activeWaitlistOfferCondition != "w.status = 'offered' AND w.offer_expires_at > now()" {
+		t.Fatalf("unexpected active waitlist offer predicate: %q", activeWaitlistOfferCondition)
 	}
 }

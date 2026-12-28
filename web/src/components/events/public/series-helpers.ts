@@ -52,6 +52,8 @@ export function certificateStateLabel(progress: SeriesProgress, hasIssued: boole
   return `Perlu ${progress.remaining} hadir lagi`
 }
 
+const UNKNOWN_STATUS_LABEL = 'Status belum tersedia'
+
 const PHASE_LABELS: Record<SeriesMeetingPhase, string> = {
   upcoming: 'Mendatang',
   ongoing: 'Berlangsung',
@@ -60,21 +62,38 @@ const PHASE_LABELS: Record<SeriesMeetingPhase, string> = {
 }
 
 export function phaseLabel(phase: SeriesMeetingPhase): string {
-  return PHASE_LABELS[phase] ?? phase
+  return PHASE_LABELS[phase] ?? UNKNOWN_STATUS_LABEL
 }
 
 const STATUS_LABELS: Record<SeriesAttendanceStatus, string> = {
   draft: 'Draf',
   cancelled_event: 'Acara dibatalkan',
   attended: 'Hadir',
-  cancelled_registration: 'Batal peserta',
+  cancelled_registration: 'Pendaftaran dibatalkan',
   missed: 'Terlewat',
   upcoming: 'Mendatang',
   ongoing: 'Berlangsung',
 }
 
 export function attendanceStatusLabel(status: SeriesAttendanceStatus): string {
-  return STATUS_LABELS[status] ?? status
+  return STATUS_LABELS[status] ?? UNKNOWN_STATUS_LABEL
+}
+
+const REGISTRATION_STATE_LABELS: Record<string, string> = {
+  none: 'Belum mendaftar',
+  pending: 'Menunggu persetujuan',
+  approved: 'Disetujui',
+  rejected: 'Ditolak',
+  cancelled: 'Pendaftaran dibatalkan',
+  revoked: 'Tiket dicabut',
+  open: 'Pendaftaran dibuka',
+  not_open: 'Pendaftaran belum dibuka',
+  closed: 'Pendaftaran ditutup',
+  full: 'Kuota penuh',
+}
+
+export function registrationStateLabel(state: string): string {
+  return REGISTRATION_STATE_LABELS[state] ?? UNKNOWN_STATUS_LABEL
 }
 
 export function statusBadgeVariant(
@@ -99,28 +118,47 @@ export function policyLabel(policy: PortalSeriesMaterial['access_policy']): stri
     case 'public':
       return 'Publik'
     case 'catch_up':
-      return 'Susulan (catch-up)'
+      return 'Materi susulan'
     default:
       return 'Khusus yang hadir'
   }
 }
 
 const REASON_LABELS: Record<string, string> = {
+  public_open: 'Terbuka untuk umum',
+  attended: 'Sudah hadir',
+  catch_up_allowed: 'Materi susulan tersedia',
+  requires_login: 'Perlu masuk ke akun',
+  requires_attendance: 'Khusus yang hadir',
+  requires_active_registration: 'Perlu pendaftaran aktif',
+  private_event: 'Pertemuan privat',
+  cancelled_event: 'Acara dibatalkan',
+  draft_event: 'Belum diterbitkan',
+  not_completed: 'Pertemuan belum selesai',
+  not_registered: 'Belum terdaftar',
+  no_checkin: 'Belum ada kehadiran tercatat',
+  registration_cancelled: 'Pendaftaran dibatalkan',
+  registration_pending: 'Menunggu persetujuan',
+  registration_rejected: 'Pendaftaran ditolak',
+  ticket_revoked: 'Tiket dicabut',
+  registration_open: 'Pendaftaran dibuka',
+  registration_not_open: 'Pendaftaran belum dibuka',
+  registration_closed: 'Pendaftaran ditutup',
+  event_full: 'Kuota penuh',
+  identity_conflict: 'Konflik data peserta',
+  // Legacy fallback keys
   attended_required: 'Khusus yang hadir',
   catch_up_requires_verified: 'Login terverifikasi untuk akses susulan',
   login_required: 'Perlu login terverifikasi',
-  private_event: 'Pertemuan privat',
   cancelled: 'Pertemuan dibatalkan',
   draft: 'Belum diterbitkan',
   not_eligible: 'Belum memenuhi syarat akses',
-  registration_closed: 'Pendaftaran ditutup',
-  registration_not_open: 'Pendaftaran belum dibuka',
   full: 'Kuota penuh',
 }
 
 export function readableReason(reason?: string): string {
   if (!reason) return ''
-  return REASON_LABELS[reason] ?? reason
+  return REASON_LABELS[reason] ?? UNKNOWN_STATUS_LABEL
 }
 
 export function isMeetingRegistrable(registrationState: string, phase: SeriesMeetingPhase) {

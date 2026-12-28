@@ -7,16 +7,18 @@ import (
 )
 
 type SessionMonitorStat struct {
-	SessionID      *uuid.UUID `json:"session_id"`
-	Title          string     `json:"title"`
-	Gate           string     `json:"gate"`
-	Capacity       *int       `json:"capacity"`
-	Registered     int        `json:"registered"`
-	CheckedIn      int        `json:"checked_in"`
-	CheckedOut     int        `json:"checked_out"`
-	NotCheckedIn   int        `json:"not_checked_in"`
-	RemainingQuota *int       `json:"remaining_quota"`
-	AttendanceRate float64    `json:"attendance_rate"`
+	SessionID       *uuid.UUID `json:"session_id"`
+	Title           string     `json:"title"`
+	Gate            string     `json:"gate"`
+	Capacity        *int       `json:"capacity"`
+	Registered      int        `json:"registered"`
+	WaitlistOffered int        `json:"waitlist_offered"`
+	CheckedIn       int        `json:"checked_in"`
+	CheckedOut      int        `json:"checked_out"`
+	EverCheckedIn   int        `json:"ever_checked_in"`
+	NotCheckedIn    int        `json:"not_checked_in"`
+	RemainingQuota  *int       `json:"remaining_quota"`
+	AttendanceRate  float64    `json:"attendance_rate"`
 }
 
 type GateMonitorStat struct {
@@ -46,17 +48,20 @@ type StaffMonitorStat struct {
 }
 
 type EventMonitor struct {
-	EventID        uuid.UUID            `json:"event_id"`
-	Timezone       string               `json:"timezone"`
-	Capacity       int                  `json:"capacity"`
-	Registered     int                  `json:"registered"`
-	CheckedIn      int                  `json:"checked_in"`
-	CheckedOut     int                  `json:"checked_out"`
-	NotCheckedIn   int                  `json:"not_checked_in"`
-	RemainingQuota int                  `json:"remaining_quota"`
-	AttendanceRate float64              `json:"attendance_rate"`
-	Sessions       []SessionMonitorStat `json:"sessions"`
-	Gates          []GateMonitorStat    `json:"gates"`
-	Staff          []StaffMonitorStat   `json:"staff"`
-	GeneratedAt    time.Time            `json:"generated_at"`
+	EventID         uuid.UUID            `json:"event_id"`
+	Timezone        string               `json:"timezone"`
+	Capacity        int                  `json:"capacity"`
+	Registered      int                  `json:"registered"`
+	WaitlistOffered int                  `json:"waitlist_offered"`
+	CheckedIn       int                  `json:"checked_in"`
+	CheckedOut      int                  `json:"checked_out"`
+	EverCheckedIn   int                  `json:"ever_checked_in"`
+	NotCheckedIn    int                  `json:"not_checked_in"`
+	RemainingQuota  int                  `json:"remaining_quota"`
+	Bookable        int                  `json:"bookable"`
+	AttendanceRate  float64              `json:"attendance_rate"`
+	Sessions        []SessionMonitorStat `json:"sessions"`
+	Gates           []GateMonitorStat    `json:"gates"`
+	Staff           []StaffMonitorStat   `json:"staff"`
+	GeneratedAt     time.Time            `json:"generated_at"`
 }

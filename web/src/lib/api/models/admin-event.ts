@@ -283,8 +283,10 @@ export interface SessionMonitorStat {
   gate: string
   capacity: number | null
   registered: number
+  waitlist_offered: number
   checked_in: number
   checked_out: number
+  ever_checked_in: number
   not_checked_in: number
   remaining_quota: number | null
   attendance_rate: number
@@ -321,10 +323,13 @@ export interface EventMonitor {
   timezone: string
   capacity: number
   registered: number
+  waitlist_offered: number
   checked_in: number
   checked_out: number
+  ever_checked_in: number
   not_checked_in: number
   remaining_quota: number
+  bookable: number
   attendance_rate: number
   sessions: SessionMonitorStat[]
   gates: GateMonitorStat[]

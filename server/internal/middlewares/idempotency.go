@@ -25,6 +25,19 @@ import (
 // replica deduplicates on its own; move both to shared storage (Redis) once
 // there is more than one instance.
 func Idempotency() fiber.Handler {
+	return newIdempotencyMiddleware(true)
+}
+
+// PublicIdempotency guards unauthenticated state-changing routes (such as
+// public registrations) against duplicate writes when the client supplies an
+// idempotency key. Authenticated callers are still scoped by their user ID;
+// anonymous callers share the nil UUID scope per method and path. Request and
+// response bodies (including QR codes and tokens) are never logged.
+func PublicIdempotency() fiber.Handler {
+	return newIdempotencyMiddleware(false)
+}
+
+func newIdempotencyMiddleware(requireAuth bool) fiber.Handler {
 	guard := idempotency.New(idempotency.Config{
 		KeyHeader: HeaderIdempotencyKey,
 		// Keep only the content type: fasthttp recomputes Content-Length and
@@ -58,7 +71,10 @@ func Idempotency() fiber.Handler {
 
 		uid, err := lib.ContextGetUID(c)
 		if err != nil {
-			return apperr.ErrUnauthorized
+			if requireAuth {
+				return apperr.ErrUnauthorized
+			}
+			uid = uuid.Nil
 		}
 
 		// The middleware reads this header itself; rewriting it is how the

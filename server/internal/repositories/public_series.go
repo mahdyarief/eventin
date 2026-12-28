@@ -121,6 +121,8 @@ func (r *PublicSeriesRepository) GetPublicBySlug(ctx context.Context, slug strin
 			Location:          ev.Location,
 			StartsAt:          ev.StartsAt,
 			Timezone:          ev.Timezone,
+			Status:            ev.Status,
+			IsArchived:        ev.Status == models.EventStatusArchived,
 			Phase:             phase,
 			RegistrationState: regState,
 			Reason:            regReason,
@@ -128,15 +130,18 @@ func (r *PublicSeriesRepository) GetPublicBySlug(ctx context.Context, slug strin
 		})
 	}
 
+	effectiveVisibility, visibilityReason := models.ResolveSeriesEffectiveVisibility(series.IsPublic, false)
 	return models.PublicSeriesDetail{
-		ID:                 series.ID,
-		Title:              series.Title,
-		Slug:               series.Slug,
-		Description:        series.Description,
-		Syllabus:           series.Syllabus,
-		CertificateEnabled: series.CertificateEnabled,
-		ThresholdPercent:   series.CertificateThreshold,
-		Meetings:           meetings,
+		ID:                  series.ID,
+		Title:               series.Title,
+		Slug:                series.Slug,
+		Description:         series.Description,
+		Syllabus:            series.Syllabus,
+		EffectiveVisibility: effectiveVisibility,
+		VisibilityReason:    visibilityReason,
+		CertificateEnabled:  series.CertificateEnabled,
+		ThresholdPercent:    series.CertificateThreshold,
+		Meetings:            meetings,
 	}, nil
 }
 
@@ -202,7 +207,7 @@ func (r *PublicSeriesRepository) listPublicSeriesMeetings(ctx context.Context, s
 		       (SELECT count(*) FROM registrations r
 		        WHERE r.event_id = e.id AND r.approval_status = 'approved' AND r.cancelled_at IS NULL),
 		       (SELECT count(*) FROM waitlist_entries w
-		        WHERE w.event_id = e.id AND w.status = 'offered')
+		        WHERE w.event_id = e.id AND `+activeWaitlistOfferCondition+`)
 		FROM event_series_items i
 		JOIN events e ON e.id = i.event_id
 		WHERE i.series_id = $1

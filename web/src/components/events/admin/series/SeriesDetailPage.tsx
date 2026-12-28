@@ -20,7 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { seriesQueries } from '@/lib/api/queries/series'
 
-import { SERIES_DETAIL_TABS, type SeriesDetailTab } from './series-display'
+import { getSeriesVisibilityMeta, SERIES_DETAIL_TABS, type SeriesDetailTab } from './series-display'
 import { SeriesAttendancePanel } from './SeriesAttendancePanel'
 import { SeriesEventsPanel } from './SeriesEventsPanel'
 import { SeriesFormDialog } from './SeriesFormDialog'
@@ -47,6 +47,11 @@ export function SeriesDetailPage({
 
   const handleCopyPublicLink = async () => {
     if (!series) return
+    const visibility = getSeriesVisibilityMeta(series)
+    if (!visibility.isPublic) {
+      toast.error(visibility.reasonText)
+      return
+    }
     const url = `${window.location.origin}/s/${series.slug}`
     try {
       await navigator.clipboard.writeText(url)
@@ -104,6 +109,7 @@ export function SeriesDetailPage({
     )
   }
 
+  const visibility = getSeriesVisibilityMeta(series)
   const completedCount = (series.events ?? []).filter(
     (item) => Boolean(item.completed_at) || item.status === 'archived',
   ).length
@@ -127,17 +133,20 @@ export function SeriesDetailPage({
               <Badge
                 variant="outline"
                 className={
-                  series.is_public
+                  visibility.isPublic
                     ? 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300'
-                    : 'text-muted-foreground'
+                    : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
                 }
               >
-                {series.is_public ? 'Publik' : 'Tersembunyi'}
+                {visibility.label}
               </Badge>
             </div>
             <CardDescription className="truncate">
               {series.description || `Slug: ${series.slug}`}
             </CardDescription>
+            {!visibility.isPublic ? (
+              <p className="text-xs text-amber-700 dark:text-amber-300">{visibility.reasonText}</p>
+            ) : null}
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -153,7 +162,10 @@ export function SeriesDetailPage({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onSelect={() => void handleCopyPublicLink()}>
+                  <DropdownMenuItem
+                    disabled={!visibility.isPublic}
+                    onSelect={() => void handleCopyPublicLink()}
+                  >
                     <IconCopy className="size-4" />
                     Salin tautan publik
                   </DropdownMenuItem>

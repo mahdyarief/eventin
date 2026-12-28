@@ -57,7 +57,7 @@ func ResolvePublicRegistrationState(
 	if !now.Before(closesAt) {
 		return RegistrationStateClosed, ReasonRegistrationClosed
 	}
-	if capacity > 0 && registered+waitlistOffered >= capacity {
+	if capacity > 0 && ComputeSeatAvailability(capacity, registered, waitlistOffered).Bookable == 0 {
 		return RegistrationStateFull, ReasonEventFull
 	}
 	return RegistrationStateOpen, ReasonRegistrationOpen

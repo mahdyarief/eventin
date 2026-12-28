@@ -128,10 +128,18 @@ export const publicEvents = {
   detail: (slug: string) => api.get<ApiItemResponse<PublicEvent>>(eventPath(slug)),
   recordView: (slug: string) =>
     api.post<ApiItemResponse<{ recorded: boolean }>>(eventPath(slug) + '/views'),
-  register: (slug: string, body: Registration) =>
-    api.post<ApiItemResponse<Ticket>>(eventPath(slug) + '/registrations', body),
-  registerFamily: (slug: string, body: FamilyRegistration) =>
-    api.post<ApiItemResponse<FamilyTicketBatch>>(eventPath(slug) + '/family-registrations', body),
+  register: (slug: string, body: Registration, idempotencyKey?: string) =>
+    api.post<ApiItemResponse<Ticket>>(
+      eventPath(slug) + '/registrations',
+      body,
+      idempotencyKey ? { headers: { 'X-Idempotency-Key': idempotencyKey } } : undefined,
+    ),
+  registerFamily: (slug: string, body: FamilyRegistration, idempotencyKey?: string) =>
+    api.post<ApiItemResponse<FamilyTicketBatch>>(
+      eventPath(slug) + '/family-registrations',
+      body,
+      idempotencyKey ? { headers: { 'X-Idempotency-Key': idempotencyKey } } : undefined,
+    ),
   previewInvite: (slug: string, body: { code?: string; token?: string }) =>
     api.post<ApiItemResponse<InvitePreview>>(eventPath(slug) + '/invite-preview', body),
   request: (slug: string, email: string) =>

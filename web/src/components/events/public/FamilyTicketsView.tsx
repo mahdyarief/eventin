@@ -1,9 +1,17 @@
 import { IconCircleCheck, IconDownload, IconFileTypePdf } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
+import { MessageCircle, MoreHorizontal } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { downloadBlob } from '@/components/events/admin/download-blob'
-import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import {
   publicEventQueries,
@@ -11,7 +19,13 @@ import {
   type Ticket,
 } from '@/lib/api/queries/public-events'
 import { resolveThemeColor } from '@/lib/event-customization'
-import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
+import {
+  buildEventTimeLabel,
+  buildTicketShareUrl,
+  buildWhatsAppShareUrl,
+  DEFAULT_WHATSAPP_TEMPLATE,
+  renderWhatsAppTemplate,
+} from '@/lib/whatsapp'
 
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
@@ -55,6 +69,21 @@ function FamilyTicketCard({
     )
   }
 
+  const waMessage = renderWhatsAppTemplate(
+    ticket.event.whatsapp_template?.trim() || DEFAULT_WHATSAPP_TEMPLATE,
+    {
+      name: ticket.name,
+      event: ticket.event.title,
+      time: buildEventTimeLabel(ticket.event.starts_at, ticket.event.timezone),
+      location: ticket.event.location,
+      session: ticket.session_title,
+      gate: ticket.gate || ticket.event.gate,
+      code: ticket.code,
+      ticket_url: buildTicketShareUrl(ticket.event.slug, ticket.token, ticket.code),
+    },
+  )
+  const waHref = buildWhatsAppShareUrl(undefined, waMessage)
+
   return (
     <div className="space-y-3 rounded-2xl border border-[#dbe5df] bg-[#f9fbfa] p-4 text-center">
       <p className="text-xs font-bold tracking-wide text-[#526c66] uppercase">Tiket #{index + 1}</p>
@@ -78,43 +107,47 @@ function FamilyTicketCard({
           </span>
         </p>
       )}
-      <button
-        type="button"
-        onClick={download}
-        disabled={!ready}
-        style={{ backgroundColor: accentColor }}
-        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-white hover:opacity-95 disabled:opacity-60"
-      >
-        <IconDownload size={17} aria-hidden />
-        Simpan tiket
-      </button>
-      {ticket.token && (
-        <button
+      <div className="flex items-center gap-2">
+        <Button
           type="button"
-          onClick={handleDownloadPdf}
-          disabled={downloadPdf.isPending}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#c6d6cf] bg-white px-3 py-2.5 text-sm font-bold text-[#163a35] hover:bg-[#f2f6f4] disabled:opacity-60"
+          onClick={download}
+          disabled={!ready}
+          style={{ backgroundColor: accentColor }}
+          className="h-10 flex-1 rounded-xl font-bold text-white hover:opacity-95"
         >
-          <IconFileTypePdf size={17} aria-hidden />
-          {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF'}
-        </button>
-      )}
-      <WhatsAppShareButton
-        template={ticket.event.whatsapp_template}
-        variant="outline"
-        size="sm"
-        className="w-full rounded-xl font-bold"
-        data={{
-          name: ticket.name,
-          event: ticket.event.title,
-          time: buildEventTimeLabel(ticket.event.starts_at, ticket.event.timezone),
-          location: ticket.event.location,
-          session: ticket.session_title,
-          gate: ticket.gate || ticket.event.gate,
-          code: ticket.code,
-          ticket_url: buildTicketShareUrl(ticket.event.slug, ticket.token, ticket.code),
-        }}
-      />
+          <IconDownload size={17} aria-hidden />
+          Simpan tiket
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={`Aksi lain untuk tiket ${ticket.name ?? index + 1}`}
+              className="size-10 shrink-0 rounded-xl border-[#c6d6cf] bg-white text-[#163a35] hover:bg-[#f2f6f4]"
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuGroup>
+              {ticket.token && (
+                <DropdownMenuItem onSelect={handleDownloadPdf} disabled={downloadPdf.isPending}>
+                  <IconFileTypePdf size={16} aria-hidden />
+                  {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF'}
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem asChild>
+                <a href={waHref} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle />
+                  Bagikan ke WhatsApp
+                </a>
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       {ticket.token && (
         <a
           href={`#ticket=${encodeURIComponent(ticket.token)}&code=${encodeURIComponent(ticket.code)}`}

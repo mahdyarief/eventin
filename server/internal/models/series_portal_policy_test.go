@@ -217,3 +217,49 @@ func TestResolveMemberCellStatusPriority(t *testing.T) {
 		t.Fatalf("ongoing priority failed: %q", st)
 	}
 }
+
+func TestComputeSeatAvailability(t *testing.T) {
+	cases := []struct {
+		name            string
+		capacity        int
+		registered      int
+		waitlistOffered int
+		wantBookable    int
+	}{
+		{"available seats exclude active offers", 10, 6, 2, 2},
+		{"full when registered plus offers hits capacity", 10, 7, 3, 0},
+		{"clamps negative bookable to zero", 10, 9, 4, 0},
+		{"ignores negative counts defensively", 10, -2, -1, 10},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := ComputeSeatAvailability(tc.capacity, tc.registered, tc.waitlistOffered)
+			if got.Bookable != tc.wantBookable {
+				t.Fatalf("Bookable = %d, want %d (%+v)", got.Bookable, tc.wantBookable, got)
+			}
+		})
+	}
+}
+
+func TestResolveSeriesEffectiveVisibility(t *testing.T) {
+	cases := []struct {
+		name               string
+		isPublic           bool
+		hasNonDraftPrivate bool
+		wantVis            string
+		wantReason         string
+	}{
+		{"public without private meetings", true, false, SeriesVisibilityPublic, SeriesVisibilityReasonPublic},
+		{"hidden by admin toggle", false, false, SeriesVisibilityHidden, SeriesVisibilityReasonDisabled},
+		{"hidden by admin toggle even with private meeting", false, true, SeriesVisibilityHidden, SeriesVisibilityReasonDisabled},
+		{"auto hidden when non-draft meeting is private", true, true, SeriesVisibilityHidden, SeriesVisibilityReasonHasPrivateMeeting},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			vis, reason := ResolveSeriesEffectiveVisibility(tc.isPublic, tc.hasNonDraftPrivate)
+			if vis != tc.wantVis || reason != tc.wantReason {
+				t.Fatalf("got (%q, %q), want (%q, %q)", vis, reason, tc.wantVis, tc.wantReason)
+			}
+		})
+	}
+}

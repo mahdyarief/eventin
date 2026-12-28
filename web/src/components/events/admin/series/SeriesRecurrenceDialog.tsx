@@ -57,7 +57,7 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
   const busy = previewMut.isPending || commitMut.isPending
 
   const hasConflict = Boolean(
-    preview?.has_conflict || preview?.items.some((item) => Boolean(item.conflict)),
+    preview?.has_conflicts || preview?.items.some((item) => item.conflict),
   )
 
   function resetPreview() {
@@ -225,10 +225,7 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
         {preview ? (
           <div className="space-y-3 border-t pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium">
-                Pratinjau {preview.items.length} draf baru
-                {preview.source_title ? ` dari "${preview.source_title}"` : ''}
-              </p>
+              <p className="text-sm font-medium">Pratinjau {preview.items.length} draf baru</p>
               {hasConflict ? (
                 <Badge variant="destructive" className="gap-1">
                   <IconAlertTriangle className="size-3.5" />
@@ -256,7 +253,13 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
                     <span className="font-medium text-sm text-foreground">
                       P{item.position} · {item.title}
                     </span>
-                    <span className="text-muted-foreground">
+                    <span
+                      className={
+                        item.conflict
+                          ? 'rounded bg-destructive/15 px-1.5 py-0.5 font-semibold text-destructive tabular-nums'
+                          : 'text-muted-foreground tabular-nums'
+                      }
+                    >
                       {formatSeriesDate(item.starts_at, item.timezone)} ({item.timezone})
                     </span>
                   </div>
@@ -265,7 +268,9 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
                     {item.sessions_count ? ` · ${item.sessions_count} sesi` : ''}
                   </p>
                   {item.conflict ? (
-                    <p className="mt-1 font-medium text-destructive">{item.conflict}</p>
+                    <p role="alert" className="mt-1 font-medium text-destructive">
+                      {item.conflict_reason || 'Konflik slug atau jadwal pada tanggal ini.'}
+                    </p>
                   ) : null}
                 </div>
               ))}

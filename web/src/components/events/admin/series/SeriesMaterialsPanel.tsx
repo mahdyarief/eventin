@@ -10,7 +10,7 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { MoreHorizontal } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { downloadBlob } from '@/components/events/admin/download-blob'
@@ -18,6 +18,16 @@ import {
   EventMaterialFormDialog,
   type MaterialFormPayload,
 } from '@/components/events/admin/EventMaterialFormDialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -29,7 +39,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Label } from '@/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -37,7 +46,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventMaterial, MaterialAccessPolicy } from '@/lib/api/models/material'
 import type { EventSeries } from '@/lib/api/models/series'
@@ -50,6 +58,7 @@ import {
   getAccessPolicyMeta,
   MATERIAL_TYPE_LABEL,
 } from './series-display'
+import { SeriesSyllabusCard } from './SeriesSyllabusCard'
 
 type MaterialDialogState =
   | { mode: 'add'; eventId: string; nextOrder: number }
@@ -61,28 +70,22 @@ interface SeriesMaterialsPanelProps {
 
 export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
   const materialsQuery = useQuery(seriesQueries.materials(series.id))
-  const updateSeriesMut = useMutation(seriesQueries.update())
   const downloadFileMut = useMutation(materialQueries.downloadAdminFile())
 
-  const [syllabus, setSyllabus] = useState(series.syllabus ?? '')
   const [typeFilter, setTypeFilter] = useState('all')
   const [policyFilter, setPolicyFilter] = useState('all')
   const [eventFilter, setEventFilter] = useState('all')
   const [dialogState, setDialogState] = useState<MaterialDialogState | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<EventMaterial | null>(null)
   const [formError, setFormError] = useState('')
 
-  const activeEventId = dialogState?.eventId ?? ''
+  const activeEventId = dialogState?.eventId ?? deleteTarget?.event_id ?? ''
   const createMut = useMutation(materialQueries.create(activeEventId))
   const updateMut = useMutation(materialQueries.update(activeEventId))
   const removeMut = useMutation(materialQueries.remove(activeEventId))
 
   const serverSyllabus = materialsQuery.data?.syllabus ?? series.syllabus ?? ''
-  useEffect(() => {
-    setSyllabus(serverSyllabus)
-  }, [series.id, serverSyllabus])
-
   const groups = useMemo(() => materialsQuery.data?.groups ?? [], [materialsQuery.data?.groups])
-  const syllabusDirty = syllabus !== serverSyllabus
 
   const filteredGroups = useMemo(() => {
     return groups
@@ -97,30 +100,6 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
         return { ...group, filteredItems }
       })
   }, [groups, eventFilter, typeFilter, policyFilter])
-
-  const handleSaveSyllabus = () => {
-    updateSeriesMut.mutate(
-      {
-        id: series.id,
-        body: {
-          slug: series.slug,
-          title: series.title,
-          description: series.description,
-          syllabus: syllabus.trim(),
-          is_public: series.is_public ?? false,
-          certificate_threshold_percent: series.certificate_threshold_percent,
-          certificate_enabled: series.certificate_enabled,
-          certificate_signer_name: series.certificate_signer_name,
-          certificate_signer_title: series.certificate_signer_title,
-          theme_color: series.theme_color,
-        },
-      },
-      {
-        onSuccess: () => toast.success('Silabus seri disimpan.'),
-        onError: (err) => toast.error(axiosErrorMessage(err)),
-      },
-    )
-  }
 
   const handleQuickPolicy = (item: EventMaterial, nextPolicy: MaterialAccessPolicy) => {
     updateMut.mutate(
@@ -172,12 +151,15 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
     )
   }
 
-  const handleDelete = (item: EventMaterial) => {
-    if (!window.confirm(`Hapus materi "${item.title}"?`)) return
+  const handleConfirmDelete = () => {
+    if (!deleteTarget) return
     removeMut.mutate(
-      { eventId: item.event_id, materialId: item.id },
+      { eventId: deleteTarget.event_id, materialId: deleteTarget.id },
       {
-        onSuccess: () => toast.success('Materi dihapus.'),
+        onSuccess: () => {
+          toast.success('Materi dihapus.')
+          setDeleteTarget(null)
+        },
         onError: (err) => toast.error(axiosErrorMessage(err)),
       },
     )
@@ -195,39 +177,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
 
   return (
     <div className="space-y-4">
-      <Card>
-        <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
-          <div className="space-y-1">
-            <CardTitle className="text-base">Silabus seri</CardTitle>
-            <CardDescription>
-              Teks pengantar publik untuk seri ini. Maksimal 10.000 karakter.
-            </CardDescription>
-          </div>
-          <Button
-            size="sm"
-            onClick={handleSaveSyllabus}
-            disabled={updateSeriesMut.isPending || !syllabusDirty}
-          >
-            {updateSeriesMut.isPending ? 'Menyimpan...' : 'Simpan silabus'}
-          </Button>
-        </CardHeader>
-        <CardContent className="space-y-2 p-5">
-          <Label htmlFor="series-syllabus" className="sr-only">
-            Silabus seri
-          </Label>
-          <Textarea
-            id="series-syllabus"
-            rows={5}
-            maxLength={10000}
-            value={syllabus}
-            onChange={(e) => setSyllabus(e.target.value)}
-            placeholder="Tulis pengantar materi, tujuan pembelajaran, atau ringkasan pokok bahasan seri kajian ini..."
-          />
-          <p className="text-right text-xs text-muted-foreground tabular-nums">
-            {syllabus.length.toLocaleString('id-ID')} / 10.000 karakter
-          </p>
-        </CardContent>
-      </Card>
+      <SeriesSyllabusCard series={series} serverSyllabus={serverSyllabus} />
 
       <Card>
         <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 lg:flex-row lg:items-center">
@@ -430,7 +380,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                                 <DropdownMenuGroup>
                                   <DropdownMenuItem
                                     variant="destructive"
-                                    onSelect={() => handleDelete(item)}
+                                    onSelect={() => setDeleteTarget(item)}
                                   >
                                     <IconTrash className="size-4" />
                                     Hapus
@@ -465,6 +415,36 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
           onSubmit={handleDialogSubmit}
         />
       ) : null}
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !removeMut.isPending) setDeleteTarget(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Hapus materi?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Materi &ldquo;{deleteTarget?.title}&rdquo; akan dihapus dari pertemuan ini dan tidak
+              dapat dipulihkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeMut.isPending}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={removeMut.isPending}
+              onClick={(e) => {
+                e.preventDefault()
+                handleConfirmDelete()
+              }}
+            >
+              {removeMut.isPending ? 'Menghapus…' : 'Hapus'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

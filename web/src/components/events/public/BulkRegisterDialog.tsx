@@ -13,18 +13,18 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { PublicSeriesMeeting } from '@/lib/api/models/portal-series'
-import { registerSeriesFamilyMeeting, registerSeriesMeeting } from '@/lib/api/queries/portal-series'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
-import { collectVisibleAnswers } from '@/lib/form-rules'
 
-import { BulkRegisterMeetingFields, type MeetingFormDraft } from './BulkRegisterMeetingFields'
 import {
-  BulkRegisterResultStep,
+  EMPTY_MEETING_DRAFT,
+  isLockedBulkStatus,
+  makeBulkIdempotencyKey,
+  submitBulkMeeting,
   type BulkMeetingResult,
-  type BulkResultStatus,
-} from './BulkRegisterResultStep'
+} from './bulk-register-helpers'
+import { BulkRegisterMeetingFields, type MeetingFormDraft } from './BulkRegisterMeetingFields'
+import { BulkRegisterResultStep } from './BulkRegisterResultStep'
 import { FamilyMembersField, type FamilyMemberDraft } from './FamilyMembersField'
 import { formatMeetingDate, isMeetingRegistrable, readableReason } from './series-helpers'
 
@@ -35,21 +35,6 @@ interface BulkRegisterDialogProps {
   meetings: PublicSeriesMeeting[]
   defaultName?: string
   defaultEmail?: string
-}
-
-const EMPTY_DRAFT: MeetingFormDraft = { session_id: '', area: '', answers: {} }
-
-function classifyError(error: unknown): { status: BulkResultStatus; message: string } {
-  const code = (error as { code?: string } | null)?.code
-  const httpStatus = (error as { response?: { status?: number } } | null)?.response?.status
-  const message = axiosErrorMessage(error)
-  if (code === 'ECONNABORTED' || message.toLowerCase().includes('timeout')) {
-    return { status: 'timeout', message: 'Permintaan melewati batas waktu.' }
-  }
-  if (httpStatus === 409 && /penuh|full|kuota/i.test(message)) {
-    return { status: 'full', message }
-  }
-  return { status: 'failed', message }
 }
 
 export function BulkRegisterDialog({
@@ -73,6 +58,9 @@ export function BulkRegisterDialog({
   const [validationError, setValidationError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [results, setResults] = useState<BulkMeetingResult[] | null>(null)
+  const [showResults, setShowResults] = useState(false)
+  const [idempotencyKeys, setIdempotencyKeys] = useState<Record<string, string>>({})
+  const [reconciledSlugs, setReconciledSlugs] = useState<Record<string, boolean>>({})
 
   const detailQueries = useQueries({
     queries: eligible.map((meeting) => ({
@@ -90,26 +78,34 @@ export function BulkRegisterDialog({
     if (query.data) eventBySlug.set(meeting.slug, query.data)
   })
 
-  const selectedEvents = selectedSlugs
+  const lockedSlugs = new Set(
+    (results ?? [])
+      .filter((item) => isLockedBulkStatus(item.status))
+      .map((item) => item.meeting.slug),
+  )
+
+  const selectedActiveSlugs = selectedSlugs.filter((slug) => !lockedSlugs.has(slug))
+  const selectedEvents = selectedActiveSlugs
     .map((slug) => eventBySlug.get(slug))
     .filter((event): event is PublicEvent => Boolean(event))
-  const selectedFailedSlugs = selectedSlugs.filter(
+  const selectedFailedSlugs = selectedActiveSlugs.filter(
     (slug) => !eventBySlug.has(slug) && Boolean(queryBySlug.get(slug)?.isError),
   )
-  const selectedLoadingSlugs = selectedSlugs.filter(
+  const selectedUnloadedSlugs = selectedActiveSlugs.filter(
     (slug) => !eventBySlug.has(slug) && !queryBySlug.get(slug)?.isError,
   )
-  const hasBlockedSelected = selectedFailedSlugs.length > 0 || selectedLoadingSlugs.length > 0
+  const hasBlockedSelected = selectedFailedSlugs.length > 0 || selectedUnloadedSlugs.length > 0
   const anySelectedAreaQuota = selectedEvents.some((event) => Boolean(event.enable_area_quota))
 
   function toggleSlug(slug: string, checked: boolean) {
+    if (lockedSlugs.has(slug)) return
     setSelectedSlugs((prev) =>
       checked ? Array.from(new Set([...prev, slug])) : prev.filter((item) => item !== slug),
     )
   }
 
   function validateFamily(): string {
-    const unsupported = selectedSlugs.find((slug) => {
+    const unsupported = selectedActiveSlugs.find((slug) => {
       const event = eventBySlug.get(slug)
       return event && !event.allow_family_registration
     })
@@ -126,12 +122,13 @@ export function BulkRegisterDialog({
   }
 
   function validate(): string {
-    if (selectedSlugs.length === 0) return 'Pilih minimal satu pertemuan.'
+    if (selectedActiveSlugs.length === 0)
+      return 'Pilih minimal satu pertemuan yang belum terdaftar.'
     if (selectedFailedSlugs.length > 0) {
       return 'Detail beberapa pertemuan terpilih gagal dimuat. Muat ulang atau hapus centang pertemuan tersebut.'
     }
-    if (selectedLoadingSlugs.length > 0) {
-      return 'Detail beberapa pertemuan terpilih masih dimuat. Tunggu sebentar sebelum mengirim.'
+    if (selectedUnloadedSlugs.length > 0) {
+      return 'Detail beberapa pertemuan terpilih belum tervalidasi atau masih dimuat. Tunggu sebentar sebelum mengirim.'
     }
     if (!name.trim()) return 'Nama lengkap wajib diisi.'
     if (!email.trim()) return 'Email wajib diisi.'
@@ -147,80 +144,46 @@ export function BulkRegisterDialog({
     return ''
   }
 
-  async function submitOne(meeting: PublicSeriesMeeting): Promise<BulkMeetingResult> {
-    const draft = drafts[meeting.slug] ?? EMPTY_DRAFT
-    const event = eventBySlug.get(meeting.slug)
-    if (!event) {
-      return {
-        meeting,
-        status: 'failed',
-        message: 'Detail pertemuan belum termuat atau gagal dimuat.',
-      }
-    }
-    const fields = event.form_fields ?? []
-    const answers = fields.length > 0 ? collectVisibleAnswers(fields, draft.answers) : undefined
-    const hasAreaQuota = Boolean(event.enable_area_quota)
-
-    try {
-      if (mode === 'family') {
-        const memberItems = [
-          { name: name.trim(), area: hasAreaQuota ? draft.area || undefined : undefined },
-          ...familyMembers.map((m) => ({
-            name: m.name.trim(),
-            area: hasAreaQuota ? m.area || undefined : undefined,
-          })),
-        ]
-        const batch = await registerSeriesFamilyMeeting(meeting.slug, {
-          email: email.trim(),
-          phone: phone.trim() || undefined,
-          members: memberItems.map((m) => m.name),
-          member_items: hasAreaQuota ? memberItems : undefined,
-          session_id: draft.session_id || undefined,
-          area: hasAreaQuota ? draft.area || undefined : undefined,
-          answers,
-        })
-        return {
-          meeting,
-          status: batch.pending_approval ? 'pending_approval' : 'ticket',
-          message: batch.pending_approval
-            ? 'Menunggu persetujuan panitia.'
-            : `${batch.tickets.length} tiket keluarga diterbitkan.`,
-          familyBatch: batch,
-        }
-      }
-
-      const ticket = await registerSeriesMeeting(meeting.slug, {
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim() || undefined,
-        session_id: draft.session_id || undefined,
-        area: hasAreaQuota ? draft.area || undefined : undefined,
-        answers,
-      })
-      const pending = ticket.pending_approval || ticket.approval_status === 'pending'
-      return {
-        meeting,
-        status: pending ? 'pending_approval' : 'ticket',
-        message: pending ? 'Menunggu persetujuan panitia.' : 'Tiket berhasil diterbitkan.',
-        ticket,
-      }
-    } catch (error) {
-      const classified = classifyError(error)
-      return { meeting, status: classified.status, message: classified.message }
-    }
-  }
-
-  async function runSequential(targets: PublicSeriesMeeting[], seed: BulkMeetingResult[]) {
+  async function runSequential(
+    targets: PublicSeriesMeeting[],
+    seed: BulkMeetingResult[],
+    reuseKeyForTimeout: boolean,
+  ) {
     setSubmitting(true)
+    setShowResults(true)
     const next = [...seed]
+    const nextKeys = { ...idempotencyKeys }
     setResults(next)
 
     for (const meeting of targets) {
-      const outcome = await submitOne(meeting)
+      const existing = next.find((item) => item.meeting.slug === meeting.slug)
+      if (existing && isLockedBulkStatus(existing.status)) continue
+
+      const key =
+        reuseKeyForTimeout && nextKeys[meeting.slug]
+          ? nextKeys[meeting.slug]
+          : makeBulkIdempotencyKey()
+      nextKeys[meeting.slug] = key
+      setIdempotencyKeys({ ...nextKeys })
+
+      const outcome = await submitBulkMeeting({
+        meeting,
+        event: eventBySlug.get(meeting.slug),
+        draft: drafts[meeting.slug] ?? EMPTY_MEETING_DRAFT,
+        mode,
+        name,
+        email,
+        phone,
+        familyMembers,
+        idempotencyKey: key,
+      })
       const existingIndex = next.findIndex((item) => item.meeting.slug === meeting.slug)
       if (existingIndex >= 0) next[existingIndex] = outcome
       else next.push(outcome)
       setResults([...next])
+      if (outcome.status !== 'timeout') {
+        setReconciledSlugs((prev) => ({ ...prev, [meeting.slug]: false }))
+      }
     }
 
     setSubmitting(false)
@@ -230,21 +193,41 @@ export function BulkRegisterDialog({
     const error = validate()
     setValidationError(error)
     if (error) return
-    const targets = eligible.filter((meeting) => selectedSlugs.includes(meeting.slug))
-    void runSequential(targets, [])
+    const targets = eligible.filter((meeting) => selectedActiveSlugs.includes(meeting.slug))
+    const seed = (results ?? []).filter((item) => isLockedBulkStatus(item.status))
+    void runSequential(targets, seed, false)
+  }
+
+  function handleRetryOne(slug: string) {
+    if (!results) return
+    const existing = results.find((item) => item.meeting.slug === slug)
+    if (!existing || isLockedBulkStatus(existing.status)) return
+    const isTimeout = existing.status === 'timeout'
+    if (isTimeout && !reconciledSlugs[slug]) return
+    void runSequential([existing.meeting], results, isTimeout)
   }
 
   function handleRetryFailed() {
     if (!results) return
     const targets = results.filter((item) => item.status === 'failed').map((item) => item.meeting)
     if (targets.length === 0) return
-    void runSequential(targets, results)
+    void runSequential(targets, results, false)
+  }
+
+  function handleEditRow(slug: string) {
+    if (lockedSlugs.has(slug)) return
+    setSelectedSlugs((prev) => (prev.includes(slug) ? prev : [...prev, slug]))
+    setShowResults(false)
+    setValidationError('')
   }
 
   function handleOpenChange(nextOpen: boolean) {
     if (submitting) return
     if (!nextOpen) {
       setResults(null)
+      setShowResults(false)
+      setIdempotencyKeys({})
+      setReconciledSlugs({})
       setValidationError('')
     }
     onOpenChange(nextOpen)
@@ -261,11 +244,17 @@ export function BulkRegisterDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {results ? (
+        {showResults && results ? (
           <BulkRegisterResultStep
             results={results}
             submitting={submitting}
+            reconciledSlugs={reconciledSlugs}
+            onToggleReconciled={(slug, checked) =>
+              setReconciledSlugs((prev) => ({ ...prev, [slug]: checked }))
+            }
+            onRetryOne={handleRetryOne}
             onRetryFailed={handleRetryFailed}
+            onEditRow={handleEditRow}
             onClose={() => handleOpenChange(false)}
           />
         ) : (
@@ -342,9 +331,10 @@ export function BulkRegisterDialog({
               ) : (
                 <ul className="space-y-3">
                   {eligible.map((meeting) => {
-                    const checked = selectedSlugs.includes(meeting.slug)
+                    const locked = lockedSlugs.has(meeting.slug)
+                    const checked = locked || selectedSlugs.includes(meeting.slug)
                     const event = eventBySlug.get(meeting.slug)
-                    const draft = drafts[meeting.slug] ?? EMPTY_DRAFT
+                    const draft = drafts[meeting.slug] ?? EMPTY_MEETING_DRAFT
                     return (
                       <li
                         key={meeting.slug}
@@ -354,6 +344,7 @@ export function BulkRegisterDialog({
                           <Checkbox
                             id={`pick-${meeting.slug}`}
                             checked={checked}
+                            disabled={locked}
                             onCheckedChange={(state) => toggleSlug(meeting.slug, Boolean(state))}
                             className="mt-0.5"
                           />
@@ -363,13 +354,14 @@ export function BulkRegisterDialog({
                               className="cursor-pointer font-bold text-[#163a35]"
                             >
                               P{meeting.position} · {meeting.title}
+                              {locked ? ' (sudah terdaftar)' : ''}
                             </Label>
                             <p className="mt-0.5 text-xs text-[#526c66]">
                               {formatMeetingDate(meeting.starts_at, meeting.timezone)}
                             </p>
                           </div>
                         </div>
-                        {checked && event && (
+                        {!locked && checked && event && (
                           <BulkRegisterMeetingFields
                             event={event}
                             draft={draft}
@@ -379,26 +371,30 @@ export function BulkRegisterDialog({
                             }
                           />
                         )}
-                        {checked && !event && queryBySlug.get(meeting.slug)?.isError && (
+                        {!locked && checked && !event && queryBySlug.get(meeting.slug)?.isError && (
                           <div
                             role="alert"
                             className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-[#fff0ea] p-2.5 text-xs text-[#982e10]"
                           >
                             <span>Detail pertemuan gagal dimuat.</span>
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               onClick={() => void queryBySlug.get(meeting.slug)?.refetch()}
-                              className="cursor-pointer font-bold underline underline-offset-2"
                             >
                               Muat ulang
-                            </button>
+                            </Button>
                           </div>
                         )}
-                        {checked && !event && !queryBySlug.get(meeting.slug)?.isError && (
-                          <p className="mt-3 border-t border-[#e5ede9] pt-2.5 text-xs text-[#526c66]">
-                            Memuat detail pertemuan…
-                          </p>
-                        )}
+                        {!locked &&
+                          checked &&
+                          !event &&
+                          !queryBySlug.get(meeting.slug)?.isError && (
+                            <p className="mt-3 border-t border-[#e5ede9] pt-2.5 text-xs text-[#526c66]">
+                              Memuat detail pertemuan…
+                            </p>
+                          )}
                       </li>
                     )
                   })}
@@ -429,15 +425,20 @@ export function BulkRegisterDialog({
             )}
 
             <DialogFooter>
+              {results && results.length > 0 && (
+                <Button type="button" variant="outline" onClick={() => setShowResults(true)}>
+                  Lihat hasil sebelumnya
+                </Button>
+              )}
               <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
                 Batal
               </Button>
               <Button
                 type="button"
-                disabled={eligible.length === 0 || hasBlockedSelected}
+                disabled={selectedActiveSlugs.length === 0 || hasBlockedSelected}
                 onClick={handleSubmit}
               >
-                Konfirmasi & daftar ({selectedSlugs.length})
+                Konfirmasi & daftar ({selectedActiveSlugs.length})
               </Button>
             </DialogFooter>
           </div>
