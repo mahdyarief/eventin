@@ -1,8 +1,20 @@
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import type { EventFormField } from '@/lib/api/models/event-form'
 import { isFormFieldVisible, type FormAnswers } from '@/lib/form-rules'
 
 const inputClass =
-  'mt-1.5 block w-full rounded-xl border border-[#c8d6d1] bg-white px-3.5 py-3 text-base font-normal outline-none focus:border-[#086451] focus:ring-2 focus:ring-[#086451]/20'
+  'mt-1.5 h-auto rounded-xl border-[#c8d6d1] bg-white px-3.5 py-3 text-base font-normal text-[#163a35] focus-visible:border-[#086451] focus-visible:ring-[#086451]/20'
 
 export function DynamicFormFields({
   fields,
@@ -46,12 +58,14 @@ function DynamicFieldItem({
   const labelSuffix = field.required ? null : (
     <span className="font-normal text-[#526c66]"> (opsional)</span>
   )
+  const fieldId = `dyn-${field.field_key}`
 
   function renderControl() {
     switch (field.field_type) {
       case 'textarea':
         return (
-          <textarea
+          <Textarea
+            id={fieldId}
             className={inputClass + ' min-h-24'}
             value={stringVal}
             placeholder={field.placeholder}
@@ -62,85 +76,97 @@ function DynamicFieldItem({
         )
       case 'select':
         return (
-          <select
-            className={inputClass}
-            value={stringVal}
-            required={field.required}
-            onChange={(e) => onChange(e.target.value)}
-          >
-            <option value="">{field.placeholder || 'Pilih salah satu'}</option>
-            {field.options.map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
+          <Select value={stringVal} required={field.required} onValueChange={onChange}>
+            <SelectTrigger id={fieldId} className={inputClass}>
+              <SelectValue placeholder={field.placeholder || 'Pilih salah satu'} />
+            </SelectTrigger>
+            <SelectContent>
+              {field.options.map((opt) => (
+                <SelectItem key={opt} value={opt}>
+                  {opt}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )
       case 'radio':
         return (
-          <div className="mt-2 space-y-2">
-            {field.options.map((opt) => (
-              <label key={opt} className="flex items-center gap-2 text-sm font-normal">
-                <input
-                  type="radio"
-                  name={`dyn-${field.field_key}`}
-                  value={opt}
-                  checked={stringVal === opt}
-                  required={field.required}
-                  onChange={() => onChange(opt)}
-                />
-                {opt}
-              </label>
-            ))}
-          </div>
+          <RadioGroup
+            className="mt-2 space-y-2"
+            value={stringVal}
+            required={field.required}
+            onValueChange={onChange}
+          >
+            {field.options.map((opt, idx) => {
+              const optionId = `${fieldId}-${idx}`
+              return (
+                <div key={opt} className="flex items-center gap-2">
+                  <RadioGroupItem id={optionId} value={opt} />
+                  <Label htmlFor={optionId} className="cursor-pointer text-sm font-normal">
+                    {opt}
+                  </Label>
+                </div>
+              )
+            })}
+          </RadioGroup>
         )
       case 'checkbox':
         return (
           <div className="mt-2 space-y-2">
-            {field.options.map((opt) => {
+            {field.options.map((opt, idx) => {
+              const optionId = `${fieldId}-${idx}`
               const checked = arrayVal.includes(opt)
               return (
-                <label key={opt} className="flex items-center gap-2 text-sm font-normal">
-                  <input
-                    type="checkbox"
+                <div key={opt} className="flex items-center gap-2">
+                  <Checkbox
+                    id={optionId}
                     checked={checked}
-                    onChange={(e) => {
-                      const next = e.target.checked
-                        ? [...arrayVal, opt]
-                        : arrayVal.filter((item) => item !== opt)
+                    onCheckedChange={(nextChecked) => {
+                      const next =
+                        nextChecked === true
+                          ? [...arrayVal, opt]
+                          : arrayVal.filter((item) => item !== opt)
                       onChange(next)
                     }}
                   />
-                  {opt}
-                </label>
+                  <Label htmlFor={optionId} className="cursor-pointer text-sm font-normal">
+                    {opt}
+                  </Label>
+                </div>
               )
             })}
           </div>
         )
       case 'yesno':
         return (
-          <div className="mt-2 flex gap-5">
-            {[
-              ['yes', 'Ya'],
-              ['no', 'Tidak'],
-            ].map(([token, text]) => (
-              <label key={token} className="flex items-center gap-2 text-sm font-normal">
-                <input
-                  type="radio"
-                  name={`dyn-${field.field_key}`}
-                  value={token}
-                  checked={stringVal === token}
-                  required={field.required}
-                  onChange={() => onChange(token)}
-                />
-                {text}
-              </label>
-            ))}
-          </div>
+          <RadioGroup
+            className="mt-2 flex gap-5"
+            value={stringVal}
+            required={field.required}
+            onValueChange={onChange}
+          >
+            {(
+              [
+                ['yes', 'Ya'],
+                ['no', 'Tidak'],
+              ] as const
+            ).map(([token, text]) => {
+              const optionId = `${fieldId}-${token}`
+              return (
+                <div key={token} className="flex items-center gap-2">
+                  <RadioGroupItem id={optionId} value={token} />
+                  <Label htmlFor={optionId} className="cursor-pointer text-sm font-normal">
+                    {text}
+                  </Label>
+                </div>
+              )
+            })}
+          </RadioGroup>
         )
       case 'email':
         return (
-          <input
+          <Input
+            id={fieldId}
             className={inputClass}
             type="email"
             value={stringVal}
@@ -152,7 +178,8 @@ function DynamicFieldItem({
         )
       case 'phone':
         return (
-          <input
+          <Input
+            id={fieldId}
             className={inputClass}
             type="tel"
             value={stringVal}
@@ -164,7 +191,8 @@ function DynamicFieldItem({
         )
       case 'number':
         return (
-          <input
+          <Input
+            id={fieldId}
             className={inputClass}
             type="number"
             step="any"
@@ -176,7 +204,8 @@ function DynamicFieldItem({
         )
       default:
         return (
-          <input
+          <Input
+            id={fieldId}
             className={inputClass}
             type="text"
             value={stringVal}
@@ -191,10 +220,10 @@ function DynamicFieldItem({
 
   return (
     <div className="block text-sm font-bold">
-      <span>
+      <Label htmlFor={fieldId} className="text-sm font-bold">
         {field.label}
         {labelSuffix}
-      </span>
+      </Label>
       {renderControl()}
       {field.help_text && (
         <p className="mt-1 text-xs font-normal text-[#526c66]">{field.help_text}</p>
