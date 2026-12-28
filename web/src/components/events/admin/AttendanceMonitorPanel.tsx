@@ -79,10 +79,12 @@ function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
               <tr className="border-b text-xs text-muted-foreground">
                 <th className="py-2 pr-3 font-medium">Sesi</th>
                 <th className="px-2 py-2 font-medium">Gerbang</th>
-                <th className="px-2 py-2 text-right font-medium">Hadir</th>
+                <th className="px-2 py-2 text-right font-medium">Di lokasi</th>
+                <th className="px-2 py-2 text-right font-medium">Pernah hadir</th>
                 <th className="px-2 py-2 text-right font-medium">Terdaftar</th>
+                <th className="px-2 py-2 text-right font-medium">Daftar tunggu</th>
                 <th className="px-2 py-2 text-right font-medium">Belum hadir</th>
-                <th className="px-2 py-2 text-right font-medium">Sisa kuota</th>
+                <th className="px-2 py-2 text-right font-medium">Dapat dipesan</th>
                 <th className="py-2 pl-2 text-right font-medium">Tingkat</th>
               </tr>
             </thead>
@@ -97,7 +99,13 @@ function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
                     {session.checked_in.toLocaleString('id-ID')}
                   </td>
                   <td className="px-2 py-2.5 text-right tabular-nums">
+                    {session.ever_checked_in.toLocaleString('id-ID')}
+                  </td>
+                  <td className="px-2 py-2.5 text-right tabular-nums">
                     {session.registered.toLocaleString('id-ID')}
+                  </td>
+                  <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
+                    {session.waitlist_offered.toLocaleString('id-ID')}
                   </td>
                   <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
                     {session.not_checked_in.toLocaleString('id-ID')}
@@ -324,15 +332,24 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
 
       {monitor && (
         <>
-          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Hadir</dt>
+              <dt className="text-xs text-muted-foreground">Sedang di lokasi</dt>
               <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
                 {monitor.checked_in.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                check-out: {monitor.checked_out.toLocaleString('id-ID')}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Pernah hadir</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {monitor.ever_checked_in.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                 {formatPercent(monitor.attendance_rate)} dari{' '}
-                {monitor.registered.toLocaleString('id-ID')} aktif
+                {monitor.registered.toLocaleString('id-ID')} terdaftar
               </p>
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
@@ -343,19 +360,30 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
               <p className="mt-0.5 text-xs text-muted-foreground">peserta aktif belum scan</p>
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Check-out</dt>
+              <dt className="text-xs text-muted-foreground">Terdaftar</dt>
               <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.checked_out.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">sedang di luar area</p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Sisa kuota</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.remaining_quota.toLocaleString('id-ID')}
+                {monitor.registered.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                dari {monitor.capacity.toLocaleString('id-ID')} kapasitas
+                kapasitas {monitor.capacity.toLocaleString('id-ID')}
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Dicadangkan daftar tunggu</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {monitor.waitlist_offered.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                tawaran aktif belum kedaluwarsa
+              </p>
+            </div>
+            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+              <dt className="text-xs text-muted-foreground">Dapat dipesan</dt>
+              <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                {monitor.bookable.toLocaleString('id-ID')}
+              </dd>
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                tersisa dari {monitor.capacity.toLocaleString('id-ID')} kursi
               </p>
             </div>
           </dl>

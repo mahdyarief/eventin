@@ -78,14 +78,16 @@ type SeriesMaterialItem struct {
 
 // PublicSeriesDetail is the public-facing projection of a published series.
 type PublicSeriesDetail struct {
-	ID                 uuid.UUID             `json:"id"`
-	Title              string                `json:"title"`
-	Slug               string                `json:"slug"`
-	Description        string                `json:"description"`
-	Syllabus           string                `json:"syllabus"`
-	CertificateEnabled bool                  `json:"certificate_enabled"`
-	ThresholdPercent   int                   `json:"threshold_percent"`
-	Meetings           []PublicSeriesMeeting `json:"meetings"`
+	ID                  uuid.UUID             `json:"id"`
+	Title               string                `json:"title"`
+	Slug                string                `json:"slug"`
+	Description         string                `json:"description"`
+	Syllabus            string                `json:"syllabus"`
+	EffectiveVisibility string                `json:"effective_visibility"`
+	VisibilityReason    string                `json:"visibility_reason"`
+	CertificateEnabled  bool                  `json:"certificate_enabled"`
+	ThresholdPercent    int                   `json:"threshold_percent"`
+	Meetings            []PublicSeriesMeeting `json:"meetings"`
 }
 
 // PublicSeriesMeeting describes one visible meeting on /s/:slug.
@@ -98,6 +100,8 @@ type PublicSeriesMeeting struct {
 	Location          string               `json:"location"`
 	StartsAt          time.Time            `json:"starts_at"`
 	Timezone          string               `json:"timezone"`
+	Status            string               `json:"status"`
+	IsArchived        bool                 `json:"is_archived"`
 	Phase             string               `json:"phase"`
 	RegistrationState string               `json:"registration_state"`
 	Reason            string               `json:"reason"`

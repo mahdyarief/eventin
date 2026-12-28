@@ -44,6 +44,8 @@ export interface PublicSeriesMeeting {
   location?: string
   starts_at: string
   timezone: string
+  status?: string
+  is_archived?: boolean
   phase: SeriesMeetingPhase
   registration_state: string
   reason?: string
@@ -56,6 +58,8 @@ export interface PublicSeriesDetail {
   slug: string
   description: string
   syllabus: string
+  effective_visibility?: 'public' | 'hidden'
+  visibility_reason?: string
   certificate_enabled: boolean
   threshold_percent: number
   meetings: PublicSeriesMeeting[]

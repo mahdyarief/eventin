@@ -174,3 +174,31 @@ export function isStartedNotCompleted(item: {
   const startsMs = new Date(item.starts_at).getTime()
   return Number.isFinite(startsMs) && startsMs <= Date.now()
 }
+
+export interface SeriesVisibilityMeta {
+  isPublic: boolean
+  label: string
+  reasonText: string
+}
+
+const VISIBILITY_REASON_LABELS: Record<string, string> = {
+  public: 'Seri tampil pada halaman publik.',
+  series_hidden: 'Visibilitas seri disetel tersembunyi.',
+  has_private_non_draft_meeting: 'Disembunyikan otomatis karena ada pertemuan privat non-draf.',
+}
+
+export function getSeriesVisibilityMeta(series: {
+  is_public?: boolean
+  effective_visibility?: 'public' | 'hidden'
+  visibility_reason?: string
+}): SeriesVisibilityMeta {
+  const isPublic = series.effective_visibility
+    ? series.effective_visibility === 'public'
+    : Boolean(series.is_public)
+  const reasonKey = series.visibility_reason ?? (isPublic ? 'public' : 'series_hidden')
+  return {
+    isPublic,
+    label: isPublic ? 'Publik' : 'Tersembunyi',
+    reasonText: VISIBILITY_REASON_LABELS[reasonKey] ?? VISIBILITY_REASON_LABELS.series_hidden,
+  }
+}

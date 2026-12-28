@@ -18,6 +18,10 @@ type EventRepository struct {
 	ticketCipher *ticketcrypto.Cipher
 }
 
+// activeWaitlistOfferCondition is the single SQL predicate for seats currently
+// reserved by unexpired waitlist offers across events, public series, and monitor.
+const activeWaitlistOfferCondition = `w.status = 'offered' AND w.offer_expires_at > now()`
+
 const eventColumns = `
  e.id, e.slug, e.title, e.speaker, e.speaker_id, e.location, e.location_id,
  COALESCE((SELECT l.maps_url FROM locations l WHERE l.id=e.location_id AND l.deleted_at IS NULL), ''),
@@ -33,7 +37,7 @@ const eventColumns = `
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.approval_status='approved' AND r.cancelled_at IS NULL),
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='ikhwan' AND r.approval_status='approved' AND r.cancelled_at IS NULL),
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='akhwat' AND r.approval_status='approved' AND r.cancelled_at IS NULL),
- (SELECT count(*) FROM waitlist_entries w WHERE w.event_id=e.id AND w.status='offered' AND w.offer_expires_at > now()),
+ (SELECT count(*) FROM waitlist_entries w WHERE w.event_id=e.id AND ` + activeWaitlistOfferCondition + `),
  (SELECT count(*) FROM waitlist_entries w WHERE w.event_id=e.id AND w.status='waiting'),
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.approval_status='pending' AND r.cancelled_at IS NULL),
  (SELECT count(*) FROM registrations r JOIN tickets t ON t.registration_id=r.id

@@ -20,6 +20,36 @@ const (
 	AreaAkhwat = "akhwat"
 )
 
+// SeatAvailability is the single server-derived breakdown of event seat counts.
+// WaitlistOffered must include only active, non-expired offers (offer_expires_at > now).
+type SeatAvailability struct {
+	Capacity        int `json:"capacity"`
+	Registered      int `json:"registered"`
+	WaitlistOffered int `json:"waitlist_offered"`
+	Bookable        int `json:"bookable"`
+}
+
+// ComputeSeatAvailability returns the unified seat breakdown across public,
+// registration, and monitor views.
+func ComputeSeatAvailability(capacity, registered, waitlistOffered int) SeatAvailability {
+	if registered < 0 {
+		registered = 0
+	}
+	if waitlistOffered < 0 {
+		waitlistOffered = 0
+	}
+	bookable := 0
+	if capacity > registered+waitlistOffered {
+		bookable = capacity - registered - waitlistOffered
+	}
+	return SeatAvailability{
+		Capacity:        capacity,
+		Registered:      registered,
+		WaitlistOffered: waitlistOffered,
+		Bookable:        bookable,
+	}
+}
+
 type EventLink struct {
 	Label string `json:"label"`
 	URL   string `json:"url"`
