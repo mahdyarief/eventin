@@ -18,6 +18,8 @@ type Repositories struct {
 	WhatsAppTemplate WhatsAppTemplateRepository
 	EmailTemplate    EmailTemplateRepository
 	EmailJob         EmailJobRepository
+	APIKey           APIKeyRepository
+	Webhook          WebhookRepository
 }
 
 // New builds every repository over db.
@@ -36,5 +38,7 @@ func New(db *sql.DB, ticketCipher *ticketcrypto.Cipher) Repositories {
 		WhatsAppTemplate: WhatsAppTemplateRepository{base},
 		EmailTemplate:    EmailTemplateRepository{base},
 		EmailJob:         EmailJobRepository{base},
+		APIKey:           APIKeyRepository{base},
+		Webhook:          WebhookRepository{BaseRepository: base, cipher: ticketCipher},
 	}
 }
