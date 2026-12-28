@@ -17,6 +17,7 @@ var signedInOnly = map[string]string{
 	"GET /api/v1/me":                               "the caller's own profile",
 	"GET /api/v1/me/tickets":                       "the caller's own tickets",
 	"POST /api/v1/me/tickets/:slug/replace":        "the caller's own tickets",
+	"POST /api/v1/me/tickets/:slug/transfer":       "the caller's own tickets (MemberRegistrationID by verified email)",
 	"GET /api/v1/me/series":                        "the caller's own series",
 	"GET /api/v1/me/series/:id/people/:person_ref": "the caller's own series",
 	"POST /api/v1/me/series/:id/people/:person_ref/materials/:material_id/open":     "the caller's own series",
@@ -48,7 +49,7 @@ type route struct {
 
 func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
 	guarded := eventHandlersCallingGuards(t)
-	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go", "privacy_routes.go", "offline_routes.go")
+	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go", "privacy_routes.go", "offline_routes.go", "ticket_transfer_routes.go")
 	if len(routes) < 100 {
 		t.Fatalf("found only %d routes; the parser no longer matches routes.go", len(routes))
 	}
