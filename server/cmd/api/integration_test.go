@@ -104,7 +104,7 @@ func TestIntegration(t *testing.T) {
 	superUser := seeders.SuperUserSeeder{
 		DB:       db,
 		Auth:     auth.CoreServices(),
-		Promote:  promoteSuperUser(&repos.User, mirror),
+		Promote:  promoteSuperUser(&repos.Access, mirror),
 		Email:    superEmail,
 		Password: "the-first-password",
 	}
@@ -157,6 +157,9 @@ func TestIntegration(t *testing.T) {
 	}
 	if err := repos.User.Reconcile(ctx); err != nil {
 		t.Fatalf("reconcile: %v", err)
+	}
+	if err := repos.Access.SyncCatalog(ctx); err != nil {
+		t.Fatalf("sync permission catalog: %v", err)
 	}
 	var role string
 	if err := db.QueryRow(`SELECT role FROM public.users WHERE email = $1`, superEmail).Scan(&role); err != nil || role != constant.RoleSuperUser {
@@ -266,6 +269,7 @@ func TestIntegration(t *testing.T) {
 	}
 	userToken := signIn(userEmail, userPass)["access_token"].(string)
 	testEventFlow(t, server, db, superToken, userToken, userEmail)
+	testAccessFlow(t, server, db, &repos.Access, superToken, userToken, userEmail)
 
 	if status, out := call(http.MethodGet, "/health", "", nil); status != http.StatusOK {
 		t.Fatalf("health: %d %v", status, out)

@@ -33,7 +33,7 @@ import (
 	sessionplugin "github.com/Authula/authula/plugins/session"
 
 	"eventin/internal/config"
-	"eventin/internal/lib/constant"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -192,8 +192,8 @@ func addTokensToResponse(reqCtx *authulamodels.RequestContext) error {
 
 // promoteSuperUser returns the seeder's callback: mirror the user here too,
 // because Authula only logs a failed after-create hook, then give it the
-// super user role.
-func promoteSuperUser(repo *repositories.UserRepository, mirror func(*authulamodels.User) error) func(*authulamodels.User) error {
+// super user role (dual-written to the legacy users.role column).
+func promoteSuperUser(repo *repositories.AccessRepository, mirror func(*authulamodels.User) error) func(*authulamodels.User) error {
 	return func(u *authulamodels.User) error {
 		if err := mirror(u); err != nil {
 			return err
@@ -206,7 +206,7 @@ func promoteSuperUser(repo *repositories.UserRepository, mirror func(*authulamod
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 
-		return repo.SetRole(ctx, id, constant.RoleSuperUser)
+		return repo.SetRole(ctx, id, permission.RoleSuperUserID)
 	}
 }
 

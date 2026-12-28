@@ -43,6 +43,14 @@ func (m *Middlewares) Authorization(c fiber.Ctx) error {
 	}
 	lib.ContextSetUID(c, uid)
 
+	access, err := m.loadAccess(c)
+	if err != nil {
+		return err
+	}
+	if access.Disabled {
+		return errAccountDisabled
+	}
+
 	return c.Next()
 }
 

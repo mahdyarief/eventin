@@ -7,6 +7,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
 
@@ -18,8 +19,17 @@ func (h *meHandler) repo() *repositories.UserRepository {
 	return &h.app.Repositories.User
 }
 
+// meResponse keeps the legacy role and can_manage fields and adds the RBAC
+// role and global permissions, which the web app uses only to gate its views.
+type meResponse struct {
+	models.User
+	RoleName    string   `json:"role_name"`
+	IsSuperuser bool     `json:"is_superuser"`
+	Permissions []string `json:"permissions"`
+}
+
 // Get returns the signed-in user's profile, including the application role
-// Authula itself does not know about.
+// and permissions Authula itself does not know about.
 func (h *meHandler) Get(c fiber.Ctx) error {
 	uid, err := lib.ContextGetUID(c)
 	if err != nil {
@@ -30,7 +40,15 @@ func (h *meHandler) Get(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return dtos.Get(c, user)
+
+	// Authorization loaded and stored it for this request.
+	access, _ := lib.ContextGetAccess(c)
+	return dtos.Get(c, meResponse{
+		User:        user,
+		RoleName:    access.RoleName,
+		IsSuperuser: access.IsSuperuser,
+		Permissions: access.Keys(),
+	})
 }
 
 func (h *meHandler) Options(c fiber.Ctx) error {
