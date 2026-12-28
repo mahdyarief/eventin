@@ -1,6 +1,7 @@
 package models
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -123,5 +124,19 @@ func TestIsCountedSeriesEventStatus(t *testing.T) {
 		if got := IsCountedSeriesEventStatus(tc.status); got != tc.want {
 			t.Errorf("IsCountedSeriesEventStatus(%q) = %v, want %v", tc.status, got, tc.want)
 		}
+	}
+}
+
+func TestEventSeriesMarshalEmptyEvents(t *testing.T) {
+	series := EventSeries{
+		Title:  "Seri Kosong",
+		Events: []EventSeriesItem{},
+	}
+	raw, err := json.Marshal(series)
+	if err != nil {
+		t.Fatalf("unexpected marshal error: %v", err)
+	}
+	if !strings.Contains(string(raw), `"events":[]`) {
+		t.Fatalf("expected JSON to contain \"events\":[], got %s", string(raw))
 	}
 }

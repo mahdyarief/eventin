@@ -117,11 +117,14 @@ export interface MemberSeriesMeeting {
 }
 
 export interface MemberSeriesDetail {
-  series_id?: string
-  title?: string
-  slug?: string
+  series_id: string
+  title: string
+  slug?: string | null
   syllabus: string
-  person: MemberSeriesPersonSummary
+  person_ref: string
+  name: string
+  identity_conflict?: boolean
+  progress: SeriesProgress
   meetings: MemberSeriesMeeting[]
   certificate?: MemberSeriesCertificate | null
 }
