@@ -1,6 +1,6 @@
 import { IconArrowRight, IconLogout, IconQrcode } from '@tabler/icons-react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { memberQueries, type MemberTicket } from '@/lib/api/queries/member'
@@ -8,6 +8,7 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { signOut } from '@/lib/auth/email-auth'
 
 import { schedule } from './event-time'
+import { MemberSeriesSection } from './MemberSeriesSection'
 import { PublicShell } from './public-shell'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketView } from './ticket-view'
@@ -20,10 +21,13 @@ export function MemberPage() {
   const user = usePublicUser()
   const organizer = useOrganizer()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const search = useSearch({ from: '/member/' })
   const tickets = useQuery(memberQueries.tickets(user?.id ?? ''))
   const [leaving, setLeaving] = useState(false)
   async function logout() {
     setLeaving(true)
+    queryClient.clear()
     await signOut()
     await navigate({ to: '/sign-in', replace: true })
   }
@@ -92,6 +96,17 @@ export function MemberPage() {
           </Link>
         </div>
       </section>
+      <MemberSeriesSection
+        userId={user?.id ?? ''}
+        selectedSeriesId={search.series}
+        selectedPersonRef={search.person}
+        onSelectDetail={(series, person) =>
+          void navigate({ to: '/member', search: { series, person } })
+        }
+        onClearDetail={() =>
+          void navigate({ to: '/member', search: { series: undefined, person: undefined } })
+        }
+      />
       {renderTickets()}
     </PublicShell>
   )
@@ -104,7 +119,10 @@ function TicketGroup({ title, tickets }: { title: string; tickets: MemberTicket[
       <h2 className="mb-4 text-2xl font-extrabold tracking-tight">{title}</h2>
       <ul className="grid items-start gap-4 md:grid-cols-2">
         {tickets.map((ticket, index) => (
-          <TicketCard key={ticket.event.id + '-' + index} ticket={ticket} />
+          <TicketCard
+            key={ticket.registration_id ?? ticket.event.id + '-' + index}
+            ticket={ticket}
+          />
         ))}
       </ul>
     </section>
@@ -114,7 +132,7 @@ function TicketGroup({ title, tickets }: { title: string; tickets: MemberTicket[
 function TicketCard({ ticket }: { ticket: MemberTicket }) {
   const { event, checked_at, revoked } = ticket
   const [confirm, setConfirm] = useState(false)
-  const replacement = useMutation(memberQueries.replace(event.slug))
+  const replacement = useMutation(memberQueries.replace(event.slug, ticket.registration_id))
   const attendance =
     checked_at &&
     new Date(checked_at).toLocaleString('id-ID', {
