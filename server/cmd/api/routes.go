@@ -17,7 +17,7 @@ const (
 	apiRateLimit  = 120
 )
 
-func routes(r *fiber.App, app *app.Application) {
+func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetrics) {
 	h := handlers.New(app)
 	m := middlewares.New(app)
 
@@ -58,6 +58,7 @@ func routes(r *fiber.App, app *app.Application) {
 	v1.Get("/me/tickets", m.Authorization, h.Event.MemberTickets)
 	v1.Post("/me/tickets/:slug/replace", m.Authorization, h.Event.MemberReplace)
 
+	v1.Get("/internal/metrics", m.Authorization, m.SuperUser, metrics.Handler())
 	v1.Get("/organizer", h.Organizer.Get)
 	v1.Put("/organizer", m.Authorization, m.SuperUser, idempotent, h.Organizer.Save)
 	v1.Get("/whatsapp-template", h.WhatsAppTemplate.GetDefault)

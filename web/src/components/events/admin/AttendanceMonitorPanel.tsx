@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { Pause, Play, RefreshCw } from 'lucide-react'
-import { useState } from 'react'
+import { AlertTriangle, Pause, Play, RefreshCw } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -18,6 +19,11 @@ import type {
   StaffMonitorStat,
 } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import {
+  createMonitorPollState,
+  isMonitorDataStale,
+  nextMonitorPollState,
+} from '@/lib/monitor-stale'
 
 const INTERVAL_OPTIONS = [
   { label: 'Setiap 5 detik', value: '5000' },
@@ -254,6 +260,15 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
   const [paused, setPaused] = useState(false)
   const [intervalMs, setIntervalMs] = useState<number>(10_000)
   const query = useQuery(adminEventQueries.monitor(event.id, paused ? false : intervalMs))
+  const [pollState, setPollState] = useState(() => createMonitorPollState(event.id))
+
+  useEffect(() => {
+    setPollState((prev) =>
+      nextMonitorPollState(prev, event.id, query.dataUpdatedAt, query.errorUpdatedAt),
+    )
+  }, [event.id, query.dataUpdatedAt, query.errorUpdatedAt])
+
+  const isStale = isMonitorDataStale(pollState)
   const monitor = query.data
   const lastUpdated = monitor?.generated_at
     ? new Date(monitor.generated_at).toLocaleString('id-ID', {
@@ -283,6 +298,15 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
             />
             {paused ? 'Dijeda' : `Setiap ${intervalMs / 1000} detik`}
           </span>
+          {isStale && (
+            <Badge
+              variant="outline"
+              className="border-amber-500/50 bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
+            >
+              <AlertTriangle className="size-3" />
+              Data kedaluwarsa
+            </Badge>
+          )}
           {lastUpdated && <span>Diperbarui {lastUpdated}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -319,6 +343,19 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
           </Button>
         </div>
       </div>
+
+      {isStale && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+        >
+          <AlertTriangle className="size-4 shrink-0" />
+          <span>
+            Data kedaluwarsa — gagal memperbarui selama {pollState.consecutiveFailures} interval
+            berturut-turut.
+          </span>
+        </p>
+      )}
 
       {query.error && (
         <p
