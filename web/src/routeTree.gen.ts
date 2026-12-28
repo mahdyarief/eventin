@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as appRouteRouteImport } from './routes/(app)/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
+import { Route as EmbedAgendaRouteImport } from './routes/embed/agenda'
 import { Route as MemberIndexRouteImport } from './routes/member/index'
 import { Route as SSlugRouteImport } from './routes/s/$slug'
 import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
@@ -46,6 +47,11 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const ESlugRoute = ESlugRouteImport.update({
   id: '/e/$slug',
   path: '/e/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedAgendaRoute = EmbedAgendaRouteImport.update({
+  id: '/embed/agenda',
+  path: '/embed/agenda',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MemberIndexRoute = MemberIndexRouteImport.update({
@@ -128,6 +134,7 @@ const appSystemAccessIndexRoute = appSystemAccessIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/e/$slug': typeof ESlugRoute
+  '/embed/agenda': typeof EmbedAgendaRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
@@ -148,6 +155,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/e/$slug': typeof ESlugRoute
+  '/embed/agenda': typeof EmbedAgendaRoute
   '/s/$slug': typeof SSlugRoute
   '/admin': typeof AdminIndexRoute
   '/member': typeof MemberIndexRoute
@@ -170,6 +178,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/(app)': typeof appRouteRouteWithChildren
   '/e/$slug': typeof ESlugRoute
+  '/embed/agenda': typeof EmbedAgendaRoute
   '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
@@ -192,6 +201,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/e/$slug'
+    | '/embed/agenda'
     | '/s/$slug'
     | '/admin/'
     | '/member/'
@@ -212,6 +222,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/e/$slug'
+    | '/embed/agenda'
     | '/s/$slug'
     | '/admin'
     | '/member'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/'
     | '/(app)'
     | '/e/$slug'
+    | '/embed/agenda'
     | '/s/$slug'
     | '/admin/'
     | '/member/'
@@ -255,6 +267,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   appRouteRoute: typeof appRouteRouteWithChildren
   ESlugRoute: typeof ESlugRoute
+  EmbedAgendaRoute: typeof EmbedAgendaRoute
   SSlugRoute: typeof SSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
   MemberIndexRoute: typeof MemberIndexRoute
@@ -289,6 +302,13 @@ declare module '@tanstack/react-router' {
       path: '/e/$slug'
       fullPath: '/e/$slug'
       preLoaderRoute: typeof ESlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed/agenda': {
+      id: '/embed/agenda'
+      path: '/embed/agenda'
+      fullPath: '/embed/agenda'
+      preLoaderRoute: typeof EmbedAgendaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/member/': {
@@ -437,6 +457,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   appRouteRoute: appRouteRouteWithChildren,
   ESlugRoute: ESlugRoute,
+  EmbedAgendaRoute: EmbedAgendaRoute,
   SSlugRoute: SSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
   MemberIndexRoute: MemberIndexRoute,
