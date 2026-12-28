@@ -31,6 +31,9 @@ import (
 //	TEST_DB_DSN=postgres://postgres:postgres@localhost:5432/eventin_test?sslmode=disable go test ./cmd/api
 func TestIntegration(t *testing.T) {
 	dsn := os.Getenv("TEST_DB_DSN")
+	if dsn == "" && os.Getenv("REQUIRE_INTEGRATION") == "1" {
+		t.Fatalf("TEST_DB_DSN must be set when REQUIRE_INTEGRATION=1")
+	}
 	if dsn == "" {
 		t.Skip("TEST_DB_DSN not set")
 	}

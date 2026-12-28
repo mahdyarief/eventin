@@ -81,6 +81,8 @@ func newServer(app *app.Application) (*fiber.App, error) {
 	server.Use(logger.New())
 	server.Use(helmet.New())
 	server.Use(requestid.New())
+	metrics := middlewares.NewRouteMetrics()
+	server.Use(metrics.Middleware())
 	server.Use(compress.New())
 
 	// Sentry reports panics, and only when a DSN is configured.
@@ -111,11 +113,11 @@ func newServer(app *app.Application) (*fiber.App, error) {
 			AllowCredentials: true,
 			// Without this a browser client cannot read the marker that says a
 			// write was replayed instead of applied (see middlewares.Idempotency).
-			ExposeHeaders: []string{middlewares.HeaderIdempotentReplayed},
+			ExposeHeaders: []string{middlewares.HeaderIdempotentReplayed, middlewares.HeaderRequestID},
 		}))
 	}
 
-	routes(server, app)
+	routes(server, app, metrics)
 
 	// The SPA is registered after the API so it only ever answers routes the
 	// router did not match. A binary built without the web bundle still runs.

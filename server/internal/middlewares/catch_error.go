@@ -27,7 +27,12 @@ func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
 
 		status, message := apperr.From(err)
 		if status >= fiber.StatusInternalServerError {
-			logger.Error("request failed", "method", c.Method(), "path", c.Path(), "error", err)
+			logger.Error("request failed",
+				"request_id", RequestID(c),
+				"method", c.Method(),
+				"path", RedactPII(c.Path()),
+				"error", RedactError(err),
+			)
 		}
 		return c.Status(status).JSON(fiber.Map{"message": message})
 	}
