@@ -5,9 +5,12 @@ import { eventMaterials } from '../services/materials'
 const adminKey = (eventId: string) => ['event-materials', 'admin', eventId] as const
 const publicKey = (slug: string, token: string) =>
   ['event-materials', 'public', slug, token] as const
+const seriesKey = 'event-series'
 
 function invalidateAdmin(eventId: string) {
-  void getQueryClient().invalidateQueries({ queryKey: adminKey(eventId) })
+  const qc = getQueryClient()
+  void qc.invalidateQueries({ queryKey: adminKey(eventId) })
+  void qc.invalidateQueries({ queryKey: [seriesKey] })
 }
 
 export const materialQueries = {

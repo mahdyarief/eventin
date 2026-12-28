@@ -6,6 +6,8 @@ export const EventSeriesFormSchema = z.object({
   slug: z.string().trim().max(80, 'Slug maksimal 80 karakter'),
   title: requiredString('Judul seri kajian').max(250),
   description: z.string().trim().max(1000, 'Deskripsi maksimal 1000 karakter'),
+  syllabus: z.string().trim().max(10000, 'Silabus maksimal 10.000 karakter').optional(),
+  is_public: z.boolean().optional(),
   certificate_threshold_percent: z.coerce
     .number()
     .int('Ambang harus berupa angka bulat')
@@ -18,3 +20,29 @@ export const EventSeriesFormSchema = z.object({
 })
 
 export type EventSeriesFormDto = z.infer<typeof EventSeriesFormSchema>
+
+export type SeriesRecurrenceFrequency = 'weekly' | 'monthly'
+
+export interface SeriesEventCompletionDto {
+  completed: boolean
+  expected_updated_at?: string
+}
+
+export interface SeriesRecurrenceRequestDto {
+  source_event_id: string
+  frequency: SeriesRecurrenceFrequency
+  interval: number
+  count: number
+}
+
+export interface SeriesRecurrenceCommitDto extends SeriesRecurrenceRequestDto {
+  preview_hash: string
+}
+
+export interface SeriesMatrixParams {
+  search?: string
+  event_id?: string
+  status?: string
+  limit?: number
+  offset?: number
+}

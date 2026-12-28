@@ -20,6 +20,7 @@ import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/
 import { Route as appEmailHistoryIndexRouteImport } from './routes/(app)/email-history/index'
 import { Route as appEventsEventIdRouteImport } from './routes/(app)/events/$eventId'
 import { Route as appSeriesIndexRouteImport } from './routes/(app)/series/index'
+import { Route as appSeriesSeriesIdRouteImport } from './routes/(app)/series/$seriesId'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
 import { Route as appMasterCategoriesIndexRouteImport } from './routes/(app)/master/categories/index'
 import { Route as appMasterLocationsIndexRouteImport } from './routes/(app)/master/locations/index'
@@ -79,6 +80,11 @@ const appSeriesIndexRoute = appSeriesIndexRouteImport.update({
   path: '/series/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appSeriesSeriesIdRoute = appSeriesSeriesIdRouteImport.update({
+  id: '/series/$seriesId',
+  path: '/series/$seriesId',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appSettingsIndexRoute = appSettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -108,6 +114,7 @@ export interface FileRoutesByFullPath {
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/events/$eventId': typeof appEventsEventIdRoute
+  '/series/$seriesId': typeof appSeriesSeriesIdRoute
   '/attendees/': typeof appAttendeesIndexRoute
   '/dashboard/': typeof appDashboardIndexRoute
   '/email-history/': typeof appEmailHistoryIndexRoute
@@ -124,6 +131,7 @@ export interface FileRoutesByTo {
   '/member': typeof MemberIndexRoute
   '/sign-in': typeof SignInIndexRoute
   '/events/$eventId': typeof appEventsEventIdRoute
+  '/series/$seriesId': typeof appSeriesSeriesIdRoute
   '/attendees': typeof appAttendeesIndexRoute
   '/dashboard': typeof appDashboardIndexRoute
   '/email-history': typeof appEmailHistoryIndexRoute
@@ -142,6 +150,7 @@ export interface FileRoutesById {
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/(app)/events/$eventId': typeof appEventsEventIdRoute
+  '/(app)/series/$seriesId': typeof appSeriesSeriesIdRoute
   '/(app)/attendees/': typeof appAttendeesIndexRoute
   '/(app)/dashboard/': typeof appDashboardIndexRoute
   '/(app)/email-history/': typeof appEmailHistoryIndexRoute
@@ -160,6 +169,7 @@ export interface FileRouteTypes {
     | '/member/'
     | '/sign-in/'
     | '/events/$eventId'
+    | '/series/$seriesId'
     | '/attendees/'
     | '/dashboard/'
     | '/email-history/'
@@ -176,6 +186,7 @@ export interface FileRouteTypes {
     | '/member'
     | '/sign-in'
     | '/events/$eventId'
+    | '/series/$seriesId'
     | '/attendees'
     | '/dashboard'
     | '/email-history'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/member/'
     | '/sign-in/'
     | '/(app)/events/$eventId'
+    | '/(app)/series/$seriesId'
     | '/(app)/attendees/'
     | '/(app)/dashboard/'
     | '/(app)/email-history/'
@@ -291,6 +303,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appSeriesIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/series/$seriesId': {
+      id: '/(app)/series/$seriesId'
+      path: '/series/$seriesId'
+      fullPath: '/series/$seriesId'
+      preLoaderRoute: typeof appSeriesSeriesIdRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/settings/': {
       id: '/(app)/settings/'
       path: '/settings'
@@ -324,6 +343,7 @@ declare module '@tanstack/react-router' {
 
 interface appRouteRouteChildren {
   appEventsEventIdRoute: typeof appEventsEventIdRoute
+  appSeriesSeriesIdRoute: typeof appSeriesSeriesIdRoute
   appAttendeesIndexRoute: typeof appAttendeesIndexRoute
   appDashboardIndexRoute: typeof appDashboardIndexRoute
   appEmailHistoryIndexRoute: typeof appEmailHistoryIndexRoute
@@ -336,6 +356,7 @@ interface appRouteRouteChildren {
 
 const appRouteRouteChildren: appRouteRouteChildren = {
   appEventsEventIdRoute: appEventsEventIdRoute,
+  appSeriesSeriesIdRoute: appSeriesSeriesIdRoute,
   appAttendeesIndexRoute: appAttendeesIndexRoute,
   appDashboardIndexRoute: appDashboardIndexRoute,
   appEmailHistoryIndexRoute: appEmailHistoryIndexRoute,

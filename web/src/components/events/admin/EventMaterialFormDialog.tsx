@@ -12,8 +12,21 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import type { EventMaterial, EventMaterialType } from '@/lib/api/models/material'
+import type {
+  EventMaterial,
+  EventMaterialType,
+  MaterialAccessPolicy,
+} from '@/lib/api/models/material'
+
+import { ACCESS_POLICY_META, formatFileSize } from './series/series-display'
 
 const MAX_PDF_BYTES = 3 * 1024 * 1024
 
@@ -21,6 +34,7 @@ interface DraftState {
   title: string
   description: string
   materialType: EventMaterialType
+  accessPolicy: MaterialAccessPolicy
   sourceMode: 'url' | 'file'
   externalUrl: string
   sortOrder: string
@@ -31,16 +45,18 @@ export interface MaterialFormPayload {
   title: string
   description: string
   material_type: EventMaterialType
+  access_policy: MaterialAccessPolicy
   external_url: string
   sort_order: number
   file: File | null
 }
 
-function emptyDraft(nextOrder: number): DraftState {
+function emptyDraft(nextOrder: number, defaultPolicy: MaterialAccessPolicy): DraftState {
   return {
     title: '',
     description: '',
     materialType: 'pdf',
+    accessPolicy: defaultPolicy,
     sourceMode: 'url',
     externalUrl: '',
     sortOrder: String(nextOrder),
@@ -53,17 +69,12 @@ function draftFromMaterial(item: EventMaterial): DraftState {
     title: item.title,
     description: item.description,
     materialType: item.material_type,
+    accessPolicy: item.access_policy ?? 'attended',
     sourceMode: item.has_file ? 'file' : 'url',
     externalUrl: item.external_url,
     sortOrder: String(item.sort_order),
     file: null,
   }
-}
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 interface EventMaterialFormDialogProps {
@@ -72,6 +83,8 @@ interface EventMaterialFormDialogProps {
   nextOrder: number
   busy: boolean
   errorMessage: string
+  allowPolicyChange?: boolean
+  defaultPolicy?: MaterialAccessPolicy
   onClose: () => void
   onSubmit: (payload: MaterialFormPayload) => void
 }
@@ -82,17 +95,20 @@ export function EventMaterialFormDialog({
   nextOrder,
   busy,
   errorMessage,
+  allowPolicyChange = true,
+  defaultPolicy = 'attended',
   onClose,
   onSubmit,
 }: EventMaterialFormDialogProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState<DraftState>(() =>
-    editing ? draftFromMaterial(editing) : emptyDraft(nextOrder),
+    editing ? draftFromMaterial(editing) : emptyDraft(nextOrder, defaultPolicy),
   )
   const [localError, setLocalError] = useState('')
   const displayedError = localError || errorMessage
   const idleSubmitLabel = editing ? 'Simpan perubahan' : 'Tambah materi'
   const submitLabel = busy ? 'Menyimpan…' : idleSubmitLabel
+  const policyMeta = ACCESS_POLICY_META[draft.accessPolicy]
 
   function handleTypeChange(nextType: EventMaterialType) {
     setDraft((prev) => ({
@@ -145,6 +161,9 @@ export function EventMaterialFormDialog({
       title,
       description: draft.description.trim(),
       material_type: draft.materialType,
+      access_policy: allowPolicyChange
+        ? draft.accessPolicy
+        : (editing?.access_policy ?? 'attended'),
       external_url: externalUrl,
       sort_order: sortOrder,
       file: useFile ? draft.file : null,
@@ -162,7 +181,7 @@ export function EventMaterialFormDialog({
         <DialogHeader>
           <DialogTitle>{editing ? 'Ubah materi' : 'Tambah materi'}</DialogTitle>
           <DialogDescription>
-            Tambahkan tautan rekaman atau PDF materi untuk peserta yang sudah check-in.
+            Tambahkan tautan rekaman atau PDF materi beserta kebijakan aksesnya.
           </DialogDescription>
         </DialogHeader>
 
@@ -226,6 +245,31 @@ export function EventMaterialFormDialog({
               />
             </div>
           </div>
+
+          {allowPolicyChange ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor="material-policy">Kebijakan akses</Label>
+              <Select
+                value={draft.accessPolicy}
+                onValueChange={(value) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    accessPolicy: value as MaterialAccessPolicy,
+                  }))
+                }
+              >
+                <SelectTrigger id="material-policy">
+                  <SelectValue placeholder="Pilih kebijakan akses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="attended">{ACCESS_POLICY_META.attended.label}</SelectItem>
+                  <SelectItem value="catch_up">{ACCESS_POLICY_META.catch_up.label}</SelectItem>
+                  <SelectItem value="public">{ACCESS_POLICY_META.public.label}</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{policyMeta.description}</p>
+            </div>
+          ) : null}
 
           {draft.materialType === 'pdf' && (
             <div className="flex flex-wrap gap-2">
