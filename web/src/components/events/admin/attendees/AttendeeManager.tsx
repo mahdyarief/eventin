@@ -1,9 +1,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Download, IdCard, Plus, RefreshCw, Search, Upload } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import { downloadBlob } from '@/components/events/admin/download-blob'
+import { EventExportMenu } from '@/components/events/admin/EventExportActions'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -67,7 +67,6 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
   const reject = useMutation(attendeeQueries.reject(event.id))
   const bulk = useMutation(attendeeQueries.bulk(event.id))
   const correctCheckIn = useMutation(adminEventQueries.correctCheckIn(event.id))
-  const download = useMutation(adminEventQueries.download())
   const badges = useBadgePrint(event.id, event.slug)
 
   const remaining = Math.max(event.capacity - event.registered, 0)
@@ -108,16 +107,6 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
       if (allSelected) return new Set()
       return new Set(ids)
     })
-  }
-
-  function exportXlsx() {
-    download.mutate(
-      { id: event.id, format: 'xlsx' },
-      {
-        onSuccess: (blob) => downloadBlob(blob, `peserta-${event.slug}.xlsx`),
-        onError: () => toast.error('Gagal mengunduh file XLSX. Coba lagi.'),
-      },
-    )
   }
 
   function runSingleConfirm(mode: AttendeeBulkAction, attendee: Attendee) {
@@ -233,28 +222,14 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
             </option>
           ))}
         </select>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Perbarui daftar peserta"
-          disabled={list.isFetching}
-          onClick={() => list.refetch()}
-        >
-          <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
-        </Button>
-        <Button variant="outline" disabled={download.isPending} onClick={exportXlsx}>
-          <Download />
-          XLSX
-        </Button>
-        <Button variant="outline" disabled={badges.printingAll} onClick={badges.printAll}>
-          <IdCard />
-          Cetak Tanda Nama
-        </Button>
-        <Button variant="outline" onClick={() => setShowImport((prev) => !prev)}>
-          <Upload />
-          Impor CSV/Excel
-        </Button>
-        <Button onClick={openAdd} disabled={remaining === 0}>
+        <EventExportMenu
+          event={event}
+          label="Ekspor"
+          onImport={() => setShowImport((prev) => !prev)}
+          onRefresh={() => list.refetch()}
+          isRefreshing={list.isFetching}
+        />
+        <Button size="sm" onClick={openAdd} disabled={remaining === 0}>
           <Plus />
           Tambah peserta
         </Button>

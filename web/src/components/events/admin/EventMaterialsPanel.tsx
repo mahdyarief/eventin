@@ -1,10 +1,28 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ExternalLink, FileText, Pencil, Plus, Trash2, Upload, Video } from 'lucide-react'
+import {
+  Download,
+  ExternalLink,
+  FileText,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+  Video,
+} from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -371,46 +389,54 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
                   : item.external_url}
               </p>
             </div>
-            <div className="flex items-center gap-1">
-              {item.has_file ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
-                  disabled={downloadFile.isPending}
-                  onClick={() => handleDownload(item)}
+                  className="px-2"
+                  aria-label={`Menu aksi untuk ${item.title}`}
                 >
-                  Unduh
+                  <MoreHorizontal />
                 </Button>
-              ) : (
-                <Button asChild variant="outline" size="sm">
-                  <a href={item.external_url} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink />
-                    Buka
-                  </a>
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={`Ubah ${item.title}`}
-                onClick={() => startEdit(item)}
-              >
-                <Pencil />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive"
-                aria-label={`Hapus ${item.title}`}
-                disabled={remove.isPending}
-                onClick={() => handleDelete(item)}
-              >
-                <Trash2 />
-              </Button>
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuGroup>
+                  {item.has_file ? (
+                    <DropdownMenuItem
+                      disabled={downloadFile.isPending}
+                      onSelect={() => handleDownload(item)}
+                    >
+                      <Download />
+                      Unduh PDF
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem asChild>
+                      <a href={item.external_url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink />
+                        Buka tautan
+                      </a>
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onSelect={() => startEdit(item)}>
+                    <Pencil />
+                    Ubah
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    disabled={remove.isPending}
+                    onSelect={() => handleDelete(item)}
+                  >
+                    <Trash2 />
+                    Hapus
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </article>
         ))}
       </section>

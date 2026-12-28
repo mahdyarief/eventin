@@ -1,26 +1,51 @@
 import { useMutation } from '@tanstack/react-query'
-import { Download, FileArchive, FileDown, IdCard } from 'lucide-react'
+import {
+  ChevronDown,
+  Download,
+  FileArchive,
+  FileDown,
+  IdCard,
+  RefreshCw,
+  Upload,
+} from 'lucide-react'
 import { toast } from 'sonner'
 
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useBadgePrint } from '@/hooks/use-badge-print'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
-export function EventExportActions({
-  event,
-  title = 'Ekspor & Cetak',
-  compact = false,
-}: {
+interface EventExportMenuProps {
   event: ManagedEvent
-  title?: string
-  compact?: boolean
-}) {
+  label?: string
+  onImport?: () => void
+  onRefresh?: () => void
+  isRefreshing?: boolean
+  align?: 'start' | 'end'
+}
+
+export function EventExportMenu({
+  event,
+  label = 'Ekspor',
+  onImport,
+  onRefresh,
+  isRefreshing = false,
+  align = 'end',
+}: EventExportMenuProps) {
   const download = useMutation(adminEventQueries.download())
   const downloadTickets = useMutation(adminEventQueries.downloadTickets())
   const badges = useBadgePrint(event.id, event.slug)
+  const hasExtraActions = Boolean(onImport || onRefresh)
 
   function exportFile(format: 'csv' | 'xlsx') {
     download.mutate(
@@ -45,63 +70,94 @@ export function EventExportActions({
   }
 
   return (
-    <div
-      className={
-        compact
-          ? 'flex flex-wrap items-center gap-2'
-          : 'flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3'
-      }
-    >
-      {!compact && (
-        <div>
-          <h3 className="text-sm font-medium">{title}</h3>
-          <p className="text-xs text-muted-foreground">
-            Unduh daftar peserta, tiket massal, QR code, atau cetak tanda nama.
-          </p>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={download.isPending}
-          onClick={() => exportFile('csv')}
-        >
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="sm" aria-label={`Menu ${label.toLowerCase()}`}>
           <Download />
-          CSV
+          {label}
+          <ChevronDown />
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={download.isPending}
-          onClick={() => exportFile('xlsx')}
-        >
-          <Download />
-          XLSX
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={downloadTickets.isPending}
-          onClick={() => exportTickets('pdf')}
-        >
-          <FileDown />
-          PDF Tiket
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={downloadTickets.isPending}
-          onClick={() => exportTickets('zip')}
-        >
-          <FileArchive />
-          ZIP QR
-        </Button>
-        <Button variant="outline" size="sm" disabled={badges.printingAll} onClick={badges.printAll}>
-          <IdCard />
-          Badge
-        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align={align} className="w-52">
+        <DropdownMenuGroup>
+          <DropdownMenuItem disabled={download.isPending} onSelect={() => exportFile('csv')}>
+            <Download />
+            Ekspor CSV
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={download.isPending} onSelect={() => exportFile('xlsx')}>
+            <Download />
+            Ekspor XLSX
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            disabled={downloadTickets.isPending}
+            onSelect={() => exportTickets('pdf')}
+          >
+            <FileDown />
+            PDF Tiket
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={downloadTickets.isPending}
+            onSelect={() => exportTickets('zip')}
+          >
+            <FileArchive />
+            ZIP QR
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled={badges.printingAll} onSelect={badges.printAll}>
+            <IdCard />
+            Cetak tanda nama
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+
+        {hasExtraActions && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {onImport && (
+                <DropdownMenuItem onSelect={onImport}>
+                  <Upload />
+                  Impor CSV/Excel
+                </DropdownMenuItem>
+              )}
+              {onRefresh && (
+                <DropdownMenuItem disabled={isRefreshing} onSelect={onRefresh}>
+                  <RefreshCw className={isRefreshing ? 'animate-spin' : ''} />
+                  Muat ulang daftar
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+export function EventExportActions({
+  event,
+  title = 'Ekspor & Cetak',
+  compact = false,
+}: {
+  event: ManagedEvent
+  title?: string
+  compact?: boolean
+}) {
+  if (compact) {
+    return <EventExportMenu event={event} />
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
+      <div>
+        <h3 className="text-sm font-medium">{title}</h3>
+        <p className="text-xs text-muted-foreground">
+          Unduh daftar peserta, tiket massal, QR code, atau cetak tanda nama.
+        </p>
       </div>
+      <EventExportMenu event={event} />
     </div>
   )
 }

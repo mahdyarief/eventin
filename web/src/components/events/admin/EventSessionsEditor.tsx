@@ -1,9 +1,17 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventSession, EventSessionInput, ManagedEvent } from '@/lib/api/models/admin-event'
@@ -245,38 +253,41 @@ function SessionsForm({
           >
             <div className="flex items-center justify-between gap-2">
               <legend className="text-sm font-semibold">Sesi {index + 1}</legend>
-              <div className="flex items-center gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Pindahkan sesi ${index + 1} ke atas`}
-                  disabled={index === 0}
-                  onClick={() => moveItem(index, -1)}
-                >
-                  <ArrowUp className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Pindahkan sesi ${index + 1} ke bawah`}
-                  disabled={index === items.length - 1}
-                  onClick={() => moveItem(index, 1)}
-                >
-                  <ArrowDown className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Hapus sesi ${index + 1}`}
-                  className="text-destructive hover:text-destructive"
-                  onClick={() => removeItem(index)}
-                >
-                  <Trash2 className="size-4" />
-                </Button>
-              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="px-2"
+                    aria-label={`Menu aksi sesi ${index + 1}`}
+                  >
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem disabled={index === 0} onSelect={() => moveItem(index, -1)}>
+                      <ArrowUp />
+                      Pindahkan ke atas
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      disabled={index === items.length - 1}
+                      onSelect={() => moveItem(index, 1)}
+                    >
+                      <ArrowDown />
+                      Pindahkan ke bawah
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem variant="destructive" onSelect={() => removeItem(index)}>
+                      <Trash2 />
+                      Hapus sesi
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             <label>

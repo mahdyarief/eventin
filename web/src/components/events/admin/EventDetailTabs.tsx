@@ -84,7 +84,6 @@ export function EventAttendeesTab({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="grid gap-4">
-      <EventExportActions event={event} title="Ekspor peserta & tiket" />
       <SubTabBar
         label="Bagian peserta"
         active={sub}

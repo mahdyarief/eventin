@@ -1,12 +1,35 @@
-import { Ban, Check, History, IdCard, Mail, Pencil, X } from 'lucide-react'
+import {
+  Ban,
+  Check,
+  History,
+  IdCard,
+  Mail,
+  MessageCircle,
+  MoreHorizontal,
+  Pencil,
+  X,
+} from 'lucide-react'
 
-import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { Attendee, AttendeeStatus, RSVPStatus } from '@/lib/api/models/attendee'
-import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
+import {
+  buildEventTimeLabel,
+  buildTicketShareUrl,
+  buildWhatsAppShareUrl,
+  DEFAULT_WHATSAPP_TEMPLATE,
+  renderWhatsAppTemplate,
+} from '@/lib/whatsapp'
 
 const statusMeta: Record<
   AttendeeStatus,
@@ -63,6 +86,154 @@ function headerCheckState(selectedCount: number, totalCount: number): boolean | 
   return false
 }
 
+interface AttendeeActionsMenuProps {
+  attendee: Attendee
+  event: ManagedEvent
+  timezone: string
+  whatsappTemplate?: string
+  locked: boolean
+  isBusy: boolean
+  printingBadgeId?: string
+  onEdit: (attendee: Attendee) => void
+  onResend: (attendee: Attendee) => void
+  onRevoke: (attendee: Attendee) => void
+  onApprove: (attendee: Attendee) => void
+  onReject: (attendee: Attendee) => void
+  onCorrectCheckIn: (attendee: Attendee) => void
+  onPrintBadge?: (attendee: Attendee) => void
+}
+
+function AttendeeActionsMenu({
+  attendee,
+  event,
+  timezone,
+  whatsappTemplate,
+  locked,
+  isBusy,
+  printingBadgeId,
+  onEdit,
+  onResend,
+  onRevoke,
+  onApprove,
+  onReject,
+  onCorrectCheckIn,
+  onPrintBadge,
+}: AttendeeActionsMenuProps) {
+  const isPending = attendee.status === 'pending'
+  const isChecked = attendee.status === 'checked_in' || attendee.status === 'checked_out'
+  const hasTicketActions = attendee.status !== 'pending' && attendee.status !== 'rejected'
+  const canShareOrPrint = hasTicketActions && attendee.status !== 'revoked'
+  const hasDestructive = isPending || hasTicketActions
+
+  const waHref = canShareOrPrint
+    ? buildWhatsAppShareUrl(
+        attendee.phone,
+        renderWhatsAppTemplate(whatsappTemplate?.trim() || DEFAULT_WHATSAPP_TEMPLATE, {
+          name: attendee.name,
+          event: event.title,
+          time: buildEventTimeLabel(event.starts_at, timezone),
+          location: event.location,
+          session: attendee.session_title,
+          gate: attendee.assigned_gate || attendee.gate || event.gate,
+          ticket_url: buildTicketShareUrl(event.slug),
+        }),
+      )
+    : ''
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="px-2"
+          disabled={isBusy}
+          aria-label={`Menu aksi untuk ${attendee.name}`}
+        >
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-52">
+        <DropdownMenuGroup>
+          {isPending && (
+            <DropdownMenuItem disabled={isBusy} onSelect={() => onApprove(attendee)}>
+              <Check />
+              Setujui
+            </DropdownMenuItem>
+          )}
+          {isChecked && (
+            <DropdownMenuItem disabled={isBusy} onSelect={() => onCorrectCheckIn(attendee)}>
+              <History />
+              Koreksi kehadiran
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem disabled={isBusy} onSelect={() => onEdit(attendee)}>
+            <Pencil />
+            Ubah
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+
+        {hasTicketActions && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {canShareOrPrint && onPrintBadge && (
+                <DropdownMenuItem
+                  disabled={isBusy || printingBadgeId === attendee.id}
+                  onSelect={() => onPrintBadge(attendee)}
+                >
+                  <IdCard />
+                  Tanda nama
+                </DropdownMenuItem>
+              )}
+              {canShareOrPrint && (
+                <DropdownMenuItem asChild>
+                  <a href={waHref} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle />
+                    Kirim via WhatsApp
+                  </a>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem disabled={locked || isBusy} onSelect={() => onResend(attendee)}>
+                <Mail />
+                Kirim ulang tiket
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </>
+        )}
+
+        {hasDestructive && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              {isPending && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={isBusy}
+                  onSelect={() => onReject(attendee)}
+                >
+                  <X />
+                  Tolak
+                </DropdownMenuItem>
+              )}
+              {hasTicketActions && (
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={locked || isBusy}
+                  onSelect={() => onRevoke(attendee)}
+                >
+                  <Ban />
+                  Cabut tiket
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuGroup>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function AttendeeTable({
   attendees,
   event,
@@ -97,7 +268,7 @@ export function AttendeeTable({
 
   return (
     <div className="overflow-x-auto rounded-xl border">
-      <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
+      <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
         <thead className="border-b bg-muted/40 text-xs font-medium text-muted-foreground uppercase">
           <tr>
             <th className="w-10 px-4 py-3">
@@ -108,12 +279,12 @@ export function AttendeeTable({
                 onCheckedChange={() => onToggleAll(selectableIds)}
               />
             </th>
-            <th className="px-4 py-3">Peserta</th>
-            <th className="px-4 py-3">WhatsApp</th>
-            <th className="px-4 py-3">Status</th>
-            <th className="px-4 py-3">RSVP</th>
-            <th className="px-4 py-3">Check-in</th>
-            <th className="px-4 py-3 text-right">Aksi</th>
+            <th className="min-w-[240px] px-4 py-3 whitespace-nowrap">Peserta</th>
+            <th className="px-4 py-3 whitespace-nowrap">WhatsApp</th>
+            <th className="px-4 py-3 whitespace-nowrap">Status</th>
+            <th className="px-4 py-3 whitespace-nowrap">RSVP</th>
+            <th className="px-4 py-3 whitespace-nowrap">Check-in</th>
+            <th className="w-16 px-4 py-3 text-right whitespace-nowrap">Aksi</th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -132,30 +303,28 @@ export function AttendeeTable({
                     onCheckedChange={() => onToggleOne(attendee.id)}
                   />
                 </td>
-                <td className="px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-1.5 font-medium wrap-anywhere">
+                <td className="min-w-[240px] px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-1.5 font-medium">
                     <span>{attendee.name}</span>
                     {attendee.registration_group_id && (
-                      <Badge variant="outline" size="sm">
+                      <Badge variant="outline" size="sm" className="whitespace-nowrap">
                         Keluarga
                       </Badge>
                     )}
                     {attendee.area === 'ikhwan' && (
-                      <Badge variant="outline" size="sm">
+                      <Badge variant="outline" size="sm" className="whitespace-nowrap">
                         Ikhwan
                       </Badge>
                     )}
                     {attendee.area === 'akhwat' && (
-                      <Badge variant="outline" size="sm">
+                      <Badge variant="outline" size="sm" className="whitespace-nowrap">
                         Akhwat
                       </Badge>
                     )}
                   </div>
-                  <div className="text-xs text-muted-foreground wrap-anywhere">
-                    {attendee.email}
-                  </div>
+                  <div className="text-xs text-muted-foreground break-all">{attendee.email}</div>
                   {(attendee.session_title || attendee.assigned_gate) && (
-                    <div className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+                    <div className="mt-0.5 text-xs text-muted-foreground">
                       {[
                         attendee.session_title && `Sesi: ${attendee.session_title}`,
                         attendee.assigned_gate && `Gerbang: ${attendee.assigned_gate}`,
@@ -165,138 +334,58 @@ export function AttendeeTable({
                     </div>
                   )}
                 </td>
-                <td className="px-4 py-3 tabular-nums">{attendee.phone || '—'}</td>
-                <td className="px-4 py-3">
-                  <Badge variant={meta.variant} appearance="light" size="sm">
+                <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                  {attendee.phone || '—'}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <Badge
+                    variant={meta.variant}
+                    appearance="light"
+                    size="sm"
+                    className="whitespace-nowrap"
+                  >
                     {meta.label}
                   </Badge>
                   {attendee.cancelled_at && (
-                    <div className="mt-0.5 text-[11px] text-muted-foreground">Batal mandiri</div>
+                    <div className="mt-0.5 text-[11px] whitespace-nowrap text-muted-foreground">
+                      Batal mandiri
+                    </div>
                   )}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3 whitespace-nowrap">
                   <Badge
                     variant={rsvpMeta[attendee.rsvp_status ?? 'pending'].variant}
                     appearance="light"
                     size="sm"
+                    className="whitespace-nowrap"
                   >
                     {rsvpMeta[attendee.rsvp_status ?? 'pending'].label}
                   </Badge>
                 </td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">
+                <td className="px-4 py-3 text-xs whitespace-nowrap text-muted-foreground">
                   <div>{formatCheckInTime(attendee.checked_at, timezone)}</div>
                   {attendee.checked_out_at && (
                     <div>Keluar: {formatCheckInTime(attendee.checked_out_at, timezone)}</div>
                   )}
                   {attendee.gate && <div>Gerbang: {attendee.gate}</div>}
                 </td>
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-1">
-                    {attendee.status === 'pending' && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-teal-700 hover:text-teal-800"
-                          disabled={isBusy}
-                          aria-label={`Setujui ${attendee.name}`}
-                          onClick={() => onApprove(attendee)}
-                        >
-                          <Check />
-                          Setujui
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          disabled={isBusy}
-                          aria-label={`Tolak ${attendee.name}`}
-                          onClick={() => onReject(attendee)}
-                        >
-                          <X />
-                          Tolak
-                        </Button>
-                      </>
-                    )}
-                    {(attendee.status === 'checked_in' || attendee.status === 'checked_out') && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={isBusy}
-                        aria-label={`Koreksi kehadiran ${attendee.name}`}
-                        onClick={() => onCorrectCheckIn(attendee)}
-                      >
-                        <History />
-                        Koreksi
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={isBusy}
-                      aria-label={`Ubah ${attendee.name}`}
-                      onClick={() => onEdit(attendee)}
-                    >
-                      <Pencil />
-                      Ubah
-                    </Button>
-                    {attendee.status !== 'pending' && attendee.status !== 'rejected' && (
-                      <>
-                        {attendee.status !== 'revoked' && onPrintBadge && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={isBusy || printingBadgeId === attendee.id}
-                            aria-label={`Cetak tanda nama ${attendee.name}`}
-                            onClick={() => onPrintBadge(attendee)}
-                          >
-                            <IdCard />
-                            Tanda nama
-                          </Button>
-                        )}
-                        {attendee.status !== 'revoked' && (
-                          <WhatsAppShareButton
-                            phone={attendee.phone}
-                            template={whatsappTemplate}
-                            variant="ghost"
-                            size="sm"
-                            label="WA"
-                            ariaLabel={`Bagikan ke WhatsApp untuk ${attendee.name}`}
-                            data={{
-                              name: attendee.name,
-                              event: event.title,
-                              time: buildEventTimeLabel(event.starts_at, timezone),
-                              location: event.location,
-                              session: attendee.session_title,
-                              gate: attendee.assigned_gate || attendee.gate || event.gate,
-                              ticket_url: buildTicketShareUrl(event.slug),
-                            }}
-                          />
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          disabled={locked || isBusy}
-                          aria-label={`Kirim ulang tiket ${attendee.name}`}
-                          onClick={() => onResend(attendee)}
-                        >
-                          <Mail />
-                          Kirim ulang
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          disabled={locked || isBusy}
-                          aria-label={`Cabut tiket ${attendee.name}`}
-                          onClick={() => onRevoke(attendee)}
-                        >
-                          <Ban />
-                          Cabut
-                        </Button>
-                      </>
-                    )}
-                  </div>
+                <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <AttendeeActionsMenu
+                    attendee={attendee}
+                    event={event}
+                    timezone={timezone}
+                    whatsappTemplate={whatsappTemplate}
+                    locked={locked}
+                    isBusy={isBusy}
+                    printingBadgeId={printingBadgeId}
+                    onEdit={onEdit}
+                    onResend={onResend}
+                    onRevoke={onRevoke}
+                    onApprove={onApprove}
+                    onReject={onReject}
+                    onCorrectCheckIn={onCorrectCheckIn}
+                    onPrintBadge={onPrintBadge}
+                  />
                 </td>
               </tr>
             )

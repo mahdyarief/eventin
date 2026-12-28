@@ -1,11 +1,20 @@
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventSeries } from '@/lib/api/models/series'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
@@ -101,37 +110,40 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                       Status: {ev?.status ?? linked?.status ?? '-'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="size-8"
-                      onClick={() => move(idx, -1)}
-                      disabled={idx === 0}
-                      aria-label="Naikkan urutan"
-                    >
-                      <IconArrowUp className="size-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="size-8"
-                      onClick={() => move(idx, 1)}
-                      disabled={idx === selectedIds.length - 1}
-                      aria-label="Turunkan urutan"
-                    >
-                      <IconArrowDown className="size-4" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="size-8 text-destructive"
-                      onClick={() => remove(eventId)}
-                      aria-label="Lepas acara"
-                    >
-                      <IconTrash className="size-4" />
-                    </Button>
-                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="px-2"
+                        aria-label={`Menu aksi untuk ${ev?.title ?? linked?.title ?? eventId}`}
+                      >
+                        <MoreHorizontal />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-44">
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem disabled={idx === 0} onSelect={() => move(idx, -1)}>
+                          <IconArrowUp className="size-4" />
+                          Naikkan urutan
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          disabled={idx === selectedIds.length - 1}
+                          onSelect={() => move(idx, 1)}
+                        >
+                          <IconArrowDown className="size-4" />
+                          Turunkan urutan
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem variant="destructive" onSelect={() => remove(eventId)}>
+                          <IconTrash className="size-4" />
+                          Lepas acara
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               )
             })}
