@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { CheckCircle2, Plus, ScanLine, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -25,6 +25,24 @@ import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventStaffAssignment } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import { cn } from '@/lib/utils'
+
+const ROLE_OPTIONS = [
+  {
+    value: 'staff',
+    label: 'Petugas',
+    badge: 'Check-in',
+    description: 'Periksa tiket dan pantau kehadiran.',
+    icon: ScanLine,
+  },
+  {
+    value: 'manager',
+    label: 'Pengelola',
+    badge: 'Akses penuh',
+    description: 'Ubah acara, kelola panitia, dan unduh data peserta.',
+    icon: ShieldCheck,
+  },
+] as const
 
 const ALL_SESSIONS = '__all__'
 
@@ -162,38 +180,71 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
                 placeholder="petugas@example.com"
               />
             </label>
-            <fieldset className="grid gap-2.5 text-sm">
+            <fieldset className="grid gap-2 text-sm">
               <legend className="mb-1.5 font-medium">Hak akses untuk acara ini</legend>
-              <label className="flex items-center gap-3 rounded-lg border p-3">
-                <input
-                  type="radio"
-                  {...form.field('role')}
-                  value="staff"
-                  checked={form.values.role === 'staff'}
-                />
-                <span>
-                  <strong>Petugas</strong>
-                  <br />
-                  <span className="text-xs text-muted-foreground">
-                    Periksa tiket dan pantau kehadiran.
-                  </span>
-                </span>
-              </label>
-              <label className="flex items-center gap-3 rounded-lg border p-3">
-                <input
-                  type="radio"
-                  {...form.field('role')}
-                  value="manager"
-                  checked={form.values.role === 'manager'}
-                />
-                <span>
-                  <strong>Pengelola</strong>
-                  <br />
-                  <span className="text-xs text-muted-foreground">
-                    Ubah acara, kelola panitia, dan unduh data peserta.
-                  </span>
-                </span>
-              </label>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {ROLE_OPTIONS.map((option) => {
+                  const Icon = option.icon
+                  const selected = form.values.role === option.value
+                  return (
+                    <label
+                      key={option.value}
+                      className={cn(
+                        'relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2',
+                        selected
+                          ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600/20 dark:border-teal-400 dark:bg-teal-950/35'
+                          : 'border-border bg-card hover:border-teal-300 hover:bg-muted/40 dark:hover:border-teal-700',
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        {...form.field('role')}
+                        value={option.value}
+                        checked={selected}
+                        className="sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border',
+                          selected
+                            ? 'border-teal-200 bg-teal-600 text-white dark:border-teal-700 dark:bg-teal-500'
+                            : 'border-border bg-muted/60 text-muted-foreground',
+                        )}
+                      >
+                        <Icon className="size-4" />
+                      </span>
+                      <span className="grid min-w-0 flex-1 gap-1">
+                        <span className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="font-semibold text-foreground">{option.label}</span>
+                          {selected ? (
+                            <CheckCircle2
+                              aria-hidden="true"
+                              className="size-4 shrink-0 text-teal-600 dark:text-teal-400"
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="size-4 shrink-0 rounded-full border border-muted-foreground/35"
+                            />
+                          )}
+                        </span>
+                        <Badge
+                          variant={selected ? 'success' : 'secondary'}
+                          appearance="light"
+                          size="sm"
+                          className="w-fit"
+                        >
+                          {option.badge}
+                        </Badge>
+                        <span className="text-xs leading-snug text-muted-foreground">
+                          {option.description}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })}
+              </div>
             </fieldset>
             <label className="grid gap-2 text-sm font-medium">
               Gerbang tugas (opsional)

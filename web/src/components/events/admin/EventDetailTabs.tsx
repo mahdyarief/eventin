@@ -1,3 +1,4 @@
+import { HandHeart, Mail, MessageCircle, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 
 import { AttendanceMonitorPanel } from '@/components/events/admin/AttendanceMonitorPanel'
@@ -171,27 +172,48 @@ export function EventContentTab({ event, isManager }: { event: ManagedEvent; isM
 }
 
 export function EventTeamTab({ event }: { event: ManagedEvent }) {
-  const [sub, setSub] = useState<'staff' | 'volunteers' | 'whatsapp' | 'email'>('staff')
-
   return (
-    <div className="grid gap-4">
-      <SubTabBar
-        label="Bagian tim dan komunikasi"
-        active={sub}
-        onSelect={setSub}
-        items={[
-          ['staff', 'Panitia'],
-          ['volunteers', 'Relawan'],
-          ['whatsapp', 'Templat WA'],
-          ['email', 'Email'],
-        ]}
-      />
-      <div className="overflow-hidden rounded-xl border bg-card pt-5">
-        {sub === 'staff' && <StaffForm eventId={event.id} onDone={noop} />}
-        {sub === 'volunteers' && <VolunteerManager event={event} />}
-        {sub === 'whatsapp' && <EventWhatsAppTemplateEditor eventId={event.id} />}
-        {sub === 'email' && <EventEmailTemplateEditor eventId={event.id} />}
+    <Tabs defaultValue="staff" className="min-w-0 gap-4">
+      <div className="overflow-x-auto pb-1">
+        <TabsList aria-label="Bagian tim dan komunikasi">
+          <TabsTrigger value="staff">
+            <ShieldCheck />
+            Panitia
+          </TabsTrigger>
+          <TabsTrigger value="volunteers">
+            <HandHeart />
+            Relawan
+          </TabsTrigger>
+          <TabsTrigger value="whatsapp">
+            <MessageCircle />
+            Templat WA
+          </TabsTrigger>
+          <TabsTrigger value="email">
+            <Mail />
+            Email
+          </TabsTrigger>
+        </TabsList>
       </div>
-    </div>
+      <TabsContent value="staff">
+        <div className="overflow-hidden rounded-xl border bg-card pt-5">
+          <StaffForm eventId={event.id} onDone={noop} />
+        </div>
+      </TabsContent>
+      <TabsContent value="volunteers">
+        <div className="overflow-hidden rounded-xl border bg-card pt-5">
+          <VolunteerManager event={event} />
+        </div>
+      </TabsContent>
+      <TabsContent value="whatsapp">
+        <div className="overflow-hidden rounded-xl border bg-card pt-5">
+          <EventWhatsAppTemplateEditor eventId={event.id} />
+        </div>
+      </TabsContent>
+      <TabsContent value="email">
+        <div className="overflow-hidden rounded-xl border bg-card pt-5">
+          <EventEmailTemplateEditor eventId={event.id} />
+        </div>
+      </TabsContent>
+    </Tabs>
   )
 }
