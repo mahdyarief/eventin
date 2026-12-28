@@ -1,11 +1,3 @@
-/** Application roles issued by the Go API (see server/internal/lib/constant). */
-export const ROLES = {
-  SUPER_USER: 'super_user',
-  USER: 'user',
-} as const
-
-export type RoleName = (typeof ROLES)[keyof typeof ROLES]
-
 export const AUTH_STORAGE_KEYS = {
   REFRESH_TOKEN: 'eventinRefreshToken',
   ACCESS_TOKEN: 'eventinAccessToken',

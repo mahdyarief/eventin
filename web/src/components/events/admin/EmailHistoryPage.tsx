@@ -19,7 +19,8 @@ import type { EmailJob, EmailJobKind, EmailJobStatus } from '@/lib/api/models/em
 import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { emailQueries } from '@/lib/api/queries/email'
-import { ROLES } from '@/lib/constants/auth'
+import { PERMISSIONS } from '@/lib/constants/permissions'
+import { hasPermission } from '@/lib/permissions'
 import {
   EMAIL_JOB_KIND_OPTIONS,
   EMAIL_JOB_STATUS_LABELS,
@@ -35,10 +36,11 @@ const ALL_VALUE = '__all__'
 export function EmailHistoryPage() {
   const profile = useQuery(queries.auth.profile())
   const user = profile.data?.data
-  const isSuperUser = user?.role === ROLES.SUPER_USER
+  const canViewAll = hasPermission(user, PERMISSIONS.REPORTS_VIEW)
+  const canRetryGlobal = hasPermission(user, PERMISSIONS.COMMS_SEND)
   const eventsQuery = useQuery(adminEventQueries.list(user?.id))
   const managedEvents = (eventsQuery.data ?? []).filter((event) => event.role === 'manager')
-  const allowed = isSuperUser || managedEvents.length > 0
+  const allowed = canViewAll || managedEvents.length > 0
 
   const [status, setStatus] = useState<EmailJobStatus | undefined>()
   const [kind, setKind] = useState<EmailJobKind | undefined>()
@@ -262,7 +264,7 @@ export function EmailHistoryPage() {
               job={job}
               canRetry={
                 (job.status === 'failed' || job.status === 'pending') &&
-                (Boolean(job.event_id) || isSuperUser)
+                (Boolean(job.event_id) || canRetryGlobal)
               }
               retrying={retryMutation.isPending}
               onRetry={() => retryMutation.mutate(job)}

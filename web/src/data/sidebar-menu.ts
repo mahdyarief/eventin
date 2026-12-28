@@ -5,6 +5,7 @@ import {
   IconMail,
   IconMapPin,
   IconMicrophone,
+  IconShieldLock,
   IconSettings,
   IconUsers,
   IconWorld,
@@ -12,7 +13,8 @@ import {
 
 import type { NavGroup, NavMainItem, SidebarMenuData } from '@/types/menu'
 
-import { ROLES, type RoleName } from '@/lib/constants/auth'
+import { PERMISSIONS } from '@/lib/constants/permissions'
+import { hasPermission, type UserAccess } from '@/lib/permissions'
 
 const NAV_DASHBOARD: NavMainItem = {
   title: 'Acara saya',
@@ -78,45 +80,54 @@ const NAV_SETTINGS: NavMainItem = {
   items: [],
 }
 
-const GROUPS_BY_ROLE: Record<RoleName, NavGroup[]> = {
-  [ROLES.SUPER_USER]: [
-    {
-      title: 'Acara',
-      items: [NAV_DASHBOARD, NAV_SERIES],
-    },
-    {
-      title: 'Data & Laporan',
-      items: [NAV_ATTENDEES, NAV_EMAIL_HISTORY],
-    },
-    {
-      title: 'Master',
-      items: [NAV_CATEGORIES, NAV_SPEAKERS, NAV_LOCATIONS],
-    },
-    {
-      title: 'Sistem',
-      items: [NAV_SETTINGS, NAV_PUBLIC],
-    },
-  ],
-  [ROLES.USER]: [
-    {
-      title: 'Acara',
-      items: [NAV_DASHBOARD],
-    },
-    {
-      title: 'Sistem',
-      items: [NAV_PUBLIC],
-    },
-  ],
+const NAV_ACCESS: NavMainItem = {
+  title: 'Pengguna & Hak Akses',
+  url: '/system/access',
+  icon: IconShieldLock,
+  items: [],
 }
 
-const SIDEBAR_MENU: SidebarMenuData = {
-  groups: GROUPS_BY_ROLE[ROLES.SUPER_USER],
-}
+/** A menu item and the permission it needs; no permission means every user. */
+type GatedItem = { item: NavMainItem; permission?: string }
+type GatedGroup = { title: string; items: GatedItem[] }
 
-/** Menu for a role; unknown or missing roles use the standard menu. */
-export function getSidebarMenu(role?: string): SidebarMenuData {
-  const groups = GROUPS_BY_ROLE[role as RoleName] ?? GROUPS_BY_ROLE[ROLES.USER]
+const GATED_GROUPS: GatedGroup[] = [
+  {
+    title: 'Acara',
+    items: [{ item: NAV_DASHBOARD }, { item: NAV_SERIES, permission: PERMISSIONS.SERIES_MANAGE }],
+  },
+  {
+    title: 'Data & Laporan',
+    items: [
+      { item: NAV_ATTENDEES, permission: PERMISSIONS.ATTENDEES_VIEW },
+      { item: NAV_EMAIL_HISTORY, permission: PERMISSIONS.REPORTS_VIEW },
+    ],
+  },
+  {
+    title: 'Master',
+    items: [
+      { item: NAV_CATEGORIES, permission: PERMISSIONS.MASTER_MANAGE },
+      { item: NAV_SPEAKERS, permission: PERMISSIONS.MASTER_MANAGE },
+      { item: NAV_LOCATIONS, permission: PERMISSIONS.MASTER_MANAGE },
+    ],
+  },
+  {
+    title: 'Sistem',
+    items: [
+      { item: NAV_SETTINGS, permission: PERMISSIONS.SETTINGS_MANAGE },
+      { item: NAV_ACCESS, permission: PERMISSIONS.USERS_VIEW },
+      { item: NAV_PUBLIC },
+    ],
+  },
+]
+
+/** Menu items the user may open; groups left empty are dropped. */
+export function getSidebarMenu(user?: UserAccess | null): SidebarMenuData {
+  const groups: NavGroup[] = GATED_GROUPS.map((group) => ({
+    title: group.title,
+    items: group.items
+      .filter(({ permission }) => !permission || hasPermission(user, permission))
+      .map(({ item }) => item),
+  })).filter((group) => group.items.length > 0)
   return { groups }
 }
-
-export { SIDEBAR_MENU }

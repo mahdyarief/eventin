@@ -40,7 +40,7 @@ export default function AppSidebar({ user, userError, onRetryUser, ...props }: A
       }
     : undefined
 
-  const menu = getSidebarMenu(user?.role)
+  const menu = getSidebarMenu(user)
 
   return (
     <Sidebar collapsible="icon" variant="floating" {...props}>
