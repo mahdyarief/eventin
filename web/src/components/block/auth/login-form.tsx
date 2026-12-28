@@ -71,7 +71,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
             setError('Sesi Google gagal dimuat. Silakan masuk kembali.')
             return
           }
-          if (session.user.role === 'super_user') {
+          if (session.user.is_superuser) {
             await signOut()
             setError('Gunakan halaman /admin untuk akun administrator.')
             return
@@ -123,7 +123,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
       try {
         await signInWithEmail(value)
         const session = await getSession()
-        if (!session || (admin ? !session.user.can_manage : session.user.role === 'super_user')) {
+        if (!session || (admin ? !session.user.can_manage : session.user.is_superuser)) {
           await signOut()
           const wrongPortal = admin
             ? 'Akun ini belum memiliki akses panitia. Gunakan halaman masuk member.'

@@ -8,8 +8,13 @@ export interface User {
   name: string
   email: string
   image: string | null
+  /** Legacy role key, kept by the API for one release; gate on permissions. */
   role: string
+  role_name: string
+  is_superuser: boolean
   can_manage: boolean
+  /** Global permission keys; super users receive the whole catalog. */
+  permissions: string[]
 }
 
 /** Tokens merged into the native Authula sign-in and refresh responses. */

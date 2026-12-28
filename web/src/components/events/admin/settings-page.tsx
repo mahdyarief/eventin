@@ -12,11 +12,12 @@ import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { organizerQueries, type Organizer } from '@/lib/api/queries/organizer'
-import { ROLES } from '@/lib/constants/auth'
+import { PERMISSIONS } from '@/lib/constants/permissions'
+import { hasPermission } from '@/lib/permissions'
 
 export function Settings() {
   const profile = useQuery(queries.auth.profile())
-  const allowed = profile.data?.data.role === ROLES.SUPER_USER
+  const allowed = hasPermission(profile.data?.data, PERMISSIONS.SETTINGS_MANAGE)
   const organizer = useQuery({ ...organizerQueries.detail, enabled: allowed })
   if (profile.isError || (allowed && organizer.isError && !organizer.data)) {
     const failed = profile.isError ? profile : organizer

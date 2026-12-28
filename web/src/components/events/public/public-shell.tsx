@@ -17,7 +17,7 @@ export function PublicShell({
 }) {
   const profile = useOrganizer()
   const user = usePublicUser()
-  const admin = user?.role === 'super_user'
+  const admin = user?.is_superuser === true
   const memberPath = user ? '/member' : '/sign-in'
   const memberLabel = user ? 'Tiket saya' : 'Masuk member'
   return (

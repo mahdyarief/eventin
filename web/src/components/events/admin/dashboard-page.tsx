@@ -14,14 +14,15 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
-import { ROLES } from '@/lib/constants/auth'
+import { PERMISSIONS } from '@/lib/constants/permissions'
+import { hasPermission } from '@/lib/permissions'
 
 type Filter = 'active' | 'archived' | 'all'
 
 export function Dashboard() {
   const profile = useQuery(queries.auth.profile())
   const user = profile.data?.data
-  const canCreate = user?.role === ROLES.SUPER_USER
+  const canCreate = hasPermission(user, PERMISSIONS.EVENTS_CREATE)
   const list = useQuery(adminEventQueries.list(user?.id))
   const [filter, setFilter] = useState<Filter>('active')
   const [lifecycle, setLifecycle] = useState<{ event: ManagedEvent; action: LifecycleAction }>()
