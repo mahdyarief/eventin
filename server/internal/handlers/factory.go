@@ -14,6 +14,7 @@ type Handlers struct {
 	WhatsAppTemplate *whatsappTemplateHandler
 	EmailTemplate    *emailTemplateHandler
 	EmailJob         *emailJobHandler
+	AdminAccess      *adminAccessHandler
 }
 
 func New(app *app.Application) *Handlers {
@@ -29,5 +30,6 @@ func New(app *app.Application) *Handlers {
 		WhatsAppTemplate: &whatsappTemplateHandler{app: app},
 		EmailTemplate:    &emailTemplateHandler{app: app},
 		EmailJob:         &emailJobHandler{app: app},
+		AdminAccess:      &adminAccessHandler{app: app},
 	}
 }

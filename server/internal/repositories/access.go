@@ -68,19 +68,22 @@ func (r *AccessRepository) InvalidateAll() {
 // old readers still use: the superuser role maps to super_user, any other
 // role to user.
 func (r *AccessRepository) SetRole(ctx context.Context, uid, roleID uuid.UUID) error {
-	res, err := r.execContext(ctx, `
-		UPDATE users u
-		SET role_id = r.id,
-		    role = CASE WHEN r.is_superuser THEN 'super_user' ELSE 'user' END,
-		    updated_at = now()
-		FROM roles r
-		WHERE u.id = $1 AND r.id = $2`, uid, roleID)
+	res, err := r.execContext(ctx, setRoleQuery, uid, roleID)
 	if err != nil {
 		return err
 	}
 	r.Invalidate(uid)
 	return requireAffected(res, "user or role")
 }
+
+// setRoleQuery assigns role $2 to user $1, dual-writing users.role.
+const setRoleQuery = `
+	UPDATE users u
+	SET role_id = r.id,
+	    role = CASE WHEN r.is_superuser THEN 'super_user' ELSE 'user' END,
+	    updated_at = now()
+	FROM roles r
+	WHERE u.id = $1 AND r.id = $2`
 
 // SyncCatalog upserts permission.Catalog into the permissions table. Keys
 // the code no longer knows are kept, not deleted: an older instance booting
