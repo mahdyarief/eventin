@@ -21,7 +21,10 @@ export function PublicShell({
   const memberPath = user ? '/member' : '/sign-in'
   const memberLabel = user ? 'Tiket saya' : 'Masuk member'
   return (
-    <div lang="id" className="min-h-svh bg-[#f9faf8] font-sans text-[#163a35] [color-scheme:light]">
+    <div
+      lang="id"
+      className="min-h-svh bg-[#f9faf8] font-sans text-[#163a35] light-scope [color-scheme:light]"
+    >
       <div className="mx-auto max-w-6xl px-5 pb-16 md:px-10">
         <header className="flex items-center justify-between py-5 md:py-7">
           <Link

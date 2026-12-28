@@ -1,4 +1,5 @@
-import { IconExternalLink } from '@tabler/icons-react'
+import { IconExternalLink, IconStack2 } from '@tabler/icons-react'
+import { Link } from '@tanstack/react-router'
 
 import type { PublicEvent } from '@/lib/api/queries/public-events'
 import { isSafeHttpsUrl, resolveThemeColor } from '@/lib/event-customization'
@@ -33,5 +34,21 @@ export function EventExtraLinks({
         ))}
       </ul>
     </section>
+  )
+}
+
+export function EventSeriesLink({ series }: { series?: PublicEvent['series'] }) {
+  if (!series) return null
+  return (
+    <Link
+      to="/s/$slug"
+      params={{ slug: series.slug }}
+      className="mt-6 inline-flex items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline sm:mx-2"
+    >
+      <IconStack2 size={18} className="shrink-0" aria-hidden />
+      <span className="wrap-anywhere">
+        Bagian dari seri {series.title} · pertemuan #{series.position}
+      </span>
+    </Link>
   )
 }
