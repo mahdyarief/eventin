@@ -124,6 +124,13 @@ func validateEventUpdate(currentStatus, nextStatus, currentSlug, nextSlug string
 	return nil
 }
 
+func validateEventSeriesFlag(currentIsSeries, nextIsSeries, linkedInSeries bool) error {
+	if currentIsSeries && !nextIsSeries && linkedInSeries {
+		return apperr.New(apperr.KindConflict, "Acara masih tertaut dalam seri kajian. Lepas acara dari daftar pertemuan seri terlebih dahulu sebelum menonaktifkan opsi kajian berseri.")
+	}
+	return nil
+}
+
 func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, error) {
 	maxTickets := effectiveMaxTicketsPerContact(e.AllowFamilyRegistration, e.MaxTicketsPerContact)
 	offerHours := effectiveWaitlistOfferHours(e.WaitlistOfferHours)
@@ -140,7 +147,8 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 	if e.ID != uuid.Nil {
 		// Registration also locks this row before checking capacity.
 		var slug, currentStatus string
-		if err = tx.QueryRowContext(ctx, "SELECT slug,status FROM events WHERE id=$1 FOR UPDATE", e.ID).Scan(&slug, &currentStatus); err != nil {
+		var currentIsSeries bool
+		if err = tx.QueryRowContext(ctx, "SELECT slug,status,is_series FROM events WHERE id=$1 FOR UPDATE", e.ID).Scan(&slug, &currentStatus, &currentIsSeries); err != nil {
 			return uuid.Nil, translateNotFound("events", err)
 		}
 		var registered int
@@ -149,6 +157,15 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 		}
 		if err = validateEventUpdate(currentStatus, e.Status, slug, e.Slug, registered, e.Capacity); err != nil {
 			return uuid.Nil, err
+		}
+		if currentIsSeries && !e.IsSeries {
+			var linkedInSeries bool
+			if err = tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM event_series_items WHERE event_id=$1)", e.ID).Scan(&linkedInSeries); err != nil {
+				return uuid.Nil, err
+			}
+			if err = validateEventSeriesFlag(currentIsSeries, e.IsSeries, linkedInSeries); err != nil {
+				return uuid.Nil, err
+			}
 		}
 		args = append(args, e.ID)
 		query = `UPDATE events SET slug=$1,title=$2,speaker=$3,speaker_id=$4,location=$5,location_id=$6,gate=$7,starts_at=$8,timezone=$9,

@@ -3,6 +3,7 @@ package repositories
 import (
 	"testing"
 
+	"eventin/internal/lib/apperr"
 	"eventin/internal/models"
 )
 
@@ -92,6 +93,39 @@ func TestCanDeleteDraftEvent(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if err := canDeleteDraftEvent(tc.status, tc.registered); (err != nil) != tc.wantErr {
 				t.Fatalf("canDeleteDraftEvent(%q, %d) err = %v, wantErr = %v", tc.status, tc.registered, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestValidateEventSeriesFlag(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		current    bool
+		next       bool
+		linked     bool
+		wantStatus int
+	}{
+		{"reject disabling when linked", true, false, true, 409},
+		{"allow disabling when unlinked", true, false, false, 0},
+		{"allow keeping enabled when linked", true, true, true, 0},
+		{"allow enabling when unlinked", false, true, false, 0},
+		{"allow keeping disabled when unlinked", false, false, false, 0},
+		{"allow legacy disabled edit when linked", false, false, true, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := validateEventSeriesFlag(tc.current, tc.next, tc.linked)
+			if tc.wantStatus == 0 {
+				if err != nil {
+					t.Fatalf("validateEventSeriesFlag() unexpected err = %v", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatalf("validateEventSeriesFlag() expected HTTP %d error, got nil", tc.wantStatus)
+			}
+			if status, _ := apperr.From(err); status != tc.wantStatus {
+				t.Fatalf("validateEventSeriesFlag() HTTP status = %d, want %d (err=%v)", status, tc.wantStatus, err)
 			}
 		})
 	}

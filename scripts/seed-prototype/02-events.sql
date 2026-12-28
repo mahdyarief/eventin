@@ -11,7 +11,7 @@ INSERT INTO events (
     description_html, theme_color, cta_text, extra_links, ticket_holder_info,
     allow_family_registration, max_tickets_per_contact,
     enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate,
-    waitlist_offer_hours, is_private, require_approval, allow_reentry,
+    waitlist_offer_hours, is_private, is_series, require_approval, allow_reentry,
     consumption_enabled, consumption_portions_per_person, consumption_field_key, consumption_note
 )
 VALUES
@@ -39,7 +39,7 @@ VALUES
     'Harap hadir 20 menit sebelum sesi dimulai. Tunjukkan QR tiket di gerbang sesuai area. Pengambilan konsumsi dilakukan setelah check-in.',
     true, 5,
     true, 60, 60, 'Gerbang Ikhwan (Barat)', 'Gerbang Akhwat (Timur)',
-    24, false, false, true,
+    24, false, false, false, true,
     true, 1, 'pilihan_menu', 'Snack box pagi & makan siang sesuai pilihan menu formulir.'
     ),
     -- [302] Published Penuh: kapasitas 4 (semua terisi) untuk menguji waitlist FIFO
@@ -66,7 +66,7 @@ VALUES
     'Peserta yang mendapat penawaran waitlist memiliki waktu 12 jam untuk mengklaim kursi.',
     false, 1,
     false, NULL, NULL, '', '',
-    12, false, false, false,
+    12, false, false, false, false,
     false, 1, '', ''
     ),
     -- [303] Published Privat + Persetujuan Panitia: kode undangan & pending/approved/rejected
@@ -93,7 +93,7 @@ VALUES
     'Tiket aktif hanya setelah status pendaftaran disetujui panitia.',
     false, 1,
     false, NULL, NULL, '', '',
-    24, true, true, false,
+    24, true, false, true, false,
     true, 1, '', 'Air mineral & kudapan rapat.'
     ),
     -- [304] Draft
@@ -120,7 +120,7 @@ VALUES
     '',
     false, 1,
     true, 80, 70, 'Gerbang Ikhwan (Barat)', 'Gerbang Akhwat (Timur)',
-    24, false, false, false,
+    24, false, false, false, false,
     false, 1, '', ''
     ),
     -- [305] Closed
@@ -147,7 +147,7 @@ VALUES
     'Terima kasih atas kehadiran para peserta.',
     false, 1,
     false, NULL, NULL, '', '',
-    24, false, false, false,
+    24, false, false, false, false,
     false, 1, '', ''
     ),
     -- [306] Cancelled
@@ -176,7 +176,7 @@ VALUES
     '',
     false, 1,
     false, NULL, NULL, '', '',
-    24, false, false, false,
+    24, false, false, false, false,
     false, 1, '', ''
     ),
     -- [307] Archived
@@ -203,7 +203,7 @@ VALUES
     '',
     false, 1,
     false, NULL, NULL, '', '',
-    24, false, false, false,
+    24, false, false, false, false,
     false, 1, '', ''
     ),
     -- [311-314] 4 Pertemuan Kajian Berseri Fiqih Muamalah (keluarga aktif agar 1 email bisa 2 anggota)
@@ -230,7 +230,7 @@ VALUES
     'Kehadiran tercatat untuk syarat sertifikat seri minimal 75% (3 dari 4 pertemuan).',
     true, 5,
     false, NULL, NULL, '', '',
-    24, false, false, false,
+    24, false, true, false, false,
     false, 1, '', ''
     ),
     (
@@ -256,7 +256,7 @@ VALUES
     'Kehadiran tercatat untuk syarat sertifikat seri minimal 75% (3 dari 4 pertemuan).',
     true, 5,
     false, NULL, NULL, '', '',
-    24, false, false, false,
+    24, false, true, false, false,
     false, 1, '', ''
     ),
     (
@@ -282,7 +282,7 @@ VALUES
     'Kehadiran tercatat untuk syarat sertifikat seri minimal 75% (3 dari 4 pertemuan).',
     true, 5,
     false, NULL, NULL, '', '',
-    24, false, false, false,
+    24, false, true, false, false,
     false, 1, '', ''
     ),
     (
@@ -308,7 +308,7 @@ VALUES
     'Peserta dengan kehadiran minimal 3 dari 4 pertemuan berhak memperoleh sertifikat seri.',
     true, 5,
     false, NULL, NULL, '', '',
-    24, false, false, false,
+    24, false, true, false, false,
     false, 1, '', ''
     )
 ON CONFLICT DO NOTHING;
