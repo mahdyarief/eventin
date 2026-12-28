@@ -53,6 +53,7 @@ type Event struct {
 	WaitlistOffered              int              `json:"waitlist_offered"`
 	WaitlistWaiting              int              `json:"waitlist_waiting"`
 	IsPrivate                    bool             `json:"is_private"`
+	IsSeries                     bool             `json:"is_series"`
 	RequireApproval              bool             `json:"require_approval"`
 	AllowReentry                 bool             `json:"allow_reentry"`
 	ConsumptionEnabled           bool             `json:"consumption_enabled"`

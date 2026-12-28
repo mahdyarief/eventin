@@ -301,6 +301,9 @@ func (r *EventSeriesRepository) SetEvents(ctx context.Context, seriesID uuid.UUI
 	}
 
 	for idx, eventID := range orderedIDs {
+		if err := ensureEventIsSeriesTx(ctx, tx, eventID); err != nil {
+			return nil, err
+		}
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO event_series_items (series_id, event_id, position)
 			VALUES ($1, $2, $3)

@@ -29,6 +29,7 @@ export interface EventDraft {
   max_tickets_per_contact?: number
   waitlist_offer_hours?: number
   is_private?: boolean
+  is_series?: boolean
   require_approval?: boolean
   allow_reentry?: boolean
   consumption_enabled?: boolean

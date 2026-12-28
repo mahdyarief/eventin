@@ -76,7 +76,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   }, [eventLinksQuery.data])
 
   const availableEvents = useMemo(
-    () => allEvents.filter((ev) => !selectedSet.has(ev.id)),
+    () => allEvents.filter((ev) => !selectedSet.has(ev.id) && Boolean(ev.is_series)),
     [allEvents, selectedSet],
   )
 
@@ -171,7 +171,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   const pickerError = profileQuery.isError || eventsQuery.isError || eventLinksQuery.isError
 
   return (
-    <Card>
+    <Card className="min-w-0 overflow-hidden">
       <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 space-y-1">
           <CardTitle className="text-base">Pertemuan terhubung</CardTitle>
@@ -345,10 +345,12 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
             </p>
           ) : null}
           {!pickerLoading && !pickerError && availableEvents.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Tidak ada acara lain tersedia.</p>
+            <p className="text-xs text-muted-foreground">
+              Tidak ada acara kajian berseri lain tersedia.
+            </p>
           ) : null}
           {!pickerLoading && !pickerError && availableEvents.length > 0 ? (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
               {availableEvents.map((ev) => {
                 const owner = ownerByEventId.get(ev.id)
                 const ownedByOther = Boolean(owner && owner.seriesId !== series.id)

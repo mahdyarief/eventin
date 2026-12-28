@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 	"time"
@@ -11,6 +12,17 @@ import (
 	"eventin/internal/lib/apperr"
 	"eventin/internal/models"
 )
+
+func ensureEventIsSeriesTx(ctx context.Context, tx *sql.Tx, eventID uuid.UUID) error {
+	var isSeries bool
+	if err := tx.QueryRowContext(ctx, `SELECT is_series FROM events WHERE id = $1`, eventID).Scan(&isSeries); err != nil {
+		return translateNotFound("acara", err)
+	}
+	if !isSeries {
+		return apperr.New(apperr.KindBadRequest, "Hanya acara kajian berseri yang dapat ditambahkan ke seri.")
+	}
+	return nil
+}
 
 // FindExistingSlugs returns the subset of slugs that already exist in events.
 func (r *EventSeriesRepository) FindExistingSlugs(ctx context.Context, slugs []string) (map[string]bool, error) {
@@ -71,6 +83,7 @@ func (r *EventSeriesRepository) CreateSeriesRecurrences(
 
 	ids := make([]uuid.UUID, 0, len(clones))
 	for idx, e := range clones {
+		e.IsSeries = true
 		id, err := insertDraftClone(ctx, tx, e, e.Slug)
 		if err != nil {
 			return nil, nil, err
