@@ -7,9 +7,16 @@ export type StorefrontChip = 'all' | 'open' | 'soon' | 'series' | 'this_month'
 export interface StorefrontItem {
   event: PublicEvent
   bucket: StorefrontBucket
+  /** Approved registrations; offered and usedSeats share the server's quota count. */
+  registered: number
+  /** Unexpired waitlist offers that already hold a seat. */
+  offered: number
+  usedSeats: number
   seatsLeft: number | null
   fillRatio: number
   isLowSeats: boolean
+  /** Started but registration is still open, so it stays on the agenda. */
+  isStartedWhileOpen: boolean
 }
 
 export interface StorefrontSeriesGroup {
@@ -20,6 +27,7 @@ export interface StorefrontSeriesGroup {
 }
 
 export interface Storefront {
+  /** Always empty: every bookable event already appears once in upcoming. */
   featured: StorefrontItem[]
   upcoming: StorefrontItem[]
   past: StorefrontItem[]
@@ -27,7 +35,6 @@ export interface Storefront {
   nextOpen?: StorefrontItem
 }
 
-const FEATURED_LIMIT = 3
 const LOW_SEATS_RATIO = 0.2
 
 // registrationState stays the SSOT for status; this table only maps its labels to buckets.
@@ -50,19 +57,31 @@ const bucketRank: Record<StorefrontBucket, number> = {
 
 const startsAt = (item: StorefrontItem) => Date.parse(item.event.starts_at)
 
+const hasStarted = (event: PublicEvent, now: number) => Date.parse(event.starts_at) < now
+
+// Registration may close after the start (server allows it), so a start alone does not archive.
 function bucketOf(event: PublicEvent, now: number): StorefrontBucket {
-  if (Date.parse(event.starts_at) < now) return 'past'
-  return bucketByState[registrationState(event, now)]
+  const bucket = bucketByState[registrationState(event, now)]
+  if (hasStarted(event, now) && bucket === 'closed_upcoming') return 'past'
+  return bucket
+}
+
+function quotaOf(event: PublicEvent, bucket: StorefrontBucket) {
+  const registered = event.registered
+  const offered = event.waitlist_offered ?? 0
+  const usedSeats = registered + offered
+  if (event.capacity <= 0)
+    return { registered, offered, usedSeats, seatsLeft: null, fillRatio: 0, isLowSeats: false }
+  const seatsLeft = Math.max(0, event.capacity - usedSeats)
+  const isLowSeats = bucket === 'open' && seatsLeft <= event.capacity * LOW_SEATS_RATIO
+  const fillRatio = Math.min(1, usedSeats / event.capacity)
+  return { registered, offered, usedSeats, seatsLeft, fillRatio, isLowSeats }
 }
 
 function toItem(event: PublicEvent, now: number): StorefrontItem {
   const bucket = bucketOf(event, now)
-  if (event.capacity <= 0)
-    return { event, bucket, seatsLeft: null, fillRatio: 0, isLowSeats: false }
-  const taken = event.registered + (event.waitlist_offered ?? 0)
-  const seatsLeft = Math.max(0, event.capacity - taken)
-  const isLowSeats = bucket === 'open' && seatsLeft <= event.capacity * LOW_SEATS_RATIO
-  return { event, bucket, seatsLeft, fillRatio: Math.min(1, taken / event.capacity), isLowSeats }
+  const isStartedWhileOpen = bucket !== 'past' && hasStarted(event, now)
+  return { event, bucket, ...quotaOf(event, bucket), isStartedWhileOpen }
 }
 
 const byUpcomingOrder = (a: StorefrontItem, b: StorefrontItem) =>
@@ -70,8 +89,8 @@ const byUpcomingOrder = (a: StorefrontItem, b: StorefrontItem) =>
 
 function groupSeries(items: StorefrontItem[], upcoming: StorefrontItem[]): StorefrontSeriesGroup[] {
   const groups = new Map<string, StorefrontSeriesGroup>()
-  // upcoming is already ordered, so the first item seen per series is its next meeting.
-  for (const item of upcoming) {
+  // "Next" is the nearest meeting by date whatever its status; the card shows that status.
+  for (const item of [...upcoming].sort((a, b) => startsAt(a) - startsAt(b))) {
     const series = item.event.series
     if (series && !groups.has(series.slug))
       groups.set(series.slug, { slug: series.slug, title: series.title, items: [], nextItem: item })
@@ -89,13 +108,12 @@ export function buildStorefront(events: PublicEvent[], now: number): Storefront 
   const past = items
     .filter((item) => item.bucket === 'past')
     .sort((a, b) => startsAt(b) - startsAt(a))
-  const featured = upcoming.filter((item) => item.bucket === 'open').slice(0, FEATURED_LIMIT)
   return {
-    featured,
+    featured: [],
     upcoming,
     past,
     seriesGroups: groupSeries(items, upcoming),
-    nextOpen: featured[0],
+    nextOpen: upcoming.find((item) => item.bucket === 'open'),
   }
 }
 
