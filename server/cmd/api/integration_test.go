@@ -18,9 +18,11 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/config"
+	"eventin/internal/handlers"
 	"eventin/internal/lib"
 	"eventin/internal/lib/constant"
 	"eventin/internal/lib/ticketcrypto"
+	"eventin/internal/middlewares"
 	"eventin/internal/repositories"
 	"eventin/internal/seeders"
 )
@@ -175,10 +177,14 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("reseed: %v", err)
 	}
 
-	server, err := newServer(&app.Application{Config: cfg, Logger: logger, DB: db, Repositories: repos, Auth: auth})
+	application := &app.Application{Config: cfg, Logger: logger, DB: db, Repositories: repos, Auth: auth}
+	server, err := newServer(application)
 	if err != nil {
 		t.Fatal(err)
 	}
+	// routes() mounts these only once the RBAC enforcement branch (which owns
+	// routes.go) merges; until then the test mounts them, and must stop then.
+	registerAdminAccessRoutes(server.Group("/api/v1"), handlers.New(application), middlewares.New(application))
 
 	// cookies holds the Set-Cookie pairs of the last answer.
 	var cookies string
@@ -320,6 +326,9 @@ func TestIntegration(t *testing.T) {
 	if status, _ := call(http.MethodPost, "/api/v1/categories", superToken, category, "Sec-Fetch-Site", "cross-site", "Origin", "https://evil.example"); status != http.StatusForbidden {
 		t.Fatalf("cross-site create: %d, want 403", status)
 	}
+
+	testAdminAccessFlow(t, server, db, &repos.Access, superToken, userToken, userEmail,
+		func() string { return signIn(userEmail, userPass)["access_token"].(string) })
 
 	// Signing out revokes the access token.
 	if status, out := call(http.MethodPost, "/api/v1/auth/sign-out", superToken, map[string]any{}); status != http.StatusOK {

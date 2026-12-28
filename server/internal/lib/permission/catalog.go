@@ -34,10 +34,10 @@ const (
 
 // Definition describes one permission for the permissions table and the UI.
 type Definition struct {
-	Key         string
-	Module      string
-	Label       string
-	Description string
+	Key         string `json:"key"`
+	Module      string `json:"module"`
+	Label       string `json:"label"`
+	Description string `json:"description"`
 }
 
 // Catalog lists every permission, grouped by module. Boot syncs it into the
