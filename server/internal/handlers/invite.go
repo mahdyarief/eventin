@@ -14,6 +14,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -55,7 +56,7 @@ func inviteIDParam(c fiber.Ctx) (uuid.UUID, error) {
 }
 
 func (h *EventHandler) ListInvites(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -68,7 +69,7 @@ func (h *EventHandler) ListInvites(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CreateInvite(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -99,7 +100,7 @@ func (h *EventHandler) CreateInvite(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) RevokeInvite(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}

@@ -14,6 +14,7 @@ import (
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/emailqueue"
 	"eventin/internal/lib/eventcomms"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -118,7 +119,7 @@ func (h *EventHandler) cancelPendingReminders(ctx context.Context, eventID uuid.
 }
 
 func (h *EventHandler) GetReminders(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.CommsSend)
 	if err != nil {
 		return err
 	}
@@ -130,7 +131,7 @@ func (h *EventHandler) GetReminders(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) SyncReminders(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.CommsSend)
 	if err != nil {
 		return err
 	}
@@ -173,7 +174,7 @@ func validateAnnouncementRequest(req *models.EventAnnouncementRequest) error {
 }
 
 func (h *EventHandler) SendAnnouncement(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.CommsSend)
 	if err != nil {
 		return err
 	}

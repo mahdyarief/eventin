@@ -13,8 +13,8 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/dtos"
-	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/lib/sanitize"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
@@ -41,7 +41,7 @@ func normalizeEmail(email string) (string, error) {
 }
 
 func (h *EventHandler) List(c fiber.Ctx) error {
-	events, err := h.repo().List(c.Context(), uuid.Nil)
+	events, err := h.repo().List(c.Context(), uuid.Nil, false)
 	if err != nil {
 		return err
 	}
@@ -64,43 +64,31 @@ func (h *EventHandler) Detail(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) Manage(c fiber.Ctx) error {
-	user, err := lib.ContextGetUID(c)
-	if err != nil || user == uuid.Nil {
-		return apperr.ErrUnauthorized
+	access, err := callerAccess(c)
+	if err != nil {
+		return err
 	}
-	profile, err := h.app.Repositories.User.GetByID(c.Context(), user)
+	allEvents := seesAllEvents(access)
+	profile, err := h.app.Repositories.User.GetByID(c.Context(), access.UserID, allEvents)
 	if err != nil {
 		return err
 	}
 	if !profile.CanManage {
 		return apperr.ErrForbidden
 	}
-	events, err := h.repo().List(c.Context(), user)
+	events, err := h.repo().List(c.Context(), access.UserID, allEvents)
 	if err != nil {
 		return err
+	}
+	for i := range events {
+		showAsManager(&events[i], access)
 	}
 	decorateEvents(events)
 	return dtos.OK(c, events)
 }
 
-func (h *EventHandler) managed(c fiber.Ctx, managerOnly bool) (models.Event, error) {
-	id, err := pathID(c, "event")
-	if err != nil {
-		return models.Event{}, err
-	}
-	user, err := lib.ContextGetUID(c)
-	if err != nil {
-		return models.Event{}, apperr.ErrUnauthorized
-	}
-	e, err := h.repo().Managed(c.Context(), user, id)
-	if err == nil && managerOnly && e.Role != "manager" {
-		return e, apperr.ErrForbidden
-	}
-	return e, err
-}
-
 func (h *EventHandler) Summary(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -220,12 +208,15 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	var e models.Event
 	var err error
 	if c.Method() == fiber.MethodPatch {
-		e, err = h.managed(c, true)
+		e, err = h.authorizeEvent(c, permission.EventsEdit)
 	}
 	if err != nil {
 		return err
 	}
-	id := e.ID
+	id, previousStatus := e.ID, e.Status
+	if id == uuid.Nil {
+		previousStatus = models.EventStatusDraft
+	}
 	if err = readJSON(c, &e); err != nil {
 		return err
 	}
@@ -236,15 +227,14 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	if err = validateEvent(&e); err != nil {
 		return err
 	}
+	if e.Status != previousStatus && !eventAllows(c, e, permission.EventsPublish) {
+		return apperr.New(apperr.KindForbidden, "Anda tidak berhak mengubah status terbit acara.")
+	}
 	saved, err := h.repo().Save(c.Context(), e)
 	if err != nil {
 		return err
 	}
-	uid, err := lib.ContextGetUID(c)
-	if err != nil {
-		return err
-	}
-	e, err = h.repo().Managed(c.Context(), uid, saved)
+	e, err = h.savedEvent(c, saved, id == uuid.Nil)
 	if err != nil {
 		return err
 	}
@@ -258,8 +248,23 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	return dtos.OK(c, e)
 }
 
+// savedEvent reads an event back after Save. A creator may hold
+// events.create without events.view, so a new event is read unscoped.
+func (h *EventHandler) savedEvent(c fiber.Ctx, id uuid.UUID, created bool) (models.Event, error) {
+	if !created {
+		return h.authorizeEventID(c, id, permission.EventsView)
+	}
+	access, err := callerAccess(c)
+	if err != nil {
+		return models.Event{}, err
+	}
+	e, err := h.repo().Managed(c.Context(), access.UserID, id, true)
+	showAsManager(&e, access)
+	return e, err
+}
+
 func (h *EventHandler) Cancel(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsPublish)
 	if err != nil {
 		return err
 	}
@@ -280,11 +285,7 @@ func (h *EventHandler) Cancel(c fiber.Ctx) error {
 		return err
 	}
 	h.cancelPendingReminders(c.Context(), e.ID)
-	uid, err := lib.ContextGetUID(c)
-	if err != nil {
-		return err
-	}
-	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	updated, err := h.authorizeEventID(c, e.ID, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -293,7 +294,7 @@ func (h *EventHandler) Cancel(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) Archive(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsPublish)
 	if err != nil {
 		return err
 	}
@@ -301,11 +302,7 @@ func (h *EventHandler) Archive(c fiber.Ctx) error {
 		return err
 	}
 	h.cancelPendingReminders(c.Context(), e.ID)
-	uid, err := lib.ContextGetUID(c)
-	if err != nil {
-		return err
-	}
-	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	updated, err := h.authorizeEventID(c, e.ID, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -314,7 +311,7 @@ func (h *EventHandler) Archive(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) Delete(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsDelete)
 	if err != nil {
 		return err
 	}

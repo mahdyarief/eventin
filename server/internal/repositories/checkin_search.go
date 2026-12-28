@@ -97,10 +97,12 @@ const checkInSearchQuery = `
    r.id
  LIMIT $5`
 
-func (r *EventRepository) SearchCheckInAttendees(ctx context.Context, eventID, userID uuid.UUID, rawQuery string) ([]models.CheckInCandidate, error) {
+// SearchCheckInAttendees lets through staff of the event, or every caller
+// when allEvents (global check-in access) is set.
+func (r *EventRepository) SearchCheckInAttendees(ctx context.Context, eventID, userID uuid.UUID, allEvents bool, rawQuery string) ([]models.CheckInCandidate, error) {
 	var allowed bool
-	err := r.queryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users u WHERE u.id=$1 AND
-        (u.role='super_user' OR EXISTS(SELECT 1 FROM event_staff WHERE event_id=$2 AND user_id=u.id)))`, userID, eventID).Scan(&allowed)
+	err := r.queryRowContext(ctx, `SELECT $3::boolean OR EXISTS (SELECT 1 FROM event_staff WHERE event_id=$2 AND user_id=$1)`,
+		userID, eventID, allEvents).Scan(&allowed)
 	if err != nil {
 		return nil, err
 	}

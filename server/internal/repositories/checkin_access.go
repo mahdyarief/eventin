@@ -110,27 +110,25 @@ func checkInAccessError(status, message string) error {
 	}
 }
 
-func loadStaffAccessTx(ctx context.Context, tx *sql.Tx, eventID, userID uuid.UUID) (staffAccess, error) {
+// loadStaffAccessTx returns the user's event_staff access to the event. An
+// unassigned user gets globalRole (from global check-in permissions) or, when
+// that is empty, is refused.
+func loadStaffAccessTx(ctx context.Context, tx *sql.Tx, eventID, userID uuid.UUID, globalRole string) (staffAccess, error) {
 	var a staffAccess
 	var role sql.NullString
-	var isSuper bool
 	err := tx.QueryRowContext(ctx, `
-		SELECT (u.role = 'super_user'), s.role, coalesce(s.assigned_gate, ''), s.assigned_session_id, coalesce(es.title, '')
-		FROM users u
-		LEFT JOIN event_staff s ON s.event_id = $2 AND s.user_id = u.id
-		LEFT JOIN event_sessions es ON es.id = s.assigned_session_id
-		WHERE u.id = $1`, userID, eventID).Scan(&isSuper, &role, &a.AssignedGate, &a.AssignedSessionID, &a.AssignedSession)
-	if errors.Is(err, sql.ErrNoRows) {
-		return a, apperr.ErrForbidden
-	}
+		SELECT s.role, coalesce(s.assigned_gate, ''), s.assigned_session_id, coalesce(es.title, '')
+		FROM (SELECT 1) one
+		LEFT JOIN event_staff s ON s.event_id = $2 AND s.user_id = $1
+		LEFT JOIN event_sessions es ON es.id = s.assigned_session_id`, userID, eventID).Scan(&role, &a.AssignedGate, &a.AssignedSessionID, &a.AssignedSession)
 	if err != nil {
 		return a, err
 	}
-	if !isSuper && !role.Valid {
+	if !role.Valid && globalRole == "" {
 		return a, apperr.ErrForbidden
 	}
-	if isSuper && !role.Valid {
-		a.Role = "manager"
+	if !role.Valid {
+		a.Role = globalRole
 		return a, nil
 	}
 	a.Role = role.String

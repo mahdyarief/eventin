@@ -137,7 +137,7 @@ func (r *EventRepository) RedeemMeal(ctx context.Context, s Scan, note string) (
 	}
 	defer tx.Rollback()
 
-	if _, err = loadStaffAccessTx(ctx, tx, s.EventID, s.UserID); err != nil {
+	if _, err = loadStaffAccessTx(ctx, tx, s.EventID, s.UserID, s.GlobalRole); err != nil {
 		return result, err
 	}
 	cfg, err := r.loadEventConsumptionConfigTx(ctx, tx, s.EventID)

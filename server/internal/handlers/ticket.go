@@ -208,7 +208,7 @@ func (h *EventHandler) CheckInSearch(c fiber.Ctx) error {
 	if len(query) > 150 {
 		return apperr.New(apperr.KindBadRequest, "Kata kunci pencarian terlalu panjang.")
 	}
-	items, err := h.repo().SearchCheckInAttendees(c.Context(), id, user, query)
+	items, err := h.repo().SearchCheckInAttendees(c.Context(), id, user, globalCheckinRole(c) != "", query)
 	if err != nil {
 		return err
 	}
@@ -229,7 +229,7 @@ func (h *EventHandler) CheckIn(c fiber.Ctx) error {
 	if err = readJSON(c, &body); err != nil {
 		return err
 	}
-	s := repositories.Scan{UserID: user, EventID: id}
+	s := repositories.Scan{UserID: user, EventID: id, GlobalRole: globalCheckinRole(c)}
 	if err = parseCheckInCredential(body, &s); err != nil {
 		return err
 	}

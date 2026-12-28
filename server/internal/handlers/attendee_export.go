@@ -11,6 +11,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -47,7 +48,7 @@ func formatEnteredAt(checkedAt *time.Time, loc *time.Location) string {
 }
 
 func (h *EventHandler) Export(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesExport)
 	if err != nil {
 		return err
 	}
@@ -87,7 +88,7 @@ func (h *EventHandler) Export(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ExportXLSX(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesExport)
 	if err != nil {
 		return err
 	}

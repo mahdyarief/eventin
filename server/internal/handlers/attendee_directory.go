@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 
 	"eventin/internal/dtos"
-	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -56,23 +56,26 @@ func parseDirectoryEventID(raw string) (*uuid.UUID, error) {
 	return &id, nil
 }
 
-func (h *EventHandler) requireDirectoryAccess(c fiber.Ctx) (uuid.UUID, error) {
-	uid, err := lib.ContextGetUID(c)
-	if err != nil || uid == uuid.Nil {
-		return uuid.Nil, apperr.ErrUnauthorized
-	}
-	allowed, err := h.repo().CanManageAnyAttendees(c.Context(), uid)
+// requireDirectoryAccess lets in managers of any event and holders of global
+// attendees.view; allEvents tells the queries to skip event scoping.
+func (h *EventHandler) requireDirectoryAccess(c fiber.Ctx) (uid uuid.UUID, allEvents bool, err error) {
+	access, err := callerAccess(c)
 	if err != nil {
-		return uuid.Nil, err
+		return uuid.Nil, false, err
+	}
+	allEvents = access.Has(permission.AttendeesView)
+	allowed, err := h.repo().CanManageAnyAttendees(c.Context(), access.UserID, allEvents)
+	if err != nil {
+		return uuid.Nil, false, err
 	}
 	if !allowed {
-		return uuid.Nil, apperr.ErrForbidden
+		return uuid.Nil, false, apperr.ErrForbidden
 	}
-	return uid, nil
+	return access.UserID, allEvents, nil
 }
 
 func (h *EventHandler) AttendeeDirectory(c fiber.Ctx) error {
-	uid, err := h.requireDirectoryAccess(c)
+	uid, allEvents, err := h.requireDirectoryAccess(c)
 	if err != nil {
 		return err
 	}
@@ -81,12 +84,8 @@ func (h *EventHandler) AttendeeDirectory(c fiber.Ctx) error {
 		return err
 	}
 	if eventID != nil {
-		e, err := h.repo().Managed(c.Context(), uid, *eventID)
-		if err != nil {
+		if _, err := h.authorizeEventID(c, *eventID, permission.AttendeesView); err != nil {
 			return err
-		}
-		if e.Role != "manager" {
-			return apperr.ErrForbidden
 		}
 	}
 	limit, offset, err := parseDirectoryPagination(c.Query("limit"), c.Query("offset"))
@@ -98,6 +97,8 @@ func (h *EventHandler) AttendeeDirectory(c fiber.Ctx) error {
 		EventID: eventID,
 		Limit:   limit,
 		Offset:  offset,
+		// Without a global grant the query keeps only events the user manages.
+		AllEvents: allEvents,
 	})
 	if err != nil {
 		return err
@@ -112,7 +113,7 @@ func (h *EventHandler) AttendeeDirectory(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) AttendeeHistory(c fiber.Ctx) error {
-	uid, err := h.requireDirectoryAccess(c)
+	uid, allEvents, err := h.requireDirectoryAccess(c)
 	if err != nil {
 		return err
 	}
@@ -120,7 +121,7 @@ func (h *EventHandler) AttendeeHistory(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	detail, err := h.repo().AttendeeHistory(c.Context(), uid, email)
+	detail, err := h.repo().AttendeeHistory(c.Context(), uid, allEvents, email)
 	if err != nil {
 		return err
 	}

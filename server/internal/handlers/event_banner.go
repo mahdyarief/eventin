@@ -13,8 +13,8 @@ import (
 	"github.com/google/uuid"
 
 	"eventin/internal/dtos"
-	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -123,7 +123,7 @@ func removeBannerFile(dir, filename string) {
 }
 
 func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -160,11 +160,7 @@ func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 	if previous != "" && previous != filename {
 		removeBannerFile(dir, previous)
 	}
-	uid, err := lib.ContextGetUID(c)
-	if err != nil {
-		return err
-	}
-	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	updated, err := h.authorizeEventID(c, e.ID, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -173,7 +169,7 @@ func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) DeleteBanner(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -182,11 +178,7 @@ func (h *EventHandler) DeleteBanner(c fiber.Ctx) error {
 		return err
 	}
 	removeBannerFile(h.bannerDir(), previous)
-	uid, err := lib.ContextGetUID(c)
-	if err != nil {
-		return err
-	}
-	updated, err := h.repo().Managed(c.Context(), uid, e.ID)
+	updated, err := h.authorizeEventID(c, e.ID, permission.EventsView)
 	if err != nil {
 		return err
 	}

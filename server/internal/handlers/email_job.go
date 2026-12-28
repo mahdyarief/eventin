@@ -9,8 +9,8 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/dtos"
-	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -139,11 +139,12 @@ func (h *emailJobHandler) List(c fiber.Ctx) error {
 }
 
 func (h *emailJobHandler) History(c fiber.Ctx) error {
-	uid, err := lib.ContextGetUID(c)
-	if err != nil || uid == uuid.Nil {
-		return apperr.ErrUnauthorized
+	access, err := callerAccess(c)
+	if err != nil {
+		return err
 	}
-	allowed, err := h.app.Repositories.Event.CanManageAnyAttendees(c.Context(), uid)
+	uid, allJobs := access.UserID, access.Has(permission.ReportsView)
+	allowed, err := h.app.Repositories.Event.CanManageAnyAttendees(c.Context(), uid, allJobs)
 	if err != nil {
 		return err
 	}
@@ -162,15 +163,11 @@ func (h *emailJobHandler) History(c fiber.Ctx) error {
 		return err
 	}
 	if filter.EventID != nil {
-		event, err := h.app.Repositories.Event.Managed(c.Context(), uid, *filter.EventID)
-		if err != nil {
+		if _, err := authorizeEventIn(c, &h.app.Repositories.Event, *filter.EventID, permission.ReportsView); err != nil {
 			return err
 		}
-		if event.Role != "manager" {
-			return apperr.ErrForbidden
-		}
 	}
-	items, total, err := h.app.Repositories.EmailJob.ListHistory(c.Context(), uid, filter)
+	items, total, err := h.app.Repositories.EmailJob.ListHistory(c.Context(), uid, allJobs, filter)
 	if err != nil {
 		return err
 	}
@@ -196,7 +193,7 @@ func (h *emailJobHandler) Retry(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ListEmailJobs(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.CommsSend)
 	if err != nil {
 		return err
 	}
@@ -214,7 +211,7 @@ func (h *EventHandler) ListEmailJobs(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) RetryEmailJob(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.CommsSend)
 	if err != nil {
 		return err
 	}
