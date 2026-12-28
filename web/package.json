@@ -17,7 +17,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@t3-oss/env-core": "^0.13.11",
@@ -53,6 +54,7 @@
     "@tanstack/react-query-devtools": "^5.104.5",
     "@tanstack/router-cli": "^1.132.0",
     "@tanstack/router-plugin": "1.168.47",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^22.10.2",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

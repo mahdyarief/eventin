@@ -9,8 +9,9 @@ Dokumen ini menjelaskan kesiapan repositori, prasyarat toolchain, konfigurasi ja
   - Indikator koneksi online/offline, penanda status sementara (*pending*), dan sinkronisasi otomatis saat koneksi kembali (`web/src/hooks/use-online-status.ts`, `web/src/hooks/use-offline-checkin-queue.ts`).
   - Tampilan konflik beserta keputusan server (nama peserta, waktu check-in di server, gerbang, sesi, dan ID scan lokal) di `web/src/components/events/admin/OfflineCheckInPanel.tsx`.
   - Pemisahan kamera QR (`CameraScanner.tsx`), pemindai USB/Bluetooth (`use-keyboard-wedge.ts`), dan input kode manual.
+- **Sudah siap (Tauri):** `web/src-tauri/` (identifier `id.eventin.checkin`, versi `0.7.0`, capability `core:default`) dan workflow CI [`android-apk.yml`](../.github/workflows/android-apk.yml). `frontendDist` sementara memakai hasil `pnpm build` (`web/dist`).
 - **Belum diinisialisasi:**
-  - Direktori `web/src-tauri/` dan entry point Vite khusus petugas belum dibuat.
+  - Entry point Vite khusus petugas (`dist-staff`) dan ikon aplikasi final (CI membuat ikon placeholder bila `src-tauri/icons/` belum ada).
   - Uji pada perangkat Android fisik, izin kamera native, dan penandatanganan APK rilis.
 
 ## 2. Prasyarat Toolchain
@@ -78,31 +79,26 @@ Aplikasi Android dapat terhubung ke server publik (HTTPS) maupun server lokal di
   - Pastikan pencarian nama/nomor HP dan pemindai barcode/QR USB-Bluetooth tetap berfungsi normal.
 - Pertahankan penyimpanan antrean lokal (`localStorage`) ketika aplikasi ditutup paksa (*force-close*). Untuk volume scan offline yang sangat besar di masa depan, antarmuka `StorageLike` pada `offline-checkin-queue.ts` dapat diganti dengan adapter SQLite/plugin Tauri tanpa mengubah UI atau logika sinkronisasi.
 
-## 6. Langkah Build APK Rilis (Setelah `src-tauri/` Siap)
+## 6. Build APK Lewat GitHub Actions CI
 
-1. Inisialisasi proyek Tauri 2 dan Android di folder `web/`:
+Workflow [`android-apk.yml`](../.github/workflows/android-apk.yml) berjalan saat tag `v*` di-push atau dijalankan manual (**Actions → Android APK → Run workflow**). Langkahnya: pasang JDK 17, Android SDK/NDK, Rust (`aarch64-linux-android`, `armv7-linux-androideabi`), Node + pnpm, jalankan `pnpm build`, `pnpm tauri android init` bila `src-tauri/gen/android` belum ada (sekaligus menambahkan izin `CAMERA`), lalu build APK universal (arm64 + armv7). Unduh `.apk` dari bagian **Artifacts** pada run tersebut; checksum SHA-256 tercetak di log langkah *Checksum APK*.
+
+- **Tanpa secret:** APK debug (`--debug`, ditandatangani kunci debug) untuk uji internal.
+- **Dengan secret keystore:** APK rilis ditandatangani `apksigner`. Atur di **Settings → Secrets and variables → Actions** (jangan commit file `.jks`/`.keystore` atau kata sandinya):
+
+| Secret | Isi |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Isi keystore rilis dalam base64 (`base64 -w0 release.jks`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Kata sandi keystore |
+| `ANDROID_KEY_ALIAS` | Alias kunci di keystore |
+| `ANDROID_KEY_PASSWORD` | Kata sandi kunci |
+
+Build lokal tetap bisa dilakukan dari `web/` dengan toolchain pada bagian 2:
 
 ```sh
-cd web
-pnpm add -D @tauri-apps/cli
-pnpm tauri init
 pnpm tauri android init
+pnpm tauri android build --apk --target aarch64 --target armv7
 ```
-
-2. Build APK rilis per ABI (`aarch64` untuk mayoritas HP modern, `armv7` untuk HP lama):
-
-```sh
-pnpm tauri android build --apk --target aarch64
-pnpm tauri android build --apk --target armv7
-```
-
-3. Tanda tangani APK rilis menggunakan keystore khusus rilis (jangan commit file `.jks`/`.keystore` maupun kata sandinya ke Git). Simpan informasi kunci di secret manager atau environment CI:
-   - `TAURI_ANDROID_KEYSTORE_PATH`
-   - `TAURI_ANDROID_KEYSTORE_PASSWORD`
-   - `TAURI_ANDROID_KEY_ALIAS`
-   - `TAURI_ANDROID_KEY_PASSWORD`
-
-4. Salin artefak APK rilis dari `web/src-tauri/gen/android/app/build/outputs/apk/` dan hitung checksum SHA-256 sebelum dibagikan ke panitia.
 
 ## 7. Checklist Uji Perangkat Nyata & Metrik Rilis
 
