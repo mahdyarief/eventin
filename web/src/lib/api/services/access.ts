@@ -3,6 +3,7 @@ import type { ApiDeleteResponse, ApiItemResponse, ApiListResponse } from '@/type
 import type {
   AccessAuditFilter,
   AccessUserFilter,
+  CreateAccessUserDto,
   RenameRoleDto,
   RoleFormDto,
   UpdateAccessUserDto,
@@ -27,6 +28,8 @@ const once = () => ({ headers: { 'X-Idempotency-Key': crypto.randomUUID() } })
 export const accessServices = {
   users: (params: AccessUserFilter, signal?: AbortSignal) =>
     api.get<ApiListResponse<AccessUser, AccessUserMeta>>(`${base}/users`, { params, signal }),
+  createUser: (body: CreateAccessUserDto) =>
+    api.post<ApiItemResponse<{ id: string }>>(`${base}/users`, body, once()),
   updateUser: (id: string, body: UpdateAccessUserDto) =>
     api.patch<ApiDeleteResponse>(`${base}/users/${id}`, body, once()),
   permissions: (signal?: AbortSignal) =>

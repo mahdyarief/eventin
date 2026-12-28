@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, MoreHorizontal, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -29,6 +29,7 @@ import { accessQueries } from '@/lib/api/queries/access'
 
 import { initials } from './labels'
 import type { AccessActor } from './use-access-actor'
+import { UserCreateDialog } from './user-create-dialog'
 import { UserRoleDialog } from './user-role-dialog'
 
 const ALL = '__all__'
@@ -46,6 +47,7 @@ export function UsersTab({
   const [searchInput, setSearchInput] = useState('')
   const [editing, setEditing] = useState<AccessUser>()
   const [disabling, setDisabling] = useState<AccessUser>()
+  const [creating, setCreating] = useState(false)
 
   const usersQuery = useQuery(accessQueries.users(filter))
   const rolesQuery = useQuery(accessQueries.roles)
@@ -73,6 +75,12 @@ export function UsersTab({
 
   return (
     <section className="grid gap-4">
+      {canManage && (
+        <Button className="justify-self-end" onClick={() => setCreating(true)}>
+          <Plus />
+          Tambah pengguna
+        </Button>
+      )}
       <div className="grid gap-3 rounded-2xl border bg-card p-4 shadow-xs md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <form
           className="flex gap-2"
@@ -189,6 +197,9 @@ export function UsersTab({
         </footer>
       )}
 
+      {creating && (
+        <UserCreateDialog roles={roles} actor={actor} onClose={() => setCreating(false)} />
+      )}
       {editing && (
         <UserRoleDialog
           user={editing}

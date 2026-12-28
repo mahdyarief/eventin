@@ -6,6 +6,7 @@ import type { AccessAuditPage } from '../models/access'
 import type {
   AccessAuditFilter,
   AccessUserFilter,
+  CreateAccessUserDto,
   RenameRoleDto,
   RoleFormDto,
   UpdateAccessUserDto,
@@ -63,6 +64,11 @@ export const accessQueries = {
       getNextPageParam: (page) => page.next_cursor || undefined,
     }),
 
+  createUser: mutationOptions({
+    mutationFn: async (body: CreateAccessUserDto) =>
+      (await accessServices.createUser(body)).data.data,
+    onSuccess: invalidateAccess,
+  }),
   updateUser: mutationOptions({
     mutationFn: async ({ id, ...body }: UpdateAccessUserDto & { id: string }) =>
       (await accessServices.updateUser(id, body)).data,
