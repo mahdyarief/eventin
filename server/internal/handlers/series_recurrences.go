@@ -3,7 +3,9 @@ package handlers
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -16,11 +18,73 @@ import (
 	"eventin/internal/models"
 )
 
+func writeSessionsDigest(b *strings.Builder, sessions []models.EventSession) {
+	sorted := make([]models.EventSession, len(sessions))
+	copy(sorted, sessions)
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].SortOrder != sorted[j].SortOrder {
+			return sorted[i].SortOrder < sorted[j].SortOrder
+		}
+		if !sorted[i].StartsAt.Equal(sorted[j].StartsAt) {
+			return sorted[i].StartsAt.Before(sorted[j].StartsAt)
+		}
+		return sorted[i].ID.String() < sorted[j].ID.String()
+	})
+	for _, s := range sorted {
+		capStr := ""
+		if s.Capacity != nil {
+			capStr = fmt.Sprintf("%d", *s.Capacity)
+		}
+		fmt.Fprintf(b, "session|%s|%s|%s|%s|%s|%s|%s|%s|%d\n",
+			s.ID.String(),
+			s.Title,
+			s.StartsAt.UTC().Format(time.RFC3339Nano),
+			s.EndsAt.UTC().Format(time.RFC3339Nano),
+			s.Location,
+			s.Speaker,
+			s.Gate,
+			capStr,
+			s.SortOrder,
+		)
+	}
+}
+
+func writeFormFieldsDigest(b *strings.Builder, fields []models.EventFormField) {
+	sorted := make([]models.EventFormField, len(fields))
+	copy(sorted, fields)
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].SortOrder != sorted[j].SortOrder {
+			return sorted[i].SortOrder < sorted[j].SortOrder
+		}
+		return sorted[i].FieldKey < sorted[j].FieldKey
+	})
+	for _, f := range sorted {
+		opts, _ := json.Marshal(f.Options)
+		showIf, _ := json.Marshal(f.ShowIf)
+		elig, _ := json.Marshal(f.Eligibility)
+		fmt.Fprintf(b, "field|%s|%s|%s|%s|%t|%s|%s|%s|%s|%s|%d\n",
+			f.ID.String(),
+			f.FieldKey,
+			f.Label,
+			f.FieldType,
+			f.Required,
+			f.Placeholder,
+			f.HelpText,
+			opts,
+			showIf,
+			elig,
+			f.SortOrder,
+		)
+	}
+}
+
 func computeSeriesRecurrenceHash(
 	series models.EventSeries,
 	source models.Event,
 	req dtos.SeriesRecurrenceBody,
 	clones []models.Event,
+	sessions []models.EventSession,
+	fields []models.EventFormField,
 ) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "series=%s|updated=%s|source=%s|freq=%s|interval=%d|count=%d|until=%s|title=%s\n",
@@ -36,6 +100,8 @@ func computeSeriesRecurrenceHash(
 	for _, clone := range clones {
 		fmt.Fprintf(&b, "%s|%s\n", clone.Slug, clone.StartsAt.UTC().Format(time.RFC3339))
 	}
+	writeSessionsDigest(&b, sessions)
+	writeFormFieldsDigest(&b, fields)
 	sum := sha256.Sum256([]byte(b.String()))
 	return hex.EncodeToString(sum[:])
 }
@@ -54,7 +120,8 @@ func buildSeriesRecurrencePlan(
 	source models.Event,
 	req dtos.SeriesRecurrenceBody,
 	existingSlugs map[string]bool,
-	sessionsCount int,
+	sourceSessions []models.EventSession,
+	sourceFields []models.EventFormField,
 ) (models.SeriesRecurrencePreview, []models.Event, error) {
 	recReq := recurrenceRequest{
 		Frequency: req.Frequency,
@@ -99,7 +166,7 @@ func buildSeriesRecurrencePlan(
 			Timezone:             clone.Timezone,
 			RegistrationOpensAt:  clone.RegistrationOpensAt,
 			RegistrationClosesAt: clone.RegistrationClosesAt,
-			SessionsCount:        sessionsCount,
+			SessionsCount:        len(sourceSessions),
 			Conflict:             conflict,
 			ConflictReason:       reason,
 		})
@@ -111,7 +178,7 @@ func buildSeriesRecurrencePlan(
 		Interval:      recReq.Interval,
 		Count:         len(clones),
 		Timezone:      source.Timezone,
-		PreviewHash:   computeSeriesRecurrenceHash(series, source, req, clones),
+		PreviewHash:   computeSeriesRecurrenceHash(series, source, req, clones, sourceSessions, sourceFields),
 		HasConflicts:  hasConflicts,
 		Items:         items,
 	}
@@ -157,6 +224,10 @@ func (h *seriesHandler) PreviewRecurrences(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	sourceFields, err := h.app.Repositories.Event.ListFormFields(c.Context(), source.ID)
+	if err != nil {
+		return err
+	}
 	clones, err := buildRecurringEvents(source, recurrenceRequest{
 		Frequency: req.Frequency,
 		Interval:  req.Interval,
@@ -175,7 +246,7 @@ func (h *seriesHandler) PreviewRecurrences(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	preview, _, err := buildSeriesRecurrencePlan(series, source, req, existingSlugs, len(sourceSessions))
+	preview, _, err := buildSeriesRecurrencePlan(series, source, req, existingSlugs, sourceSessions, sourceFields)
 	if err != nil {
 		return err
 	}
@@ -221,7 +292,7 @@ func (h *seriesHandler) CreateRecurrences(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	preview, clones, err := buildSeriesRecurrencePlan(series, source, req, existingSlugs, len(sourceSessions))
+	preview, clones, err := buildSeriesRecurrencePlan(series, source, req, existingSlugs, sourceSessions, sourceFields)
 	if err != nil {
 		return err
 	}

@@ -15,12 +15,20 @@ const EMPTY_PROGRESS: SeriesProgress = {
   certificate_enabled: false,
 }
 
-export async function registerSeriesMeeting(slug: string, body: Registration) {
-  return (await publicEvents.register(slug, body)).data.data
+export async function registerSeriesMeeting(
+  slug: string,
+  body: Registration,
+  idempotencyKey?: string,
+) {
+  return (await publicEvents.register(slug, body, idempotencyKey)).data.data
 }
 
-export async function registerSeriesFamilyMeeting(slug: string, body: FamilyRegistration) {
-  return (await publicEvents.registerFamily(slug, body)).data.data
+export async function registerSeriesFamilyMeeting(
+  slug: string,
+  body: FamilyRegistration,
+  idempotencyKey?: string,
+) {
+  return (await publicEvents.registerFamily(slug, body, idempotencyKey)).data.data
 }
 
 export const portalSeriesQueries = {

@@ -230,6 +230,54 @@ func TestIdempotencyDoesNotCacheErrors(t *testing.T) {
 	}
 }
 
+func TestPublicIdempotencyReplaysWithoutAuth(t *testing.T) {
+	const key = "9e03978e-40d5-43e8-bc93-6894a57f9324"
+
+	var runs atomic.Int32
+	app := fiber.New(fiber.Config{ErrorHandler: ErrorHandler(slog.New(slog.NewTextHandler(io.Discard, nil)))})
+	publicIdempotent := PublicIdempotency()
+	app.Post("/events/:slug/registrations", publicIdempotent, func(c fiber.Ctx) error {
+		if c.Get("Fail") != "" {
+			return apperr.New(apperr.KindConflict, "conflict")
+		}
+		return c.Status(fiber.StatusCreated).JSON(fiber.Map{"run": runs.Add(1)})
+	})
+	app.Post("/events/:slug/family-registrations", publicIdempotent, func(c fiber.Ctx) error {
+		return c.Status(fiber.StatusCreated).JSON(fiber.Map{"run": runs.Add(1)})
+	})
+
+	first := call(t, app, fiber.MethodPost, "/events/kajian-a/registrations", HeaderIdempotencyKey, key)
+	firstBody := body(t, first)
+	if first.StatusCode != fiber.StatusCreated {
+		t.Fatalf("first public write: %d %s", first.StatusCode, firstBody)
+	}
+
+	retry := call(t, app, fiber.MethodPost, "/events/kajian-a/registrations", HeaderIdempotencyKey, key)
+	retryBody := body(t, retry)
+	if retry.StatusCode != first.StatusCode || retryBody != firstBody {
+		t.Errorf("retry answered %d %s, want %d %s", retry.StatusCode, retryBody, first.StatusCode, firstBody)
+	}
+	if retry.Header.Get(HeaderIdempotentReplayed) != "true" {
+		t.Errorf("retry %s = %q, want \"true\"", HeaderIdempotentReplayed, retry.Header.Get(HeaderIdempotentReplayed))
+	}
+	if got := runs.Load(); got != 1 {
+		t.Errorf("handler ran %d times, want 1", got)
+	}
+
+	// Same key on family-registrations route runs independently.
+	body(t, call(t, app, fiber.MethodPost, "/events/kajian-a/family-registrations", HeaderIdempotencyKey, key))
+	if got := runs.Load(); got != 2 {
+		t.Errorf("handler ran %d times across routes, want 2", got)
+	}
+
+	// Malformed key is rejected with 400.
+	bad := call(t, app, fiber.MethodPost, "/events/kajian-a/registrations", HeaderIdempotencyKey, "bad-key")
+	if bad.StatusCode != fiber.StatusBadRequest {
+		t.Errorf("malformed key: %d, want 400", bad.StatusCode)
+	}
+	body(t, bad)
+}
+
 func BenchmarkIdempotencyScopedKey(b *testing.B) {
 	uid := uuid.MustParse("11111111-1111-1111-1111-111111111111")
 	clientKey := uuid.MustParse("33333333-3333-3333-3333-333333333333")
