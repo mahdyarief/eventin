@@ -1,6 +1,19 @@
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
+import type { SeriesProgress } from '../models/portal-series'
 import { portalSeriesServices } from '../services/portal-series'
 import { publicEvents, type FamilyRegistration, type Registration } from '../services/public-events'
+
+const EMPTY_PROGRESS: SeriesProgress = {
+  attended_count: 0,
+  total_sessions: 0,
+  completed_count: 0,
+  attendance_percent: null,
+  threshold_percent: 0,
+  required_sessions: 0,
+  remaining: 0,
+  eligible: false,
+  certificate_enabled: false,
+}
 
 export async function registerSeriesMeeting(slug: string, body: Registration) {
   return (await publicEvents.register(slug, body)).data.data
@@ -38,7 +51,18 @@ export const portalSeriesQueries = {
   memberDetail: (userId: string, seriesId: string, personRef: string) =>
     queryOptions({
       queryKey: ['portal-series', 'member-detail', userId, seriesId, personRef] as const,
-      queryFn: async () => (await portalSeriesServices.memberDetail(seriesId, personRef)).data.data,
+      queryFn: async () => {
+        const raw = (await portalSeriesServices.memberDetail(seriesId, personRef)).data.data
+        if (!raw) return raw
+        return {
+          ...raw,
+          meetings: (raw.meetings ?? []).map((meeting) => ({
+            ...meeting,
+            materials: meeting.materials ?? [],
+          })),
+          progress: raw.progress ?? EMPTY_PROGRESS,
+        }
+      },
       enabled: Boolean(userId && seriesId && personRef),
       retry: false,
       staleTime: 0,

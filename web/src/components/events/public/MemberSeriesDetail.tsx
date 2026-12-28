@@ -135,17 +135,23 @@ export function MemberSeriesDetail({
   }
 
   const data = detail.data
-  const certificate = data.certificate ?? data.person.certificate ?? null
-  const filteredMeetings = data.meetings.filter((meeting) => matchesFilter(meeting, filter))
-  const missedMaterials = data.meetings
+  const certificate = data.certificate ?? null
+  const meetings = data.meetings ?? []
+  const progress = data.progress
+  const fallbackCertLabel = certificate ? 'Sertifikat terbit' : 'Progres belum tersedia'
+  const certLabel = progress
+    ? certificateStateLabel(progress, Boolean(certificate))
+    : fallbackCertLabel
+  const filteredMeetings = meetings.filter((meeting) => matchesFilter(meeting, filter))
+  const missedMaterials = meetings
     .filter((meeting) => meeting.status === 'missed')
     .flatMap((meeting) =>
-      meeting.materials
+      (meeting.materials ?? [])
         .filter((material) => !material.last_accessed_at)
         .map((material) => ({ meeting, material })),
     )
-  const accessedMaterials = data.meetings.flatMap((meeting) =>
-    meeting.materials
+  const accessedMaterials = meetings.flatMap((meeting) =>
+    (meeting.materials ?? [])
       .filter((material) => Boolean(material.last_accessed_at))
       .map((material) => ({ meeting, material })),
   )
@@ -169,20 +175,19 @@ export function MemberSeriesDetail({
       <Card>
         <CardHeader className="space-y-1">
           <CardTitle className="text-xl">{data.title || seriesTitle}</CardTitle>
-          <p className="text-sm font-semibold text-[#086451]">{data.person.name}</p>
+          <p className="text-sm font-semibold text-[#086451]">{data.name || 'Peserta'}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm font-bold text-[#163a35]">
-            {data.title || seriesTitle} · {formatProgressSummary(data.person.progress)}
+            {data.title || seriesTitle}
+            {progress ? ` · ${formatProgressSummary(progress)}` : ''}
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#526c66]">
-            <Badge variant={certificate ? 'primary' : 'outline'}>
-              {certificateStateLabel(data.person.progress, Boolean(certificate))}
-            </Badge>
-            <span>Selesai: {data.person.progress.completed_count} pertemuan</span>
+            <Badge variant={certificate ? 'primary' : 'outline'}>{certLabel}</Badge>
+            {progress && <span>Selesai: {progress.completed_count ?? 0} pertemuan</span>}
           </div>
 
-          {data.person.identity_conflict && (
+          {data.identity_conflict && (
             <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
               Terdeteksi nama ganda aktif pada email ini. Hubungi panitia untuk merapikan data
               peserta agar progres dan sertifikat dapat diproses.
@@ -302,7 +307,7 @@ export function MemberSeriesDetail({
       <section className="space-y-3">
         <Tabs value={filter} onValueChange={(value) => setFilter(value as FilterKey)}>
           <TabsList className="flex h-auto flex-wrap justify-start">
-            <TabsTrigger value="all">Semua ({data.meetings.length})</TabsTrigger>
+            <TabsTrigger value="all">Semua ({meetings.length})</TabsTrigger>
             <TabsTrigger value="attended">Hadir</TabsTrigger>
             <TabsTrigger value="missed">Terlewat</TabsTrigger>
             <TabsTrigger value="upcoming">Mendatang</TabsTrigger>
@@ -354,9 +359,9 @@ export function MemberSeriesDetail({
                   </div>
                 </div>
 
-                {meeting.materials.length > 0 && (
+                {(meeting.materials ?? []).length > 0 && (
                   <ul className="space-y-2 border-t border-[#e5ede9] pt-3">
-                    {meeting.materials.map((material) => (
+                    {(meeting.materials ?? []).map((material) => (
                       <MaterialRow
                         key={material.id}
                         material={material}
