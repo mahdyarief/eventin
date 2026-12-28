@@ -15,6 +15,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useBadgePrint } from '@/hooks/use-badge-print'
 import { useDebounce } from '@/hooks/use-debounce'
@@ -268,50 +275,6 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
         <AttendeeImportPanel eventId={event.id} onClose={() => setShowImport(false)} />
       )}
 
-      {formState?.mode === 'add' && (
-        <AttendeeForm
-          pending={add.isPending}
-          error={add.error}
-          submitLabel="Tambah peserta"
-          onCancel={() => setFormState(undefined)}
-          onSubmit={(payload) => {
-            add.mutate(payload, {
-              onSuccess: (created) => {
-                setIssued({
-                  heading: 'Peserta ditambahkan',
-                  ticket: created.ticket,
-                  phone: created.attendee.phone,
-                })
-                setFormState(undefined)
-                toast.success(`${created.attendee.name} ditambahkan`)
-              },
-            })
-          }}
-        />
-      )}
-
-      {formState?.mode === 'edit' && (
-        <AttendeeForm
-          key={formState.attendee.id}
-          initial={formState.attendee}
-          pending={update.isPending}
-          error={update.error}
-          submitLabel="Simpan perubahan"
-          onCancel={() => setFormState(undefined)}
-          onSubmit={(payload) => {
-            update.mutate(
-              { registrationId: formState.attendee.id, body: payload },
-              {
-                onSuccess: () => {
-                  setFormState(undefined)
-                  toast.success('Data peserta diperbarui')
-                },
-              },
-            )
-          }}
-        />
-      )}
-
       {issued && (
         <IssuedTicketCard
           ticket={issued.ticket}
@@ -383,6 +346,68 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
           printingBadgeId={badges.printingId}
         />
       )}
+
+      <Dialog
+        open={Boolean(formState)}
+        onOpenChange={(open) => {
+          if (!open && !add.isPending && !update.isPending) setFormState(undefined)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {formState?.mode === 'edit' ? 'Ubah peserta' : 'Tambah peserta'}
+            </DialogTitle>
+            <DialogDescription>
+              {formState?.mode === 'edit'
+                ? 'Perbarui nama, email, atau nomor WhatsApp peserta.'
+                : 'Daftarkan peserta baru dan terbitkan tiket secara langsung.'}
+            </DialogDescription>
+          </DialogHeader>
+          {formState?.mode === 'add' && (
+            <AttendeeForm
+              pending={add.isPending}
+              error={add.error}
+              submitLabel="Tambah peserta"
+              onCancel={() => setFormState(undefined)}
+              onSubmit={(payload) => {
+                add.mutate(payload, {
+                  onSuccess: (created) => {
+                    setIssued({
+                      heading: 'Peserta ditambahkan',
+                      ticket: created.ticket,
+                      phone: created.attendee.phone,
+                    })
+                    setFormState(undefined)
+                    toast.success(`${created.attendee.name} ditambahkan`)
+                  },
+                })
+              }}
+            />
+          )}
+          {formState?.mode === 'edit' && (
+            <AttendeeForm
+              key={formState.attendee.id}
+              initial={formState.attendee}
+              pending={update.isPending}
+              error={update.error}
+              submitLabel="Simpan perubahan"
+              onCancel={() => setFormState(undefined)}
+              onSubmit={(payload) => {
+                update.mutate(
+                  { registrationId: formState.attendee.id, body: payload },
+                  {
+                    onSuccess: () => {
+                      setFormState(undefined)
+                      toast.success('Data peserta diperbarui')
+                    },
+                  },
+                )
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
       <CheckInCorrectionDialog
         key={correcting?.id ?? 'closed'}

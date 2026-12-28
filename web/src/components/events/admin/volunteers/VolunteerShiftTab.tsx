@@ -4,6 +4,14 @@ import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -75,6 +83,7 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
     event.timezone,
   )
 
+  const [formOpen, setFormOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [volunteerId, setVolunteerId] = useState('')
   const [sessionId, setSessionId] = useState('')
@@ -92,6 +101,7 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
   const submitLabel = saving ? 'Menyimpan…' : idleSubmitLabel
 
   function resetForm() {
+    setFormOpen(false)
     setEditingId(null)
     setVolunteerId('')
     setSessionId('')
@@ -100,6 +110,18 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
     setStartsAt(defaultStart)
     setEndsAt(defaultEnd)
     setNotes('')
+  }
+
+  function openAdd() {
+    setEditingId(null)
+    setVolunteerId('')
+    setSessionId('')
+    setTask('')
+    setLocation(event.location)
+    setStartsAt(defaultStart)
+    setEndsAt(defaultEnd)
+    setNotes('')
+    setFormOpen(true)
   }
 
   function startEdit(shift: EventVolunteerShift) {
@@ -111,6 +133,7 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
     setStartsAt(toLocalDateTime(shift.starts_at, event.timezone))
     setEndsAt(toLocalDateTime(shift.ends_at, event.timezone))
     setNotes(shift.notes)
+    setFormOpen(true)
   }
 
   function handleSubmit(e: FormEvent) {
@@ -168,126 +191,142 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {volunteers.length === 0 && !volunteersQuery.isPending ? (
+      {volunteers.length === 0 && !volunteersQuery.isPending && (
         <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
           Tambahkan relawan terlebih dahulu pada tab Daftar Relawan sebelum membuat jadwal giliran.
         </p>
-      ) : (
-        <form onSubmit={handleSubmit} className="grid gap-3 rounded-xl border bg-muted/20 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">
-              <CalendarClock className="size-4" />
-              {editingId ? 'Ubah jadwal giliran' : 'Tambah jadwal giliran'}
-            </h3>
-            {editingId && (
-              <Button type="button" variant="ghost" size="sm" onClick={resetForm}>
-                Batal ubah
-              </Button>
-            )}
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-xs font-medium">
-              Relawan *
-              <select
-                required
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-                value={volunteerId}
-                onChange={(e) => setVolunteerId(e.target.value)}
-              >
-                <option value="">Pilih relawan…</option>
-                {volunteers.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} ({v.role})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs font-medium">
-              Sesi terkait (opsional)
-              <select
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-                value={sessionId}
-                onChange={(e) => setSessionId(e.target.value)}
-              >
-                <option value="">Semua sesi / umum</option>
-                {sessions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="grid gap-1 text-xs font-medium">
-              Tugas *
-              <Input
-                required
-                value={task}
-                onChange={(e) => setTask(e.target.value)}
-                placeholder="Mis. Jaga meja registrasi"
-                maxLength={200}
-              />
-            </label>
-            <label className="grid gap-1 text-xs font-medium">
-              Lokasi / pos
-              <Input
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Mis. Gerbang Utama"
-                maxLength={200}
-              />
-            </label>
-            <label className="grid gap-1 text-xs font-medium">
-              Mulai ({event.timezone}) *
-              <Input
-                required
-                type="datetime-local"
-                value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-              />
-            </label>
-            <label className="grid gap-1 text-xs font-medium">
-              Selesai ({event.timezone}) *
-              <Input
-                required
-                type="datetime-local"
-                value={endsAt}
-                onChange={(e) => setEndsAt(e.target.value)}
-              />
-            </label>
-            <label className="grid gap-1 text-xs font-medium sm:col-span-2">
-              Catatan (opsional)
-              <Textarea
-                rows={2}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Mis. Datang 15 menit lebih awal untuk briefing"
-                maxLength={500}
-              />
-            </label>
-          </div>
-          <div className="flex justify-end">
-            <Button type="submit" size="sm" disabled={saving}>
-              <Plus />
-              {submitLabel}
-            </Button>
-          </div>
-        </form>
       )}
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           Total: <strong>{shifts.length}</strong> jadwal giliran
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={shiftsQuery.isFetching}
-          onClick={() => void shiftsQuery.refetch()}
-        >
-          <RefreshCw className={shiftsQuery.isFetching ? 'animate-spin' : ''} />
-          Muat ulang
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={shiftsQuery.isFetching}
+            onClick={() => void shiftsQuery.refetch()}
+          >
+            <RefreshCw className={shiftsQuery.isFetching ? 'animate-spin' : ''} />
+            Muat ulang
+          </Button>
+          <Button size="sm" disabled={volunteers.length === 0} onClick={openAdd}>
+            <Plus />
+            Tambah jadwal
+          </Button>
+        </div>
       </div>
+
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!open && !saving) resetForm()
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CalendarClock className="size-4" />
+              {editingId ? 'Ubah jadwal giliran' : 'Tambah jadwal giliran'}
+            </DialogTitle>
+            <DialogDescription>
+              Atur penugasan, pos jaga, dan rentang waktu giliran relawan.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="grid gap-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs font-medium">
+                Relawan *
+                <select
+                  required
+                  className="h-9 rounded-md border bg-background px-3 text-sm"
+                  value={volunteerId}
+                  onChange={(e) => setVolunteerId(e.target.value)}
+                >
+                  <option value="">Pilih relawan…</option>
+                  {volunteers.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({v.role})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Sesi terkait (opsional)
+                <select
+                  className="h-9 rounded-md border bg-background px-3 text-sm"
+                  value={sessionId}
+                  onChange={(e) => setSessionId(e.target.value)}
+                >
+                  <option value="">Semua sesi / umum</option>
+                  {sessions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Tugas *
+                <Input
+                  required
+                  value={task}
+                  onChange={(e) => setTask(e.target.value)}
+                  placeholder="Mis. Jaga meja registrasi"
+                  maxLength={200}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Lokasi / pos
+                <Input
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="Mis. Gerbang Utama"
+                  maxLength={200}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Mulai ({event.timezone}) *
+                <Input
+                  required
+                  type="datetime-local"
+                  value={startsAt}
+                  onChange={(e) => setStartsAt(e.target.value)}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Selesai ({event.timezone}) *
+                <Input
+                  required
+                  type="datetime-local"
+                  value={endsAt}
+                  onChange={(e) => setEndsAt(e.target.value)}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium sm:col-span-2">
+                Catatan (opsional)
+                <Textarea
+                  rows={2}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Mis. Datang 15 menit lebih awal untuk briefing"
+                  maxLength={500}
+                />
+              </label>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={saving} onClick={resetForm}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={saving}>
+                <Plus />
+                {submitLabel}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {shiftsQuery.error && (
         <p

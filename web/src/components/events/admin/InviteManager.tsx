@@ -4,6 +4,14 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
@@ -40,12 +48,20 @@ export function InviteManager({ event }: { event: ManagedEvent }) {
   const list = useQuery(adminEventQueries.invites(event.id))
   const create = useMutation(adminEventQueries.createInvite(event.id))
   const revoke = useMutation(adminEventQueries.revokeInvite(event.id))
+  const [formOpen, setFormOpen] = useState(false)
   const [label, setLabel] = useState('')
   const [code, setCode] = useState('')
   const [maxUses, setMaxUses] = useState('1')
   const [expiresAt, setExpiresAt] = useState('')
   const [created, setCreated] = useState<InviteCreateResult>()
   const invites = list.data ?? []
+
+  function resetForm() {
+    setLabel('')
+    setCode('')
+    setMaxUses('1')
+    setExpiresAt('')
+  }
 
   function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -64,10 +80,8 @@ export function InviteManager({ event }: { event: ManagedEvent }) {
       {
         onSuccess: (res) => {
           setCreated(res)
-          setLabel('')
-          setCode('')
-          setMaxUses('1')
-          setExpiresAt('')
+          resetForm()
+          setFormOpen(false)
           toast.success('Undangan dibuat')
         },
         onError: (err) => toast.error(axiosErrorMessage(err)),
@@ -84,58 +98,6 @@ export function InviteManager({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-6">
-      <form onSubmit={handleCreate} className="grid gap-3 rounded-xl border bg-muted/20 p-4">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <Link2 className="size-4" />
-          Buat undangan baru
-        </h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs font-medium">
-            Label / penerima (opsional)
-            <Input
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder="Mis. Keluarga Bani Adam"
-              maxLength={150}
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Kode kustom (opsional)
-            <Input
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder="Otomatis jika kosong"
-              maxLength={32}
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Batas penggunaan
-            <Input
-              required
-              type="number"
-              min={1}
-              max={1000}
-              value={maxUses}
-              onChange={(e) => setMaxUses(e.target.value)}
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Kedaluwarsa (opsional)
-            <Input
-              type="datetime-local"
-              value={expiresAt}
-              onChange={(e) => setExpiresAt(e.target.value)}
-            />
-          </label>
-        </div>
-        <div className="flex justify-end">
-          <Button type="submit" size="sm" disabled={create.isPending}>
-            <Plus />
-            {create.isPending ? 'Membuat…' : 'Buat undangan'}
-          </Button>
-        </div>
-      </form>
-
       {created && (
         <div className="grid gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm dark:border-teal-900 dark:bg-teal-950/30">
           <p className="font-semibold text-teal-900 dark:text-teal-200">
@@ -166,20 +128,106 @@ export function InviteManager({ event }: { event: ManagedEvent }) {
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           Total: <strong>{invites.length}</strong> undangan
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={list.isFetching}
-          onClick={() => void list.refetch()}
-        >
-          <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
-          Muat ulang
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={list.isFetching}
+            onClick={() => void list.refetch()}
+          >
+            <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
+            Muat ulang
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => {
+              resetForm()
+              setFormOpen(true)
+            }}
+          >
+            <Plus />
+            Buat undangan
+          </Button>
+        </div>
       </div>
+
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!open && !create.isPending) setFormOpen(false)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Link2 className="size-4" />
+              Buat undangan baru
+            </DialogTitle>
+            <DialogDescription>
+              Buat kode atau tautan undangan khusus dengan batas pemakaian tertentu.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreate} className="grid gap-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs font-medium">
+                Label / penerima (opsional)
+                <Input
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  placeholder="Mis. Keluarga Bani Adam"
+                  maxLength={150}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Kode kustom (opsional)
+                <Input
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="Otomatis jika kosong"
+                  maxLength={32}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Batas penggunaan
+                <Input
+                  required
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={maxUses}
+                  onChange={(e) => setMaxUses(e.target.value)}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Kedaluwarsa (opsional)
+                <Input
+                  type="datetime-local"
+                  value={expiresAt}
+                  onChange={(e) => setExpiresAt(e.target.value)}
+                />
+              </label>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={create.isPending}
+                onClick={() => setFormOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={create.isPending}>
+                <Plus />
+                {create.isPending ? 'Membuat…' : 'Buat undangan'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {list.error && (
         <p
