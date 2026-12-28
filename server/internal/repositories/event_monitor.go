@@ -240,7 +240,7 @@ func (r *EventRepository) queryGateCheckInCounts(ctx context.Context, eventID uu
 		WHERE r.event_id = $1
 			AND r.approval_status = 'approved'
 			AND r.cancelled_at IS NULL
-		GROUP BY gate
+		GROUP BY COALESCE(btrim(c.gate), '')
 	`, eventID)
 	if err != nil {
 		return nil, err
@@ -263,7 +263,7 @@ func (r *EventRepository) queryGateScanCounts(ctx context.Context, eventID uuid.
 			count(*)::int AS total_scans
 		FROM checkin_scan_logs l
 		WHERE l.event_id = $1
-		GROUP BY gate
+		GROUP BY COALESCE(btrim(l.gate), '')
 	`, eventID)
 	if err != nil {
 		return nil, err
