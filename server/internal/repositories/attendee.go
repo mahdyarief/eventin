@@ -130,35 +130,7 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 	}
 	defer tx.Rollback()
 
-	var e models.Event
-	err = tx.QueryRowContext(ctx, `SELECT id, capacity, gate, enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate
-		FROM events WHERE id=$1 FOR UPDATE`, eventID).Scan(&e.ID, &e.Capacity, &e.Gate, &e.EnableAreaQuota, &e.IkhwanCapacity, &e.AkhwatCapacity, &e.IkhwanGate, &e.AkhwatGate)
-	if err != nil {
-		return a, translateNotFound("events", err)
-	}
-
-	// Count in a separate statement so a lock wait cannot leave a stale MVCC snapshot.
-	var registered int
-	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&registered); err != nil {
-		return a, err
-	}
-	if err = tx.QueryRowContext(ctx, `
-		SELECT count(*) FROM waitlist_entries
-		WHERE event_id=$1 AND status='offered' AND offer_expires_at > now()`, eventID).Scan(&e.WaitlistOffered); err != nil {
-		return a, err
-	}
-	if registered+e.WaitlistOffered >= e.Capacity {
-		return a, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
-	}
-	if e.EnableAreaQuota {
-		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='ikhwan' AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&e.IkhwanRegistered); err != nil {
-			return a, err
-		}
-		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='akhwat' AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&e.AkhwatRegistered); err != nil {
-			return a, err
-		}
-	}
-	assigned, err := resolveRegistrationAssignmentTx(ctx, tx, e, guest.SessionID, guest.Area, 1, uuid.Nil)
+	assigned, err := reserveSeatTx(ctx, tx, eventID, guest.SessionID, guest.Area)
 	if err != nil {
 		return a, err
 	}
@@ -187,6 +159,40 @@ func (r *EventRepository) AddAttendee(ctx context.Context, eventID uuid.UUID, gu
 		return a, err
 	}
 	return a, tx.Commit()
+}
+
+// reserveSeatTx locks the event and checks every quota (event capacity with
+// live waitlist offers, area, session) for one more approved seat.
+func reserveSeatTx(ctx context.Context, tx *sql.Tx, eventID uuid.UUID, sessionID *uuid.UUID, area string) (models.TicketAssignment, error) {
+	var e models.Event
+	err := tx.QueryRowContext(ctx, `SELECT id, capacity, gate, enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate
+		FROM events WHERE id=$1 FOR UPDATE`, eventID).Scan(&e.ID, &e.Capacity, &e.Gate, &e.EnableAreaQuota, &e.IkhwanCapacity, &e.AkhwatCapacity, &e.IkhwanGate, &e.AkhwatGate)
+	if err != nil {
+		return models.TicketAssignment{}, translateNotFound("events", err)
+	}
+
+	// Count in a separate statement so a lock wait cannot leave a stale MVCC snapshot.
+	var registered int
+	if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&registered); err != nil {
+		return models.TicketAssignment{}, err
+	}
+	if err = tx.QueryRowContext(ctx, `
+		SELECT count(*) FROM waitlist_entries
+		WHERE event_id=$1 AND status='offered' AND offer_expires_at > now()`, eventID).Scan(&e.WaitlistOffered); err != nil {
+		return models.TicketAssignment{}, err
+	}
+	if registered+e.WaitlistOffered >= e.Capacity {
+		return models.TicketAssignment{}, apperr.New(apperr.KindConflict, "Kuota acara sudah penuh.")
+	}
+	if e.EnableAreaQuota {
+		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='ikhwan' AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&e.IkhwanRegistered); err != nil {
+			return models.TicketAssignment{}, err
+		}
+		if err = tx.QueryRowContext(ctx, `SELECT count(*) FROM registrations WHERE event_id=$1 AND area='akhwat' AND approval_status='approved' AND cancelled_at IS NULL`, eventID).Scan(&e.AkhwatRegistered); err != nil {
+			return models.TicketAssignment{}, err
+		}
+	}
+	return resolveRegistrationAssignmentTx(ctx, tx, e, sessionID, area, 1, uuid.Nil)
 }
 
 func (r *EventRepository) UpdateAttendee(ctx context.Context, eventID, registrationID uuid.UUID, guest models.Registration) (models.Attendee, error) {
