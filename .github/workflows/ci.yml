@@ -33,10 +33,6 @@ jobs:
           --health-timeout 5s
           --health-retries 10
 
-    env:
-      REQUIRE_INTEGRATION: '1'
-      TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/eventin_test?sslmode=disable
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -73,4 +69,7 @@ jobs:
 
       - name: Run integration tests (v0 -> latest migration validation)
         working-directory: server
-        run: REQUIRE_INTEGRATION=1 go test ./cmd/api -run TestIntegration -v
+        env:
+          REQUIRE_INTEGRATION: '1'
+          TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/eventin_test?sslmode=disable
+        run: go test ./cmd/api -run TestIntegration -v
