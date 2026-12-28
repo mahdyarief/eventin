@@ -8,6 +8,7 @@ import {
   clearByStatuses,
   enqueueScan,
   loadQueue,
+  prepareOfflineQueueStorage,
   removeScanItem,
   requeueScanForRetry,
   summarizeQueue,
@@ -36,18 +37,32 @@ export function useOfflineCheckInQueue(eventId: string, userId?: string) {
   useEffect(() => {
     retryAttemptRef.current = 0
     setItems(scopeUserId ? loadQueue(eventId, undefined, scopeUserId) : [])
+    if (!scopeUserId) return
+    let cancelled = false
+    // Reload once IndexedDB is ready and any old localStorage queue has moved there.
+    void prepareOfflineQueueStorage().then(() => {
+      if (!cancelled) setItems(loadQueue(eventId, undefined, scopeUserId))
+    })
+    return () => {
+      cancelled = true
+    }
   }, [eventId, scopeUserId])
 
   const summary = useMemo(() => summarizeQueue(items), [items])
 
   const syncNow = useCallback(async () => {
     if (syncingRef.current || !scopeUserId) return
+    // Claim the lock before awaiting so a second caller cannot start a parallel sync.
+    syncingRef.current = true
+    await prepareOfflineQueueStorage()
     const pendingCount = loadQueue(eventId, undefined, scopeUserId).filter(
       (item) => item.status === 'pending',
     ).length
-    if (pendingCount === 0) return
+    if (pendingCount === 0) {
+      syncingRef.current = false
+      return
+    }
 
-    syncingRef.current = true
     setIsSyncing(true)
     try {
       const result = await syncPendingScans(

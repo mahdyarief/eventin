@@ -1,3 +1,11 @@
+import {
+  browserLocalStorage,
+  createPersistentStorage,
+  openIndexedDbStore,
+  QUEUE_STORE,
+  type StorageLike,
+} from './offline-store.ts'
+
 export type OfflineScanStatus = 'pending' | 'synced' | 'conflict' | 'failed'
 
 export type OfflineScanCredential =
@@ -36,11 +44,7 @@ export interface OfflineQueueSummary {
   failed: number
 }
 
-export interface StorageLike {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-  removeItem(key: string): void
-}
+export type { StorageLike }
 
 export interface EnqueueScanInput {
   id?: string
@@ -68,13 +72,32 @@ export function storageKeyForEvent(eventId: string, userId?: string): string {
   return `${STORAGE_PREFIX}${eventId}`
 }
 
+let persistentStorage: StorageLike | null = null
+let persistentReady: Promise<StorageLike | null> | undefined
+
+// IndexedDB once prepareOfflineQueueStorage has finished; localStorage before
+// that and on browsers without IndexedDB.
 function getDefaultStorage(): StorageLike | null {
-  try {
-    if (typeof globalThis === 'undefined' || !('localStorage' in globalThis)) return null
-    return globalThis.localStorage
-  } catch {
-    return null
-  }
+  return persistentStorage ?? browserLocalStorage()
+}
+
+/**
+ * Switches the default queue storage to IndexedDB, moving any queue left in
+ * localStorage by older versions. Resolves to null (localStorage stays the
+ * store) when IndexedDB is unavailable or the migration fails.
+ */
+export function prepareOfflineQueueStorage(): Promise<StorageLike | null> {
+  persistentReady ??= (async () => {
+    try {
+      const kv = await openIndexedDbStore<string>(QUEUE_STORE)
+      if (!kv) return null
+      persistentStorage = await createPersistentStorage(kv, browserLocalStorage(), STORAGE_PREFIX)
+    } catch {
+      persistentStorage = null
+    }
+    return persistentStorage
+  })()
+  return persistentReady
 }
 
 export function createScanId(): string {

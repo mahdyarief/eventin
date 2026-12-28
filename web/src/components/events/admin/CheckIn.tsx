@@ -20,6 +20,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useBadgePrint } from '@/hooks/use-badge-print'
 import { useKeyboardWedge } from '@/hooks/use-keyboard-wedge'
 import { useOfflineCheckInQueue } from '@/hooks/use-offline-checkin-queue'
+import { useOfflineManifest } from '@/hooks/use-offline-manifest'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, CheckInRequest } from '@/lib/api/models/admin-event'
@@ -27,6 +28,7 @@ import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { playCheckInTone } from '@/lib/keyboard-wedge'
 import { createScanId, isRetryableNetworkError } from '@/lib/offline-checkin-queue'
+import type { OfflineValidationResult } from '@/lib/offline-manifest'
 import CheckInAuditPanel from './CheckInAuditPanel'
 import CheckInKiosk from './CheckInKiosk'
 import CheckInSearch from './CheckInSearch'
@@ -36,6 +38,18 @@ import ScanLogsPanel from './ScanLogsPanel'
 const CameraScanner = lazy(() => import('@/components/events/CameraScanner'))
 
 type CheckInTab = 'scan' | 'logs' | 'audit'
+
+const OFFLINE_REJECTIONS: Record<Exclude<OfflineValidationResult, 'valid'>, string> = {
+  already_checked_in: 'Data offline: tiket ini sudah tercatat hadir.',
+  revoked: 'Data offline: tiket ini sudah dicabut atau dibatalkan.',
+  not_found: 'Data offline: tiket tidak ditemukan. Unduh ulang data offline saat online.',
+}
+
+function scannedValue(credential: CheckInRequest['credential']): string | null {
+  if ('code' in credential) return credential.code
+  if ('token' in credential) return credential.token
+  return null
+}
 
 export default function CheckIn({ event }: { event: ManagedEvent }) {
   const [tab, setTab] = useState<CheckInTab>('scan')
@@ -53,6 +67,7 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
 
   const profile = useQuery(queries.auth.profile())
   const offlineQueue = useOfflineCheckInQueue(event.id, profile.data?.data.id)
+  const offlineManifest = useOfflineManifest(event.id, profile.data?.data.id)
   const check = useMutation({
     ...adminEventQueries.checkIn(event.id),
     onSuccess: (res) => {
@@ -63,20 +78,11 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
         playTone('error')
         return
       }
-      const queued = offlineQueue.enqueue({
-        id: variables.requestId,
-        credential: variables.credential,
-        gate: variables.gate,
-      })
-      if (queued.persisted) {
-        toast.warning('Koneksi terputus. Scan disimpan di antrean offline.')
-        playTone('warning')
-      } else {
-        toast.error(
+      void enqueueChecked(variables.requestId, variables.credential, variables.gate ?? '', {
+        queued: 'Koneksi terputus. Scan disimpan di antrean offline.',
+        failed:
           'Koneksi terputus dan antrean offline gagal disimpan di perangkat ini. Jangan tutup halaman ini sebelum koneksi pulih.',
-        )
-        playTone('error')
-      }
+      })
     },
   })
   const checkOut = useMutation(adminEventQueries.checkOut(event.id))
@@ -90,16 +96,38 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
     gateName: string,
   ) {
     check.reset()
-    const queued = offlineQueue.enqueue({ id: requestId, credential, gate: gateName })
-    if (queued.persisted) {
-      toast.info('Mode offline: scan disimpan sementara dan akan disinkronkan otomatis.')
-      playTone('warning')
-    } else {
-      toast.error(
+    void enqueueChecked(requestId, credential, gateName, {
+      queued: 'Mode offline: scan disimpan sementara dan akan disinkronkan otomatis.',
+      failed:
         'Mode offline: scan gagal disimpan di penyimpanan lokal perangkat. Jangan tutup halaman ini sebelum koneksi pulih.',
-      )
-      playTone('error')
+    })
+  }
+
+  // Checks the scan against the cached manifest (when one was downloaded)
+  // before queueing it; the server still decides when the queue syncs.
+  async function enqueueChecked(
+    requestId: string | undefined,
+    credential: CheckInRequest['credential'],
+    gateName: string,
+    messages: { queued: string; failed: string },
+  ) {
+    const value = scannedValue(credential)
+    const validation = value === null ? null : await offlineManifest.validate(value)
+    if (validation && validation.result !== 'valid') {
+      toast.error(OFFLINE_REJECTIONS[validation.result])
+      playTone(validation.result === 'already_checked_in' ? 'warning' : 'error')
+      return
     }
+    const queued = offlineQueue.enqueue({ id: requestId, credential, gate: gateName })
+    if (!queued.persisted) {
+      toast.error(messages.failed)
+      playTone('error')
+      return
+    }
+    if (validation) offlineManifest.markCheckedIn(validation)
+    const holder = validation?.ticket?.initials ? ` (${validation.ticket.initials})` : ''
+    toast.warning(messages.queued + holder)
+    playTone('warning')
   }
 
   function verify(credential: CheckInRequest['credential']) {
@@ -223,6 +251,10 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
             onDismissItem={offlineQueue.dismissItem}
             onClearSynced={offlineQueue.clearSynced}
             onClearConflicts={offlineQueue.clearConflicts}
+            manifestTicketCount={offlineManifest.ticketCount}
+            manifestGeneratedAt={offlineManifest.generatedAt}
+            isDownloadingManifest={offlineManifest.isDownloading}
+            onDownloadManifest={offlineManifest.download}
           />
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <section className="grid gap-4 rounded-xl border bg-card p-4">
