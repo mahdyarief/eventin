@@ -297,6 +297,7 @@ func buildMemberSeriesPersonDetail(
 		if hasReg {
 			regState = registrationStateForRow(bestReg)
 		}
+		hasValidReg := hasReg && (regState == models.RegistrationStateApproved || regState == models.RegistrationStatePending)
 		status, regState, reason := models.ResolveMemberCellStatus(models.MemberCellInput{
 			EventStatus:       ev.Status,
 			StartsAt:          ev.StartsAt,
@@ -312,20 +313,8 @@ func buildMemberSeriesPersonDetail(
 		if status == models.CellStatusMissed {
 			missedCount++
 		}
-		if nextMeeting == nil && (status == models.CellStatusUpcoming || status == models.CellStatusOngoing) {
-			phase := models.ResolvePublicMeetingPhase(ev.Status, ev.StartsAt, ev.CompletedAt, now)
-			nextMeeting = &models.MemberNextMeeting{
-				EventID:  ev.EventID,
-				Position: pos,
-				Slug:     ev.Slug,
-				Title:    ev.Title,
-				StartsAt: ev.StartsAt,
-				Timezone: ev.Timezone,
-				Phase:    phase,
-			}
-		}
 
-		redacted := ev.IsPrivate && !hasReg
+		redacted := ev.IsPrivate && !hasValidReg
 		meeting := models.MemberSeriesMeeting{
 			EventID:           ev.EventID,
 			Position:          pos,
@@ -349,6 +338,20 @@ func buildMemberSeriesPersonDetail(
 			meeting.Location = ""
 			meetings = append(meetings, meeting)
 			continue
+		}
+
+		if (status == models.CellStatusUpcoming || status == models.CellStatusOngoing) &&
+			(nextMeeting == nil || ev.StartsAt.Before(nextMeeting.StartsAt)) {
+			phase := models.ResolvePublicMeetingPhase(ev.Status, ev.StartsAt, ev.CompletedAt, now)
+			nextMeeting = &models.MemberNextMeeting{
+				EventID:  ev.EventID,
+				Position: pos,
+				Slug:     ev.Slug,
+				Title:    ev.Title,
+				StartsAt: ev.StartsAt,
+				Timezone: ev.Timezone,
+				Phase:    phase,
+			}
 		}
 
 		for _, mat := range materialsByEvent[ev.EventID] {
