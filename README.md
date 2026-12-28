@@ -57,6 +57,16 @@ make check
 
 Jalankan build lebih dahulu karena tes server membaca aset React yang disematkan. Hasil utamanya `server/bin/api` yang melayani web dan API dalam satu proses. PostgreSQL berjalan terpisah. Tes integrasi memakai database khusus yang dapat dikosongkan. Lihat [petunjuk tes](server/README.md#checks).
 
+## Data prototipe lokal (opsional)
+
+Untuk mengisi database **non-produksi** dengan data sintetis lengkap lintas seluruh fitur (migrasi `000001`–`000030`), gunakan:
+
+```sh
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/seed-prototype.sql
+```
+
+Skrip bersifat idempoten dan memakai UUID deterministik tersendiri sehingga tidak berbenturan dengan `scripts/seed-demo.sql`. Jangan jalankan di database produksi.
+
 ## Asal proyek dan lisensi
 
 Eventin berawal dari [Govi Starter Kit](https://github.com/mahdyarief/govi-starter-kit/tree/9ec1944c9beddd4af9f33fb92a31622ddcaec52b) dengan Go Fiber v3, Authula, PostgreSQL 18, React 19, Vite dan TanStack. Proyek ini memakai [lisensi MIT](LICENSE). Tujuh proyek referensi tercantum sebagai sumber desain fitur dan memiliki lisensi masing-masing.
