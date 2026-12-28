@@ -23,6 +23,8 @@ type EventSeries struct {
 	Slug                        string            `json:"slug"`
 	Title                       string            `json:"title"`
 	Description                 string            `json:"description"`
+	Syllabus                    string            `json:"syllabus"`
+	IsPublic                    bool              `json:"is_public"`
 	CertificateThresholdPercent int               `json:"certificate_threshold_percent"`
 	CertificateEnabled          bool              `json:"certificate_enabled"`
 	CertificateSignerName       string            `json:"certificate_signer_name"`
@@ -35,14 +37,15 @@ type EventSeries struct {
 
 // EventSeriesItem represents an event linked to a series in display order.
 type EventSeriesItem struct {
-	SeriesID uuid.UUID `json:"series_id"`
-	EventID  uuid.UUID `json:"event_id"`
-	Position int       `json:"position"`
-	Slug     string    `json:"slug"`
-	Title    string    `json:"title"`
-	StartsAt time.Time `json:"starts_at"`
-	Timezone string    `json:"timezone"`
-	Status   string    `json:"status"`
+	SeriesID    uuid.UUID  `json:"series_id"`
+	EventID     uuid.UUID  `json:"event_id"`
+	Position    int        `json:"position"`
+	CompletedAt *time.Time `json:"completed_at,omitempty"`
+	Slug        string     `json:"slug"`
+	Title       string     `json:"title"`
+	StartsAt    time.Time  `json:"starts_at"`
+	Timezone    string     `json:"timezone"`
+	Status      string     `json:"status"`
 }
 
 // SeriesCertificate represents an issued attendance certificate for a series.

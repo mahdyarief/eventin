@@ -17,14 +17,18 @@ func TestValidateMaterialText(t *testing.T) {
 			Title:        "  Rekaman Sesi 1  ",
 			Description:  "  Ringkasan kajian  ",
 			MaterialType: "RECORDING",
+			AccessPolicy: "CATCH_UP",
 			ExternalURL:  " https://youtube.com/watch?v=abc ",
 			SortOrder:    2,
-		})
+		}, models.MaterialAccessAttended)
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
 		if got.Title != "Rekaman Sesi 1" || got.MaterialType != models.MaterialTypeRecording {
 			t.Fatalf("unexpected normalized fields: %+v", got)
+		}
+		if got.AccessPolicy != models.MaterialAccessCatchUp {
+			t.Fatalf("unexpected access policy: %q", got.AccessPolicy)
 		}
 		if got.ExternalURL != "https://youtube.com/watch?v=abc" {
 			t.Fatalf("unexpected url: %q", got.ExternalURL)
@@ -39,13 +43,14 @@ func TestValidateMaterialText(t *testing.T) {
 		{"title too long", materialFields{Title: strings.Repeat("a", maxMaterialTitleRunes+1), MaterialType: "pdf", ExternalURL: "https://example.com/a.pdf"}},
 		{"description too long", materialFields{Title: "A", Description: strings.Repeat("d", maxMaterialDescRunes+1), MaterialType: "pdf", ExternalURL: "https://example.com/a.pdf"}},
 		{"invalid type", materialFields{Title: "A", MaterialType: "audio", ExternalURL: "https://example.com/a.mp3"}},
+		{"invalid access policy", materialFields{Title: "A", MaterialType: "pdf", AccessPolicy: "secret", ExternalURL: "https://example.com/a.pdf"}},
 		{"http URL rejected", materialFields{Title: "A", MaterialType: "pdf", ExternalURL: "http://example.com/a.pdf"}},
 		{"javascript URL rejected", materialFields{Title: "A", MaterialType: "recording", ExternalURL: "javascript:alert(1)"}},
 		{"negative sort order", materialFields{Title: "A", MaterialType: "pdf", ExternalURL: "https://example.com/a.pdf", SortOrder: -1}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := validateMaterialText(tc.in); err == nil {
+			if _, err := validateMaterialText(tc.in, models.MaterialAccessAttended); err == nil {
 				t.Fatalf("expected error for %s, got nil", tc.name)
 			}
 		})

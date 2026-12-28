@@ -16,7 +16,9 @@ import (
 	"github.com/google/uuid"
 
 	"eventin/internal/dtos"
+	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/constant"
 	"eventin/internal/lib/eventcustom"
 	"eventin/internal/models"
 )
@@ -37,6 +39,7 @@ type materialFields struct {
 	Title        string `json:"title"`
 	Description  string `json:"description"`
 	MaterialType string `json:"material_type"`
+	AccessPolicy string `json:"access_policy"`
 	ExternalURL  string `json:"external_url"`
 	SortOrder    int    `json:"sort_order"`
 }
@@ -67,7 +70,21 @@ func validateMaterialType(raw string) (string, error) {
 	}
 }
 
-func validateMaterialText(in materialFields) (materialFields, error) {
+func validateMaterialAccessPolicy(raw, fallback string) (string, error) {
+	policy := strings.ToLower(strings.TrimSpace(raw))
+	if policy == "" {
+		if fallback != "" {
+			return fallback, nil
+		}
+		return models.MaterialAccessAttended, nil
+	}
+	if !models.IsValidMaterialAccessPolicy(policy) {
+		return "", apperr.New(apperr.KindBadRequest, "Kebijakan akses materi harus public, attended, atau catch_up.")
+	}
+	return policy, nil
+}
+
+func validateMaterialText(in materialFields, fallbackPolicy string) (materialFields, error) {
 	title := strings.TrimSpace(in.Title)
 	if title == "" {
 		return materialFields{}, apperr.New(apperr.KindBadRequest, "Judul materi wajib diisi.")
@@ -80,6 +97,10 @@ func validateMaterialText(in materialFields) (materialFields, error) {
 		return materialFields{}, apperr.New(apperr.KindBadRequest, "Deskripsi materi maksimal %d karakter.", maxMaterialDescRunes)
 	}
 	mType, err := validateMaterialType(in.MaterialType)
+	if err != nil {
+		return materialFields{}, err
+	}
+	accessPolicy, err := validateMaterialAccessPolicy(in.AccessPolicy, fallbackPolicy)
 	if err != nil {
 		return materialFields{}, err
 	}
@@ -97,6 +118,7 @@ func validateMaterialText(in materialFields) (materialFields, error) {
 		Title:        title,
 		Description:  desc,
 		MaterialType: mType,
+		AccessPolicy: accessPolicy,
 		ExternalURL:  extURL,
 		SortOrder:    in.SortOrder,
 	}, nil
@@ -199,6 +221,7 @@ func readMaterialPayload(c fiber.Ctx) (materialFields, []byte, string, error) {
 		Title:        c.FormValue("title"),
 		Description:  c.FormValue("description"),
 		MaterialType: c.FormValue("material_type"),
+		AccessPolicy: c.FormValue("access_policy"),
 		ExternalURL:  c.FormValue("external_url"),
 		SortOrder:    sortOrder,
 	}
@@ -269,6 +292,21 @@ func (h *EventHandler) ListMaterials(c fiber.Ctx) error {
 	return dtos.OK(c, items)
 }
 
+func (h *EventHandler) ensureAccessPolicyAllowed(c fiber.Ctx, requested, previous string) error {
+	if requested == models.MaterialAccessAttended || requested == previous {
+		return nil
+	}
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return apperr.ErrUnauthorized
+	}
+	role, err := h.app.Repositories.User.Role(c.Context(), uid)
+	if err != nil || role != constant.RoleSuperUser {
+		return apperr.New(apperr.KindForbidden, "Hanya super user yang dapat memperluas kebijakan akses materi.")
+	}
+	return nil
+}
+
 func (h *EventHandler) CreateMaterial(c fiber.Ctx) error {
 	e, err := h.managed(c, true)
 	if err != nil {
@@ -278,8 +316,11 @@ func (h *EventHandler) CreateMaterial(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	fields, err := validateMaterialText(rawIn)
+	fields, err := validateMaterialText(rawIn, models.MaterialAccessAttended)
 	if err != nil {
+		return err
+	}
+	if err := h.ensureAccessPolicyAllowed(c, fields.AccessPolicy, models.MaterialAccessAttended); err != nil {
 		return err
 	}
 	hasFile := len(fileBytes) > 0
@@ -290,6 +331,7 @@ func (h *EventHandler) CreateMaterial(c fiber.Ctx) error {
 		Title:        fields.Title,
 		Description:  fields.Description,
 		MaterialType: fields.MaterialType,
+		AccessPolicy: fields.AccessPolicy,
 		ExternalURL:  fields.ExternalURL,
 		SortOrder:    fields.SortOrder,
 	}
@@ -326,8 +368,11 @@ func (h *EventHandler) UpdateMaterial(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	fields, err := validateMaterialText(rawIn)
+	fields, err := validateMaterialText(rawIn, existing.AccessPolicy)
 	if err != nil {
+		return err
+	}
+	if err := h.ensureAccessPolicyAllowed(c, fields.AccessPolicy, existing.AccessPolicy); err != nil {
 		return err
 	}
 	hasNewFile := len(fileBytes) > 0
@@ -339,6 +384,7 @@ func (h *EventHandler) UpdateMaterial(c fiber.Ctx) error {
 		Title:        fields.Title,
 		Description:  fields.Description,
 		MaterialType: fields.MaterialType,
+		AccessPolicy: fields.AccessPolicy,
 		ExternalURL:  fields.ExternalURL,
 		SortOrder:    fields.SortOrder,
 	}

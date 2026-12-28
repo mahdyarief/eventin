@@ -35,6 +35,10 @@ func (r *EventSeriesRepository) IssueCertificates(ctx context.Context, seriesID 
 	}
 	defer tx.Rollback()
 
+	if _, err := lockSeriesForUpdate(ctx, tx, seriesID, nil); err != nil {
+		return models.IssueCertificatesResult{}, err
+	}
+
 	now := time.Now().UTC()
 	issuedCount := 0
 	skippedCount := 0
