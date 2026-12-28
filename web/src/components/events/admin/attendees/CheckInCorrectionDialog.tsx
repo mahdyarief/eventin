@@ -11,6 +11,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import type { CheckInCorrectionAction } from '@/lib/api/models/admin-event'
 import type { Attendee } from '@/lib/api/models/attendee'
 
@@ -65,21 +72,25 @@ export function CheckInCorrectionDialog({
         <div className="grid gap-3 py-2 text-sm">
           <label className="grid gap-1 font-medium">
             Tindakan
-            <select
+            <Select
               value={action}
-              onChange={(e) => {
-                setAction(e.target.value as CheckInCorrectionAction)
+              onValueChange={(value) => {
+                setAction(value as CheckInCorrectionAction)
                 setError('')
               }}
-              className="h-9 rounded-md border bg-background px-2.5 text-sm font-normal"
               disabled={pending}
             >
-              {attendee?.status === 'checked_in' && (
-                <option value="check_out">Catat check-out</option>
-              )}
-              <option value="undo">Undo check-in (batalkan kehadiran)</option>
-              <option value="correction">Koreksi data check-in (gerbang / status)</option>
-            </select>
+              <SelectTrigger className="font-normal">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {attendee?.status === 'checked_in' && (
+                  <SelectItem value="check_out">Catat check-out</SelectItem>
+                )}
+                <SelectItem value="undo">Undo check-in (batalkan kehadiran)</SelectItem>
+                <SelectItem value="correction">Koreksi data check-in (gerbang / status)</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
           {action !== 'undo' && (
             <label className="grid gap-1 font-medium">

@@ -1,8 +1,17 @@
 import { IconExternalLink } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { queries } from '@/lib/api/queries'
 import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
+
+const MANUAL_OPTION = '__manual__'
 
 interface SpeakerPickerProps {
   speakerId: string
@@ -16,11 +25,13 @@ export function SpeakerDirectoryPicker({ speakerId, onSelect }: SpeakerPickerPro
   if (speakers.length === 0) return null
 
   return (
-    <select
-      aria-label="Pilih dari direktori pemateri"
-      value={speakerId}
-      onChange={(e) => {
-        const nextId = e.target.value
+    <Select
+      value={speakerId || MANUAL_OPTION}
+      onValueChange={(nextId) => {
+        if (nextId === MANUAL_OPTION) {
+          onSelect('', undefined)
+          return
+        }
         const picked = speakers.find((item) => item.id === nextId)
         if (!picked) {
           onSelect('', undefined)
@@ -30,16 +41,21 @@ export function SpeakerDirectoryPicker({ speakerId, onSelect }: SpeakerPickerPro
         onSelect(picked.id, displayName)
       }}
     >
-      <option value="">Input manual / tanpa tautan direktori</option>
-      {speakers.map((item) => {
-        const label = [item.title.trim(), item.name.trim()].filter(Boolean).join(' ')
-        return (
-          <option key={item.id} value={item.id}>
-            {label}
-          </option>
-        )
-      })}
-    </select>
+      <SelectTrigger size="lg" aria-label="Pilih dari direktori pemateri">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={MANUAL_OPTION}>Input manual / tanpa tautan direktori</SelectItem>
+        {speakers.map((item) => {
+          const label = [item.title.trim(), item.name.trim()].filter(Boolean).join(' ')
+          return (
+            <SelectItem key={item.id} value={item.id}>
+              {label}
+            </SelectItem>
+          )
+        })}
+      </SelectContent>
+    </Select>
   )
 }
 
@@ -59,11 +75,13 @@ export function LocationDirectoryPicker({ locationId, onSelect }: LocationPicker
 
   return (
     <div className="grid gap-1.5">
-      <select
-        aria-label="Pilih dari direktori lokasi"
-        value={locationId}
-        onChange={(e) => {
-          const nextId = e.target.value
+      <Select
+        value={locationId || MANUAL_OPTION}
+        onValueChange={(nextId) => {
+          if (nextId === MANUAL_OPTION) {
+            onSelect('', undefined, undefined)
+            return
+          }
           const picked = locations.find((item) => item.id === nextId)
           if (!picked) {
             onSelect('', undefined, undefined)
@@ -72,13 +90,18 @@ export function LocationDirectoryPicker({ locationId, onSelect }: LocationPicker
           onSelect(picked.id, picked.name, picked.default_gate)
         }}
       >
-        <option value="">Input manual / tanpa tautan direktori</option>
-        {locations.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.name}
-          </option>
-        ))}
-      </select>
+        <SelectTrigger size="lg" aria-label="Pilih dari direktori lokasi">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={MANUAL_OPTION}>Input manual / tanpa tautan direktori</SelectItem>
+          {locations.map((item) => (
+            <SelectItem key={item.id} value={item.id}>
+              {item.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {hasSafeMap && selected && (
         <a
           href={selected.maps_url}
