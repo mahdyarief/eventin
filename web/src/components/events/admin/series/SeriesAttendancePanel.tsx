@@ -1,4 +1,4 @@
-import { IconAward, IconDownload } from '@tabler/icons-react'
+import { IconAlertTriangle, IconAward, IconDownload } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import type { EventSeries, SeriesAttendanceRow } from '@/lib/api/models/series'
 import { seriesQueries } from '@/lib/api/queries/series'
 
 import { openOrDownloadPdf } from '../download-blob'
+import { isStartedNotCompleted, safeFilePart } from './series-display'
 
 interface SeriesAttendancePanelProps {
   series: EventSeries
@@ -22,15 +23,6 @@ function attendanceRowKey(row: SeriesAttendanceRow) {
   return `${email}::${name}`
 }
 
-function safeFilePart(value: string, fallback: string) {
-  const cleaned = value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-  return cleaned || fallback
-}
-
 export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
   const attendanceQuery = useQuery(seriesQueries.attendance(series.id))
   const issueMut = useMutation(seriesQueries.issueCertificates())
@@ -38,6 +30,16 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
 
   const summary = attendanceQuery.data
   const rows = summary?.rows ?? []
+  const unfinishedCount = (series.events ?? []).filter(
+    (item) =>
+      item.status !== 'draft' &&
+      item.status !== 'cancelled' &&
+      !item.completed_at &&
+      item.status !== 'archived',
+  ).length
+  const startedUnfinishedCount = (series.events ?? []).filter((item) =>
+    isStartedNotCompleted(item),
+  ).length
 
   const handleIssue = () => {
     issueMut.mutate(series.id, {
@@ -71,8 +73,8 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
         <div className="min-w-0 flex-1 space-y-1">
           <CardTitle className="text-base">Rekap kehadiran & sertifikat</CardTitle>
           <CardDescription>
-            Dihitung lintas pertemuan (published/closed/archived) berdasarkan kombinasi email dan
-            nama peserta ter-normalisasi. Ambang kelulusan:{' '}
+            Dihitung lintas pertemuan (published/closed/archived) berdasarkan email dan nama
+            ternormalisasi. Ambang kelulusan:{' '}
             <strong className="tabular-nums">{series.certificate_threshold_percent}%</strong>
             {summary && summary.total_sessions > 0 ? (
               <>
@@ -103,6 +105,19 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
         </Button>
       </CardHeader>
       <CardContent className="space-y-4 p-5">
+        {unfinishedCount > 0 ? (
+          <div className="flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+            <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <p>
+              Jadwal belum final: masih ada{' '}
+              <strong className="tabular-nums">{unfinishedCount}</strong> pertemuan yang belum
+              ditandai selesai
+              {startedUnfinishedCount > 0 ? ` (${startedUnfinishedCount} sudah mulai)` : ''}.
+              Sertifikat yang sudah terbit tetap menggunakan snapshot saat penerbitan.
+            </p>
+          </div>
+        ) : null}
+
         {summary ? (
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-border bg-muted/20 p-3.5">
@@ -144,7 +159,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
         {!attendanceQuery.isLoading && rows.length > 0 ? (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full min-w-[640px] table-fixed text-sm">
-              <thead className="border-b border-border bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="border-b border-border bg-muted/40 text-left text-xs tracking-wide text-muted-foreground uppercase">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">Peserta</th>
                   <th className="w-[104px] px-3 py-2.5 text-right font-medium">Kehadiran</th>

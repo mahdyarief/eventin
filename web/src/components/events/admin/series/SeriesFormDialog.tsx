@@ -2,16 +2,15 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -31,6 +30,7 @@ interface SeriesFormDialogProps {
 
 export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormDialogProps) {
   const [certEnabled, setCertEnabled] = useState(series?.certificate_enabled ?? true)
+  const [isPublic, setIsPublic] = useState(series?.is_public ?? false)
   const [errorText, setErrorText] = useState('')
 
   const createMut = useMutation(seriesQueries.create())
@@ -63,6 +63,7 @@ export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormD
         title,
         slug: values.slug.trim(),
         description: values.description.trim(),
+        is_public: isPublic,
         certificate_threshold_percent: threshold,
         certificate_enabled: certEnabled,
         certificate_signer_name: values.certificate_signer_name.trim(),
@@ -95,14 +96,19 @@ export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormD
   )
 
   return (
-    <AlertDialog open={open} onOpenChange={(next: boolean) => !next && onClose()}>
-      <AlertDialogContent className="sm:max-w-lg">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{series ? 'Edit seri kajian' : 'Buat seri kajian'}</AlertDialogTitle>
-          <AlertDialogDescription>
-            Hubungkan beberapa pertemuan dan atur ambang kehadiran untuk penerbitan sertifikat.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
+    <Dialog
+      open={open}
+      onOpenChange={(next: boolean) => {
+        if (!next && !pending) onClose()
+      }}
+    >
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{series ? 'Edit seri kajian' : 'Buat seri kajian'}</DialogTitle>
+          <DialogDescription>
+            Atur metadata, visibilitas publik, dan ambang kehadiran untuk penerbitan sertifikat.
+          </DialogDescription>
+        </DialogHeader>
 
         <form onSubmit={form.onSubmit} className="space-y-4">
           <div className="space-y-1.5">
@@ -152,6 +158,16 @@ export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormD
 
           <div className="flex items-center justify-between rounded-md border px-3 py-2.5">
             <div>
+              <p className="text-sm font-medium">Tampilkan di halaman publik</p>
+              <p className="text-xs text-muted-foreground">
+                Seri yang diterbitkan dapat diakses di /s/{series?.slug || 'slug-seri'}.
+              </p>
+            </div>
+            <Switch checked={isPublic} onCheckedChange={setIsPublic} />
+          </div>
+
+          <div className="flex items-center justify-between rounded-md border px-3 py-2.5">
+            <div>
               <p className="text-sm font-medium">Aktifkan penerbitan sertifikat</p>
               <p className="text-xs text-muted-foreground">
                 Peserta yang memenuhi ambang kehadiran dapat memperoleh sertifikat PDF.
@@ -193,14 +209,16 @@ export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormD
 
           {errorText ? <p className="text-sm text-destructive">{errorText}</p> : null}
 
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={pending} onClick={onClose}>
+              Batal
+            </Button>
             <Button type="submit" disabled={pending}>
               {pending ? 'Menyimpan...' : 'Simpan'}
             </Button>
-          </AlertDialogFooter>
+          </DialogFooter>
         </form>
-      </AlertDialogContent>
-    </AlertDialog>
+      </DialogContent>
+    </Dialog>
   )
 }

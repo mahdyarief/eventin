@@ -20,7 +20,7 @@ type EventSeriesRepository struct {
 
 const eventSeriesColumns = `
 	s.id, s.created_at, s.updated_at, s.deleted_at,
-	s.slug, s.title, s.description,
+	s.slug, s.title, s.description, s.syllabus, s.is_public,
 	s.certificate_threshold_percent, s.certificate_enabled,
 	s.certificate_signer_name, s.certificate_signer_title, s.theme_color,
 	(SELECT count(*) FROM event_series_items i WHERE i.series_id = s.id) AS events_count,
@@ -30,7 +30,7 @@ func scanEventSeries(row rowScanner) (models.EventSeries, error) {
 	var s models.EventSeries
 	err := row.Scan(
 		&s.ID, &s.CreatedAt, &s.UpdatedAt, &s.DeletedAt,
-		&s.Slug, &s.Title, &s.Description,
+		&s.Slug, &s.Title, &s.Description, &s.Syllabus, &s.IsPublic,
 		&s.CertificateThresholdPercent, &s.CertificateEnabled,
 		&s.CertificateSignerName, &s.CertificateSignerTitle, &s.ThemeColor,
 		&s.EventsCount, &s.CertificatesCount,
@@ -41,7 +41,7 @@ func scanEventSeries(row rowScanner) (models.EventSeries, error) {
 func scanEventSeriesItem(row rowScanner) (models.EventSeriesItem, error) {
 	var item models.EventSeriesItem
 	err := row.Scan(
-		&item.SeriesID, &item.EventID, &item.Position,
+		&item.SeriesID, &item.EventID, &item.Position, &item.CompletedAt,
 		&item.Slug, &item.Title, &item.StartsAt, &item.Timezone, &item.Status,
 	)
 	return item, err
@@ -107,12 +107,12 @@ func (r *EventSeriesRepository) Get(ctx context.Context, id uuid.UUID) (models.E
 
 func (r *EventSeriesRepository) ListEvents(ctx context.Context, seriesID uuid.UUID) ([]models.EventSeriesItem, error) {
 	rows, err := r.queryContext(ctx, `
-		SELECT i.series_id, i.event_id, i.position,
+		SELECT i.series_id, i.event_id, i.position, i.completed_at,
 		       e.slug, e.title, e.starts_at, e.timezone, e.status
 		FROM event_series_items i
 		JOIN events e ON e.id = i.event_id
 		WHERE i.series_id = $1
-		ORDER BY i.position ASC, e.starts_at ASC`,
+		ORDER BY i.position ASC, i.event_id ASC`,
 		seriesID,
 	)
 	if err != nil {
@@ -124,11 +124,11 @@ func (r *EventSeriesRepository) ListEvents(ctx context.Context, seriesID uuid.UU
 func (r *EventSeriesRepository) Insert(ctx context.Context, s models.EventSeries) error {
 	_, err := r.execContext(ctx, `
 		INSERT INTO event_series (
-			id, slug, title, description,
+			id, slug, title, description, syllabus, is_public,
 			certificate_threshold_percent, certificate_enabled,
 			certificate_signer_name, certificate_signer_title, theme_color
-		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		s.ID, s.Slug, s.Title, s.Description,
+		) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+		s.ID, s.Slug, s.Title, s.Description, s.Syllabus, s.IsPublic,
 		s.CertificateThresholdPercent, s.CertificateEnabled,
 		s.CertificateSignerName, s.CertificateSignerTitle, s.ThemeColor,
 	)
@@ -141,14 +141,16 @@ func (r *EventSeriesRepository) Update(ctx context.Context, s models.EventSeries
 		SET slug = $2,
 		    title = $3,
 		    description = $4,
-		    certificate_threshold_percent = $5,
-		    certificate_enabled = $6,
-		    certificate_signer_name = $7,
-		    certificate_signer_title = $8,
-		    theme_color = $9,
+		    syllabus = $5,
+		    is_public = $6,
+		    certificate_threshold_percent = $7,
+		    certificate_enabled = $8,
+		    certificate_signer_name = $9,
+		    certificate_signer_title = $10,
+		    theme_color = $11,
 		    updated_at = now()
 		WHERE id = $1 AND deleted_at IS NULL`,
-		s.ID, s.Slug, s.Title, s.Description,
+		s.ID, s.Slug, s.Title, s.Description, s.Syllabus, s.IsPublic,
 		s.CertificateThresholdPercent, s.CertificateEnabled,
 		s.CertificateSignerName, s.CertificateSignerTitle, s.ThemeColor,
 	)
@@ -175,12 +177,35 @@ func (r *EventSeriesRepository) ListEventLinks(ctx context.Context) ([]models.Ev
 	})
 }
 
+// Delete soft-deletes a series when it has no certificates, completed sessions, or check-ins.
 func (r *EventSeriesRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+
+	if _, err := lockSeriesForUpdate(ctx, tx, id, nil); err != nil {
+		return err
+	}
+	var hasHistory bool
+	err = tx.QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM series_certificates WHERE series_id = $1)
+		    OR EXISTS (SELECT 1 FROM event_series_items WHERE series_id = $1 AND completed_at IS NOT NULL)
+		    OR EXISTS (
+		        SELECT 1
+		        FROM event_series_items i
+		        JOIN registrations r ON r.event_id = i.event_id
+		        JOIN tickets t ON t.registration_id = r.id
+		        JOIN checkins c ON c.ticket_id = t.id
+		        WHERE i.series_id = $1 AND c.status IN ('checked_in', 'checked_out')
+		    )`, id).Scan(&hasHistory)
+	if err != nil {
+		return err
+	}
+	if hasHistory {
+		return apperr.New(apperr.KindConflict, "Seri memiliki riwayat sertifikat, sesi selesai, atau check-in. Sembunyikan dari publik sebagai gantinya.")
+	}
 
 	res, err := tx.ExecContext(ctx, `
 		UPDATE event_series
@@ -202,37 +227,86 @@ func (r *EventSeriesRepository) Delete(ctx context.Context, id uuid.UUID) error 
 	return tx.Commit()
 }
 
-// SetEvents replaces the ordered events linked to a series inside one transaction.
-func (r *EventSeriesRepository) SetEvents(ctx context.Context, seriesID uuid.UUID, eventIDs []uuid.UUID) ([]models.EventSeriesItem, error) {
+// SetEvents synchronizes ordered events linked to a series inside one transaction,
+// preserving completed_at for retained events and rejecting removal of completed or checked-in events.
+func (r *EventSeriesRepository) SetEvents(ctx context.Context, seriesID uuid.UUID, eventIDs []uuid.UUID, expectedUpdatedAt *time.Time) ([]models.EventSeriesItem, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback()
 
-	var exists bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM event_series WHERE id = $1 AND deleted_at IS NULL)`, seriesID).Scan(&exists); err != nil {
-		return nil, err
-	}
-	if !exists {
-		return nil, apperr.New(apperr.KindNotFound, "seri kajian tidak ditemukan")
-	}
-
-	if _, err := tx.ExecContext(ctx, `DELETE FROM event_series_items WHERE series_id = $1`, seriesID); err != nil {
+	if _, err := lockSeriesForUpdate(ctx, tx, seriesID, expectedUpdatedAt); err != nil {
 		return nil, err
 	}
 
-	seen := make(map[uuid.UUID]struct{}, len(eventIDs))
-	pos := 1
-	for _, eventID := range eventIDs {
-		if _, dup := seen[eventID]; dup {
+	orderedIDs := dedupeUUIDs(eventIDs)
+	keepSet := make(map[uuid.UUID]struct{}, len(orderedIDs))
+	for _, id := range orderedIDs {
+		keepSet[id] = struct{}{}
+	}
+
+	existingRows, err := tx.QueryContext(ctx, `SELECT event_id, completed_at FROM event_series_items WHERE series_id = $1`, seriesID)
+	if err != nil {
+		return nil, err
+	}
+	removedIDs := make([]uuid.UUID, 0)
+	for existingRows.Next() {
+		var evID uuid.UUID
+		var completedAt *time.Time
+		if err := existingRows.Scan(&evID, &completedAt); err != nil {
+			existingRows.Close()
+			return nil, err
+		}
+		if _, keep := keepSet[evID]; keep {
 			continue
 		}
-		seen[eventID] = struct{}{}
+		if completedAt != nil {
+			existingRows.Close()
+			return nil, apperr.New(apperr.KindConflict, "Pertemuan yang sudah ditandai selesai tidak dapat dilepas dari seri.")
+		}
+		removedIDs = append(removedIDs, evID)
+	}
+	if err := existingRows.Err(); err != nil {
+		existingRows.Close()
+		return nil, err
+	}
+	existingRows.Close()
+
+	for _, evID := range removedIDs {
+		var hasCheckin bool
+		err := tx.QueryRowContext(ctx, `
+			SELECT EXISTS (
+				SELECT 1
+				FROM registrations r
+				JOIN tickets t ON t.registration_id = r.id
+				JOIN checkins c ON c.ticket_id = t.id
+				WHERE r.event_id = $1 AND c.status IN ('checked_in', 'checked_out')
+			)`, evID).Scan(&hasCheckin)
+		if err != nil {
+			return nil, err
+		}
+		if hasCheckin {
+			return nil, apperr.New(apperr.KindConflict, "Pertemuan yang memiliki riwayat check-in tidak dapat dilepas dari seri.")
+		}
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE event_materials
+			SET access_policy = 'attended', updated_at = clock_timestamp()
+			WHERE event_id = $1 AND access_policy <> 'attended'`, evID); err != nil {
+			return nil, err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM event_series_items WHERE series_id = $1 AND event_id = $2`, seriesID, evID); err != nil {
+			return nil, err
+		}
+	}
+
+	for idx, eventID := range orderedIDs {
 		_, err := tx.ExecContext(ctx, `
 			INSERT INTO event_series_items (series_id, event_id, position)
-			VALUES ($1, $2, $3)`,
-			seriesID, eventID, pos,
+			VALUES ($1, $2, $3)
+			ON CONFLICT (series_id, event_id)
+			DO UPDATE SET position = EXCLUDED.position`,
+			seriesID, eventID, idx+1,
 		)
 		if err != nil {
 			if mapped := translateUnique(err, "salah satu acara sudah terhubung ke seri lain"); mapped != err {
@@ -240,7 +314,6 @@ func (r *EventSeriesRepository) SetEvents(ctx context.Context, seriesID uuid.UUI
 			}
 			return nil, translateForeignKey(err, "acara tidak ditemukan")
 		}
-		pos++
 	}
 
 	if _, err := tx.ExecContext(ctx, `UPDATE event_series SET updated_at = now() WHERE id = $1`, seriesID); err != nil {
@@ -398,6 +471,7 @@ func (r *EventSeriesRepository) AttendanceSummary(ctx context.Context, seriesID 
 		LEFT JOIN checkins c ON c.ticket_id = t.id
 		WHERE i.series_id = $1
 		  AND e.status IN ('published', 'closed', 'archived')
+		  AND r.approval_status = 'approved'
 		  AND r.cancelled_at IS NULL
 		  AND t.revoked_at IS NULL
 		ORDER BY r.created_at ASC`,

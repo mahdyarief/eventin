@@ -13,9 +13,9 @@ export const memberQueries = {
       staleTime: 0,
       gcTime: 0,
     }),
-  replace: (slug: string) =>
+  replace: (slug: string, registrationId?: string) =>
     mutationOptions({
-      mutationFn: async () => (await memberServices.replace(slug)).data.data,
+      mutationFn: async () => (await memberServices.replace(slug, registrationId)).data.data,
       gcTime: 0,
     }),
 }

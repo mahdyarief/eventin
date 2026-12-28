@@ -32,7 +32,7 @@ func normalizeSeriesSlug(raw, title string) string {
 	return ticketpdf.SafeFilename(source, "seri-kajian")
 }
 
-func normalizeEventSeries(body dtos.EventSeriesBody) (models.EventSeries, error) {
+func normalizeEventSeries(body dtos.EventSeriesBody, existing *models.EventSeries) (models.EventSeries, error) {
 	title := strings.TrimSpace(body.Title)
 	if title == "" || len(title) > 250 {
 		return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "Judul seri kajian wajib diisi (maksimal 250 karakter).")
@@ -40,6 +40,21 @@ func normalizeEventSeries(body dtos.EventSeriesBody) (models.EventSeries, error)
 	desc := strings.TrimSpace(body.Description)
 	if len(desc) > 1000 {
 		return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "Deskripsi seri maksimal 1000 karakter.")
+	}
+	syllabus := ""
+	isPublic := false
+	if existing != nil {
+		syllabus = existing.Syllabus
+		isPublic = existing.IsPublic
+	}
+	if body.Syllabus != nil {
+		syllabus = strings.TrimSpace(*body.Syllabus)
+		if len([]rune(syllabus)) > models.MaxSeriesSyllabusLen {
+			return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "Silabus seri maksimal %d karakter.", models.MaxSeriesSyllabusLen)
+		}
+	}
+	if body.IsPublic != nil {
+		isPublic = *body.IsPublic
 	}
 	threshold := body.CertificateThresholdPercent
 	if threshold == 0 {
@@ -61,6 +76,8 @@ func normalizeEventSeries(body dtos.EventSeriesBody) (models.EventSeries, error)
 		Slug:                        normalizeSeriesSlug(body.Slug, title),
 		Title:                       title,
 		Description:                 desc,
+		Syllabus:                    syllabus,
+		IsPublic:                    isPublic,
 		CertificateThresholdPercent: threshold,
 		CertificateEnabled:          body.CertificateEnabled,
 		CertificateSignerName:       signerName,
@@ -105,7 +122,7 @@ func (h *seriesHandler) Create(c fiber.Ctx) error {
 	if err := lib.ValidateRequestBody(c, &body); err != nil {
 		return err
 	}
-	series, err := normalizeEventSeries(body)
+	series, err := normalizeEventSeries(body, nil)
 	if err != nil {
 		return err
 	}
@@ -127,13 +144,26 @@ func (h *seriesHandler) Update(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	existing, err := h.repo().Get(c.Context(), id)
+	if err != nil {
+		return err
+	}
 	var body dtos.EventSeriesBody
 	if err := lib.ValidateRequestBody(c, &body); err != nil {
 		return err
 	}
-	series, err := normalizeEventSeries(body)
+	series, err := normalizeEventSeries(body, &existing)
 	if err != nil {
 		return err
+	}
+	if series.IsPublic && !existing.IsPublic {
+		hasPrivate, err := h.repo().HasNonDraftPrivateEvent(c.Context(), id)
+		if err != nil {
+			return err
+		}
+		if hasPrivate {
+			return apperr.New(apperr.KindConflict, "Seri publik tidak boleh memuat pertemuan privat non-draf.")
+		}
 	}
 	series.ID = id
 	if err := h.repo().Update(c.Context(), series); err != nil {
@@ -177,11 +207,77 @@ func (h *seriesHandler) SetEvents(c fiber.Ctx) error {
 	if err := validateLinkSeriesEventsBody(body); err != nil {
 		return err
 	}
-	items, err := h.repo().SetEvents(c.Context(), id, body.EventIDs)
+	items, err := h.repo().SetEvents(c.Context(), id, body.EventIDs, body.ExpectedUpdatedAt)
 	if err != nil {
 		return err
 	}
 	return dtos.OK(c, items)
+}
+
+func (h *seriesHandler) SetEventCompletion(c fiber.Ctx) error {
+	seriesID, err := pathID(c, "series")
+	if err != nil {
+		return err
+	}
+	eventID, err := pathParamID(c, "event_id", "event")
+	if err != nil {
+		return err
+	}
+	var body dtos.UpdateSeriesEventCompletionBody
+	if err := readJSON(c, &body); err != nil {
+		return apperr.New(apperr.KindBadRequest, "Data penyelesaian pertemuan tidak valid.")
+	}
+	if err := h.repo().SetEventCompletion(c.Context(), seriesID, eventID, body.Completed, body.ExpectedUpdatedAt); err != nil {
+		return err
+	}
+	updated, err := h.repo().Get(c.Context(), seriesID)
+	if err != nil {
+		return err
+	}
+	return dtos.OK(c, updated)
+}
+
+func (h *seriesHandler) Matrix(c fiber.Ctx) error {
+	seriesID, err := pathID(c, "series")
+	if err != nil {
+		return err
+	}
+	var q dtos.SeriesMatrixQuery
+	if err := lib.ValidateRequestQuery(c, &q); err != nil {
+		return err
+	}
+	q.Clamp()
+
+	filter := repositories.MatrixFilter{
+		Search: q.Search,
+		Status: strings.TrimSpace(q.Status),
+		Limit:  q.Limit,
+		Offset: q.Offset,
+	}
+	if rawEventID := strings.TrimSpace(q.EventID); rawEventID != "" {
+		parsed, err := uuid.Parse(rawEventID)
+		if err != nil || parsed == uuid.Nil {
+			return apperr.New(apperr.KindBadRequest, "ID pertemuan tidak valid.")
+		}
+		filter.EventID = &parsed
+	}
+	matrix, err := h.repo().Matrix(c.Context(), seriesID, filter)
+	if err != nil {
+		return err
+	}
+	return dtos.Get(c, matrix)
+}
+
+func (h *seriesHandler) ListMaterials(c fiber.Ctx) error {
+	seriesID, err := pathID(c, "series")
+	if err != nil {
+		return err
+	}
+	resp, err := h.repo().ListMaterials(c.Context(), seriesID)
+	if err != nil {
+		return err
+	}
+	return dtos.Get(c, resp)
 }
 
 func (h *seriesHandler) Attendance(c fiber.Ctx) error {

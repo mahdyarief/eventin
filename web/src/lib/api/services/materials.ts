@@ -13,12 +13,16 @@ function toRequestBody(payload: EventMaterialPayload): FormData | Record<string,
       material_type: payload.material_type,
       external_url: payload.external_url,
       sort_order: payload.sort_order,
+      ...(payload.access_policy ? { access_policy: payload.access_policy } : {}),
     }
   }
   const form = new FormData()
   form.append('title', payload.title)
   form.append('description', payload.description)
   form.append('material_type', payload.material_type)
+  if (payload.access_policy) {
+    form.append('access_policy', payload.access_policy)
+  }
   form.append('external_url', '')
   form.append('sort_order', String(payload.sort_order))
   form.append('file', payload.file)

@@ -2,7 +2,13 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
-import type { EventSeriesFormDto } from '../dtos/series'
+import type {
+  EventSeriesFormDto,
+  SeriesEventCompletionDto,
+  SeriesMatrixParams,
+  SeriesRecurrenceCommitDto,
+  SeriesRecurrenceRequestDto,
+} from '../dtos/series'
 import { services } from '../services'
 
 export const SERIES_QUERY_KEY = 'event-series'
@@ -30,6 +36,24 @@ export const seriesQueries = {
       enabled: Boolean(id),
       queryFn: async () => {
         const res = await services.series.get(id)
+        return res.data.data
+      },
+    }),
+  matrix: (id: string, params?: SeriesMatrixParams) =>
+    queryOptions({
+      queryKey: [SERIES_QUERY_KEY, 'matrix', id, params],
+      enabled: Boolean(id),
+      queryFn: async () => {
+        const res = await services.series.matrix(id, params)
+        return res.data.data
+      },
+    }),
+  materials: (id: string) =>
+    queryOptions({
+      queryKey: [SERIES_QUERY_KEY, 'materials', id],
+      enabled: Boolean(id),
+      queryFn: async () => {
+        const res = await services.series.materials(id)
         return res.data.data
       },
     }),
@@ -80,12 +104,68 @@ export const seriesQueries = {
   setEvents: () => {
     const qc = getQueryClient()
     return mutationOptions({
-      mutationFn: async ({ id, eventIds }: { id: string; eventIds: string[] }) => {
-        const res = await services.series.setEvents(id, eventIds)
+      mutationFn: async ({
+        id,
+        eventIds,
+        expectedUpdatedAt,
+      }: {
+        id: string
+        eventIds: string[]
+        expectedUpdatedAt?: string
+      }) => {
+        const res = await services.series.setEvents(id, eventIds, expectedUpdatedAt)
         return res.data.data
       },
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: [SERIES_QUERY_KEY] })
+      },
+    })
+  },
+  setEventCompletion: () => {
+    const qc = getQueryClient()
+    return mutationOptions({
+      mutationFn: async ({
+        id,
+        eventId,
+        body,
+      }: {
+        id: string
+        eventId: string
+        body: SeriesEventCompletionDto
+      }) => {
+        const res = await services.series.setEventCompletion(id, eventId, body)
+        return res.data.data
+      },
+      onSuccess: () => {
+        qc.invalidateQueries({ queryKey: [SERIES_QUERY_KEY] })
+      },
+    })
+  },
+  previewRecurrences: () =>
+    mutationOptions({
+      mutationFn: async ({ id, body }: { id: string; body: SeriesRecurrenceRequestDto }) => {
+        const res = await services.series.previewRecurrences(id, body)
+        return res.data.data
+      },
+    }),
+  commitRecurrences: () => {
+    const qc = getQueryClient()
+    return mutationOptions({
+      mutationFn: async ({
+        id,
+        body,
+        idempotencyKey,
+      }: {
+        id: string
+        body: SeriesRecurrenceCommitDto
+        idempotencyKey: string
+      }) => {
+        const res = await services.series.commitRecurrences(id, body, idempotencyKey)
+        return res.data.data
+      },
+      onSuccess: () => {
+        qc.invalidateQueries({ queryKey: [SERIES_QUERY_KEY] })
+        qc.invalidateQueries({ queryKey: ['admin-events'] })
       },
     })
   },

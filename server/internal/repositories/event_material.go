@@ -12,14 +12,14 @@ import (
 )
 
 const eventMaterialSelect = `
-	SELECT id, event_id, title, description, material_type, external_url,
+	SELECT id, event_id, title, description, material_type, access_policy, external_url,
 	       file_name, original_name, file_size, sort_order, created_at, updated_at
 	FROM event_materials`
 
 func scanEventMaterial(row rowScanner) (models.EventMaterial, error) {
 	var m models.EventMaterial
 	err := row.Scan(
-		&m.ID, &m.EventID, &m.Title, &m.Description, &m.MaterialType, &m.ExternalURL,
+		&m.ID, &m.EventID, &m.Title, &m.Description, &m.MaterialType, &m.AccessPolicy, &m.ExternalURL,
 		&m.FileName, &m.OriginalName, &m.FileSize, &m.SortOrder, &m.CreatedAt, &m.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -46,15 +46,19 @@ func (r *EventRepository) GetMaterial(ctx context.Context, eventID, materialID u
 }
 
 func (r *EventRepository) CreateMaterial(ctx context.Context, eventID uuid.UUID, m models.EventMaterial) (models.EventMaterial, error) {
+	policy := m.AccessPolicy
+	if policy == "" {
+		policy = models.MaterialAccessAttended
+	}
 	row := r.queryRowContext(ctx, `
 		INSERT INTO event_materials (
-			event_id, title, description, material_type, external_url,
+			event_id, title, description, material_type, access_policy, external_url,
 			file_name, original_name, file_size, sort_order
 		)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-		RETURNING id, event_id, title, description, material_type, external_url,
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		RETURNING id, event_id, title, description, material_type, access_policy, external_url,
 		          file_name, original_name, file_size, sort_order, created_at, updated_at`,
-		eventID, m.Title, m.Description, m.MaterialType, m.ExternalURL,
+		eventID, m.Title, m.Description, m.MaterialType, policy, m.ExternalURL,
 		m.FileName, m.OriginalName, m.FileSize, m.SortOrder,
 	)
 	return scanEventMaterial(row)
@@ -80,21 +84,26 @@ func (r *EventRepository) UpdateMaterial(ctx context.Context, eventID, materialI
 		return models.EventMaterial{}, "", err
 	}
 
+	policy := m.AccessPolicy
+	if policy == "" {
+		policy = models.MaterialAccessAttended
+	}
 	row := tx.QueryRowContext(ctx, `
 		UPDATE event_materials
 		SET title = $3,
 		    description = $4,
 		    material_type = $5,
-		    external_url = $6,
-		    file_name = $7,
-		    original_name = $8,
-		    file_size = $9,
-		    sort_order = $10,
+		    access_policy = $6,
+		    external_url = $7,
+		    file_name = $8,
+		    original_name = $9,
+		    file_size = $10,
+		    sort_order = $11,
 		    updated_at = clock_timestamp()
 		WHERE event_id = $1 AND id = $2
-		RETURNING id, event_id, title, description, material_type, external_url,
+		RETURNING id, event_id, title, description, material_type, access_policy, external_url,
 		          file_name, original_name, file_size, sort_order, created_at, updated_at`,
-		eventID, materialID, m.Title, m.Description, m.MaterialType, m.ExternalURL,
+		eventID, materialID, m.Title, m.Description, m.MaterialType, policy, m.ExternalURL,
 		m.FileName, m.OriginalName, m.FileSize, m.SortOrder,
 	)
 	updated, err := scanEventMaterial(row)
