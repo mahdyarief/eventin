@@ -54,7 +54,7 @@ func (h *webhookHandler) Create(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return dtos.Created(c, dtos.WebhookCreated{Webhook: hook, Secret: secret}, "webhook created; store the secret now, it is not shown again")
+	return dtos.Created(c, webhookCreated{Webhook: hook, Secret: secret}, "webhook created; store the secret now, it is not shown again")
 }
 
 // Update answers PATCH /admin/webhooks/:id.
@@ -111,4 +111,10 @@ func applyWebhookPatch(hook *models.Webhook, body dtos.WebhookPatchBody) {
 	if body.Active != nil {
 		hook.Active = *body.Active
 	}
+}
+
+// webhookCreated is the only response that carries the signing secret.
+type webhookCreated struct {
+	models.Webhook
+	Secret string `json:"secret"`
 }

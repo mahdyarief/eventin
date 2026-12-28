@@ -59,10 +59,16 @@ func (h *apiKeyHandler) Create(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return dtos.Created(c, dtos.APIKeyCreated{APIKey: key, Key: generated.Raw}, "api key created; store it now, it is not shown again")
+	return dtos.Created(c, apiKeyCreated{APIKey: key, Key: generated.Raw}, "api key created; store it now, it is not shown again")
 }
 
 // Revoke answers DELETE /admin/api-keys/:id; the row stays for the record.
 func (h *apiKeyHandler) Revoke(c fiber.Ctx) error {
 	return mutateByID(c, "api key", h.repo().Revoke, "api key revoked")
+}
+
+// apiKeyCreated is the only response that carries the raw key.
+type apiKeyCreated struct {
+	models.APIKey
+	Key string `json:"key"`
 }

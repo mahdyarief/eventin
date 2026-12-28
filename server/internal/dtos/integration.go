@@ -6,7 +6,6 @@ import (
 
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/validator"
-	"eventin/internal/models"
 )
 
 const (
@@ -43,12 +42,6 @@ func (dto APIKeyCreateBody) Validate(v *validator.MapValidator) {
 	v.Field("scopes").Required()
 }
 
-// APIKeyCreated is the only response that carries the raw key.
-type APIKeyCreated struct {
-	models.APIKey
-	Key string `json:"key"`
-}
-
 // WebhookCreateBody registers an outgoing webhook; it starts active.
 type WebhookCreateBody struct {
 	Name   string   `json:"name"`
@@ -60,12 +53,6 @@ func (dto WebhookCreateBody) Validate(v *validator.MapValidator) {
 	v.Field("name").Required().String().MaxLen(maxIntegrationNameLen)
 	v.Field("url").Required().String().MaxLen(maxWebhookURLLen)
 	v.Field("events").Required()
-}
-
-// WebhookCreated is the only response that carries the signing secret.
-type WebhookCreated struct {
-	models.Webhook
-	Secret string `json:"secret"`
 }
 
 // WebhookPatchBody changes a webhook; absent fields stay as they are.
