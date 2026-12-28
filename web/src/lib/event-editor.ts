@@ -41,6 +41,7 @@ export interface EventExtras {
   maxTicketsPerContact: string
   waitlistOfferHours: string
   isPrivate: boolean
+  isSeries: boolean
   requireApproval: boolean
   allowReentry: boolean
   consumptionEnabled: boolean
@@ -115,6 +116,7 @@ export function initialEventSnapshot(event?: ManagedEvent): EventFormSnapshot {
       maxTicketsPerContact: String(event?.max_tickets_per_contact ?? 4),
       waitlistOfferHours: String(event?.waitlist_offer_hours ?? 24),
       isPrivate: Boolean(event?.is_private),
+      isSeries: Boolean(event?.is_series),
       requireApproval: Boolean(event?.require_approval),
       allowReentry: Boolean(event?.allow_reentry),
       consumptionEnabled: Boolean(event?.consumption_enabled),
@@ -228,6 +230,7 @@ export function buildEventPayload(
       max_tickets_per_contact: extras.allowFamily ? Number(extras.maxTicketsPerContact) : 1,
       waitlist_offer_hours: Number(extras.waitlistOfferHours || 24),
       is_private: extras.isPrivate,
+      is_series: extras.isSeries,
       require_approval: extras.requireApproval,
       allow_reentry: extras.allowReentry,
       consumption_enabled: extras.consumptionEnabled,

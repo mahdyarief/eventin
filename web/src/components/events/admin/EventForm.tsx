@@ -331,11 +331,13 @@ export default function EventForm({ event, draft, onSnapshotChange, onSaved }: E
             allowFamily={extras.allowFamily}
             maxTicketsPerContact={extras.maxTicketsPerContact}
             isPrivate={extras.isPrivate}
+            isSeries={extras.isSeries}
             requireApproval={extras.requireApproval}
             allowReentry={extras.allowReentry}
             onAllowFamilyChange={set('allowFamily')}
             onMaxTicketsChange={set('maxTicketsPerContact')}
             onIsPrivateChange={set('isPrivate')}
+            onIsSeriesChange={set('isSeries')}
             onRequireApprovalChange={set('requireApproval')}
             onAllowReentryChange={set('allowReentry')}
           />
