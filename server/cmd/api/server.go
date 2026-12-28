@@ -25,6 +25,7 @@ import (
 	"eventin/internal/app"
 	"eventin/internal/lib/emailqueue"
 	"eventin/internal/middlewares"
+	"eventin/internal/models"
 	"eventin/internal/repositories"
 	"eventin/internal/web"
 )
@@ -121,7 +122,10 @@ func newServer(app *app.Application) (*fiber.App, error) {
 
 	// The SPA is registered after the API so it only ever answers routes the
 	// router did not match. A binary built without the web bundle still runs.
-	spa, err := web.Handler()
+	spa, err := web.Handler(app.Config.TicketOrigin(), spaPageSource{
+		events: &app.Repositories.Event,
+		series: &repositories.PublicSeriesRepository{BaseRepository: repositories.BaseRepository{DB: app.DB}},
+	})
 	if err != nil {
 		if !errors.Is(err, web.ErrNoBuild) {
 			return nil, err
@@ -132,6 +136,20 @@ func newServer(app *app.Application) (*fiber.App, error) {
 	}
 
 	return server, nil
+}
+
+// spaPageSource gives the SPA head the same visibility rules as the public API.
+type spaPageSource struct {
+	events *repositories.EventRepository
+	series *repositories.PublicSeriesRepository
+}
+
+func (s spaPageSource) PublicEvent(ctx context.Context, slug string) (models.Event, error) {
+	return s.events.Public(ctx, slug)
+}
+
+func (s spaPageSource) PublicSeries(ctx context.Context, slug string) (models.PublicSeriesDetail, error) {
+	return s.series.GetPublicBySlug(ctx, slug)
 }
 
 type emailJobStoreAdapter struct {

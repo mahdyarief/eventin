@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
@@ -14,26 +13,17 @@ import (
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/eventcustom"
 	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
 const (
-	maxBannerBytes  = 3 * 1024 * 1024 // 3 MiB, fits within Fiber's 4 MiB BodyLimit with multipart overhead
-	bannerURLPrefix = "/api/v1/media/events/"
+	maxBannerBytes = 3 * 1024 * 1024 // 3 MiB, fits within Fiber's 4 MiB BodyLimit with multipart overhead
 )
 
-var bannerFilenamePattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$`)
-
-func bannerURL(filename string) string {
-	if filename == "" || !bannerFilenamePattern.MatchString(filename) {
-		return ""
-	}
-	return bannerURLPrefix + filename
-}
-
 func decorateEvent(e *models.Event) {
-	e.BannerURL = bannerURL(e.BannerFile)
+	e.BannerURL = eventcustom.BannerURL(e.BannerFile)
 	e.ConversionRate = calculateConversionRate(e.Registered, e.PageViews)
 }
 
@@ -116,7 +106,7 @@ func writeBannerFile(dir, filename string, raw []byte) error {
 }
 
 func removeBannerFile(dir, filename string) {
-	if !bannerFilenamePattern.MatchString(filename) {
+	if !eventcustom.BannerFilenamePattern.MatchString(filename) {
 		return
 	}
 	_ = os.Remove(filepath.Join(dir, filename))
@@ -188,7 +178,7 @@ func (h *EventHandler) DeleteBanner(c fiber.Ctx) error {
 
 func (h *EventHandler) ServeBanner(c fiber.Ctx) error {
 	filename := c.Params("filename")
-	if !bannerFilenamePattern.MatchString(filename) {
+	if !eventcustom.BannerFilenamePattern.MatchString(filename) {
 		return apperr.New(apperr.KindNotFound, "Gambar tidak ditemukan.")
 	}
 	fullPath := filepath.Join(h.bannerDir(), filename)

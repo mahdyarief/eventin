@@ -25,16 +25,25 @@ var ErrNoBuild = errors.New("web: no embedded build, run `make build-web` before
 
 // Handler serves the embedded SPA. It is meant to be registered after the API
 // routes: anything the router already matched never reaches it, and every other
-// GET is a client-side route that needs the shell.
-func Handler() (fiber.Handler, error) {
+// GET is a client-side route that needs the shell. origin is the trusted public
+// web origin used for canonical and Open Graph URLs.
+func Handler(origin string, source PageSource) (fiber.Handler, error) {
 	dist, err := fs.Sub(assets, "dist")
 	if err != nil {
 		return nil, fmt.Errorf("web: open embedded dist: %w", err)
 	}
+	return newHandler(dist, metaResolver{origin: strings.TrimSuffix(origin, "/"), source: source})
+}
 
+func newHandler(dist fs.FS, meta metaResolver) (fiber.Handler, error) {
 	index, err := fs.ReadFile(dist, indexFile)
 	if err != nil {
 		return nil, ErrNoBuild
+	}
+
+	shell := func(c fiber.Ctx, urlPath string) error {
+		m := meta.resolve(c.Context(), urlPath)
+		return c.Status(m.status).Type("html").Send(renderHead(index, m))
 	}
 
 	return func(c fiber.Ctx) error {
@@ -49,12 +58,12 @@ func Handler() (fiber.Handler, error) {
 		}
 
 		name := strings.TrimPrefix(path.Clean("/"+c.Path()), "/")
-		if name == "" || name == "." {
-			return c.Type("html").Send(index)
+		if name == "" || name == "." || name == indexFile {
+			return shell(c, "/")
 		}
 
 		if _, err := fs.Stat(dist, name); err != nil {
-			return c.Type("html").Send(index)
+			return shell(c, "/"+name)
 		}
 
 		return c.SendFile(name, fiber.SendFile{FS: dist, CacheDuration: -1})

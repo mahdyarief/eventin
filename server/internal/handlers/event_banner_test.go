@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"eventin/internal/lib/eventcustom"
 )
 
 func TestDetectBannerType(t *testing.T) {
@@ -45,7 +47,7 @@ func TestBannerURL(t *testing.T) {
 		file string
 		want string
 	}{
-		{"valid webp", valid, bannerURLPrefix + valid},
+		{"valid webp", valid, eventcustom.BannerURLPrefix + valid},
 		{"empty", "", ""},
 		{"traversal rejected", "../" + valid, ""},
 		{"svg ext rejected", strings.Replace(valid, ".webp", ".svg", 1), ""},
@@ -53,8 +55,8 @@ func TestBannerURL(t *testing.T) {
 		{"arbitrary filename rejected", "poster.png", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := bannerURL(tc.file); got != tc.want {
-				t.Fatalf("bannerURL(%q) = %q, want %q", tc.file, got, tc.want)
+			if got := eventcustom.BannerURL(tc.file); got != tc.want {
+				t.Fatalf("eventcustom.BannerURL(%q) = %q, want %q", tc.file, got, tc.want)
 			}
 		})
 	}
