@@ -3,9 +3,11 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-@custom-variant dark (&:is(.dark *));
+/* .light-scope (PublicShell) keeps the light palette even when <html> is .dark. */
+@custom-variant dark (&:is(.dark *):not(.light-scope, .light-scope *));
 
-:root {
+:root,
+.light-scope {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -127,7 +129,8 @@
 }
 
 /* Brand palette — applied via <html data-theme="forest-amber"> in index.html */
-[data-theme='forest-amber'] {
+[data-theme='forest-amber'],
+[data-theme='forest-amber'] .light-scope {
   --primary: #1c6b45;
   --primary-foreground: oklch(0.985 0 0);
   --ring: #2e9663;
