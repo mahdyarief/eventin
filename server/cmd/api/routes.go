@@ -188,6 +188,7 @@ func routes(r *fiber.App, app *app.Application) {
 
 	series := v1.Group("/series", m.Authorization, m.SuperUser)
 	series.Get("/", h.Series.List)
+	series.Get("/event-links", h.Series.ListEventLinks)
 	series.Get("/:id", h.Series.Get)
 	series.Post("/", idempotent, h.Series.Create)
 	series.Put("/:id", idempotent, h.Series.Update)

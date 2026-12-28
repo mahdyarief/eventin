@@ -5,6 +5,8 @@ import type { EventSeriesFormDto } from '../dtos/series'
 import type {
   EventSeries,
   EventSeriesItem,
+  EventSeriesLink,
+  IssueCertificatesResult,
   SeriesAttendanceSummary,
   SeriesCertificate,
 } from '../models/series'
@@ -14,6 +16,7 @@ const base = '/api/v1/series'
 export const seriesServices = {
   list: (params?: { search?: string; limit?: number; offset?: number }) =>
     api.get<ApiListResponse<EventSeries>>(base, { params }),
+  eventLinks: () => api.get<ApiItemResponse<EventSeriesLink[]>>(`${base}/event-links`),
   get: (id: string) => api.get<ApiItemResponse<EventSeries>>(`${base}/${id}`),
   create: (body: EventSeriesFormDto) => api.post<ApiItemResponse<EventSeries>>(base, body),
   update: (id: string, body: EventSeriesFormDto) =>
@@ -28,7 +31,11 @@ export const seriesServices = {
   listCertificates: (id: string) =>
     api.get<ApiItemResponse<SeriesCertificate[]>>(`${base}/${id}/certificates`),
   issueCertificates: (id: string) =>
-    api.post<ApiItemResponse<SeriesCertificate[]>>(`${base}/${id}/certificates/issue`),
+    api.post<ApiItemResponse<IssueCertificatesResult>>(`${base}/${id}/certificates/issue`),
+  certificatePdf: (seriesId: string, certificateId: string) =>
+    api.get<Blob>(`${base}/${seriesId}/certificates/${certificateId}/pdf`, {
+      responseType: 'blob',
+    }),
   certificatePdfUrl: (seriesId: string, certificateId: string) =>
     `${base}/${seriesId}/certificates/${certificateId}/pdf`,
 }

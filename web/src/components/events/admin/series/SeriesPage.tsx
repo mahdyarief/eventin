@@ -27,7 +27,8 @@ export function SeriesPage() {
   const detailQuery = useQuery(seriesQueries.detail(activeId))
   const deleteMut = useMutation(seriesQueries.delete())
 
-  const activeSeries = detailQuery.data ?? items.find((item) => item.id === activeId) ?? null
+  const detailSeries = detailQuery.data ?? null
+  const activeSeries = detailSeries ?? items.find((item) => item.id === activeId) ?? null
 
   const openCreate = () => {
     setEditing(null)
@@ -59,7 +60,7 @@ export function SeriesPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Kajian berseri & sertifikat</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Kelompokkan pertemuan berseri, pantau kehadiran lintas acara, dan terbitkan sertifikat
-            PDF otomatis.
+            PDF secara manual.
           </p>
         </div>
         <Button className="shrink-0" onClick={openCreate}>
@@ -171,7 +172,33 @@ export function SeriesPage() {
                   <SeriesAttendancePanel series={activeSeries} />
                 </TabsContent>
                 <TabsContent value="events">
-                  <SeriesEventsPanel series={activeSeries} />
+                  {detailQuery.isLoading ? (
+                    <Card>
+                      <CardContent className="py-10 text-center text-sm text-muted-foreground">
+                        Memuat detail pertemuan seri...
+                      </CardContent>
+                    </Card>
+                  ) : null}
+                  {!detailQuery.isLoading && (detailQuery.isError || !detailSeries) ? (
+                    <Card>
+                      <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                        <p className="text-sm text-destructive">
+                          Gagal memuat detail pertemuan seri. Penyimpanan dinonaktifkan agar relasi
+                          acara tidak tertimpa.
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void detailQuery.refetch()}
+                        >
+                          Coba lagi
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  ) : null}
+                  {!detailQuery.isLoading && !detailQuery.isError && detailSeries ? (
+                    <SeriesEventsPanel series={detailSeries} />
+                  ) : null}
                 </TabsContent>
               </Tabs>
             </>

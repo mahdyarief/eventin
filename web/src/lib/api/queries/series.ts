@@ -16,6 +16,14 @@ export const seriesQueries = {
         return res.data
       },
     }),
+  eventLinks: () =>
+    queryOptions({
+      queryKey: [SERIES_QUERY_KEY, 'event-links'],
+      queryFn: async () => {
+        const res = await services.series.eventLinks()
+        return res.data.data ?? []
+      },
+    }),
   detail: (id: string) =>
     queryOptions({
       queryKey: [SERIES_QUERY_KEY, 'detail', id],
@@ -81,6 +89,8 @@ export const seriesQueries = {
       },
     })
   },
+  certificatePdf: async (seriesId: string, certificateId: string) =>
+    (await services.series.certificatePdf(seriesId, certificateId)).data,
   certificatePdfUrl: (seriesId: string, certificateId: string) =>
     services.series.certificatePdfUrl(seriesId, certificateId),
   issueCertificates: () => {

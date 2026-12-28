@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventSeries } from '@/lib/api/models/series'
+import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { seriesQueries } from '@/lib/api/queries/series'
 
@@ -25,18 +26,52 @@ interface SeriesEventsPanelProps {
 }
 
 export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
-  const eventsQuery = useQuery(adminEventQueries.list())
+  const profileQuery = useQuery(queries.auth.profile())
+  const user = profileQuery.data?.data
+  const eventsQuery = useQuery(adminEventQueries.list(user?.id))
+  const eventLinksQuery = useQuery(seriesQueries.eventLinks())
   const setEventsMut = useMutation(seriesQueries.setEvents())
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
+  const detailLoaded = Array.isArray(series.events)
+  const initialIds = useMemo(
+    () => (series.events ?? []).map((item) => item.event_id),
+    [series.events],
+  )
+
   useEffect(() => {
-    setSelectedIds((series.events ?? []).map((item) => item.event_id))
-  }, [series.id, series.events])
+    if (!detailLoaded) return
+    setSelectedIds(initialIds)
+  }, [series.id, detailLoaded, initialIds])
 
   const allEvents = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data])
   const eventMap = useMemo(() => new Map(allEvents.map((ev) => [ev.id, ev])), [allEvents])
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
-  const availableEvents = allEvents.filter((ev) => !selectedSet.has(ev.id))
+  const ownerByEventId = useMemo(() => {
+    const map = new Map<string, { seriesId: string; seriesTitle: string }>()
+    for (const link of eventLinksQuery.data ?? []) {
+      map.set(link.event_id, { seriesId: link.series_id, seriesTitle: link.series_title })
+    }
+    return map
+  }, [eventLinksQuery.data])
+
+  const availableEvents = useMemo(
+    () => allEvents.filter((ev) => !selectedSet.has(ev.id)),
+    [allEvents, selectedSet],
+  )
+  const freeAvailableCount = useMemo(
+    () =>
+      availableEvents.filter((ev) => {
+        const owner = ownerByEventId.get(ev.id)
+        return !owner || owner.seriesId === series.id
+      }).length,
+    [availableEvents, ownerByEventId, series.id],
+  )
+
+  const hasChanges =
+    detailLoaded &&
+    (selectedIds.length !== initialIds.length ||
+      selectedIds.some((id, index) => id !== initialIds[index]))
 
   const move = (index: number, delta: number) => {
     const target = index + delta
@@ -48,14 +83,37 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   }
 
   const remove = (id: string) => {
+    if (
+      selectedIds.length === 1 &&
+      !window.confirm(
+        'Ini adalah acara terakhir di seri ini. Yakin ingin melepasnya? Setelah disimpan, seri tidak memiliki pertemuan terhubung.',
+      )
+    ) {
+      return
+    }
     setSelectedIds((prev) => prev.filter((item) => item !== id))
   }
 
   const add = (id: string) => {
+    const owner = ownerByEventId.get(id)
+    if (owner && owner.seriesId !== series.id) {
+      toast.error(`Acara ini sudah terhubung ke seri "${owner.seriesTitle}".`)
+      return
+    }
     setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
   }
 
   const handleSave = () => {
+    if (!detailLoaded || !hasChanges) return
+    if (
+      initialIds.length > 0 &&
+      selectedIds.length === 0 &&
+      !window.confirm(
+        `Anda akan melepas semua (${initialIds.length}) acara dari seri "${series.title}". Lanjutkan?`,
+      )
+    ) {
+      return
+    }
     setEventsMut.mutate(
       { id: series.id, eventIds: selectedIds },
       {
@@ -63,6 +121,14 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
         onError: (err) => toast.error(axiosErrorMessage(err)),
       },
     )
+  }
+
+  const pickerLoading = profileQuery.isLoading || eventsQuery.isLoading || eventLinksQuery.isLoading
+  const pickerError = profileQuery.isError || eventsQuery.isError || eventLinksQuery.isError
+  const retryPicker = () => {
+    if (profileQuery.isError) void profileQuery.refetch()
+    if (eventsQuery.isError) void eventsQuery.refetch()
+    if (eventLinksQuery.isError) void eventLinksQuery.refetch()
   }
 
   return (
@@ -79,7 +145,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
           size="sm"
           className="shrink-0"
           onClick={handleSave}
-          disabled={setEventsMut.isPending}
+          disabled={setEventsMut.isPending || !detailLoaded || !hasChanges}
         >
           {setEventsMut.isPending ? 'Menyimpan...' : 'Simpan urutan'}
         </Button>
@@ -152,27 +218,70 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
 
         <div className="space-y-2 border-t pt-4">
           <p className="text-sm font-medium">Tambahkan acara ke seri</p>
-          {availableEvents.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Semua acara sudah dipilih.</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {availableEvents.map((ev) => (
-                <div
-                  key={ev.id}
-                  className="flex items-center justify-between gap-2 rounded-md border bg-muted/20 px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{ev.title}</p>
-                    <p className="text-xs text-muted-foreground">{ev.status}</p>
-                  </div>
-                  <Button size="sm" variant="outline" onClick={() => add(ev.id)}>
-                    <IconPlus className="mr-1 size-3.5" />
-                    Tambah
-                  </Button>
-                </div>
-              ))}
+          {pickerLoading ? (
+            <p className="text-xs text-muted-foreground">Memuat daftar acara...</p>
+          ) : null}
+          {!pickerLoading && pickerError ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2">
+              <p className="text-xs text-destructive">
+                Gagal memuat daftar acara atau kepemilikan seri.
+              </p>
+              <Button size="sm" variant="outline" onClick={retryPicker}>
+                Coba lagi
+              </Button>
             </div>
-          )}
+          ) : null}
+          {!pickerLoading && !pickerError && allEvents.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              Belum ada acara yang tersedia. Buat acara terlebih dahulu dari menu Acara.
+            </p>
+          ) : null}
+          {!pickerLoading &&
+          !pickerError &&
+          allEvents.length > 0 &&
+          availableEvents.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Semua acara sudah dipilih.</p>
+          ) : null}
+          {!pickerLoading && !pickerError && allEvents.length > 0 && availableEvents.length > 0 ? (
+            <div className="space-y-2">
+              {freeAvailableCount === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Tidak ada acara bebas tersisa; semua acara lain sudah terhubung ke seri lain.
+                </p>
+              ) : null}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {availableEvents.map((ev) => {
+                  const owner = ownerByEventId.get(ev.id)
+                  const ownedByOther = Boolean(owner && owner.seriesId !== series.id)
+                  return (
+                    <div
+                      key={ev.id}
+                      className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 ${
+                        ownedByOther ? 'bg-muted/40 opacity-75' : 'bg-muted/20'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">{ev.title}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {ev.status}
+                          {ownedByOther ? ` · Milik seri "${owner?.seriesTitle}"` : ''}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={ownedByOther}
+                        onClick={() => add(ev.id)}
+                      >
+                        <IconPlus className="mr-1 size-3.5" />
+                        {ownedByOther ? 'Terpakai' : 'Tambah'}
+                      </Button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
         </div>
       </CardContent>
     </Card>

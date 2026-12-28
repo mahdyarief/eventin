@@ -85,3 +85,43 @@ func TestFormatCertificateNumber(t *testing.T) {
 		t.Fatalf("unexpected certificate suffix: %s", got)
 	}
 }
+
+func TestRequiredSessionsForCertificate(t *testing.T) {
+	cases := []struct {
+		total     int
+		threshold int
+		want      int
+	}{
+		{0, 75, 0},
+		{4, 0, 0},
+		{4, 75, 3},
+		{3, 67, 3},
+		{3, 66, 2},
+		{4, 100, 4},
+		{1, 1, 1},
+		{5, 75, 4},
+	}
+	for _, tc := range cases {
+		if got := RequiredSessionsForCertificate(tc.total, tc.threshold); got != tc.want {
+			t.Errorf("RequiredSessionsForCertificate(%d, %d) = %d, want %d", tc.total, tc.threshold, got, tc.want)
+		}
+	}
+}
+
+func TestIsCountedSeriesEventStatus(t *testing.T) {
+	cases := []struct {
+		status string
+		want   bool
+	}{
+		{EventStatusDraft, false},
+		{EventStatusCancelled, false},
+		{EventStatusPublished, true},
+		{EventStatusClosed, true},
+		{EventStatusArchived, true},
+	}
+	for _, tc := range cases {
+		if got := IsCountedSeriesEventStatus(tc.status); got != tc.want {
+			t.Errorf("IsCountedSeriesEventStatus(%q) = %v, want %v", tc.status, got, tc.want)
+		}
+	}
+}

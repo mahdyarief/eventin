@@ -29,6 +29,12 @@ export interface EventSeries {
   events?: EventSeriesItem[]
 }
 
+export interface EventSeriesLink {
+  event_id: string
+  series_id: string
+  series_title: string
+}
+
 export interface SeriesCertificate {
   id: string
   series_id: string
@@ -39,6 +45,13 @@ export interface SeriesCertificate {
   attendance_percent: number
   certificate_number: string
   issued_at: ISO8601DateString
+}
+
+export interface IssueCertificatesResult {
+  certificates: SeriesCertificate[]
+  issued_count: number
+  skipped_count: number
+  total_certificates: number
 }
 
 export interface SeriesAttendanceRow {
@@ -58,6 +71,7 @@ export interface SeriesAttendanceSummary {
   series_id: string
   title: string
   total_sessions: number
+  required_sessions: number
   certificate_threshold_percent: number
   certificate_enabled: boolean
   eligible_count: number
