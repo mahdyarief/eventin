@@ -102,7 +102,7 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   clearAuthTokens()
   const path = window.location.pathname
   const admin = /^\/(admin|dashboard|settings|master)(\/|$)/.test(path)
-  if (path === '/' || path.startsWith('/e/')) return Promise.reject(error)
+  if (path === '/' || path.startsWith('/e/') || path.startsWith('/s/')) return Promise.reject(error)
   const destination = admin ? '/admin' : SIGN_IN_PATH
   if (path.replace(/\/$/, '') !== destination) window.location.assign(destination)
   return Promise.reject(error)

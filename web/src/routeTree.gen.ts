@@ -14,6 +14,7 @@ import { Route as appRouteRouteImport } from './routes/(app)/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as ESlugRouteImport } from './routes/e/$slug'
 import { Route as MemberIndexRouteImport } from './routes/member/index'
+import { Route as SSlugRouteImport } from './routes/s/$slug'
 import { Route as SignInIndexRouteImport } from './routes/sign-in/index'
 import { Route as appAttendeesIndexRouteImport } from './routes/(app)/attendees/index'
 import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/index'
@@ -47,6 +48,11 @@ const ESlugRoute = ESlugRouteImport.update({
 const MemberIndexRoute = MemberIndexRouteImport.update({
   id: '/member/',
   path: '/member/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SSlugRoute = SSlugRouteImport.update({
+  id: '/s/$slug',
+  path: '/s/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInIndexRoute = SignInIndexRouteImport.update({
@@ -104,6 +110,7 @@ const appMasterSpeakersIndexRoute = appMasterSpeakersIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/e/$slug': typeof ESlugRoute
+  '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/e/$slug': typeof ESlugRoute
+  '/s/$slug': typeof SSlugRoute
   '/admin': typeof AdminIndexRoute
   '/member': typeof MemberIndexRoute
   '/sign-in': typeof SignInIndexRoute
@@ -138,6 +146,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/(app)': typeof appRouteRouteWithChildren
   '/e/$slug': typeof ESlugRoute
+  '/s/$slug': typeof SSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
@@ -156,6 +165,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/e/$slug'
+    | '/s/$slug'
     | '/admin/'
     | '/member/'
     | '/sign-in/'
@@ -172,6 +182,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/e/$slug'
+    | '/s/$slug'
     | '/admin'
     | '/member'
     | '/sign-in'
@@ -189,6 +200,7 @@ export interface FileRouteTypes {
     | '/'
     | '/(app)'
     | '/e/$slug'
+    | '/s/$slug'
     | '/admin/'
     | '/member/'
     | '/sign-in/'
@@ -207,6 +219,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   appRouteRoute: typeof appRouteRouteWithChildren
   ESlugRoute: typeof ESlugRoute
+  SSlugRoute: typeof SSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
   MemberIndexRoute: typeof MemberIndexRoute
   SignInIndexRoute: typeof SignInIndexRoute
@@ -247,6 +260,13 @@ declare module '@tanstack/react-router' {
       path: '/member'
       fullPath: '/member/'
       preLoaderRoute: typeof MemberIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$slug': {
+      id: '/s/$slug'
+      path: '/s/$slug'
+      fullPath: '/s/$slug'
+      preLoaderRoute: typeof SSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in/': {
@@ -354,6 +374,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   appRouteRoute: appRouteRouteWithChildren,
   ESlugRoute: ESlugRoute,
+  SSlugRoute: SSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
   MemberIndexRoute: MemberIndexRoute,
   SignInIndexRoute: SignInIndexRoute,
