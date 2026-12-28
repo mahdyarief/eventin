@@ -112,7 +112,7 @@ function EmailTemplateEditorBody({ initial, scope, eventId, onSaved }: EditorBod
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
       <form onSubmit={handleSave} className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-medium">
@@ -236,7 +236,7 @@ function EmailTemplateEditorBody({ initial, scope, eventId, onSaved }: EditorBod
         )}
       </form>
 
-      <aside className="grid min-w-0 gap-3 rounded-xl border bg-muted/30 p-4">
+      <aside className="grid min-w-0 gap-3 rounded-xl border bg-muted/30 p-4 lg:sticky lg:top-4">
         <div className="grid gap-1">
           <h3 className="text-sm font-semibold">Pratinjau email (sandbox)</h3>
           <p className="text-xs text-muted-foreground wrap-anywhere">

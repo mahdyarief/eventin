@@ -59,7 +59,7 @@ export default function CheckInSearch({
   const items = search.data ?? []
 
   return (
-    <div className="grid gap-3 border-t pt-5">
+    <div className="grid gap-3">
       <label className="grid gap-2 font-medium">
         Cari peserta (nama atau nomor HP)
         <div className="relative">
