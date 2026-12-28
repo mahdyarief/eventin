@@ -3,6 +3,8 @@ package handlers
 import (
 	"testing"
 
+	"github.com/google/uuid"
+
 	"eventin/internal/dtos"
 	"eventin/internal/models"
 )
@@ -32,5 +34,17 @@ func TestNormalizeEventSeriesValidation(t *testing.T) {
 		CertificateThresholdPercent: 101,
 	}); err == nil {
 		t.Error("expected error for threshold > 100")
+	}
+}
+
+func TestValidateLinkSeriesEventsBody(t *testing.T) {
+	if err := validateLinkSeriesEventsBody(dtos.LinkSeriesEventsBody{EventIDs: nil}); err == nil {
+		t.Error("expected error when event_ids is nil")
+	}
+	if err := validateLinkSeriesEventsBody(dtos.LinkSeriesEventsBody{EventIDs: []uuid.UUID{}}); err != nil {
+		t.Errorf("unexpected error for empty event_ids slice: %v", err)
+	}
+	if err := validateLinkSeriesEventsBody(dtos.LinkSeriesEventsBody{EventIDs: []uuid.UUID{uuid.New()}}); err != nil {
+		t.Errorf("unexpected error for non-empty event_ids slice: %v", err)
 	}
 }

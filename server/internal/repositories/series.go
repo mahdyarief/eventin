@@ -158,17 +158,48 @@ func (r *EventSeriesRepository) Update(ctx context.Context, s models.EventSeries
 	return requireAffected(res, "seri kajian")
 }
 
+func (r *EventSeriesRepository) ListEventLinks(ctx context.Context) ([]models.EventSeriesLink, error) {
+	rows, err := r.queryContext(ctx, `
+		SELECT i.event_id, i.series_id, s.title
+		FROM event_series_items i
+		JOIN event_series s ON s.id = i.series_id
+		WHERE s.deleted_at IS NULL`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return collectRows(rows, func(row rowScanner) (models.EventSeriesLink, error) {
+		var link models.EventSeriesLink
+		err := row.Scan(&link.EventID, &link.SeriesID, &link.SeriesTitle)
+		return link, err
+	})
+}
+
 func (r *EventSeriesRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	res, err := r.execContext(ctx, `
+	tx, err := r.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	res, err := tx.ExecContext(ctx, `
 		UPDATE event_series
-		SET deleted_at = now(), updated_at = now()
+		SET deleted_at = now(),
+		    updated_at = now(),
+		    slug = slug || '-deleted-' || substr(replace(id::text, '-', ''), 1, 8)
 		WHERE id = $1 AND deleted_at IS NULL`,
 		id,
 	)
 	if err != nil {
 		return err
 	}
-	return requireAffected(res, "seri kajian")
+	if err := requireAffected(res, "seri kajian"); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM event_series_items WHERE series_id = $1`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // SetEvents replaces the ordered events linked to a series inside one transaction.
@@ -251,6 +282,7 @@ func summarizeSeriesAttendance(
 		SeriesID:                    series.ID,
 		Title:                       series.Title,
 		TotalSessions:               totalSessions,
+		RequiredSessions:            models.RequiredSessionsForCertificate(totalSessions, series.CertificateThresholdPercent),
 		CertificateThresholdPercent: series.CertificateThresholdPercent,
 		CertificateEnabled:          series.CertificateEnabled,
 		Rows:                        []models.SeriesAttendanceRow{},
@@ -344,7 +376,7 @@ func (r *EventSeriesRepository) AttendanceSummary(ctx context.Context, seriesID 
 
 	activeEvents := make([]models.EventSeriesItem, 0, len(series.Events))
 	for _, item := range series.Events {
-		if item.Status != models.EventStatusCancelled {
+		if models.IsCountedSeriesEventStatus(item.Status) {
 			activeEvents = append(activeEvents, item)
 		}
 	}
@@ -365,7 +397,7 @@ func (r *EventSeriesRepository) AttendanceSummary(ctx context.Context, seriesID 
 		JOIN tickets t ON t.registration_id = r.id
 		LEFT JOIN checkins c ON c.ticket_id = t.id
 		WHERE i.series_id = $1
-		  AND e.status <> 'cancelled'
+		  AND e.status IN ('published', 'closed', 'archived')
 		  AND r.cancelled_at IS NULL
 		  AND t.revoked_at IS NULL
 		ORDER BY r.created_at ASC`,
@@ -388,89 +420,4 @@ func (r *EventSeriesRepository) AttendanceSummary(ctx context.Context, seriesID 
 		return models.SeriesAttendanceSummary{}, err
 	}
 	return summarizeSeriesAttendance(series, totalSessions, records, certs), nil
-}
-
-// IssueCertificates persists certificates for all eligible attendees in a series.
-func (r *EventSeriesRepository) IssueCertificates(ctx context.Context, seriesID uuid.UUID) ([]models.SeriesCertificate, error) {
-	series, err := r.Get(ctx, seriesID)
-	if err != nil {
-		return nil, err
-	}
-	if !series.CertificateEnabled {
-		return nil, apperr.New(apperr.KindBadRequest, "Penerbitan sertifikat sedang dinonaktifkan untuk seri ini.")
-	}
-	summary, err := r.AttendanceSummary(ctx, seriesID)
-	if err != nil {
-		return nil, err
-	}
-	if summary.TotalSessions == 0 {
-		return nil, apperr.New(apperr.KindBadRequest, "Belum ada pertemuan aktif yang terhubung ke seri ini.")
-	}
-
-	tx, err := r.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-
-	now := time.Now().UTC()
-	for _, row := range summary.Rows {
-		if !row.Eligible {
-			continue
-		}
-		certID, err := uuid.NewV7()
-		if err != nil {
-			return nil, err
-		}
-		number := models.FormatCertificateNumber(series.Slug, now, certID)
-		_, err = tx.ExecContext(ctx, `
-			INSERT INTO series_certificates (
-				id, series_id, email, attendee_name,
-				attended_count, total_sessions, attendance_percent,
-				certificate_number, issued_at
-			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-			ON CONFLICT (series_id, lower(trim(email)), lower(regexp_replace(trim(attendee_name), '\s+', ' ', 'g'))) DO UPDATE
-			SET attended_count = EXCLUDED.attended_count,
-			    total_sessions = EXCLUDED.total_sessions,
-			    attendance_percent = EXCLUDED.attendance_percent`,
-			certID, seriesID, models.NormalizeEmail(row.Email), strings.TrimSpace(row.Name),
-			row.AttendedCount, row.TotalSessions, row.AttendancePercent,
-			number, now,
-		)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return r.ListCertificates(ctx, seriesID)
-}
-
-func (r *EventSeriesRepository) ListCertificates(ctx context.Context, seriesID uuid.UUID) ([]models.SeriesCertificate, error) {
-	rows, err := r.queryContext(ctx, `
-		SELECT id, series_id, email, attendee_name,
-		       attended_count, total_sessions, attendance_percent,
-		       certificate_number, issued_at
-		FROM series_certificates
-		WHERE series_id = $1
-		ORDER BY issued_at DESC, attendee_name ASC`,
-		seriesID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	return collectRows(rows, scanSeriesCertificate)
-}
-
-func (r *EventSeriesRepository) GetCertificate(ctx context.Context, seriesID, certificateID uuid.UUID) (models.SeriesCertificate, error) {
-	row := r.queryRowContext(ctx, `
-		SELECT id, series_id, email, attendee_name,
-		       attended_count, total_sessions, attendance_percent,
-		       certificate_number, issued_at
-		FROM series_certificates
-		WHERE series_id = $1 AND id = $2`,
-		seriesID, certificateID,
-	)
-	return scanSeriesCertificate(row)
 }

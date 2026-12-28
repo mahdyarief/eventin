@@ -72,11 +72,27 @@ type SeriesAttendanceRow struct {
 	AttendedEventIDs  []string   `json:"attended_event_ids"`
 }
 
+// EventSeriesLink maps an event to the active series that owns it.
+type EventSeriesLink struct {
+	EventID     uuid.UUID `json:"event_id"`
+	SeriesID    uuid.UUID `json:"series_id"`
+	SeriesTitle string    `json:"series_title"`
+}
+
+// IssueCertificatesResult reports the outcome of a manual certificate issuance run.
+type IssueCertificatesResult struct {
+	Certificates      []SeriesCertificate `json:"certificates"`
+	IssuedCount       int                 `json:"issued_count"`
+	SkippedCount      int                 `json:"skipped_count"`
+	TotalCertificates int                 `json:"total_certificates"`
+}
+
 // SeriesAttendanceSummary holds series-level attendance calculation results.
 type SeriesAttendanceSummary struct {
 	SeriesID                    uuid.UUID             `json:"series_id"`
 	Title                       string                `json:"title"`
 	TotalSessions               int                   `json:"total_sessions"`
+	RequiredSessions            int                   `json:"required_sessions"`
 	CertificateThresholdPercent int                   `json:"certificate_threshold_percent"`
 	CertificateEnabled          bool                  `json:"certificate_enabled"`
 	EligibleCount               int                   `json:"eligible_count"`
@@ -113,6 +129,21 @@ func IsEligibleForCertificate(attended, total, thresholdPercent int) bool {
 		return false
 	}
 	return attended*100 >= thresholdPercent*total
+}
+
+// RequiredSessionsForCertificate returns the minimum number of attended sessions
+// needed to satisfy thresholdPercent using exact integer ceiling math.
+func RequiredSessionsForCertificate(total, thresholdPercent int) int {
+	if total <= 0 || thresholdPercent <= 0 {
+		return 0
+	}
+	return (thresholdPercent*total + 99) / 100
+}
+
+// IsCountedSeriesEventStatus reports whether an event status counts toward
+// the series attendance denominator (excludes draft and cancelled).
+func IsCountedSeriesEventStatus(status string) bool {
+	return status == EventStatusPublished || status == EventStatusClosed || status == EventStatusArchived
 }
 
 // FormatCertificateNumber builds a human-readable, deterministic certificate code.

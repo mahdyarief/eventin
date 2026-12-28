@@ -100,7 +100,7 @@ export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormD
         <AlertDialogHeader>
           <AlertDialogTitle>{series ? 'Edit seri kajian' : 'Buat seri kajian'}</AlertDialogTitle>
           <AlertDialogDescription>
-            Hubungkan beberapa pertemuan dan atur ambang kehadiran untuk sertifikat otomatis.
+            Hubungkan beberapa pertemuan dan atur ambang kehadiran untuk penerbitan sertifikat.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -152,7 +152,7 @@ export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormD
 
           <div className="flex items-center justify-between rounded-md border px-3 py-2.5">
             <div>
-              <p className="text-sm font-medium">Aktifkan sertifikat otomatis</p>
+              <p className="text-sm font-medium">Aktifkan penerbitan sertifikat</p>
               <p className="text-xs text-muted-foreground">
                 Peserta yang memenuhi ambang kehadiran dapat memperoleh sertifikat PDF.
               </p>

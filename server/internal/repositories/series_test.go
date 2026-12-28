@@ -151,4 +151,29 @@ func TestSummarizeSeriesAttendance_NormalizesSameIdentity(t *testing.T) {
 	if row.AttendedCount != 3 || !row.Eligible {
 		t.Fatalf("expected 3/4 eligible, got %+v", row)
 	}
+	if summary.RequiredSessions != 3 {
+		t.Fatalf("expected required_sessions = 3, got %d", summary.RequiredSessions)
+	}
+}
+
+func TestSummarizeSeriesAttendance_RequiredSessionsRoundingGuard(t *testing.T) {
+	series := models.EventSeries{
+		Base:                        models.Base{ID: uuid.New()},
+		Title:                       "Kajian Sirah",
+		CertificateThresholdPercent: 67,
+		CertificateEnabled:          true,
+	}
+	ev1, ev2 := uuid.New(), uuid.New()
+	now := time.Now().UTC()
+	records := []seriesAttendanceRecord{
+		{email: "a@example.com", name: "Ali", eventID: ev1, attended: true, createdAt: now},
+		{email: "a@example.com", name: "Ali", eventID: ev2, attended: true, createdAt: now.Add(time.Minute)},
+	}
+	summary := summarizeSeriesAttendance(series, 3, records, nil)
+	if summary.RequiredSessions != 3 {
+		t.Fatalf("expected required_sessions = 3 for 67%% of 3, got %d", summary.RequiredSessions)
+	}
+	if len(summary.Rows) != 1 || summary.Rows[0].AttendancePercent != 67 || summary.Rows[0].Eligible {
+		t.Fatalf("expected 2/3 to display 67%% and be ineligible at 67%% threshold, got %+v", summary.Rows)
+	}
 }

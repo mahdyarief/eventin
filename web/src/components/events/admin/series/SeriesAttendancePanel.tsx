@@ -1,32 +1,68 @@
 import { IconAward, IconDownload } from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
-import type { EventSeries } from '@/lib/api/models/series'
+import type { EventSeries, SeriesAttendanceRow } from '@/lib/api/models/series'
 import { seriesQueries } from '@/lib/api/queries/series'
+
+import { openOrDownloadPdf } from '../download-blob'
 
 interface SeriesAttendancePanelProps {
   series: EventSeries
 }
 
+function attendanceRowKey(row: SeriesAttendanceRow) {
+  const email = row.email.trim().toLowerCase()
+  const name = row.name.trim().replace(/\s+/g, ' ').toLowerCase()
+  return `${email}::${name}`
+}
+
+function safeFilePart(value: string, fallback: string) {
+  const cleaned = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return cleaned || fallback
+}
+
 export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
   const attendanceQuery = useQuery(seriesQueries.attendance(series.id))
   const issueMut = useMutation(seriesQueries.issueCertificates())
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
   const summary = attendanceQuery.data
   const rows = summary?.rows ?? []
 
   const handleIssue = () => {
     issueMut.mutate(series.id, {
-      onSuccess: (certs) => {
-        toast.success(`Sertifikat diproses (${certs.length} sertifikat terbit).`)
+      onSuccess: (result) => {
+        toast.success(
+          `Sertifikat diproses: ${result.issued_count} baru, ${result.skipped_count} sudah terbit (dipertahankan).`,
+        )
       },
       onError: (err) => toast.error(axiosErrorMessage(err)),
     })
+  }
+
+  const handleDownloadPdf = async (row: SeriesAttendanceRow) => {
+    const certId = row.certificate_id
+    if (!certId) return
+    setDownloadingId(certId)
+    try {
+      const blob = await seriesQueries.certificatePdf(series.id, certId)
+      const filename = `sertifikat-${safeFilePart(series.slug, 'seri')}-${safeFilePart(row.name, 'peserta')}.pdf`
+      openOrDownloadPdf(blob, filename)
+    } catch (err) {
+      toast.error(axiosErrorMessage(err))
+    } finally {
+      setDownloadingId((current) => (current === certId ? null : current))
+    }
   }
 
   return (
@@ -35,8 +71,20 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
         <div className="min-w-0 flex-1 space-y-1">
           <CardTitle className="text-base">Rekap kehadiran & sertifikat</CardTitle>
           <CardDescription>
-            Dihitung lintas pertemuan berdasarkan email ter-normalisasi. Ambang kelulusan saat ini:{' '}
-            <strong className="tabular-nums">{series.certificate_threshold_percent}%</strong>.
+            Dihitung lintas pertemuan (published/closed/archived) berdasarkan kombinasi email dan
+            nama peserta ter-normalisasi. Ambang kelulusan:{' '}
+            <strong className="tabular-nums">{series.certificate_threshold_percent}%</strong>
+            {summary && summary.total_sessions > 0 ? (
+              <>
+                {' '}
+                (min.{' '}
+                <strong className="tabular-nums">
+                  {summary.required_sessions} dari {summary.total_sessions}
+                </strong>{' '}
+                pertemuan)
+              </>
+            ) : null}
+            .
           </CardDescription>
         </div>
         <Button
@@ -58,10 +106,15 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
         {summary ? (
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-lg border border-border bg-muted/20 p-3.5">
-              <p className="text-xs font-medium text-muted-foreground">Pertemuan aktif</p>
+              <p className="text-xs font-medium text-muted-foreground">Pertemuan dinilai</p>
               <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums">
                 {summary.total_sessions}
               </p>
+              {summary.total_sessions > 0 ? (
+                <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                  Syarat lulus: {summary.required_sessions} dari {summary.total_sessions}
+                </p>
+              ) : null}
             </div>
             <div className="rounded-lg border border-border bg-muted/20 p-3.5">
               <p className="text-xs font-medium text-muted-foreground">Memenuhi syarat</p>
@@ -102,7 +155,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
               </thead>
               <tbody className="divide-y divide-border">
                 {rows.map((row) => (
-                  <tr key={row.email} className="hover:bg-muted/20">
+                  <tr key={attendanceRowKey(row)} className="hover:bg-muted/20">
                     <td className="px-4 py-2.5">
                       <div className="truncate font-medium" title={row.name || undefined}>
                         {row.name || '-'}
@@ -130,15 +183,14 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
                     </td>
                     <td className="px-4 py-2.5 text-right whitespace-nowrap">
                       {row.certificate_id ? (
-                        <Button asChild size="sm" variant="outline">
-                          <a
-                            href={seriesQueries.certificatePdfUrl(series.id, row.certificate_id)}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            <IconDownload className="mr-1 size-3.5" />
-                            PDF
-                          </a>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={downloadingId === row.certificate_id}
+                          onClick={() => void handleDownloadPdf(row)}
+                        >
+                          <IconDownload className="mr-1 size-3.5" />
+                          {downloadingId === row.certificate_id ? 'Mengunduh...' : 'PDF'}
                         </Button>
                       ) : (
                         <span className="text-xs text-muted-foreground">

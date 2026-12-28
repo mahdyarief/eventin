@@ -150,6 +150,21 @@ func (h *seriesHandler) Delete(c fiber.Ctx) error {
 	return mutateByID(c, "series", h.repo().Delete, "Seri kajian dihapus.")
 }
 
+func validateLinkSeriesEventsBody(body dtos.LinkSeriesEventsBody) error {
+	if body.EventIDs == nil {
+		return apperr.New(apperr.KindBadRequest, "Daftar acara (event_ids) wajib dikirim.")
+	}
+	return nil
+}
+
+func (h *seriesHandler) ListEventLinks(c fiber.Ctx) error {
+	links, err := h.repo().ListEventLinks(c.Context())
+	if err != nil {
+		return err
+	}
+	return dtos.Get(c, links)
+}
+
 func (h *seriesHandler) SetEvents(c fiber.Ctx) error {
 	id, err := pathID(c, "series")
 	if err != nil {
@@ -158,6 +173,9 @@ func (h *seriesHandler) SetEvents(c fiber.Ctx) error {
 	var body dtos.LinkSeriesEventsBody
 	if err := readJSON(c, &body); err != nil {
 		return apperr.New(apperr.KindBadRequest, "Daftar acara tidak valid.")
+	}
+	if err := validateLinkSeriesEventsBody(body); err != nil {
+		return err
 	}
 	items, err := h.repo().SetEvents(c.Context(), id, body.EventIDs)
 	if err != nil {
@@ -198,11 +216,11 @@ func (h *seriesHandler) IssueCertificates(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	certs, err := h.repo().IssueCertificates(c.Context(), id)
+	result, err := h.repo().IssueCertificates(c.Context(), id)
 	if err != nil {
 		return err
 	}
-	return dtos.OK(c, certs)
+	return dtos.OK(c, result)
 }
 
 func (h *seriesHandler) DownloadCertificatePDF(c fiber.Ctx) error {
