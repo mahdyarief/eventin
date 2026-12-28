@@ -1,6 +1,14 @@
-import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, MoreHorizontal, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import {
   FORM_FIELD_TYPE_LABELS,
@@ -40,38 +48,38 @@ export function EventFormFieldCard({
     <div className="space-y-4 rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">Pertanyaan {index + 1}</span>
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Pindahkan pertanyaan ${index + 1} ke atas`}
-            disabled={index === 0}
-            onClick={() => onMove(-1)}
-          >
-            <ArrowUp />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Pindahkan pertanyaan ${index + 1} ke bawah`}
-            disabled={index === total - 1}
-            onClick={() => onMove(1)}
-          >
-            <ArrowDown />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Hapus pertanyaan ${index + 1}`}
-            className="text-destructive hover:text-destructive"
-            onClick={onRemove}
-          >
-            <Trash2 />
-          </Button>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="px-2"
+              aria-label={`Menu aksi pertanyaan ${index + 1}`}
+            >
+              <MoreHorizontal />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuGroup>
+              <DropdownMenuItem disabled={index === 0} onSelect={() => onMove(-1)}>
+                <ArrowUp />
+                Pindahkan ke atas
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={index === total - 1} onSelect={() => onMove(1)}>
+                <ArrowDown />
+                Pindahkan ke bawah
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem variant="destructive" onSelect={onRemove}>
+                <Trash2 />
+                Hapus pertanyaan
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
