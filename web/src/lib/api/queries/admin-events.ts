@@ -368,6 +368,15 @@ export const adminEventQueries = {
       },
       gcTime: 0,
     }),
+  downloadOfflineManifest: (id: string) =>
+    mutationOptions({
+      mutationFn: async () => {
+        const { data } = await adminEvents.offlineManifest(id)
+        if (!data.data) throw new Error(data.message ?? 'Data offline tidak dapat diunduh.')
+        return data.data
+      },
+      gcTime: 0,
+    }),
   checkIn: (id: string) =>
     mutationOptions({
       mutationFn: async (request: CheckInRequest) => {

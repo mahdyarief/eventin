@@ -76,7 +76,7 @@ func (h *adminAccessHandler) UpdateUser(c fiber.Ctx) error {
 		return err
 	}
 	if newlyDisabled {
-		h.revokeSessions(c, id.String())
+		revokeSessions(c, h.app, id.String())
 	}
 	return dtos.Message(c, fiber.StatusOK, "user access updated")
 }
@@ -84,12 +84,12 @@ func (h *adminAccessHandler) UpdateUser(c fiber.Ctx) error {
 // revokeSessions signs a disabled user out everywhere. A failure is logged,
 // not returned: the change is committed and Authorization already refuses
 // disabled accounts, so the sessions are dead either way.
-func (h *adminAccessHandler) revokeSessions(c fiber.Ctx, uid string) {
-	if h.app.Auth == nil {
+func revokeSessions(c fiber.Ctx, a *app.Application, uid string) {
+	if a.Auth == nil {
 		return
 	}
-	if err := h.app.Auth.CoreServices().SessionService.DeleteAllByUserID(c.Context(), uid); err != nil {
-		h.app.Logger.Error("revoke sessions of disabled user", "user_id", uid, "request_id", lib.RequestID(c), "err", err)
+	if err := a.Auth.CoreServices().SessionService.DeleteAllByUserID(c.Context(), uid); err != nil {
+		a.Logger.Error("revoke sessions of disabled user", "user_id", uid, "request_id", lib.RequestID(c), "err", err)
 	}
 }
 

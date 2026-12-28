@@ -1,4 +1,13 @@
-import { AlertTriangle, CheckCircle2, Clock, RefreshCw, Trash2, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  DatabaseZap,
+  Download,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,6 +24,10 @@ interface OfflineCheckInPanelProps {
   onDismissItem: (id: string) => void
   onClearSynced: () => void
   onClearConflicts: () => void
+  manifestTicketCount: number | null
+  manifestGeneratedAt: string | null
+  isDownloadingManifest: boolean
+  onDownloadManifest: () => void
 }
 
 function formatTime(iso: string, timezone: string): string {
@@ -47,16 +60,45 @@ export default function OfflineCheckInPanel({
   onDismissItem,
   onClearSynced,
   onClearConflicts,
+  manifestTicketCount,
+  manifestGeneratedAt,
+  isDownloadingManifest,
+  onDownloadManifest,
 }: OfflineCheckInPanelProps) {
   const conflicts = items.filter((item) => item.status === 'conflict')
   const pending = items.filter((item) => item.status === 'pending')
   const failed = items.filter((item) => item.status === 'failed')
   const synced = items.filter((item) => item.status === 'synced')
 
-  if (summary.total === 0) return null
+  const manifestBar = (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span className="inline-flex items-center gap-1.5 text-muted-foreground" role="status">
+        <DatabaseZap className="size-4 shrink-0" />
+        {manifestTicketCount === null
+          ? 'Belum ada data offline. Unduh agar tiket bisa divalidasi tanpa koneksi.'
+          : `${manifestTicketCount} tiket tersimpan untuk validasi offline` +
+            (manifestGeneratedAt ? ` · diunduh ${formatTime(manifestGeneratedAt, timezone)}` : '')}
+      </span>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        disabled={!isOnline || isDownloadingManifest}
+        onClick={onDownloadManifest}
+      >
+        <Download className={isDownloadingManifest ? 'animate-pulse' : undefined} />
+        Unduh data offline
+      </Button>
+    </div>
+  )
+
+  if (summary.total === 0) {
+    return <div className="rounded-lg border bg-card p-4">{manifestBar}</div>
+  }
 
   return (
     <div className="grid gap-3 rounded-lg border bg-card p-4">
+      {manifestBar}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <strong className="font-semibold">Antrean Offline</strong>

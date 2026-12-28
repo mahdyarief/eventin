@@ -43,7 +43,9 @@ for (const file of new Set(paths.toString().split('\0'))) {
   const data = staged ? git('show', ':' + file) : readFileSync(file)
   const source = data.toString()
   const lines = source.split('\n').length - Number(source === '' || source.endsWith('\n'))
-  if (lines > maxLines || data.length > maxBytes) {
+  // The router plugin writes routeTree.gen.ts; it grows with the route count and cannot be split.
+  const generated = file === 'web/src/routeTree.gen.ts'
+  if (!generated && (lines > maxLines || data.length > maxBytes)) {
     console.error(
       `${file}: ${lines} lines, ${data.length} bytes. Split by responsibility (max ${maxLines} lines, ${maxBytes} bytes).`,
     )
