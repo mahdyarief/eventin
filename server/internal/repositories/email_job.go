@@ -218,7 +218,8 @@ func (r *EmailJobRepository) Retry(ctx context.Context, id uuid.UUID, eventScope
 
 // ListHistory returns paginated email delivery history scoped to events the
 // actor manages. Super users also see global jobs where event_id is NULL.
-func (r *EmailJobRepository) ListHistory(ctx context.Context, actorID uuid.UUID, filter models.EmailJobHistoryFilter) ([]models.EmailJob, int, error) {
+// allJobs (a global permission) lifts the scoping to managed events.
+func (r *EmailJobRepository) ListHistory(ctx context.Context, actorID uuid.UUID, allJobs bool, filter models.EmailJobHistoryFilter) ([]models.EmailJob, int, error) {
 	limit := filter.Limit
 	if limit <= 0 || limit > 100 {
 		limit = 20
@@ -229,9 +230,9 @@ func (r *EmailJobRepository) ListHistory(ctx context.Context, actorID uuid.UUID,
 	}
 
 	conds := []string{
-		"(u.role = 'super_user' OR (j.event_id IS NOT NULL AND s.role = 'manager'))",
+		"($2::boolean OR (j.event_id IS NOT NULL AND s.role = 'manager'))",
 	}
-	args := []any{actorID}
+	args := []any{actorID, allJobs}
 
 	if filter.EventID != nil && *filter.EventID != uuid.Nil {
 		args = append(args, *filter.EventID)
@@ -253,9 +254,8 @@ func (r *EmailJobRepository) ListHistory(ctx context.Context, actorID uuid.UUID,
 	where := strings.Join(conds, " AND ")
 	fromClause := `
 		FROM email_jobs j
-		JOIN users u ON u.id = $1
 		LEFT JOIN events e ON e.id = j.event_id
-		LEFT JOIN event_staff s ON s.event_id = j.event_id AND s.user_id = u.id
+		LEFT JOIN event_staff s ON s.event_id = j.event_id AND s.user_id = $1
 		WHERE ` + where
 
 	var total int

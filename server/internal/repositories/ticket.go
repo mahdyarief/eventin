@@ -243,6 +243,9 @@ func (r *EventRepository) replace(ctx context.Context, slug, condition string, a
 type Scan struct {
 	EventID, UserID, RequestID, RegistrationID uuid.UUID
 	Token, Code, Gate                          string
+	// GlobalRole is the event role an unassigned caller acts with, from
+	// global check-in permissions; "" refuses unassigned callers.
+	GlobalRole string
 }
 
 func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, error) {
@@ -254,7 +257,7 @@ func (r *EventRepository) CheckIn(ctx context.Context, s Scan) (models.CheckIn, 
 	}
 	defer tx.Rollback()
 
-	access, err := loadStaffAccessTx(ctx, tx, s.EventID, s.UserID)
+	access, err := loadStaffAccessTx(ctx, tx, s.EventID, s.UserID, s.GlobalRole)
 	if err != nil {
 		return result, err
 	}

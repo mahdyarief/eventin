@@ -8,6 +8,7 @@ import (
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -37,7 +38,7 @@ func readImportUpload(c fiber.Ctx) (string, []models.AttendeeImportRow, error) {
 }
 
 func (h *EventHandler) PreviewAttendeeImport(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -54,7 +55,7 @@ func (h *EventHandler) PreviewAttendeeImport(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CommitAttendeeImport(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}

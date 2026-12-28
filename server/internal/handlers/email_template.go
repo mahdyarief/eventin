@@ -10,6 +10,7 @@ import (
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/emailtpl"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -116,7 +117,7 @@ func (h *emailTemplateHandler) Preview(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) GetEmailTemplate(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -149,7 +150,7 @@ func (h *EventHandler) GetEmailTemplate(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) SaveEmailTemplate(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}

@@ -11,6 +11,7 @@ import (
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -143,7 +144,7 @@ func sessionPathID(c fiber.Ctx) (uuid.UUID, error) {
 }
 
 func (h *EventHandler) Sessions(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -155,7 +156,7 @@ func (h *EventHandler) Sessions(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ReplaceSessions(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -175,7 +176,7 @@ func (h *EventHandler) ReplaceSessions(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CreateSession(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -195,7 +196,7 @@ func (h *EventHandler) CreateSession(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) UpdateSession(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -219,7 +220,7 @@ func (h *EventHandler) UpdateSession(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) DeleteSession(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}

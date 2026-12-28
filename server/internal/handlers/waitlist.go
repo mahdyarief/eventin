@@ -11,6 +11,7 @@ import (
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -152,7 +153,7 @@ func (h *EventHandler) ClaimWaitlistOffer(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ListWaitlist(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -165,7 +166,7 @@ func (h *EventHandler) ListWaitlist(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) AdvanceWaitlist(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}

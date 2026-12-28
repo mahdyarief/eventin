@@ -7,6 +7,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/lib/whatsapp"
 	"eventin/internal/models"
 )
@@ -82,7 +83,7 @@ func (h *whatsappTemplateHandler) SaveDefault(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) GetWhatsAppTemplate(c fiber.Ctx) error {
-	event, err := h.managed(c, false)
+	event, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -116,7 +117,7 @@ func (h *EventHandler) GetWhatsAppTemplate(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) SaveWhatsAppTemplate(c fiber.Ctx) error {
-	event, err := h.managed(c, true)
+	event, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}

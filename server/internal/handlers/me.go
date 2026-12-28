@@ -5,8 +5,6 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/dtos"
-	"eventin/internal/lib"
-	"eventin/internal/lib/apperr"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -31,18 +29,16 @@ type meResponse struct {
 // Get returns the signed-in user's profile, including the application role
 // and permissions Authula itself does not know about.
 func (h *meHandler) Get(c fiber.Ctx) error {
-	uid, err := lib.ContextGetUID(c)
-	if err != nil {
-		return apperr.ErrUnauthorized
-	}
-
-	user, err := h.repo().GetByID(c.Context(), uid)
+	// Authorization loaded and stored it for this request.
+	access, err := callerAccess(c)
 	if err != nil {
 		return err
 	}
 
-	// Authorization loaded and stored it for this request.
-	access, _ := lib.ContextGetAccess(c)
+	user, err := h.repo().GetByID(c.Context(), access.UserID, seesAllEvents(access))
+	if err != nil {
+		return err
+	}
 	return dtos.Get(c, meResponse{
 		User:        user,
 		RoleName:    access.RoleName,

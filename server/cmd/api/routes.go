@@ -7,6 +7,7 @@ import (
 	"eventin/internal/app"
 	"eventin/internal/config"
 	"eventin/internal/handlers"
+	"eventin/internal/lib/permission"
 	"eventin/internal/middlewares"
 )
 
@@ -44,7 +45,9 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	r.Post("/api/v1/events/:id/consumption/redeem", m.Authorization, middlewares.ScanRateLimit(), h.Event.RedeemMeal)
 	v1 := r.Group("/api/v1", middlewares.RateLimit(apiRateLimit, exemptLoopback, exemptIPs))
 
-	// Reads are public; writes need a signed-in super user. Idempotency comes
+	// Reads are public; writes need a signed-in user holding the route's
+	// permission (RequirePermission) or, under /events/:id, the per-event
+	// check in the handler (authorizeEvent). Idempotency comes
 	// last, after the caller is known, and replays a repeated write instead of
 	// applying it twice (see middlewares.Idempotency). One guard serves every
 	// write route: its keys are already scoped per route, and a shared cache
@@ -58,17 +61,17 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	v1.Get("/me/tickets", m.Authorization, h.Event.MemberTickets)
 	v1.Post("/me/tickets/:slug/replace", m.Authorization, h.Event.MemberReplace)
 
-	v1.Get("/internal/metrics", m.Authorization, m.SuperUser, metrics.Handler())
+	v1.Get("/internal/metrics", m.Authorization, m.RequirePermission(permission.SettingsManage), metrics.Handler())
 	v1.Get("/organizer", h.Organizer.Get)
-	v1.Put("/organizer", m.Authorization, m.SuperUser, idempotent, h.Organizer.Save)
+	v1.Put("/organizer", m.Authorization, m.RequirePermission(permission.SettingsManage), idempotent, h.Organizer.Save)
 	v1.Get("/whatsapp-template", h.WhatsAppTemplate.GetDefault)
-	v1.Put("/whatsapp-template", m.Authorization, m.SuperUser, idempotent, h.WhatsAppTemplate.SaveDefault)
-	v1.Get("/email-template", m.Authorization, m.SuperUser, h.EmailTemplate.GetDefault)
-	v1.Put("/email-template", m.Authorization, m.SuperUser, idempotent, h.EmailTemplate.SaveDefault)
-	v1.Post("/email-template/preview", m.Authorization, m.SuperUser, h.EmailTemplate.Preview)
-	v1.Get("/email-jobs", m.Authorization, m.SuperUser, h.EmailJob.List)
+	v1.Put("/whatsapp-template", m.Authorization, m.RequirePermission(permission.CommsTemplates), idempotent, h.WhatsAppTemplate.SaveDefault)
+	v1.Get("/email-template", m.Authorization, m.RequirePermission(permission.CommsTemplates), h.EmailTemplate.GetDefault)
+	v1.Put("/email-template", m.Authorization, m.RequirePermission(permission.CommsTemplates), idempotent, h.EmailTemplate.SaveDefault)
+	v1.Post("/email-template/preview", m.Authorization, m.RequirePermission(permission.CommsTemplates), h.EmailTemplate.Preview)
+	v1.Get("/email-jobs", m.Authorization, m.RequirePermission(permission.CommsSend), h.EmailJob.List)
 	v1.Get("/email-jobs/history", m.Authorization, h.EmailJob.History)
-	v1.Post("/email-jobs/:jobId/retry", m.Authorization, m.SuperUser, idempotent, h.EmailJob.Retry)
+	v1.Post("/email-jobs/:jobId/retry", m.Authorization, m.RequirePermission(permission.CommsSend), idempotent, h.EmailJob.Retry)
 	v1.Get("/media/events/:filename", h.Event.ServeBanner)
 
 	v1.Get("/manage/events", m.Authorization, h.Event.Manage)
@@ -78,7 +81,7 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	events.Get("/", h.Event.List)
 	events.Get("/:slug", h.Event.Detail)
 	events.Post("/:slug/views", middlewares.PageViewRateLimit(exemptLoopback, exemptIPs), h.Event.RecordPageView)
-	events.Post("/", m.Authorization, m.SuperUser, idempotent, h.Event.Save)
+	events.Post("/", m.Authorization, m.RequirePermission(permission.EventsCreate), idempotent, h.Event.Save)
 	events.Patch("/:id", m.Authorization, idempotent, h.Event.Save)
 	events.Post("/:id/banner", m.Authorization, h.Event.UploadBanner)
 	events.Delete("/:id/banner", m.Authorization, h.Event.DeleteBanner)
@@ -161,34 +164,36 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	events.Post("/:slug/materials", h.Event.ListPublicMaterials)
 	events.Post("/:slug/materials/:materialId/file", h.Event.DownloadPublicMaterialFile)
 
+	// Master data reads stay public; changes need master.manage.
+	masterManage := m.RequirePermission(permission.MasterManage)
 	categories := v1.Group("/categories")
 	categories.Get("/", h.Category.List)
 	categories.Get("/:id", h.Category.Get)
-	categories.Post("/", m.Authorization, m.SuperUser, idempotent, h.Category.Create)
-	categories.Put("/:id", m.Authorization, m.SuperUser, idempotent, h.Category.Update)
-	categories.Delete("/:id", m.Authorization, m.SuperUser, idempotent, h.Category.Delete)
-	categories.Put("/:id/restore", m.Authorization, m.SuperUser, idempotent, h.Category.Restore)
-	categories.Delete("/:id/force", m.Authorization, m.SuperUser, idempotent, h.Category.DeletePermanently)
+	categories.Post("/", m.Authorization, masterManage, idempotent, h.Category.Create)
+	categories.Put("/:id", m.Authorization, masterManage, idempotent, h.Category.Update)
+	categories.Delete("/:id", m.Authorization, masterManage, idempotent, h.Category.Delete)
+	categories.Put("/:id/restore", m.Authorization, masterManage, idempotent, h.Category.Restore)
+	categories.Delete("/:id/force", m.Authorization, masterManage, idempotent, h.Category.DeletePermanently)
 
 	speakers := v1.Group("/speakers")
 	speakers.Get("/", h.Speaker.List)
 	speakers.Get("/:id", h.Speaker.Get)
-	speakers.Post("/", m.Authorization, m.SuperUser, idempotent, h.Speaker.Create)
-	speakers.Put("/:id", m.Authorization, m.SuperUser, idempotent, h.Speaker.Update)
-	speakers.Delete("/:id", m.Authorization, m.SuperUser, idempotent, h.Speaker.Delete)
-	speakers.Put("/:id/restore", m.Authorization, m.SuperUser, idempotent, h.Speaker.Restore)
-	speakers.Delete("/:id/force", m.Authorization, m.SuperUser, idempotent, h.Speaker.DeletePermanently)
+	speakers.Post("/", m.Authorization, masterManage, idempotent, h.Speaker.Create)
+	speakers.Put("/:id", m.Authorization, masterManage, idempotent, h.Speaker.Update)
+	speakers.Delete("/:id", m.Authorization, masterManage, idempotent, h.Speaker.Delete)
+	speakers.Put("/:id/restore", m.Authorization, masterManage, idempotent, h.Speaker.Restore)
+	speakers.Delete("/:id/force", m.Authorization, masterManage, idempotent, h.Speaker.DeletePermanently)
 
 	locations := v1.Group("/locations")
 	locations.Get("/", h.Location.List)
 	locations.Get("/:id", h.Location.Get)
-	locations.Post("/", m.Authorization, m.SuperUser, idempotent, h.Location.Create)
-	locations.Put("/:id", m.Authorization, m.SuperUser, idempotent, h.Location.Update)
-	locations.Delete("/:id", m.Authorization, m.SuperUser, idempotent, h.Location.Delete)
-	locations.Put("/:id/restore", m.Authorization, m.SuperUser, idempotent, h.Location.Restore)
-	locations.Delete("/:id/force", m.Authorization, m.SuperUser, idempotent, h.Location.DeletePermanently)
+	locations.Post("/", m.Authorization, masterManage, idempotent, h.Location.Create)
+	locations.Put("/:id", m.Authorization, masterManage, idempotent, h.Location.Update)
+	locations.Delete("/:id", m.Authorization, masterManage, idempotent, h.Location.Delete)
+	locations.Put("/:id/restore", m.Authorization, masterManage, idempotent, h.Location.Restore)
+	locations.Delete("/:id/force", m.Authorization, masterManage, idempotent, h.Location.DeletePermanently)
 
-	series := v1.Group("/series", m.Authorization, m.SuperUser)
+	series := v1.Group("/series", m.Authorization, m.RequirePermission(permission.SeriesManage))
 	series.Get("/", h.Series.List)
 	series.Get("/event-links", h.Series.ListEventLinks)
 	series.Get("/:id", h.Series.Get)
@@ -203,7 +208,7 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	series.Post("/:id/recurrences", idempotent, h.Series.CreateRecurrences)
 	series.Get("/:id/attendance", h.Series.Attendance)
 	series.Get("/:id/certificates", h.Series.ListCertificates)
-	series.Post("/:id/certificates/issue", idempotent, h.Series.IssueCertificates)
+	series.Post("/:id/certificates/issue", m.RequirePermission(permission.SeriesCertIssue), idempotent, h.Series.IssueCertificates)
 	series.Get("/:id/certificates/:certificateId/pdf", h.Series.DownloadCertificatePDF)
 
 	registerSeriesPortalRoutes(v1, app, m)

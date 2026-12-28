@@ -8,16 +8,13 @@ import (
 	"eventin/internal/middlewares"
 )
 
-// registerSeriesPortalRoutes mounts Slice B public and member series endpoints.
-// Integrate in server/cmd/api/routes.go inside routes() right after the existing
-// /series SuperUser group:
-//
-//	registerSeriesPortalRoutes(v1, app, m)
+// registerSeriesPortalRoutes mounts the public and member series endpoints,
+// apart from the /series group that needs series.manage.
 func registerSeriesPortalRoutes(v1 fiber.Router, application *app.Application, m *middlewares.Middlewares) {
 	publicSeries := handlers.NewPublicSeriesHandler(application)
 	memberSeries := handlers.NewMemberSeriesHandler(application)
 
-	// Public series routes (separate from SuperUser /series group).
+	// Public series routes (separate from the /series admin group).
 	public := v1.Group("/public/series")
 	public.Get("/:slug", publicSeries.Detail)
 	public.Get("/:slug/materials/:material_id/open", publicSeries.OpenMaterial)

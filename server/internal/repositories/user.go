@@ -46,16 +46,11 @@ func (r *UserRepository) Reconcile(ctx context.Context) error {
 	return err
 }
 
-// Role returns a mirrored user's role.
-func (r *UserRepository) Role(ctx context.Context, id uuid.UUID) (string, error) {
-	var role string
-	err := r.queryRowContext(ctx, `SELECT role FROM users WHERE id = $1`, id).Scan(&role)
-	return role, translateNotFound("users", err)
-}
-
+// userColumns needs the caller's allEvents flag as $2: can_manage is true for
+// a user who reaches every event or staffs at least one.
 const userColumns = `
 	id, created_at, updated_at, name, email, image, role,
-    role='super_user' OR EXISTS(SELECT 1 FROM event_staff WHERE user_id=users.id)`
+    $2::boolean OR EXISTS(SELECT 1 FROM event_staff WHERE user_id=users.id)`
 
 func scanUser(row rowScanner) (models.User, error) {
 	var u models.User
@@ -63,10 +58,11 @@ func scanUser(row rowScanner) (models.User, error) {
 	return u, translateNotFound("users", err)
 }
 
-// GetByID returns one mirrored user, including the application role.
-func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (models.User, error) {
+// GetByID returns one mirrored user, including the application role;
+// allEvents is the user's global events.view (see userColumns).
+func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID, allEvents bool) (models.User, error) {
 	query := `SELECT ` + userColumns + ` FROM users WHERE id = $1`
-	return scanUser(r.queryRowContext(ctx, query, id))
+	return scanUser(r.queryRowContext(ctx, query, id, allEvents))
 }
 
 // VerifiedEmail reads Authula directly. The public profile mirror can lag email changes.

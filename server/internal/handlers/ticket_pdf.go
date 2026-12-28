@@ -8,6 +8,7 @@ import (
 
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/emailtpl"
+	"eventin/internal/lib/permission"
 	"eventin/internal/lib/ticketpdf"
 	"eventin/internal/repositories"
 )
@@ -86,7 +87,7 @@ func (h *EventHandler) DownloadTicketPDF(c fiber.Ctx) error {
 
 // DownloadAttendeeTicketPDF serves a branded single-ticket PDF for an event manager.
 func (h *EventHandler) DownloadAttendeeTicketPDF(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -109,7 +110,7 @@ func (h *EventHandler) DownloadAttendeeTicketPDF(c fiber.Ctx) error {
 
 // ExportTicketsPDF returns a combined multi-page PDF of all active tickets for an event.
 func (h *EventHandler) ExportTicketsPDF(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesExport)
 	if err != nil {
 		return err
 	}
@@ -137,7 +138,7 @@ func (h *EventHandler) ExportTicketsPDF(c fiber.Ctx) error {
 
 // ExportTicketsQRZip returns a ZIP archive containing PNG QR images for all active tickets.
 func (h *EventHandler) ExportTicketsQRZip(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesExport)
 	if err != nil {
 		return err
 	}
@@ -173,7 +174,7 @@ func sendInlinePDF(c fiber.Ctx, filename string, data []byte) error {
 // DownloadAttendeeBadgePDF serves a cut-ready single name badge PDF for on-site printing.
 // Accessible to both check-in staff and event managers.
 func (h *EventHandler) DownloadAttendeeBadgePDF(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.AttendeesView)
 	if err != nil {
 		return err
 	}
@@ -196,7 +197,7 @@ func (h *EventHandler) DownloadAttendeeBadgePDF(c fiber.Ctx) error {
 
 // ExportBadgesPDF serves a multi-page A4 PDF grid (4 badges/page) for bulk on-site printing.
 func (h *EventHandler) ExportBadgesPDF(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesExport)
 	if err != nil {
 		return err
 	}

@@ -75,6 +75,7 @@ type CheckInCorrectionInput struct {
 	Action         string
 	Gate           string
 	Reason         string
+	GlobalRole     string // see Scan.GlobalRole
 }
 
 func validateCorrectionState(action, currentStatus, reason string) error {
@@ -131,7 +132,7 @@ func (r *EventRepository) CheckOut(ctx context.Context, s Scan, reason string) (
 	}
 	defer tx.Rollback()
 
-	access, err := loadStaffAccessTx(ctx, tx, s.EventID, s.UserID)
+	access, err := loadStaffAccessTx(ctx, tx, s.EventID, s.UserID, s.GlobalRole)
 	if err != nil {
 		return result, err
 	}
@@ -230,7 +231,7 @@ func (r *EventRepository) CorrectCheckIn(ctx context.Context, input CheckInCorre
 	}
 	defer tx.Rollback()
 
-	if _, err = loadStaffAccessTx(ctx, tx, input.EventID, input.ActorID); err != nil {
+	if _, err = loadStaffAccessTx(ctx, tx, input.EventID, input.ActorID, input.GlobalRole); err != nil {
 		return out, err
 	}
 

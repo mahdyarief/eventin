@@ -9,6 +9,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -69,7 +70,7 @@ func (h *EventHandler) RedeemMeal(c fiber.Ctx) error {
 	if err = readJSON(c, &body); err != nil {
 		return err
 	}
-	s := repositories.Scan{UserID: user, EventID: id}
+	s := repositories.Scan{UserID: user, EventID: id, GlobalRole: globalCheckinRole(c)}
 	note, err := parseMealRedeemBody(body, &s)
 	if err != nil {
 		return err
@@ -94,7 +95,7 @@ func (h *EventHandler) RedeemMeal(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) MealRedemptions(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}

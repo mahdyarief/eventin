@@ -5,6 +5,7 @@ import (
 	"github.com/google/uuid"
 
 	"eventin/internal/dtos"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -49,7 +50,7 @@ func cloneFormFields(src []models.EventFormField) []models.EventFormField {
 }
 
 func (h *EventHandler) FormFields(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -61,7 +62,7 @@ func (h *EventHandler) FormFields(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ReplaceFormFields(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}

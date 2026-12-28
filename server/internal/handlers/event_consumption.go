@@ -8,6 +8,7 @@ import (
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -33,7 +34,7 @@ func normalizeConsumptionSettings(e *models.Event) error {
 }
 
 func (h *EventHandler) Consumption(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}

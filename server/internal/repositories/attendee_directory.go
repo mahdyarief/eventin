@@ -16,6 +16,8 @@ type DirectoryFilter struct {
 	EventID *uuid.UUID
 	Limit   int
 	Offset  int
+	// AllEvents covers every event instead of those the user manages.
+	AllEvents bool
 }
 
 func directoryRegistrationStatus(checkedAt, revokedAt *sql.NullTime) string {
@@ -28,19 +30,15 @@ func directoryRegistrationStatus(checkedAt, revokedAt *sql.NullTime) string {
 	return AttendeeStatusNotCheckedIn
 }
 
-func (r *EventRepository) CanManageAnyAttendees(ctx context.Context, user uuid.UUID) (bool, error) {
+// CanManageAnyAttendees reports whether the user manages at least one event,
+// or allEvents (a global permission) is set.
+func (r *EventRepository) CanManageAnyAttendees(ctx context.Context, user uuid.UUID, allEvents bool) (bool, error) {
 	var allowed bool
 	err := r.queryRowContext(ctx, `
-		SELECT EXISTS (
-			SELECT 1 FROM users u
-			WHERE u.id = $1 AND (
-				u.role = 'super_user'
-				OR EXISTS (
-					SELECT 1 FROM event_staff s
-					WHERE s.user_id = u.id AND s.role = 'manager'
-				)
-			)
-		)`, user).Scan(&allowed)
+		SELECT $2::boolean OR EXISTS (
+			SELECT 1 FROM event_staff s
+			WHERE s.user_id = $1 AND s.role = 'manager'
+		)`, user, allEvents).Scan(&allowed)
 	return allowed, err
 }
 
@@ -55,9 +53,8 @@ func (r *EventRepository) AttendeeDirectory(ctx context.Context, user uuid.UUID,
 		WITH authorized AS (
 			SELECT e.id
 			FROM events e
-			JOIN users u ON u.id = $1
-			LEFT JOIN event_staff s ON s.event_id = e.id AND s.user_id = u.id
-			WHERE (u.role = 'super_user' OR s.role = 'manager')
+			LEFT JOIN event_staff s ON s.event_id = e.id AND s.user_id = $1
+			WHERE ($6::boolean OR s.role = 'manager')
 			  AND ($2::uuid IS NULL OR e.id = $2::uuid)
 		),
 		scoped AS (
@@ -95,7 +92,7 @@ func (r *EventRepository) AttendeeDirectory(ctx context.Context, user uuid.UUID,
 		ORDER BY last_registered_at DESC, email ASC
 		LIMIT $4 OFFSET $5`
 
-	rows, err := r.queryContext(ctx, query, user, eventID, search, filter.Limit, filter.Offset)
+	rows, err := r.queryContext(ctx, query, user, eventID, search, filter.Limit, filter.Offset, filter.AllEvents)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -128,9 +125,8 @@ func (r *EventRepository) AttendeeDirectory(ctx context.Context, user uuid.UUID,
 			WITH authorized AS (
 				SELECT e.id
 				FROM events e
-				JOIN users u ON u.id = $1
-				LEFT JOIN event_staff s ON s.event_id = e.id AND s.user_id = u.id
-				WHERE (u.role = 'super_user' OR s.role = 'manager')
+				LEFT JOIN event_staff s ON s.event_id = e.id AND s.user_id = $1
+				WHERE ($4::boolean OR s.role = 'manager')
 				  AND ($2::uuid IS NULL OR e.id = $2::uuid)
 			),
 			scoped AS (
@@ -152,7 +148,7 @@ func (r *EventRepository) AttendeeDirectory(ctx context.Context, user uuid.UUID,
 			SELECT count(*)::int
 			FROM grouped
 			WHERE ($3 = '' OR strpos(lower(name), $3) > 0 OR strpos(email, $3) > 0 OR strpos(lower(phone), $3) > 0)`
-		if err := r.queryRowContext(ctx, countQuery, user, eventID, search).Scan(&total); err != nil {
+		if err := r.queryRowContext(ctx, countQuery, user, eventID, search, filter.AllEvents).Scan(&total); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -160,7 +156,8 @@ func (r *EventRepository) AttendeeDirectory(ctx context.Context, user uuid.UUID,
 	return items, total, nil
 }
 
-func (r *EventRepository) AttendeeHistory(ctx context.Context, user uuid.UUID, email string) (models.DirectoryAttendeeDetail, error) {
+// AttendeeHistory covers events the user manages, or all when allEvents.
+func (r *EventRepository) AttendeeHistory(ctx context.Context, user uuid.UUID, allEvents bool, email string) (models.DirectoryAttendeeDetail, error) {
 	normEmail := strings.ToLower(strings.TrimSpace(email))
 	const query = `
 		SELECT r.id, e.id, e.slug, e.title, e.starts_at, e.timezone,
@@ -168,15 +165,14 @@ func (r *EventRepository) AttendeeHistory(ctx context.Context, user uuid.UUID, e
 		       c.checked_at, coalesce(c.gate, ''), t.revoked_at
 		FROM registrations r
 		JOIN events e ON e.id = r.event_id
-		JOIN users u ON u.id = $1
-		LEFT JOIN event_staff s ON s.event_id = e.id AND s.user_id = u.id
+		LEFT JOIN event_staff s ON s.event_id = e.id AND s.user_id = $1
 		JOIN tickets t ON t.registration_id = r.id
 		LEFT JOIN checkins c ON c.ticket_id = t.id
-		WHERE (u.role = 'super_user' OR s.role = 'manager')
+		WHERE ($3::boolean OR s.role = 'manager')
 		  AND lower(trim(r.email)) = $2
 		ORDER BY r.created_at DESC, r.id DESC`
 
-	rows, err := r.queryContext(ctx, query, user, normEmail)
+	rows, err := r.queryContext(ctx, query, user, normEmail, allEvents)
 	if err != nil {
 		return models.DirectoryAttendeeDetail{}, err
 	}
