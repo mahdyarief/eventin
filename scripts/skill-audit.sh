@@ -45,6 +45,10 @@ run_check "vine layers"    vine skills/layers/scripts/audit_layers.py        "$R
 run_check "vine env sync"  vine skills/maintenance/scripts/check_env_sync.py "$ROOT/web"
 
 if [[ $ran -eq 0 ]]; then
+  if [[ "${ALLOW_MISSING_SKILL_AUDIT:-0}" == "1" ]]; then
+    echo "SKIP  all skill audits (no ai-coding-skills plugin found under $SKILLS)"
+    exit 0
+  fi
   echo "No ai-coding-skills plugin found under $SKILLS." >&2
   exit 1
 fi
