@@ -18,4 +18,9 @@ export const memberQueries = {
       mutationFn: async () => (await memberServices.replace(slug, registrationId)).data.data,
       gcTime: 0,
     }),
+  deleteAccount: () =>
+    mutationOptions({
+      mutationFn: (confirmEmail: string) =>
+        memberServices.deleteAccount({ confirm_email: confirmEmail }),
+    }),
 }
