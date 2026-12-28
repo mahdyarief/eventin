@@ -1,0 +1,3 @@
+# Hasil build Rust dan skema yang dibuat ulang oleh Tauri CLI.
+/target/
+/gen/schemas
