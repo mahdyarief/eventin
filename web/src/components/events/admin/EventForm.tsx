@@ -5,6 +5,13 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventLink, EventStatus, ManagedEvent } from '@/lib/api/models/admin-event'
@@ -16,6 +23,7 @@ import { EventBannerField } from './EventBannerField'
 import { EventConsumptionSettings } from './EventConsumptionSettings'
 import { EventCustomizationFields } from './EventCustomizationFields'
 import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
+import { EventScheduleFields } from './EventScheduleFields'
 import { RichTextEditor } from './RichTextEditor'
 
 const zones = [
@@ -218,7 +226,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
   return (
     <form
       onSubmit={form.onSubmit}
-      className="flex flex-col gap-5 px-5 pb-6 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:font-medium [&_select]:h-10 [&_select]:rounded-md [&_select]:border [&_select]:bg-background [&_select]:px-2"
+      className="flex flex-col gap-5 px-5 pb-6 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:font-medium"
     >
       <EventBannerField event={event} />
       <label>
@@ -409,30 +417,14 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           </div>
         </div>
       </div>
-      <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
-        <label>
-          Zona waktu
-          <select {...form.field('timezone')}>
-            {options.map((zone) => (
-              <option key={zone.name} value={zone.name}>
-                {zone.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Acara dimulai
-          <Input required type="datetime-local" {...form.field('starts_at')} />
-        </label>
-        <label>
-          Pendaftaran dibuka
-          <Input required type="datetime-local" {...form.field('registration_opens_at')} />
-        </label>
-        <label>
-          Pendaftaran ditutup
-          <Input required type="datetime-local" {...form.field('registration_closes_at')} />
-        </label>
-      </fieldset>
+      <EventScheduleFields
+        options={options}
+        timezone={form.values.timezone}
+        onTimezoneChange={(value) => form.setValue('timezone', value)}
+        startsAtField={form.field('starts_at')}
+        opensAtField={form.field('registration_opens_at')}
+        closesAtField={form.field('registration_closes_at')}
+      />
       <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
       <EventConsumptionSettings
         enabled={consumptionEnabled}
@@ -456,15 +448,24 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
       />
       <label>
         Status acara
-        <select {...form.field('status')} disabled={isLifecycleLocked}>
-          <option value="draft" disabled={hasRegistrations}>
-            Draf
-          </option>
-          <option value="published">Terbit</option>
-          <option value="closed">Pendaftaran ditutup</option>
-          {event?.status === 'cancelled' && <option value="cancelled">Dibatalkan</option>}
-          {event?.status === 'archived' && <option value="archived">Diarsipkan</option>}
-        </select>
+        <Select
+          value={form.values.status}
+          onValueChange={(value) => form.setValue('status', value as EventStatus)}
+          disabled={isLifecycleLocked}
+        >
+          <SelectTrigger size="lg" className="font-normal">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="draft" disabled={hasRegistrations}>
+              Draf
+            </SelectItem>
+            <SelectItem value="published">Terbit</SelectItem>
+            <SelectItem value="closed">Pendaftaran ditutup</SelectItem>
+            {event?.status === 'cancelled' && <SelectItem value="cancelled">Dibatalkan</SelectItem>}
+            {event?.status === 'archived' && <SelectItem value="archived">Diarsipkan</SelectItem>}
+          </SelectContent>
+        </Select>
         {isLifecycleLocked && (
           <span className="text-xs font-normal text-muted-foreground">
             Status acara dibatalkan atau diarsipkan tidak dapat diubah dari formulir ini.

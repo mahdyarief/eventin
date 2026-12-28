@@ -4,11 +4,19 @@ import { useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { CheckInAuditAction, ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
 const pageSize = 20
+const ALL_VALUE = '__all__'
 
 const actionMeta: Record<
   CheckInAuditAction,
@@ -42,21 +50,25 @@ export default function CheckInAuditPanel({ event }: { event: ManagedEvent }) {
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border bg-muted/30 p-3">
         <label className="grid gap-1 text-sm font-medium">
           Jenis tindakan
-          <select
-            value={action}
-            onChange={(e) => {
-              setAction(e.target.value as CheckInAuditAction | '')
+          <Select
+            value={action || ALL_VALUE}
+            onValueChange={(value) => {
+              setAction(value === ALL_VALUE ? '' : (value as CheckInAuditAction))
               setOffset(0)
             }}
-            className="h-9 rounded-md border bg-background px-2.5 text-sm font-normal"
           >
-            <option value="">Semua tindakan</option>
-            {(Object.keys(actionMeta) as CheckInAuditAction[]).map((key) => (
-              <option key={key} value={key}>
-                {actionMeta[key].label}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="min-w-44 font-normal">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_VALUE}>Semua tindakan</SelectItem>
+              {(Object.keys(actionMeta) as CheckInAuditAction[]).map((key) => (
+                <SelectItem key={key} value={key}>
+                  {actionMeta[key].label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </label>
         <Button
           type="button"

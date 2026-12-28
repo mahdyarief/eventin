@@ -5,6 +5,13 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
@@ -182,15 +189,19 @@ export function VolunteerListTab({ event }: { event: ManagedEvent }) {
           </label>
           <label className="grid gap-1 text-xs font-medium">
             Status
-            <select
-              className="h-9 rounded-md border bg-background px-3 text-sm"
+            <Select
               value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as VolunteerStatus })}
+              onValueChange={(value) => setForm({ ...form, status: value as VolunteerStatus })}
             >
-              <option value="active">Aktif</option>
-              <option value="standby">Siaga</option>
-              <option value="inactive">Nonaktif</option>
-            </select>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Aktif</SelectItem>
+                <SelectItem value="standby">Siaga</SelectItem>
+                <SelectItem value="inactive">Nonaktif</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
           <label className="grid gap-1 text-xs font-medium sm:col-span-2">
             Catatan tugas (opsional)

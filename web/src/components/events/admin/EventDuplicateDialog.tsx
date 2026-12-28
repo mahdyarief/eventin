@@ -14,6 +14,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, RecurrenceFrequency } from '@/lib/api/models/admin-event'
@@ -251,15 +258,19 @@ export function EventDuplicateDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="rec-frequency">Frekuensi</Label>
-                <select
-                  id="rec-frequency"
+                <Select
                   disabled={pending}
-                  className="h-10 rounded-md border bg-background px-2 text-sm"
-                  {...recurringForm.field('frequency')}
+                  value={recurringForm.values.frequency}
+                  onValueChange={(value) => recurringForm.setValue('frequency', value)}
                 >
-                  <option value="weekly">Mingguan</option>
-                  <option value="monthly">Bulanan</option>
-                </select>
+                  <SelectTrigger id="rec-frequency" size="lg">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="weekly">Mingguan</SelectItem>
+                    <SelectItem value="monthly">Bulanan</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="rec-interval">Setiap</Label>

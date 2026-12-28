@@ -5,11 +5,20 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { EventVolunteerShift, VolunteerShiftInput } from '@/lib/api/models/volunteer'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+
+const ALL_SESSIONS = '__all__'
 
 const zoneOffsets: Record<string, string> = {
   'Asia/Jakarta': '+07:00',
@@ -188,34 +197,37 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-xs font-medium">
               Relawan *
-              <select
-                required
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-                value={volunteerId}
-                onChange={(e) => setVolunteerId(e.target.value)}
-              >
-                <option value="">Pilih relawan…</option>
-                {volunteers.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} ({v.role})
-                  </option>
-                ))}
-              </select>
+              <Select required value={volunteerId || undefined} onValueChange={setVolunteerId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Pilih relawan…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {volunteers.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      {v.name} ({v.role})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <label className="grid gap-1 text-xs font-medium">
               Sesi terkait (opsional)
-              <select
-                className="h-9 rounded-md border bg-background px-3 text-sm"
-                value={sessionId}
-                onChange={(e) => setSessionId(e.target.value)}
+              <Select
+                value={sessionId || ALL_SESSIONS}
+                onValueChange={(value) => setSessionId(value === ALL_SESSIONS ? '' : value)}
               >
-                <option value="">Semua sesi / umum</option>
-                {sessions.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_SESSIONS}>Semua sesi / umum</SelectItem>
+                  {sessions.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </label>
             <label className="grid gap-1 text-xs font-medium">
               Tugas *

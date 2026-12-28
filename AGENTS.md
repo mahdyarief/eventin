@@ -22,6 +22,7 @@ Sebelum menyelesaikan perubahan, periksa panjang setiap file kode yang dibuat at
 - Definisikan kontrak dan skema permintaan di `lib/api/dtos`, model respons di `lib/api/models`, HTTP di `lib/api/services`, lalu query key, opsi dan mutasi TanStack di `lib/api/queries`. Komponen mengonsumsi query atau hook aplikasi.
 - Jika pola digunakan beberapa fitur, bagikan primitif di `components/ui`, komposisi di `components/block`, serta hook dan tipe di modul bersama. Komponen generik menerima data, label dan callback melalui props. Simpan detail API dan navigasi di fitur.
 - **Aksi lebih dari 2 gunakan menu titik tiga (•••).** Berlaku di semua tempat (kartu, baris tabel, dan toolbar). Tampilkan maksimal 1–2 aksi utama secara langsung, lalu pindahkan sisanya ke dropdown `•••` yang terkelompok dengan separator. Letakkan aksi destruktif di kelompok paling bawah dengan gaya `destructive`.
+- **Gunakan komponen desain terstandarisasi (@/components/ui/*), jangan primitive HTML (<select>, native checkbox/dialog/button/input).** Pastikan tampilan konsisten di semua tema, termasuk dark mode.
 
 ## Backend dan PostgreSQL
 
