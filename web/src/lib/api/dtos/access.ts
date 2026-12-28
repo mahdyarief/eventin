@@ -13,6 +13,14 @@ export interface UpdateAccessUserDto {
   disabled?: boolean
 }
 
+/** POST /admin/users creates a verified account with a temporary password. */
+export interface CreateAccessUserDto {
+  name: string
+  email: string
+  password: string
+  role_id: string
+}
+
 export interface RoleFormDto {
   key: string
   name: string

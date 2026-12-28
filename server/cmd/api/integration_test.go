@@ -323,6 +323,8 @@ func TestIntegration(t *testing.T) {
 
 	testAdminAccessFlow(t, server, db, &repos.Access, superToken, userToken, userEmail,
 		func() string { return signIn(userEmail, userPass)["access_token"].(string) })
+	testAdminCreateUser(t, server, db, superToken,
+		func(email, password string) string { return signIn(email, password)["access_token"].(string) })
 
 	// Signing out revokes the access token.
 	if status, out := call(http.MethodPost, "/api/v1/auth/sign-out", superToken, map[string]any{}); status != http.StatusOK {

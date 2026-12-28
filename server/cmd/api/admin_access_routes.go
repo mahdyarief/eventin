@@ -19,6 +19,7 @@ func registerAdminAccessRoutes(v1 fiber.Router, h *handlers.Handlers, m *middlew
 	rolesManage := m.RequirePermission(permission.RolesManage)
 
 	admin.Get("/users", usersView, h.AdminAccess.ListUsers)
+	admin.Post("/users", usersManage, idempotent, h.AdminAccess.CreateUser)
 	admin.Patch("/users/:id", usersManage, idempotent, h.AdminAccess.UpdateUser)
 	admin.Get("/permissions", usersView, h.AdminAccess.Permissions)
 
