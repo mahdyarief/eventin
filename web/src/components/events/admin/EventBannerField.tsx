@@ -53,58 +53,56 @@ export function EventBannerField({ event }: { event?: ManagedEvent }) {
     (remove.error ? axiosErrorMessage(remove.error) : '')
 
   return (
-    <section className="grid gap-3 rounded-xl border p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-medium">Poster atau banner acara</h3>
-          <p className="text-xs text-muted-foreground">
-            {hasCustomBanner
-              ? 'Menampilkan banner kustom. JPG, PNG, atau WebP maksimal 3 MB.'
-              : 'Jika kosong, halaman publik memakai gambar bawaan (/mosque.webp).'}
-          </p>
-        </div>
-        {event && (
-          <div className="flex items-center gap-2">
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              onChange={(e) => {
-                handleSelect(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              onClick={() => inputRef.current?.click()}
-            >
-              <ImagePlus />
-              {upload.isPending ? 'Mengunggah…' : 'Unggah gambar'}
-            </Button>
-            {hasCustomBanner && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-destructive hover:text-destructive"
-                disabled={busy}
-                onClick={handleRemove}
-              >
-                <Trash2 />
-                {remove.isPending ? 'Menghapus…' : 'Hapus'}
-              </Button>
-            )}
-          </div>
-        )}
+    <section className="grid gap-3 rounded-xl border bg-muted/15 p-3.5">
+      <div className="grid gap-0.5">
+        <h3 className="text-sm font-medium">Poster atau banner acara</h3>
+        <p className="text-xs text-muted-foreground">
+          {hasCustomBanner
+            ? 'Banner kustom aktif. JPG, PNG, atau WebP maks. 3 MB.'
+            : 'Memakai /mosque.webp jika kosong. Maks. 3 MB.'}
+        </p>
       </div>
-      <div className="relative h-36 overflow-hidden rounded-lg border bg-muted">
+      <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border bg-muted">
         <img src={previewSrc} alt="Pratinjau banner acara" className="size-full object-cover" />
       </div>
-      {!event && (
+      {event ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={(e) => {
+              handleSelect(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="flex-1"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+          >
+            <ImagePlus />
+            {upload.isPending ? 'Mengunggah…' : 'Unggah gambar'}
+          </Button>
+          {hasCustomBanner && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:text-destructive"
+              disabled={busy}
+              onClick={handleRemove}
+            >
+              <Trash2 />
+              {remove.isPending ? 'Menghapus…' : 'Hapus'}
+            </Button>
+          )}
+        </div>
+      ) : (
         <p className="text-xs text-muted-foreground">
           Simpan acara terlebih dahulu untuk mengunggah poster atau banner.
         </p>

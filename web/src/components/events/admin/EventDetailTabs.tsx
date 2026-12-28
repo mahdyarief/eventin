@@ -17,6 +17,7 @@ import { VolunteerManager } from '@/components/events/admin/volunteers/Volunteer
 import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
 import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 
 function SubTabBar<T extends string>({
@@ -126,16 +127,46 @@ export function EventContentTab({ event, isManager }: { event: ManagedEvent; isM
     : ([['consumption', 'Konsumsi']] as const)
 
   return (
-    <div className="grid gap-4">
-      <SubTabBar label="Bagian konten acara" active={sub} onSelect={setSub} items={items} />
-      <div className="overflow-hidden rounded-xl border bg-card pt-5">
-        {sub === 'edit' && isManager && <EventForm event={event} onDone={noop} />}
-        {sub === 'sessions' && isManager && <EventSessionsEditor event={event} onDone={noop} />}
-        {sub === 'materials' && isManager && <EventMaterialsPanel event={event} />}
-        {sub === 'form' && isManager && <EventFormBuilder event={event} onDone={noop} />}
-        {sub === 'consumption' && <EventConsumptionPanel event={event} />}
+    <Tabs
+      value={sub}
+      onValueChange={(value) => setSub(value as typeof sub)}
+      className="min-w-0 gap-4"
+    >
+      <div className="overflow-x-auto pb-1">
+        <TabsList aria-label="Bagian konten acara">
+          {items.map(([value, title]) => (
+            <TabsTrigger key={value} value={value}>
+              {title}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       </div>
-    </div>
+      <div className="rounded-xl border bg-card">
+        {isManager && (
+          <TabsContent value="edit">
+            <EventForm event={event} onDone={noop} />
+          </TabsContent>
+        )}
+        {isManager && (
+          <TabsContent value="sessions" className="pt-5">
+            <EventSessionsEditor event={event} onDone={noop} />
+          </TabsContent>
+        )}
+        {isManager && (
+          <TabsContent value="materials" className="pt-5">
+            <EventMaterialsPanel event={event} />
+          </TabsContent>
+        )}
+        {isManager && (
+          <TabsContent value="form" className="pt-5">
+            <EventFormBuilder event={event} onDone={noop} />
+          </TabsContent>
+        )}
+        <TabsContent value="consumption" className="pt-5">
+          <EventConsumptionPanel event={event} />
+        </TabsContent>
+      </div>
+    </Tabs>
   )
 }
 

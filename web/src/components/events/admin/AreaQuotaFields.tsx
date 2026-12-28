@@ -46,7 +46,7 @@ export function AreaQuotaFields({
       </div>
 
       {enabled && (
-        <div className="grid gap-4 pt-1 sm:grid-cols-2">
+        <div className="grid gap-3 pt-1">
           <div className="grid gap-3 rounded-lg border bg-background p-3">
             <p className="text-sm font-semibold">Area Ikhwan</p>
             <label>
