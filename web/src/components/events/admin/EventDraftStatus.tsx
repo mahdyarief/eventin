@@ -8,8 +8,10 @@ import { formatDraftTime } from '@/lib/event-draft-storage'
 interface EventDraftStatusProps {
   status: Status
   savedAt?: Date
-  /** The event already exists on the server; local drafting has ended. */
+  /** The event already exists on the server. */
   serverSaved: boolean
+  /** True when the user edited the form after the last server save. */
+  dirty?: boolean
   onRetry: () => void
   onDiscard: () => void
 }
@@ -21,14 +23,46 @@ function statusText(status: Status, savedAt?: Date) {
   return 'Perubahan disimpan otomatis.'
 }
 
+function dirtyStatusText(status: Status, savedAt?: Date) {
+  if (status === 'saving') return 'Menyimpan salinan lokal…'
+  if (status === 'error') return 'Gagal menyimpan salinan lokal di browser ini.'
+  if (savedAt) return `Salinan lokal tersimpan pukul ${formatDraftTime(savedAt)}`
+  return 'Simpan kembali agar perubahan masuk ke server.'
+}
+
 export function EventDraftStatus({
   status,
   savedAt,
   serverSaved,
+  dirty = false,
   onRetry,
   onDiscard,
 }: EventDraftStatusProps) {
   const [confirming, setConfirming] = useState(false)
+
+  if (serverSaved && dirty) {
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+        <p
+          role="status"
+          aria-live="polite"
+          className={
+            status === 'error'
+              ? 'text-sm text-destructive'
+              : 'text-sm text-amber-700 dark:text-amber-300'
+          }
+        >
+          <span className="font-medium">Ada perubahan belum disimpan</span> ·{' '}
+          {dirtyStatusText(status, savedAt)}
+        </p>
+        {status === 'error' && (
+          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            Coba lagi
+          </Button>
+        )}
+      </div>
+    )
+  }
 
   if (serverSaved) {
     return (
