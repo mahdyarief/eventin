@@ -213,4 +213,6 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 
 	registerSeriesPortalRoutes(v1, app, m)
 	registerAdminAccessRoutes(v1, h, m)
+	registerPrivacyRoutes(v1, h, m)
+	registerOfflineRoutes(v1, h, m)
 }
