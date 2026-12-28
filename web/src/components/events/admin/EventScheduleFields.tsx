@@ -6,12 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-export interface TimezoneOption {
-  name: string
-  label: string
-  offset: string
-}
+import type { TimezoneOption } from '@/lib/event-editor'
 
 interface TextFieldProps {
   name: string
@@ -37,7 +32,7 @@ export function EventScheduleFields({
   closesAtField,
 }: EventScheduleFieldsProps) {
   return (
-    <fieldset className="grid min-w-0 gap-4 border-y py-5 sm:grid-cols-2">
+    <fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 border-y py-5 @lg:grid-cols-2">
       <label>
         Zona waktu
         <Select value={timezone} onValueChange={onTimezoneChange}>

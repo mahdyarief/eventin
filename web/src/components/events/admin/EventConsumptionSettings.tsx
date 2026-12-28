@@ -42,7 +42,7 @@ export function EventConsumptionSettings({
       </div>
 
       {enabled && (
-        <div className="grid gap-3 border-t pt-3 sm:grid-cols-2">
+        <div className="grid gap-3 border-t pt-3 grid-cols-[minmax(0,1fr)] @lg:grid-cols-2">
           <label>
             Porsi per orang (default)
             <Input
@@ -67,7 +67,7 @@ export function EventConsumptionSettings({
               centang, atau angka) bila hanya peserta tertentu yang mendapat konsumsi.
             </span>
           </label>
-          <label className="sm:col-span-2">
+          <label className="@lg:col-span-2">
             Catatan konsumsi (opsional)
             <Input
               value={note}

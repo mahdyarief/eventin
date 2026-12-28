@@ -20,6 +20,7 @@ import { Route as appAttendeesIndexRouteImport } from './routes/(app)/attendees/
 import { Route as appDashboardIndexRouteImport } from './routes/(app)/dashboard/index'
 import { Route as appEmailHistoryIndexRouteImport } from './routes/(app)/email-history/index'
 import { Route as appEventsEventIdRouteImport } from './routes/(app)/events/$eventId'
+import { Route as appEventsNewRouteImport } from './routes/(app)/events/new'
 import { Route as appSeriesIndexRouteImport } from './routes/(app)/series/index'
 import { Route as appSeriesSeriesIdRouteImport } from './routes/(app)/series/$seriesId'
 import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/index'
@@ -81,6 +82,11 @@ const appEventsEventIdRoute = appEventsEventIdRouteImport.update({
   path: '/events/$eventId',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appEventsNewRoute = appEventsNewRouteImport.update({
+  id: '/events/new',
+  path: '/events/new',
+  getParentRoute: () => appRouteRoute,
+} as any)
 const appSeriesIndexRoute = appSeriesIndexRouteImport.update({
   id: '/series/',
   path: '/series/',
@@ -121,6 +127,7 @@ export interface FileRoutesByFullPath {
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/events/$eventId': typeof appEventsEventIdRoute
+  '/events/new': typeof appEventsNewRoute
   '/series/$seriesId': typeof appSeriesSeriesIdRoute
   '/attendees/': typeof appAttendeesIndexRoute
   '/dashboard/': typeof appDashboardIndexRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/member': typeof MemberIndexRoute
   '/sign-in': typeof SignInIndexRoute
   '/events/$eventId': typeof appEventsEventIdRoute
+  '/events/new': typeof appEventsNewRoute
   '/series/$seriesId': typeof appSeriesSeriesIdRoute
   '/attendees': typeof appAttendeesIndexRoute
   '/dashboard': typeof appDashboardIndexRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/member/': typeof MemberIndexRoute
   '/sign-in/': typeof SignInIndexRoute
   '/(app)/events/$eventId': typeof appEventsEventIdRoute
+  '/(app)/events/new': typeof appEventsNewRoute
   '/(app)/series/$seriesId': typeof appSeriesSeriesIdRoute
   '/(app)/attendees/': typeof appAttendeesIndexRoute
   '/(app)/dashboard/': typeof appDashboardIndexRoute
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/member/'
     | '/sign-in/'
     | '/events/$eventId'
+    | '/events/new'
     | '/series/$seriesId'
     | '/attendees/'
     | '/dashboard/'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/member'
     | '/sign-in'
     | '/events/$eventId'
+    | '/events/new'
     | '/series/$seriesId'
     | '/attendees'
     | '/dashboard'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/member/'
     | '/sign-in/'
     | '/(app)/events/$eventId'
+    | '/(app)/events/new'
     | '/(app)/series/$seriesId'
     | '/(app)/attendees/'
     | '/(app)/dashboard/'
@@ -316,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appEventsEventIdRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/events/new': {
+      id: '/(app)/events/new'
+      path: '/events/new'
+      fullPath: '/events/new'
+      preLoaderRoute: typeof appEventsNewRouteImport
+      parentRoute: typeof appRouteRoute
+    }
     '/(app)/series/': {
       id: '/(app)/series/'
       path: '/series'
@@ -363,6 +382,7 @@ declare module '@tanstack/react-router' {
 
 interface appRouteRouteChildren {
   appEventsEventIdRoute: typeof appEventsEventIdRoute
+  appEventsNewRoute: typeof appEventsNewRoute
   appSeriesSeriesIdRoute: typeof appSeriesSeriesIdRoute
   appAttendeesIndexRoute: typeof appAttendeesIndexRoute
   appDashboardIndexRoute: typeof appDashboardIndexRoute
@@ -376,6 +396,7 @@ interface appRouteRouteChildren {
 
 const appRouteRouteChildren: appRouteRouteChildren = {
   appEventsEventIdRoute: appEventsEventIdRoute,
+  appEventsNewRoute: appEventsNewRoute,
   appSeriesSeriesIdRoute: appSeriesSeriesIdRoute,
   appAttendeesIndexRoute: appAttendeesIndexRoute,
   appDashboardIndexRoute: appDashboardIndexRoute,

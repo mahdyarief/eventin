@@ -1,5 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -11,11 +10,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { useEventSave } from '@/hooks/use-event-save'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
-import type { EventLink, EventStatus, ManagedEvent } from '@/lib/api/models/admin-event'
-import { adminEventQueries } from '@/lib/api/queries/admin-events'
-import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, isValidHexColor } from '@/lib/event-customization'
+import type { EventStatus, ManagedEvent } from '@/lib/api/models/admin-event'
+import {
+  buildEventPayload,
+  initialEventSnapshot,
+  slugFromTitle,
+  timezoneOptions,
+  type EventExtras,
+  type EventFormSnapshot,
+} from '@/lib/event-editor'
 
 import { AreaQuotaFields } from './AreaQuotaFields'
 import { EventBannerField } from './EventBannerField'
@@ -26,209 +32,74 @@ import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirector
 import { EventScheduleFields } from './EventScheduleFields'
 import { RichTextEditor } from './RichTextEditor'
 
-const zones = [
-  { name: 'Asia/Jakarta', label: 'WIB · Jakarta', offset: '+07:00' },
-  { name: 'Asia/Makassar', label: 'WITA · Makassar', offset: '+08:00' },
-  { name: 'Asia/Jayapura', label: 'WIT · Jayapura', offset: '+09:00' },
-]
+/** "stay" saves a server draft and keeps editing (e.g. to add a poster); "final" applies the chosen status. */
+export type EventSaveIntent = 'stay' | 'final'
 
-export default function EventForm({ event, onDone }: { event?: ManagedEvent; onDone: () => void }) {
-  // For events created by another client, show UTC explicitly rather than guessing the browser's zone.
-  const options =
-    zones.some((zone) => zone.name === event?.timezone) || !event
-      ? zones
-      : [...zones, { name: 'UTC', label: 'UTC', offset: '+00:00' }]
-  const initialZone =
-    options.find((zone) => zone.name === event?.timezone) ??
-    (event ? options[options.length - 1] : options[0])
-  function localTime(value?: string) {
-    if (!value) return ''
-    return new Intl.DateTimeFormat('sv-SE', {
-      timeZone: initialZone.name,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-      .format(new Date(value))
-      .replace(' ', 'T')
-  }
-  const hasRegistrations = Boolean(event?.registered)
-  const isLifecycleLocked = event?.status === 'cancelled' || event?.status === 'archived'
-  const [slug, setSlug] = useState(event?.slug ?? '')
-  const [customSlug, setCustomSlug] = useState(Boolean(event))
-  const [speakerId, setSpeakerId] = useState(event?.speaker_id ?? '')
-  const [locationId, setLocationId] = useState(event?.location_id ?? '')
-  const [descriptionHtml, setDescriptionHtml] = useState(event?.description_html ?? '')
-  const [themeColor, setThemeColor] = useState(event?.theme_color ?? '')
-  const [ctaText, setCtaText] = useState(event?.cta_text ?? '')
-  const [extraLinks, setExtraLinks] = useState<EventLink[]>(event?.extra_links ?? [])
-  const [ticketHolderInfo, setTicketHolderInfo] = useState(event?.ticket_holder_info ?? '')
-  const [allowFamily, setAllowFamily] = useState(Boolean(event?.allow_family_registration))
-  const [maxTicketsPerContact, setMaxTicketsPerContact] = useState(
-    String(event?.max_tickets_per_contact ?? 4),
-  )
-  const [waitlistOfferHours, setWaitlistOfferHours] = useState(
-    String(event?.waitlist_offer_hours ?? 24),
-  )
-  const [isPrivate, setIsPrivate] = useState(Boolean(event?.is_private))
-  const [requireApproval, setRequireApproval] = useState(Boolean(event?.require_approval))
-  const [allowReentry, setAllowReentry] = useState(Boolean(event?.allow_reentry))
-  const [consumptionEnabled, setConsumptionEnabled] = useState(Boolean(event?.consumption_enabled))
-  const [consumptionPortions, setConsumptionPortions] = useState(
-    String(event?.consumption_portions_per_person ?? 1),
-  )
-  const [consumptionFieldKey, setConsumptionFieldKey] = useState(event?.consumption_field_key ?? '')
-  const [consumptionNote, setConsumptionNote] = useState(event?.consumption_note ?? '')
-  const [enableAreaQuota, setEnableAreaQuota] = useState(Boolean(event?.enable_area_quota))
-  const [ikhwanCapacity, setIkhwanCapacity] = useState(
-    event?.ikhwan_capacity != null ? String(event.ikhwan_capacity) : '',
-  )
-  const [akhwatCapacity, setAkhwatCapacity] = useState(
-    event?.akhwat_capacity != null ? String(event.akhwat_capacity) : '',
-  )
-  const [ikhwanGate, setIkhwanGate] = useState(event?.ikhwan_gate ?? '')
-  const [akhwatGate, setAkhwatGate] = useState(event?.akhwat_gate ?? '')
+interface EventFormProps {
+  event?: ManagedEvent
+  /** Restored local draft for a new event. */
+  draft?: EventFormSnapshot
+  /** Called with every user change, for local autosave. */
+  onSnapshotChange?: (snapshot: EventFormSnapshot) => void
+  onSaved?: (saved: ManagedEvent, intent: EventSaveIntent) => void
+}
+
+function submitLabel(isEdit: boolean, hasId: boolean) {
+  if (isEdit) return 'Simpan perubahan'
+  return hasId ? 'Simpan & buka acara' : 'Buat acara'
+}
+
+export default function EventForm({ event, draft, onSnapshotChange, onSaved }: EventFormProps) {
+  const options = timezoneOptions(event)
+  const [init] = useState(() => draft ?? initialEventSnapshot(event))
+  const [extras, setExtras] = useState<EventExtras>(init.extras)
+  const set =
+    <K extends keyof EventExtras>(key: K) =>
+    (value: EventExtras[K]) =>
+      setExtras((prev) => ({ ...prev, [key]: value }))
   const [validation, setValidation] = useState('')
-  const submitLabel = event ? 'Simpan perubahan' : 'Buat acara'
-  const save = useMutation(adminEventQueries.save())
+  const intent = useRef<EventSaveIntent>('final')
+  const save = useEventSave(event)
+  const current = save.current
+  const hasRegistrations = Boolean(current?.registered)
+  const isLifecycleLocked = current?.status === 'cancelled' || current?.status === 'archived'
+  const { slug, customSlug } = extras
 
-  const form = useTextForm(
-    {
-      title: event?.title ?? '',
-      speaker: event?.speaker ?? '',
-      location: event?.location ?? '',
-      gate: event?.gate ?? '',
-      capacity: event?.capacity?.toString() ?? '',
-      timezone: initialZone.name,
-      status: event?.status ?? 'draft',
-      starts_at: localTime(event?.starts_at),
-      registration_opens_at: localTime(event?.registration_opens_at),
-      registration_closes_at: localTime(event?.registration_closes_at),
-    },
-    (values) => {
-      const field = (name: keyof typeof values) => values[name].trim()
-      const zone = options.find((item) => item.name === field('timezone'))!
-      const date = (name: keyof typeof values) =>
-        new Date(`${field(name)}:00${zone.offset}`).toISOString()
-      const opens = date('registration_opens_at')
-      const closes = date('registration_closes_at')
-      if (opens >= closes) {
-        setValidation('Tentukan waktu penutupan setelah pendaftaran dibuka.')
-        return
-      }
-      if (descriptionHtml.length > 20000) {
-        setValidation('Deskripsi acara maksimal 20.000 karakter.')
-        return
-      }
-      const trimmedColor = themeColor.trim()
-      if (trimmedColor && !isValidHexColor(trimmedColor)) {
-        setValidation('Warna tema harus berupa kode hex 6 digit, misalnya #086451.')
-        return
-      }
-      if (extraLinks.length > EVENT_CUSTOM_LIMITS.extraLinks) {
-        setValidation(`Tautan informasi tambahan maksimal ${EVENT_CUSTOM_LIMITS.extraLinks} item.`)
-        return
-      }
-      const invalidLink = extraLinks.find((link) => !link.label.trim() || !isSafeHttpsUrl(link.url))
-      if (invalidLink) {
-        setValidation('Setiap tautan tambahan wajib memiliki label dan URL HTTPS yang valid.')
-        return
-      }
-      const parsedMaxTickets = allowFamily ? Number(maxTicketsPerContact) : 1
-      const parsedWaitlistHours = Number(waitlistOfferHours || 24)
-      if (
-        !Number.isInteger(parsedWaitlistHours) ||
-        parsedWaitlistHours < 1 ||
-        parsedWaitlistHours > 168
-      ) {
-        setValidation('Batas waktu klaim daftar tunggu harus antara 1 dan 168 jam.')
-        return
-      }
-      if (
-        allowFamily &&
-        (!Number.isInteger(parsedMaxTickets) || parsedMaxTickets < 1 || parsedMaxTickets > 20)
-      ) {
-        setValidation('Batas tiket per kontak email harus bilangan bulat antara 1 dan 20.')
-        return
-      }
-      const parseOptionalQuota = (raw: string) => {
-        const trimmed = raw.trim()
-        if (!trimmed) return null
-        const n = Number(trimmed)
-        return Number.isInteger(n) && n >= 0 ? n : Number.NaN
-      }
-      const parsedIkhwanCap = enableAreaQuota ? parseOptionalQuota(ikhwanCapacity) : null
-      const parsedAkhwatCap = enableAreaQuota ? parseOptionalQuota(akhwatCapacity) : null
-      if (Number.isNaN(parsedIkhwanCap) || Number.isNaN(parsedAkhwatCap)) {
-        setValidation('Kuota area ikhwan dan akhwat harus berupa bilangan bulat non-negatif.')
-        return
-      }
-      const parsedPortions = Number(consumptionPortions || 1)
-      if (!Number.isInteger(parsedPortions) || parsedPortions < 1 || parsedPortions > 20) {
-        setValidation('Jumlah porsi konsumsi per orang harus bilangan bulat antara 1 dan 20.')
-        return
-      }
-      setValidation('')
-      save.mutate(
-        {
-          id: event?.id,
-          body: {
-            title: field('title'),
-            slug: hasRegistrations && event ? event.slug : slug,
-            speaker: field('speaker'),
-            speaker_id: speakerId || null,
-            location: field('location'),
-            location_id: locationId || null,
-            gate: field('gate'),
-            capacity: Number(field('capacity')),
-            enable_area_quota: enableAreaQuota,
-            ikhwan_capacity: parsedIkhwanCap,
-            akhwat_capacity: parsedAkhwatCap,
-            ikhwan_gate: enableAreaQuota ? ikhwanGate.trim() : '',
-            akhwat_gate: enableAreaQuota ? akhwatGate.trim() : '',
-            allow_family_registration: allowFamily,
-            max_tickets_per_contact: parsedMaxTickets,
-            waitlist_offer_hours: parsedWaitlistHours,
-            is_private: isPrivate,
-            require_approval: requireApproval,
-            allow_reentry: allowReentry,
-            consumption_enabled: consumptionEnabled,
-            consumption_portions_per_person: parsedPortions,
-            consumption_field_key: consumptionFieldKey.trim(),
-            consumption_note: consumptionNote.trim(),
-            timezone: zone.name,
-            starts_at: date('starts_at'),
-            registration_opens_at: opens,
-            registration_closes_at: closes,
-            status: field('status') as EventStatus,
-            description_html: descriptionHtml,
-            theme_color: trimmedColor,
-            cta_text: ctaText.trim(),
-            extra_links: extraLinks.map((link) => ({
-              label: link.label.trim(),
-              url: link.url.trim(),
-            })),
-            ticket_holder_info: ticketHolderInfo.trim(),
-          },
-        },
-        {
-          onSuccess: () => {
-            toast.success(event ? 'Perubahan disimpan' : 'Acara dibuat')
-            onDone()
-          },
-        },
-      )
-    },
-  )
+  const form = useTextForm(init.fields, (values) => {
+    const result = buildEventPayload({ fields: values, extras }, options, current)
+    setValidation(result.error ?? '')
+    if (!result.body) return
+    const stay = intent.current === 'stay'
+    // A server draft is never published by the "save and continue" path.
+    const body = stay ? { ...result.body, status: 'draft' as EventStatus } : result.body
+    save.submit(body, (saved) => {
+      toast.success(stay ? 'Draf tersimpan di server' : 'Acara disimpan')
+      onSaved?.(saved, stay ? 'stay' : 'final')
+    })
+  })
+
+  const snapshotJson = JSON.stringify({ fields: form.values, extras })
+  const lastSnapshot = useRef(snapshotJson)
+  useEffect(() => {
+    // Only real edits are reported, so mounting never writes an empty draft.
+    if (snapshotJson === lastSnapshot.current) return
+    lastSnapshot.current = snapshotJson
+    onSnapshotChange?.(JSON.parse(snapshotJson) as EventFormSnapshot)
+  }, [snapshotJson, onSnapshotChange])
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null
+    intent.current = submitter?.dataset.intent === 'stay' ? 'stay' : 'final'
+    form.onSubmit(e)
+  }
 
   return (
     <form
-      onSubmit={form.onSubmit}
-      className="flex flex-col gap-5 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:text-sm [&_label]:font-medium"
+      onSubmit={handleSubmit}
+      className="@container flex w-full max-w-full min-w-0 flex-col gap-5 [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1.5 [&_label]:text-sm [&_label]:font-medium"
     >
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b bg-card/95 px-5 py-3 backdrop-blur-sm">
+      {/* Sits below the app header (h-14, h-12 when the sidebar is collapsed to icons). */}
+      <div className="sticky top-14 z-10 flex flex-wrap items-center justify-between gap-3 rounded-t-xl border-b bg-card/95 px-4 py-3 backdrop-blur-sm group-has-data-[collapsible=icon]/sidebar-wrapper:top-12 sm:px-5">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-semibold">
             {event ? 'Edit informasi acara' : 'Informasi acara baru'}
@@ -240,22 +111,23 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           </p>
         </div>
         <Button type="submit" size="sm" disabled={save.isPending}>
-          {save.isPending ? 'Menyimpan…' : submitLabel}
+          {save.isPending ? 'Menyimpan…' : submitLabel(Boolean(event), Boolean(current))}
         </Button>
       </div>
 
       {(validation || save.error) && (
         <p
           role="alert"
-          className="mx-5 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+          className="mx-4 rounded-lg border border-destructive/40 whitespace-pre-line break-words sm:mx-5 bg-destructive/5 px-3 py-2 text-sm text-destructive"
         >
           {validation || axiosErrorMessage(save.error)}
         </p>
       )}
 
-      <div className="grid gap-5 px-5 pb-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-5">
-          <div className="grid gap-4 sm:grid-cols-2">
+      {/* Columns follow the form's own width, not the viewport, so the sidebar cannot squeeze them. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-6 sm:px-5 @[60rem]:grid-cols-[minmax(0,1fr)_320px] @[60rem]:items-start">
+        <div className="@container flex min-w-0 flex-col gap-5">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @xl:grid-cols-2">
             <label>
               Judul acara
               <Input
@@ -264,36 +136,33 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
                 placeholder="Kajian Ahad Pagi"
                 onChange={(e) => {
                   form.setValue('title', e.target.value)
-                  if (!customSlug)
-                    setSlug(
-                      e.target.value
-                        .toLowerCase()
-                        .replace(/[^a-z0-9]+/g, '-')
-                        .slice(0, 100)
-                        .replace(/^-|-$/g, ''),
-                    )
+                  if (!customSlug) set('slug')(slugFromTitle(e.target.value))
                 }}
               />
             </label>
             <label>
               Alamat halaman acara
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm text-muted-foreground">/e/</span>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0 text-sm text-muted-foreground">/e/</span>
                 <Input
+                  className="min-w-0"
                   required
-                  value={hasRegistrations ? event?.slug : slug}
+                  value={hasRegistrations ? current?.slug : slug}
                   readOnly={hasRegistrations}
                   maxLength={100}
                   onChange={(e) => {
-                    setCustomSlug(true)
-                    setSlug(e.target.value.toLowerCase())
+                    setExtras((prev) => ({
+                      ...prev,
+                      customSlug: true,
+                      slug: e.target.value.toLowerCase(),
+                    }))
                   }}
                   pattern="[a-z0-9]+(-[a-z0-9]+)*"
                   title="Gunakan huruf kecil, angka, dan tanda hubung."
                   placeholder="kajian-ahad-pagi"
                 />
               </div>
-              {event && !hasRegistrations && slug !== event.slug && (
+              {current && !hasRegistrations && slug !== current.slug && (
                 <span className="text-xs font-normal text-amber-700 dark:text-amber-300">
                   Mengubah alamat akan memutus tautan lama.
                 </span>
@@ -301,14 +170,14 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             </label>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 @xl:grid-cols-2">
             <div className="grid min-w-0 content-start gap-1.5">
               <span className="text-sm font-medium">Pemateri (opsional)</span>
               <SpeakerDirectoryPicker
-                speakerId={speakerId}
+                speakerId={extras.speakerId}
                 inputProps={form.field('speaker')}
                 onSelect={(nextId, displayName) => {
-                  setSpeakerId(nextId)
+                  set('speakerId')(nextId)
                   if (displayName) form.setValue('speaker', displayName)
                 }}
               />
@@ -316,10 +185,10 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             <div className="grid min-w-0 content-start gap-1.5">
               <span className="text-sm font-medium">Lokasi</span>
               <LocationDirectoryPicker
-                locationId={locationId}
+                locationId={extras.locationId}
                 inputProps={form.field('location')}
                 onSelect={(nextId, name, defaultGate) => {
-                  setLocationId(nextId)
+                  set('locationId')(nextId)
                   if (name) form.setValue('location', name)
                   if (defaultGate && !form.field('gate').value.trim()) {
                     form.setValue('gate', defaultGate)
@@ -329,7 +198,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
             </div>
           </div>
 
-          <RichTextEditor value={descriptionHtml} onChange={setDescriptionHtml} />
+          <RichTextEditor value={extras.descriptionHtml} onChange={set('descriptionHtml')} />
 
           <EventScheduleFields
             options={options}
@@ -341,33 +210,53 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           />
 
           <EventConsumptionSettings
-            enabled={consumptionEnabled}
-            portionsPerPerson={consumptionPortions}
-            fieldKey={consumptionFieldKey}
-            note={consumptionNote}
-            onEnabledChange={setConsumptionEnabled}
-            onPortionsChange={setConsumptionPortions}
-            onFieldKeyChange={setConsumptionFieldKey}
-            onNoteChange={setConsumptionNote}
+            enabled={extras.consumptionEnabled}
+            portionsPerPerson={extras.consumptionPortions}
+            fieldKey={extras.consumptionFieldKey}
+            note={extras.consumptionNote}
+            onEnabledChange={set('consumptionEnabled')}
+            onPortionsChange={set('consumptionPortions')}
+            onFieldKeyChange={set('consumptionFieldKey')}
+            onNoteChange={set('consumptionNote')}
           />
           <EventCustomizationFields
-            themeColor={themeColor}
-            ctaText={ctaText}
-            extraLinks={extraLinks}
-            ticketHolderInfo={ticketHolderInfo}
-            onThemeColorChange={setThemeColor}
-            onCtaTextChange={setCtaText}
-            onExtraLinksChange={setExtraLinks}
-            onTicketHolderInfoChange={setTicketHolderInfo}
+            themeColor={extras.themeColor}
+            ctaText={extras.ctaText}
+            extraLinks={extras.extraLinks}
+            ticketHolderInfo={extras.ticketHolderInfo}
+            onThemeColorChange={set('themeColor')}
+            onCtaTextChange={set('ctaText')}
+            onExtraLinksChange={set('extraLinks')}
+            onTicketHolderInfoChange={set('ticketHolderInfo')}
           />
         </div>
 
-        <aside className="flex min-w-0 flex-col gap-4">
-          <EventBannerField event={event} />
+        <aside className="@container flex min-w-0 flex-col gap-4">
+          <EventBannerField
+            event={current}
+            onChange={save.replace}
+            pendingAction={
+              <div className="grid gap-2">
+                <Button
+                  type="submit"
+                  variant="outline"
+                  size="sm"
+                  data-intent="stay"
+                  disabled={save.isPending}
+                >
+                  Simpan draf &amp; lanjutkan
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Lengkapi data wajib, lalu simpan sebagai draf (belum terbit) untuk mengunggah
+                  poster. Status pilihan Anda berlaku saat menekan {submitLabel(false, false)}.
+                </p>
+              </div>
+            }
+          />
 
           <section className="grid gap-3 rounded-xl border bg-muted/15 p-3.5">
             <h3 className="text-sm font-medium">Gerbang &amp; kuota</h3>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 @md:grid-cols-2">
               <label>
                 Gerbang (opsional)
                 <Input {...form.field('gate')} placeholder="Contoh: Pintu Utama" />
@@ -378,7 +267,7 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
                   required
                   type="number"
                   {...form.field('capacity')}
-                  min={Math.max(1, event?.registered ?? 0)}
+                  min={Math.max(1, current?.registered ?? 0)}
                 />
               </label>
               <label>
@@ -388,8 +277,8 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
                   type="number"
                   min={1}
                   max={168}
-                  value={waitlistOfferHours}
-                  onChange={(e) => setWaitlistOfferHours(e.target.value)}
+                  value={extras.waitlistOfferHours}
+                  onChange={(e) => set('waitlistOfferHours')(e.target.value)}
                 />
               </label>
               <label>
@@ -408,10 +297,10 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
                     </SelectItem>
                     <SelectItem value="published">Terbit</SelectItem>
                     <SelectItem value="closed">Pendaftaran ditutup</SelectItem>
-                    {event?.status === 'cancelled' && (
+                    {current?.status === 'cancelled' && (
                       <SelectItem value="cancelled">Dibatalkan</SelectItem>
                     )}
-                    {event?.status === 'archived' && (
+                    {current?.status === 'archived' && (
                       <SelectItem value="archived">Diarsipkan</SelectItem>
                     )}
                   </SelectContent>
@@ -426,29 +315,29 @@ export default function EventForm({ event, onDone }: { event?: ManagedEvent; onD
           </section>
 
           <AreaQuotaFields
-            enabled={enableAreaQuota}
-            ikhwanCapacity={ikhwanCapacity}
-            akhwatCapacity={akhwatCapacity}
-            ikhwanGate={ikhwanGate}
-            akhwatGate={akhwatGate}
-            onEnabledChange={setEnableAreaQuota}
-            onIkhwanCapacityChange={setIkhwanCapacity}
-            onAkhwatCapacityChange={setAkhwatCapacity}
-            onIkhwanGateChange={setIkhwanGate}
-            onAkhwatGateChange={setAkhwatGate}
+            enabled={extras.enableAreaQuota}
+            ikhwanCapacity={extras.ikhwanCapacity}
+            akhwatCapacity={extras.akhwatCapacity}
+            ikhwanGate={extras.ikhwanGate}
+            akhwatGate={extras.akhwatGate}
+            onEnabledChange={set('enableAreaQuota')}
+            onIkhwanCapacityChange={set('ikhwanCapacity')}
+            onAkhwatCapacityChange={set('akhwatCapacity')}
+            onIkhwanGateChange={set('ikhwanGate')}
+            onAkhwatGateChange={set('akhwatGate')}
           />
 
           <EventCompactSettings
-            allowFamily={allowFamily}
-            maxTicketsPerContact={maxTicketsPerContact}
-            isPrivate={isPrivate}
-            requireApproval={requireApproval}
-            allowReentry={allowReentry}
-            onAllowFamilyChange={setAllowFamily}
-            onMaxTicketsChange={setMaxTicketsPerContact}
-            onIsPrivateChange={setIsPrivate}
-            onRequireApprovalChange={setRequireApproval}
-            onAllowReentryChange={setAllowReentry}
+            allowFamily={extras.allowFamily}
+            maxTicketsPerContact={extras.maxTicketsPerContact}
+            isPrivate={extras.isPrivate}
+            requireApproval={extras.requireApproval}
+            allowReentry={extras.allowReentry}
+            onAllowFamilyChange={set('allowFamily')}
+            onMaxTicketsChange={set('maxTicketsPerContact')}
+            onIsPrivateChange={set('isPrivate')}
+            onRequireApprovalChange={set('requireApproval')}
+            onAllowReentryChange={set('allowReentry')}
           />
         </aside>
       </div>

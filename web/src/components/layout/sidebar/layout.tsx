@@ -20,6 +20,7 @@ interface SidebarLayoutProps {
 }
 
 const PAGE_TITLES: Array<[string, string]> = [
+  ['/events/new', 'Buat acara'],
   ['/settings', 'Pengaturan'],
   ['/series', 'Kajian berseri'],
   ['/attendees', 'Direktori jamaah'],
@@ -53,7 +54,7 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
         userError={isError && !meData?.data}
         onRetryUser={() => void refetch()}
       />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="bg-background sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex w-full items-center justify-between px-4">
             <div className="flex min-w-0 items-center gap-2">
@@ -79,7 +80,7 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
             </div>
           </div>
         </header>
-        <div className="flex flex-1 flex-col gap-4 p-4">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 p-4">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   )

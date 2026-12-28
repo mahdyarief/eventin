@@ -125,7 +125,10 @@ export function EventCustomizationFields({
         ) : (
           <div className="grid gap-2">
             {extraLinks.map((link, index) => (
-              <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1.4fr_auto]">
+              <div
+                key={index}
+                className="grid grid-cols-[minmax(0,1fr)] gap-2 @xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]"
+              >
                 <Input
                   value={link.label}
                   onChange={(e) => updateLink(index, { label: e.target.value })}
