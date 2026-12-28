@@ -56,6 +56,11 @@ test:
 	cd $(SERVER_DIR) && go test ./...
 	node --experimental-strip-types --test $(WEB_DIR)/src/lib/*.test.ts
 
+## test-integration: run Go integration tests against PostgreSQL (requires TEST_DB_DSN)
+.PHONY: test-integration
+test-integration:
+	cd $(SERVER_DIR) && REQUIRE_INTEGRATION=1 go test ./cmd/api -run TestIntegration -v
+
 ## lint: vet the Go code, lint and typecheck the web app
 .PHONY: lint
 lint:
