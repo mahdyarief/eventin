@@ -1,5 +1,7 @@
 import type { ISO8601DateString } from '@/types/time'
 
+import type { EventMaterial } from './material'
+
 export interface EventSeriesItem {
   series_id: string
   event_id: string
@@ -9,6 +11,7 @@ export interface EventSeriesItem {
   starts_at: ISO8601DateString
   timezone: string
   status: string
+  completed_at?: ISO8601DateString | null
 }
 
 export interface EventSeries {
@@ -19,6 +22,8 @@ export interface EventSeries {
   slug: string
   title: string
   description: string
+  syllabus?: string
+  is_public?: boolean
   certificate_threshold_percent: number
   certificate_enabled: boolean
   certificate_signer_name: string
@@ -77,4 +82,107 @@ export interface SeriesAttendanceSummary {
   eligible_count: number
   issued_count: number
   rows: SeriesAttendanceRow[]
+}
+
+export type SeriesMatrixCellStatus =
+  | 'draft'
+  | 'cancelled_event'
+  | 'attended'
+  | 'cancelled_registration'
+  | 'missed'
+  | 'upcoming'
+  | 'ongoing'
+
+export interface SeriesMatrixColumn {
+  event_id: string
+  position: number
+  title: string
+  slug: string
+  starts_at: ISO8601DateString
+  timezone: string
+  status: string
+  completed_at?: ISO8601DateString | null
+}
+
+export interface SeriesMatrixCell {
+  event_id: string
+  status: SeriesMatrixCellStatus
+  registration_state?: string
+  registration_id?: string | null
+  reason?: string
+  checked_in_at?: ISO8601DateString | null
+  check_in_status?: string | null
+}
+
+export interface SeriesProgress {
+  attended_count: number
+  total_sessions: number
+  completed_count: number
+  attendance_percent: number | null
+  threshold_percent: number
+  required_sessions: number
+  remaining: number
+  eligible: boolean
+  certificate_enabled: boolean
+}
+
+export interface SeriesMatrixRow {
+  person_ref: string
+  email: string
+  name: string
+  identity_conflict?: boolean
+  progress: SeriesProgress
+  certificate_id?: string | null
+  certificate_number?: string | null
+  issued_at?: ISO8601DateString | null
+  cells: Record<string, SeriesMatrixCell>
+}
+
+export interface SeriesMatrixResponse {
+  series_id: string
+  columns: SeriesMatrixColumn[]
+  rows: SeriesMatrixRow[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface SeriesMaterialGroup {
+  event_id: string
+  position: number
+  title: string
+  status?: string
+  starts_at?: ISO8601DateString
+  materials: EventMaterial[]
+}
+
+export interface SeriesMaterialsResponse {
+  series_id: string
+  syllabus: string
+  groups: SeriesMaterialGroup[]
+}
+
+export interface SeriesRecurrencePreviewItem {
+  title: string
+  slug: string
+  starts_at: ISO8601DateString
+  timezone: string
+  registration_opens_at?: ISO8601DateString | null
+  registration_closes_at?: ISO8601DateString | null
+  sessions_count?: number
+  conflict?: string
+  position: number
+}
+
+export interface SeriesRecurrencePreview {
+  source_event_id: string
+  source_title?: string
+  preview_hash: string
+  has_conflict?: boolean
+  items: SeriesRecurrencePreviewItem[]
+}
+
+export interface SeriesRecurrenceCommitResult {
+  created_event_ids: string[]
+  items: EventSeriesItem[]
 }

@@ -1,5 +1,15 @@
-import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react'
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconCalendarRepeat,
+  IconCheck,
+  IconExternalLink,
+  IconPlus,
+  IconRotate2,
+  IconTrash,
+} from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -16,10 +26,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
-import type { EventSeries } from '@/lib/api/models/series'
+import type { EventSeries, EventSeriesItem } from '@/lib/api/models/series'
 import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { seriesQueries } from '@/lib/api/queries/series'
+
+import { formatEventStatus, formatSeriesDate, isStartedNotCompleted } from './series-display'
+import { SeriesRecurrenceDialog } from './SeriesRecurrenceDialog'
 
 interface SeriesEventsPanelProps {
   series: EventSeries
@@ -31,7 +44,10 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   const eventsQuery = useQuery(adminEventQueries.list(user?.id))
   const eventLinksQuery = useQuery(seriesQueries.eventLinks())
   const setEventsMut = useMutation(seriesQueries.setEvents())
+  const completionMut = useMutation(seriesQueries.setEventCompletion())
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [onlyPendingClose, setOnlyPendingClose] = useState(false)
+  const [recurrenceOpen, setRecurrenceOpen] = useState(false)
 
   const detailLoaded = Array.isArray(series.events)
   const initialIds = useMemo(
@@ -46,6 +62,10 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
 
   const allEvents = useMemo(() => eventsQuery.data ?? [], [eventsQuery.data])
   const eventMap = useMemo(() => new Map(allEvents.map((ev) => [ev.id, ev])), [allEvents])
+  const linkedMap = useMemo(
+    () => new Map((series.events ?? []).map((item) => [item.event_id, item])),
+    [series.events],
+  )
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
   const ownerByEventId = useMemo(() => {
     const map = new Map<string, { seriesId: string; seriesTitle: string }>()
@@ -58,14 +78,6 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   const availableEvents = useMemo(
     () => allEvents.filter((ev) => !selectedSet.has(ev.id)),
     [allEvents, selectedSet],
-  )
-  const freeAvailableCount = useMemo(
-    () =>
-      availableEvents.filter((ev) => {
-        const owner = ownerByEventId.get(ev.id)
-        return !owner || owner.seriesId === series.id
-      }).length,
-    [availableEvents, ownerByEventId, series.id],
   )
 
   const hasChanges =
@@ -83,14 +95,16 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
   }
 
   const remove = (id: string) => {
-    if (
-      selectedIds.length === 1 &&
-      !window.confirm(
-        'Ini adalah acara terakhir di seri ini. Yakin ingin melepasnya? Setelah disimpan, seri tidak memiliki pertemuan terhubung.',
-      )
-    ) {
+    const linked = linkedMap.get(id)
+    if (linked?.completed_at) {
+      toast.error('Pertemuan yang sudah ditandai selesai tidak dapat dilepas.')
       return
     }
+    const msg =
+      selectedIds.length === 1
+        ? 'Ini adalah acara terakhir di seri ini. Melepasnya membuat jumlah sesi dinilai (Y) menjadi 0. Lanjutkan?'
+        : 'Melepas pertemuan ini dapat mengubah jumlah sesi dinilai (Y) dan kelayakan sertifikat. Lanjutkan?'
+    if (!window.confirm(msg)) return
     setSelectedIds((prev) => prev.filter((item) => item !== id))
   }
 
@@ -105,31 +119,56 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
 
   const handleSave = () => {
     if (!detailLoaded || !hasChanges) return
-    if (
-      initialIds.length > 0 &&
-      selectedIds.length === 0 &&
-      !window.confirm(
-        `Anda akan melepas semua (${initialIds.length}) acara dari seri "${series.title}". Lanjutkan?`,
-      )
-    ) {
-      return
-    }
     setEventsMut.mutate(
-      { id: series.id, eventIds: selectedIds },
+      { id: series.id, eventIds: selectedIds, expectedUpdatedAt: series.updated_at },
       {
-        onSuccess: () => toast.success('Pertemuan seri berhasil diperbarui.'),
+        onSuccess: () => toast.success('Urutan pertemuan seri berhasil diperbarui.'),
         onError: (err) => toast.error(axiosErrorMessage(err)),
       },
     )
   }
 
+  const handleToggleCompletion = (item: EventSeriesItem, completed: boolean) => {
+    if (
+      !completed &&
+      !window.confirm(
+        `Buka kembali status selesai untuk "${item.title}"? Status absen peserta pada pertemuan ini akan berubah menjadi berlangsung.`,
+      )
+    ) {
+      return
+    }
+    completionMut.mutate(
+      {
+        id: series.id,
+        eventId: item.event_id,
+        body: { completed, expected_updated_at: series.updated_at },
+      },
+      {
+        onSuccess: () =>
+          toast.success(
+            completed ? 'Pertemuan ditandai selesai.' : 'Status selesai pertemuan dibuka kembali.',
+          ),
+        onError: (err) => toast.error(axiosErrorMessage(err)),
+      },
+    )
+  }
+
+  const visibleIds = useMemo(() => {
+    if (!onlyPendingClose) return selectedIds
+    return selectedIds.filter((eventId) => {
+      const linked = linkedMap.get(eventId)
+      if (!linked) return false
+      return isStartedNotCompleted(linked)
+    })
+  }, [onlyPendingClose, selectedIds, linkedMap])
+
+  const pendingCloseCount = useMemo(
+    () => (series.events ?? []).filter((item) => isStartedNotCompleted(item)).length,
+    [series.events],
+  )
+
   const pickerLoading = profileQuery.isLoading || eventsQuery.isLoading || eventLinksQuery.isLoading
   const pickerError = profileQuery.isError || eventsQuery.isError || eventLinksQuery.isError
-  const retryPicker = () => {
-    if (profileQuery.isError) void profileQuery.refetch()
-    if (eventsQuery.isError) void eventsQuery.refetch()
-    if (eventLinksQuery.isError) void eventLinksQuery.refetch()
-  }
 
   return (
     <Card>
@@ -137,79 +176,158 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
         <div className="min-w-0 flex-1 space-y-1">
           <CardTitle className="text-base">Pertemuan terhubung</CardTitle>
           <CardDescription>
-            Urutkan acara yang termasuk dalam seri ini. Satu acara hanya dapat tergabung di satu
-            seri.
+            Urutkan pertemuan (P1…Pn), tandai selesai setelah acara mulai, atau buat draf berulang.
           </CardDescription>
         </div>
-        <Button
-          size="sm"
-          className="shrink-0"
-          onClick={handleSave}
-          disabled={setEventsMut.isPending || !detailLoaded || !hasChanges}
-        >
-          {setEventsMut.isPending ? 'Menyimpan...' : 'Simpan urutan'}
-        </Button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!detailLoaded || (series.events?.length ?? 0) === 0}
+            onClick={() => setRecurrenceOpen(true)}
+          >
+            <IconCalendarRepeat className="mr-1.5 size-4" />
+            Buat berulang
+          </Button>
+          <Button
+            size="sm"
+            onClick={handleSave}
+            disabled={setEventsMut.isPending || !detailLoaded || !hasChanges}
+          >
+            {setEventsMut.isPending ? 'Menyimpan...' : 'Simpan urutan'}
+          </Button>
+        </div>
       </CardHeader>
+
       <CardContent className="space-y-4 p-5">
-        {selectedIds.length === 0 ? (
+        {pendingCloseCount > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-xs dark:border-amber-800 dark:bg-amber-950/30">
+            <span className="text-amber-900 dark:text-amber-200 tabular-nums">
+              {pendingCloseCount} pertemuan sudah mulai dan belum ditandai selesai.
+            </span>
+            <Button
+              size="sm"
+              variant={onlyPendingClose ? 'primary' : 'outline'}
+              onClick={() => setOnlyPendingClose((prev) => !prev)}
+            >
+              {onlyPendingClose ? 'Tampilkan semua' : 'Filter belum selesai'}
+            </Button>
+          </div>
+        ) : null}
+
+        {visibleIds.length === 0 ? (
           <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            Belum ada acara yang dihubungkan ke seri ini.
+            {onlyPendingClose
+              ? 'Tidak ada pertemuan yang sudah mulai dan belum ditandai selesai.'
+              : 'Belum ada acara yang dihubungkan ke seri ini.'}
           </p>
         ) : (
           <div className="space-y-2">
-            {selectedIds.map((eventId, idx) => {
+            {visibleIds.map((eventId) => {
+              const idx = selectedIds.indexOf(eventId)
               const ev = eventMap.get(eventId)
-              const linked = series.events?.find((item) => item.event_id === eventId)
+              const linked = linkedMap.get(eventId)
+              const isCompleted = Boolean(linked?.completed_at || linked?.status === 'archived')
+              const canMarkComplete = Boolean(linked && !isCompleted && linked.status !== 'draft')
+              const title = ev?.title ?? linked?.title ?? eventId
+              const status = ev?.status ?? linked?.status ?? '-'
+              const startsAt = ev?.starts_at ?? linked?.starts_at
+              const tz = ev?.timezone ?? linked?.timezone
+
               return (
                 <div
                   key={eventId}
-                  className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2.5"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline">#{idx + 1}</Badge>
-                      <span className="truncate text-sm font-medium">
-                        {ev?.title ?? linked?.title ?? eventId}
-                      </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="outline" className="tabular-nums">
+                        P{idx + 1}
+                      </Badge>
+                      <Link
+                        to="/events/$eventId"
+                        params={{ eventId }}
+                        className="truncate text-sm font-medium hover:underline"
+                      >
+                        {title}
+                      </Link>
+                      <Badge variant="secondary" className="text-[11px]">
+                        {formatEventStatus(status)}
+                      </Badge>
+                      {isCompleted ? (
+                        <Badge className="bg-teal-700 text-[11px] text-white hover:bg-teal-700">
+                          Selesai
+                        </Badge>
+                      ) : null}
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Status: {ev?.status ?? linked?.status ?? '-'}
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                      {formatSeriesDate(startsAt, tz)}
                     </p>
                   </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {canMarkComplete && linked ? (
                       <Button
                         size="sm"
-                        variant="ghost"
-                        className="px-2"
-                        aria-label={`Menu aksi untuk ${ev?.title ?? linked?.title ?? eventId}`}
+                        variant="outline"
+                        disabled={completionMut.isPending}
+                        onClick={() => handleToggleCompletion(linked, true)}
                       >
-                        <MoreHorizontal />
+                        <IconCheck className="mr-1 size-3.5" />
+                        Tandai selesai
                       </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuGroup>
-                        <DropdownMenuItem disabled={idx === 0} onSelect={() => move(idx, -1)}>
-                          <IconArrowUp className="size-4" />
-                          Naikkan urutan
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          disabled={idx === selectedIds.length - 1}
-                          onSelect={() => move(idx, 1)}
+                    ) : null}
+
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="px-2"
+                          aria-label={`Menu aksi untuk ${title}`}
                         >
-                          <IconArrowDown className="size-4" />
-                          Turunkan urutan
-                        </DropdownMenuItem>
-                      </DropdownMenuGroup>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuGroup>
-                        <DropdownMenuItem variant="destructive" onSelect={() => remove(eventId)}>
-                          <IconTrash className="size-4" />
-                          Lepas acara
-                        </DropdownMenuItem>
-                      </DropdownMenuGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                          <MoreHorizontal />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-52">
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem asChild>
+                            <Link to="/events/$eventId" params={{ eventId }}>
+                              <IconExternalLink className="size-4" />
+                              Buka detail acara
+                            </Link>
+                          </DropdownMenuItem>
+                          {linked?.completed_at ? (
+                            <DropdownMenuItem
+                              disabled={completionMut.isPending}
+                              onSelect={() => handleToggleCompletion(linked, false)}
+                            >
+                              <IconRotate2 className="size-4" />
+                              Buka kembali selesai
+                            </DropdownMenuItem>
+                          ) : null}
+                          <DropdownMenuItem disabled={idx <= 0} onSelect={() => move(idx, -1)}>
+                            <IconArrowUp className="size-4" />
+                            Naikkan urutan
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={idx === selectedIds.length - 1}
+                            onSelect={() => move(idx, 1)}
+                          >
+                            <IconArrowDown className="size-4" />
+                            Turunkan urutan
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuGroup>
+                          <DropdownMenuItem variant="destructive" onSelect={() => remove(eventId)}>
+                            <IconTrash className="size-4" />
+                            Lepas acara
+                          </DropdownMenuItem>
+                        </DropdownMenuGroup>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
               )
             })}
@@ -222,68 +340,56 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
             <p className="text-xs text-muted-foreground">Memuat daftar acara...</p>
           ) : null}
           {!pickerLoading && pickerError ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2">
-              <p className="text-xs text-destructive">
-                Gagal memuat daftar acara atau kepemilikan seri.
-              </p>
-              <Button size="sm" variant="outline" onClick={retryPicker}>
-                Coba lagi
-              </Button>
-            </div>
-          ) : null}
-          {!pickerLoading && !pickerError && allEvents.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              Belum ada acara yang tersedia. Buat acara terlebih dahulu dari menu Acara.
+            <p className="text-xs text-destructive">
+              Gagal memuat daftar acara atau kepemilikan seri.
             </p>
           ) : null}
-          {!pickerLoading &&
-          !pickerError &&
-          allEvents.length > 0 &&
-          availableEvents.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Semua acara sudah dipilih.</p>
+          {!pickerLoading && !pickerError && availableEvents.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Tidak ada acara lain tersedia.</p>
           ) : null}
-          {!pickerLoading && !pickerError && allEvents.length > 0 && availableEvents.length > 0 ? (
-            <div className="space-y-2">
-              {freeAvailableCount === 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  Tidak ada acara bebas tersisa; semua acara lain sudah terhubung ke seri lain.
-                </p>
-              ) : null}
-              <div className="grid gap-2 sm:grid-cols-2">
-                {availableEvents.map((ev) => {
-                  const owner = ownerByEventId.get(ev.id)
-                  const ownedByOther = Boolean(owner && owner.seriesId !== series.id)
-                  return (
-                    <div
-                      key={ev.id}
-                      className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 ${
-                        ownedByOther ? 'bg-muted/40 opacity-75' : 'bg-muted/20'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{ev.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {ev.status}
-                          {ownedByOther ? ` · Milik seri "${owner?.seriesTitle}"` : ''}
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={ownedByOther}
-                        onClick={() => add(ev.id)}
-                      >
-                        <IconPlus className="mr-1 size-3.5" />
-                        {ownedByOther ? 'Terpakai' : 'Tambah'}
-                      </Button>
+          {!pickerLoading && !pickerError && availableEvents.length > 0 ? (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {availableEvents.map((ev) => {
+                const owner = ownerByEventId.get(ev.id)
+                const ownedByOther = Boolean(owner && owner.seriesId !== series.id)
+                return (
+                  <div
+                    key={ev.id}
+                    className={`flex items-center justify-between gap-2 rounded-md border px-3 py-2 ${
+                      ownedByOther ? 'bg-muted/40 opacity-75' : 'bg-muted/20'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{ev.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {formatEventStatus(ev.status)}
+                        {ownedByOther ? ` · Milik "${owner?.seriesTitle}"` : ''}
+                      </p>
                     </div>
-                  )
-                })}
-              </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={ownedByOther}
+                      onClick={() => add(ev.id)}
+                    >
+                      <IconPlus className="mr-1 size-3.5" />
+                      {ownedByOther ? 'Terpakai' : 'Tambah'}
+                    </Button>
+                  </div>
+                )
+              })}
             </div>
           ) : null}
         </div>
       </CardContent>
+
+      {recurrenceOpen ? (
+        <SeriesRecurrenceDialog
+          open={recurrenceOpen}
+          series={series}
+          onClose={() => setRecurrenceOpen(false)}
+        />
+      ) : null}
     </Card>
   )
 }

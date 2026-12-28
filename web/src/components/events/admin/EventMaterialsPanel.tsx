@@ -17,6 +17,11 @@ import {
   EventMaterialFormDialog,
   type MaterialFormPayload,
 } from '@/components/events/admin/EventMaterialFormDialog'
+import {
+  formatFileSize,
+  getAccessPolicyMeta,
+} from '@/components/events/admin/series/series-display'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -32,12 +37,6 @@ import type { EventMaterial } from '@/lib/api/models/material'
 import { materialQueries } from '@/lib/api/queries/materials'
 
 type FormState = { mode: 'add' } | { mode: 'edit'; item: EventMaterial }
-
-function formatFileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
-}
 
 export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
   const list = useQuery(materialQueries.adminList(event.id))
@@ -109,7 +108,7 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
     <div className="grid gap-5 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          Materi PDF atau rekaman hanya terbuka bagi jamaah yang tiketnya sudah di-check-in.
+          Atur materi PDF atau rekaman. Kebijakan akses bawaan adalah khusus peserta yang hadir.
         </p>
         <Button
           size="sm"
@@ -136,84 +135,90 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
             Belum ada materi untuk acara ini.
           </p>
         )}
-        {list.data?.map((item) => (
-          <article
-            key={item.id}
-            className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4"
-          >
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-2">
-                {item.material_type === 'pdf' ? (
-                  <FileText className="size-4 shrink-0 text-teal-700" />
-                ) : (
-                  <Video className="size-4 shrink-0 text-teal-700" />
-                )}
-                <h4 className="font-medium wrap-anywhere">{item.title}</h4>
-              </div>
-              {item.description && (
-                <p className="text-sm text-muted-foreground wrap-anywhere">{item.description}</p>
-              )}
-              <p className="text-xs text-muted-foreground">
-                {item.has_file
-                  ? `PDF lokal: ${item.original_name} (${formatFileSize(item.file_size)})`
-                  : item.external_url}
-              </p>
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="px-2"
-                  aria-label={`Menu aksi untuk ${item.title}`}
-                >
-                  <MoreHorizontal />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
-                <DropdownMenuGroup>
-                  {item.has_file ? (
-                    <DropdownMenuItem
-                      disabled={downloadFile.isPending}
-                      onSelect={() => handleDownload(item)}
-                    >
-                      <Download />
-                      Unduh PDF
-                    </DropdownMenuItem>
+        {list.data?.map((item) => {
+          const policyMeta = getAccessPolicyMeta(item.access_policy)
+          return (
+            <article
+              key={item.id}
+              className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4"
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  {item.material_type === 'pdf' ? (
+                    <FileText className="size-4 shrink-0 text-teal-700" />
                   ) : (
-                    <DropdownMenuItem asChild>
-                      <a href={item.external_url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink />
-                        Buka tautan
-                      </a>
-                    </DropdownMenuItem>
+                    <Video className="size-4 shrink-0 text-teal-700" />
                   )}
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      setFormError('')
-                      setFormState({ mode: 'edit', item })
-                    }}
+                  <h4 className="font-medium wrap-anywhere">{item.title}</h4>
+                  <Badge variant="outline" className={policyMeta.badgeClass}>
+                    {policyMeta.shortLabel}
+                  </Badge>
+                </div>
+                {item.description && (
+                  <p className="text-sm text-muted-foreground wrap-anywhere">{item.description}</p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {item.has_file
+                    ? `PDF lokal: ${item.original_name} (${formatFileSize(item.file_size)})`
+                    : item.external_url}
+                </p>
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="px-2"
+                    aria-label={`Menu aksi untuk ${item.title}`}
                   >
-                    <Pencil />
-                    Ubah
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
-                <DropdownMenuGroup>
-                  <DropdownMenuItem
-                    variant="destructive"
-                    disabled={remove.isPending}
-                    onSelect={() => handleDelete(item)}
-                  >
-                    <Trash2 />
-                    Hapus
-                  </DropdownMenuItem>
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </article>
-        ))}
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuGroup>
+                    {item.has_file ? (
+                      <DropdownMenuItem
+                        disabled={downloadFile.isPending}
+                        onSelect={() => handleDownload(item)}
+                      >
+                        <Download />
+                        Unduh PDF
+                      </DropdownMenuItem>
+                    ) : (
+                      <DropdownMenuItem asChild>
+                        <a href={item.external_url} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink />
+                          Buka tautan
+                        </a>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setFormError('')
+                        setFormState({ mode: 'edit', item })
+                      }}
+                    >
+                      <Pencil />
+                      Ubah
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      variant="destructive"
+                      disabled={remove.isPending}
+                      onSelect={() => handleDelete(item)}
+                    >
+                      <Trash2 />
+                      Hapus
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </article>
+          )
+        })}
       </section>
 
       {formState && (
