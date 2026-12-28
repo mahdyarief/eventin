@@ -94,7 +94,7 @@ function WhatsAppTemplateEditorBody({ initial, scope, eventId, onSaved }: Editor
   }
 
   return (
-    <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
       <form onSubmit={handleSave} className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-medium">
@@ -185,7 +185,7 @@ function WhatsAppTemplateEditorBody({ initial, scope, eventId, onSaved }: Editor
         )}
       </form>
 
-      <aside className="grid min-w-0 gap-3 rounded-xl border bg-muted/30 p-4">
+      <aside className="grid min-w-0 gap-3 rounded-xl border bg-muted/30 p-4 lg:sticky lg:top-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold">Pratinjau pesan</h3>
           <span className="text-xs text-muted-foreground">0812… → 62812…</span>
