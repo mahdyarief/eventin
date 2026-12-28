@@ -86,4 +86,35 @@ func TestValidateFamilyRegistration(t *testing.T) {
 			t.Fatal("expected error for too many members")
 		}
 	})
+
+	t.Run("valid member_items trims areas and syncs names", func(t *testing.T) {
+		req := models.FamilyRegistration{
+			Email: "a@example.com",
+			MemberItems: []models.FamilyMemberInput{
+				{Name: " Ayah ", Area: " Ikhwan "},
+				{Name: " Ibu ", Area: "AKHWAT"},
+			},
+		}
+		if err := validateFamilyRegistration(&req); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if strings.Join(req.Members, ",") != "Ayah,Ibu" {
+			t.Fatalf("expected synced members [Ayah Ibu], got %v", req.Members)
+		}
+		if req.MemberItems[0].Area != models.AreaIkhwan || req.MemberItems[1].Area != models.AreaAkhwat {
+			t.Fatalf("unexpected normalized member_items: %+v", req.MemberItems)
+		}
+	})
+
+	t.Run("rejects invalid area in member_items", func(t *testing.T) {
+		req := models.FamilyRegistration{
+			Email: "a@example.com",
+			MemberItems: []models.FamilyMemberInput{
+				{Name: "Ayah", Area: "umum"},
+			},
+		}
+		if err := validateFamilyRegistration(&req); err == nil {
+			t.Fatal("expected error for invalid member area")
+		}
+	})
 }

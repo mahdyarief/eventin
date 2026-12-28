@@ -131,6 +131,72 @@ func countActiveWaitlistOffersForSessionTx(ctx context.Context, tx *sql.Tx, even
 	return offered, err
 }
 
+func resolveAreaCounts(enableAreaQuota bool, rawAreas []string) ([]string, map[string]int, error) {
+	areas := make([]string, len(rawAreas))
+	counts := make(map[string]int, 2)
+	for i, raw := range rawAreas {
+		area, err := normalizeArea(raw)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !enableAreaQuota {
+			area = ""
+		}
+		if enableAreaQuota && area == "" {
+			return nil, nil, apperr.New(apperr.KindBadRequest, "Pilih area ikhwan atau akhwat.")
+		}
+		areas[i] = area
+		counts[area]++
+	}
+	return areas, counts, nil
+}
+
+func resolveSessionForRegistrationTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	eventID uuid.UUID,
+	sessionID *uuid.UUID,
+	requested int,
+	excludeWaitlistID uuid.UUID,
+) (models.TicketAssignment, string, error) {
+	var out models.TicketAssignment
+	if sessionID == nil || *sessionID == uuid.Nil {
+		return out, "", nil
+	}
+	var s models.EventSession
+	err := tx.QueryRowContext(ctx, `
+		SELECT id, title, gate, capacity
+		FROM event_sessions
+		WHERE event_id=$1 AND id=$2`, eventID, *sessionID,
+	).Scan(&s.ID, &s.Title, &s.Gate, &s.Capacity)
+	if errors.Is(err, sql.ErrNoRows) {
+		return out, "", apperr.New(apperr.KindBadRequest, "Sesi acara tidak ditemukan.")
+	}
+	if err != nil {
+		return out, "", err
+	}
+	var sessionRegistered int
+	if err = tx.QueryRowContext(ctx, `
+		SELECT count(*) FROM registrations WHERE event_id=$1 AND session_id=$2 AND approval_status='approved' AND cancelled_at IS NULL`, eventID, s.ID,
+	).Scan(&sessionRegistered); err != nil {
+		return out, "", err
+	}
+	sessionOffered := 0
+	if s.Capacity != nil {
+		sessionOffered, err = countActiveWaitlistOffersForSessionTx(ctx, tx, eventID, s.ID, excludeWaitlistID)
+		if err != nil {
+			return out, "", err
+		}
+	}
+	if err = checkSessionQuota(&s, sessionRegistered+sessionOffered, requested); err != nil {
+		return out, "", err
+	}
+	idCopy := s.ID
+	out.SessionID = &idCopy
+	out.SessionTitle = s.Title
+	return out, s.Gate, nil
+}
+
 // resolveRegistrationAssignmentTx validates session and area quotas inside the caller's
 // transaction (which must already hold events FOR UPDATE), reserves active waitlist offers
 // (optionally excluding excludeWaitlistID when claiming an offer), and resolves the ticket gate.
@@ -162,43 +228,62 @@ func resolveRegistrationAssignmentTx(
 		return out, err
 	}
 
-	var sessionGate string
-	if sessionID != nil && *sessionID != uuid.Nil {
-		var s models.EventSession
-		err = tx.QueryRowContext(ctx, `
-			SELECT id, title, gate, capacity
-			FROM event_sessions
-			WHERE event_id=$1 AND id=$2`, e.ID, *sessionID,
-		).Scan(&s.ID, &s.Title, &s.Gate, &s.Capacity)
-		if errors.Is(err, sql.ErrNoRows) {
-			return out, apperr.New(apperr.KindBadRequest, "Sesi acara tidak ditemukan.")
-		}
-		if err != nil {
-			return out, err
-		}
-		var sessionRegistered int
-		if err = tx.QueryRowContext(ctx, `
-			SELECT count(*) FROM registrations WHERE event_id=$1 AND session_id=$2 AND approval_status='approved' AND cancelled_at IS NULL`, e.ID, s.ID,
-		).Scan(&sessionRegistered); err != nil {
-			return out, err
-		}
-		sessionOffered := 0
-		if s.Capacity != nil {
-			sessionOffered, err = countActiveWaitlistOffersForSessionTx(ctx, tx, e.ID, s.ID, excludeWaitlistID)
-			if err != nil {
-				return out, err
-			}
-		}
-		if err = checkSessionQuota(&s, sessionRegistered+sessionOffered, requested); err != nil {
-			return out, err
-		}
-		idCopy := s.ID
-		out.SessionID = &idCopy
-		out.SessionTitle = s.Title
-		sessionGate = s.Gate
+	sessionOut, sessionGate, err := resolveSessionForRegistrationTx(ctx, tx, e.ID, sessionID, requested, excludeWaitlistID)
+	if err != nil {
+		return out, err
 	}
-
+	out.SessionID = sessionOut.SessionID
+	out.SessionTitle = sessionOut.SessionTitle
 	out.Area = area
 	out.Gate = resolveTicketGate(e.Gate, sessionGate, area, e.IkhwanGate, e.AkhwatGate)
 	return out, nil
+}
+
+// resolveFamilyAssignmentsTx validates session and per-area quotas atomically inside the caller's
+// transaction (which must already hold events FOR UPDATE), reserves active waitlist offers,
+// and resolves a TicketAssignment (area and gate) for each family member.
+func resolveFamilyAssignmentsTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	e models.Event,
+	sessionID *uuid.UUID,
+	rawAreas []string,
+	excludeWaitlistID uuid.UUID,
+) ([]models.TicketAssignment, error) {
+	areas, counts, err := resolveAreaCounts(e.EnableAreaQuota, rawAreas)
+	if err != nil {
+		return nil, err
+	}
+	if e.EnableAreaQuota {
+		for _, area := range []string{models.AreaIkhwan, models.AreaAkhwat} {
+			count := counts[area]
+			if count == 0 {
+				continue
+			}
+			areaOffered, err := countActiveWaitlistOffersForAreaTx(ctx, tx, e.ID, area, excludeWaitlistID)
+			if err != nil {
+				return nil, err
+			}
+			e = withReservedAreaOffer(e, area, areaOffered)
+			if err = checkAreaQuota(e, area, count); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	sessionOut, sessionGate, err := resolveSessionForRegistrationTx(ctx, tx, e.ID, sessionID, len(areas), excludeWaitlistID)
+	if err != nil {
+		return nil, err
+	}
+
+	assignments := make([]models.TicketAssignment, len(areas))
+	for i, area := range areas {
+		assignments[i] = models.TicketAssignment{
+			SessionID:    sessionOut.SessionID,
+			SessionTitle: sessionOut.SessionTitle,
+			Area:         area,
+			Gate:         resolveTicketGate(e.Gate, sessionGate, area, e.IkhwanGate, e.AkhwatGate),
+		}
+	}
+	return assignments, nil
 }

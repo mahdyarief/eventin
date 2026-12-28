@@ -94,10 +94,16 @@ export interface Registration {
   answers?: Record<string, unknown>
 }
 
+export interface FamilyMemberInput {
+  name: string
+  area?: 'ikhwan' | 'akhwat' | ''
+}
+
 export interface FamilyRegistration {
   email: string
   phone?: string
   members: string[]
+  member_items?: FamilyMemberInput[]
   session_id?: string | null
   area?: 'ikhwan' | 'akhwat' | ''
   invite_code?: string

@@ -95,7 +95,6 @@ export function WaitlistJoinForm({
         event={event}
         sessionId={sessionId}
         area={area}
-        inputClassName={inputClassName}
         onSessionChange={setSessionId}
         onAreaChange={setArea}
       />

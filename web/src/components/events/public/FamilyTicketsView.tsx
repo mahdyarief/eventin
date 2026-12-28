@@ -61,6 +61,7 @@ function FamilyTicketCard({
       {ticket.name && (
         <p className="text-base font-bold wrap-anywhere text-[#163a35]">{ticket.name}</p>
       )}
+      <TicketMetaDetails area={ticket.area} gate={ticket.gate || ticket.event.gate} />
       <img
         ref={image}
         src={ticket.qr}
@@ -153,11 +154,7 @@ export function FamilyTicketsView({ batch }: { batch: FamilyTicketBatch }) {
         </p>
       </div>
 
-      <TicketMetaDetails
-        sessionTitle={batch.tickets[0]?.session_title}
-        area={batch.tickets[0]?.area}
-        gate={batch.tickets[0]?.gate || batch.event.gate}
-      />
+      <TicketMetaDetails sessionTitle={batch.tickets[0]?.session_title} />
       <div className="grid gap-3">
         {batch.tickets.map((ticket, index) => (
           <FamilyTicketCard

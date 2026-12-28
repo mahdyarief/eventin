@@ -1,11 +1,19 @@
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import type { EventSession } from '@/lib/api/models/admin-event'
 import type { PublicEvent } from '@/lib/api/queries/public-events'
+
+const ALL_SESSIONS_VALUE = '__all__'
 
 interface SessionAreaSelectorProps {
   event: PublicEvent
   sessionId: string
   area: '' | 'ikhwan' | 'akhwat'
-  inputClassName: string
   onSessionChange: (sessionId: string) => void
   onAreaChange: (area: '' | 'ikhwan' | 'akhwat') => void
 }
@@ -35,7 +43,6 @@ export function SessionAreaSelector({
   event,
   sessionId,
   area,
-  inputClassName,
   onSessionChange,
   onAreaChange,
 }: SessionAreaSelectorProps) {
@@ -51,27 +58,37 @@ export function SessionAreaSelector({
   return (
     <div className="space-y-4">
       {hasSessionQuotaOrChoice && (
-        <label className="block text-sm font-bold">
-          Pilihan sesi <span className="font-normal text-[#526c66]">(opsional)</span>
-          <select
-            className={inputClassName}
-            value={sessionId}
-            onChange={(e) => onSessionChange(e.target.value)}
+        <div className="space-y-1.5">
+          <label htmlFor="public-session-select" className="block text-sm font-bold">
+            Pilihan sesi <span className="font-normal text-[#526c66]">(opsional)</span>
+          </label>
+          <Select
+            value={sessionId || ALL_SESSIONS_VALUE}
+            onValueChange={(value) => onSessionChange(value === ALL_SESSIONS_VALUE ? '' : value)}
           >
-            <option value="">Seluruh sesi acara</option>
-            {sessions.map((session) => {
-              const full =
-                session.capacity != null && session.capacity - (session.registered ?? 0) <= 0
-              return (
-                <option key={session.id} value={session.id} disabled={full}>
-                  {session.title}
-                  {session.gate ? ` · ${session.gate}` : ''}
-                  {sessionQuotaLabel(session)}
-                </option>
-              )
-            })}
-          </select>
-        </label>
+            <SelectTrigger
+              id="public-session-select"
+              size="lg"
+              className="h-12 w-full rounded-xl border-[#c8d6d1] bg-white px-3.5 text-base font-normal text-[#163a35] focus-visible:border-[#086451] focus-visible:ring-[#086451]/20"
+            >
+              <SelectValue placeholder="Seluruh sesi acara" />
+            </SelectTrigger>
+            <SelectContent className="rounded-xl border-[#c8d6d1] bg-white text-[#163a35]">
+              <SelectItem value={ALL_SESSIONS_VALUE}>Seluruh sesi acara</SelectItem>
+              {sessions.map((session) => {
+                const full =
+                  session.capacity != null && session.capacity - (session.registered ?? 0) <= 0
+                return (
+                  <SelectItem key={session.id} value={session.id} disabled={full}>
+                    {session.title}
+                    {session.gate ? ` · ${session.gate}` : ''}
+                    {sessionQuotaLabel(session)}
+                  </SelectItem>
+                )
+              })}
+            </SelectContent>
+          </Select>
+        </div>
       )}
 
       {showArea && (
