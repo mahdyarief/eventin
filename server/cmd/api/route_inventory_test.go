@@ -47,7 +47,7 @@ type route struct {
 
 func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
 	guarded := eventHandlersCallingGuards(t)
-	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go")
+	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go", "offline_routes.go")
 	if len(routes) < 100 {
 		t.Fatalf("found only %d routes; the parser no longer matches routes.go", len(routes))
 	}

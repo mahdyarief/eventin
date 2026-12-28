@@ -25,6 +25,7 @@ import type {
   MealRedemptionResult,
 } from '../models/admin-event'
 import type { EventFormField, EventFormFieldInput } from '../models/event-form'
+import type { OfflineManifest } from '../models/offline-manifest'
 import type { EventInvite, InviteCreateRequest, InviteCreateResult } from '../models/invite'
 import type {
   EventVolunteer,
@@ -201,6 +202,8 @@ export const adminEvents = {
     api.get<ApiItemResponse<CheckInCandidate[]>>(`${events}/${id}/checkins/search`, {
       params: { q },
     }),
+  offlineManifest: (id: string) =>
+    api.get<ApiItemResponse<OfflineManifest>>(`${events}/${id}/offline-manifest`),
   checkIn: (id: string, request: CheckInRequest) =>
     api.post<ApiItemResponse<CheckInResult>>(
       `${events}/${id}/checkins`,
