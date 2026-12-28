@@ -321,6 +321,9 @@ func TestIntegration(t *testing.T) {
 		t.Fatalf("cross-site create: %d, want 403", status)
 	}
 
+	testAdminAccessFlow(t, server, db, &repos.Access, superToken, userToken, userEmail,
+		func() string { return signIn(userEmail, userPass)["access_token"].(string) })
+
 	// Signing out revokes the access token.
 	if status, out := call(http.MethodPost, "/api/v1/auth/sign-out", superToken, map[string]any{}); status != http.StatusOK {
 		t.Fatalf("sign out: %d %v", status, out)

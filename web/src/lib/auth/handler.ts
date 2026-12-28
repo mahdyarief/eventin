@@ -50,7 +50,7 @@ export async function requireSession(admin = false): Promise<AuthSession> {
   if (admin && !session.user.can_manage) {
     throw redirect({ to: '/member', replace: true })
   }
-  if (!admin && session.user.role === 'super_user') {
+  if (!admin && session.user.is_superuser) {
     throw redirect({ to: '/dashboard', replace: true })
   }
   return session
@@ -63,6 +63,6 @@ export async function getSession(): Promise<AuthSession | null> {
 export async function redirectIfAuthenticated(admin = false) {
   const session = await getBackendSession()
   if (!session) return
-  const dashboard = session.user.role === 'super_user' || (admin && session.user.can_manage)
+  const dashboard = session.user.is_superuser || (admin && session.user.can_manage)
   throw redirect({ to: dashboard ? '/dashboard' : '/member', replace: true })
 }

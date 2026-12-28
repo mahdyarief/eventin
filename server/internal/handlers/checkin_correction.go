@@ -10,6 +10,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -110,7 +111,7 @@ func (h *EventHandler) CheckOut(c fiber.Ctx) error {
 	if len(reason) > 500 {
 		return apperr.New(apperr.KindBadRequest, "Alasan maksimal 500 karakter.")
 	}
-	s := repositories.Scan{UserID: user, EventID: id}
+	s := repositories.Scan{UserID: user, EventID: id, GlobalRole: globalCheckinRole(c)}
 	if err = parseCheckInCredential(checkInBody{
 		Code:           body.Code,
 		Token:          body.Token,
@@ -128,7 +129,7 @@ func (h *EventHandler) CheckOut(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CorrectCheckIn(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.CheckinScan)
 	if err != nil {
 		return err
 	}
@@ -155,6 +156,7 @@ func (h *EventHandler) CorrectCheckIn(c fiber.Ctx) error {
 		Action:         action,
 		Gate:           gate,
 		Reason:         reason,
+		GlobalRole:     globalCheckinRole(c),
 	})
 	if err != nil {
 		return err
@@ -164,7 +166,7 @@ func (h *EventHandler) CorrectCheckIn(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CheckInAuditLogs(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}

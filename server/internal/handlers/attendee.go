@@ -8,6 +8,7 @@ import (
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -47,7 +48,7 @@ func registrationIDParam(c fiber.Ctx) (uuid.UUID, error) {
 }
 
 func (h *EventHandler) Attendees(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -67,7 +68,7 @@ func (h *EventHandler) Attendees(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) AddAttendee(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -98,7 +99,7 @@ func (h *EventHandler) AddAttendee(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) UpdateAttendee(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -122,7 +123,7 @@ func (h *EventHandler) UpdateAttendee(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) RevokeAttendee(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}
@@ -139,7 +140,7 @@ func (h *EventHandler) RevokeAttendee(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ResendAttendeeTicket(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.AttendeesManage)
 	if err != nil {
 		return err
 	}

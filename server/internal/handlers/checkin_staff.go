@@ -10,6 +10,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -122,7 +123,7 @@ func parseScanLogFilter(eventID, callerID uuid.UUID, isManager bool, q scanLogQu
 }
 
 func (h *EventHandler) ListStaff(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsStaff)
 	if err != nil {
 		return err
 	}
@@ -135,7 +136,7 @@ func (h *EventHandler) ListStaff(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) Staff(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsStaff)
 	if err != nil {
 		return err
 	}
@@ -155,7 +156,7 @@ func (h *EventHandler) Staff(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ScanLogs(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -163,7 +164,7 @@ func (h *EventHandler) ScanLogs(c fiber.Ctx) error {
 	if err != nil {
 		return apperr.ErrUnauthorized
 	}
-	filter, err := parseScanLogFilter(e.ID, callerID, e.Role == "manager", scanLogQueryParams{
+	filter, err := parseScanLogFilter(e.ID, callerID, eventAllows(c, e, permission.ReportsView), scanLogQueryParams{
 		Status:    c.Query("status"),
 		Gate:      c.Query("gate"),
 		SessionID: c.Query("session_id"),

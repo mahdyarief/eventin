@@ -13,6 +13,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/lib/sanitize"
 	"eventin/internal/models"
 )
@@ -289,7 +290,7 @@ func (h *EventHandler) cleanupBannerCopies(files []string) {
 }
 
 func (h *EventHandler) Duplicate(c fiber.Ctx) error {
-	source, err := h.managed(c, true)
+	source, err := h.authorizeEvent(c, permission.EventsCreate)
 	if err != nil {
 		return err
 	}
@@ -328,7 +329,7 @@ func (h *EventHandler) Duplicate(c fiber.Ctx) error {
 		h.cleanupBannerCopies(copiedFiles)
 		return err
 	}
-	created, err := h.repo().Managed(c.Context(), uid, ids[0])
+	created, err := h.authorizeEventID(c, ids[0], permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -337,7 +338,7 @@ func (h *EventHandler) Duplicate(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CreateRecurrences(c fiber.Ctx) error {
-	source, err := h.managed(c, true)
+	source, err := h.authorizeEvent(c, permission.EventsCreate)
 	if err != nil {
 		return err
 	}
@@ -378,7 +379,7 @@ func (h *EventHandler) CreateRecurrences(c fiber.Ctx) error {
 	}
 	created := make([]models.Event, 0, len(ids))
 	for _, id := range ids {
-		ev, err := h.repo().Managed(c.Context(), uid, id)
+		ev, err := h.authorizeEventID(c, id, permission.EventsView)
 		if err != nil {
 			return err
 		}

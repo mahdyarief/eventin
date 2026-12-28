@@ -45,10 +45,14 @@ const eventColumns = `
  COALESCE((SELECT sum(pv.view_count) FROM event_page_views pv WHERE pv.event_id=e.id), 0)`
 
 const publicEvents = `SELECT ` + eventColumns + `, '' FROM events e WHERE e.status IN ('published','closed','cancelled')`
-const managedEvents = `SELECT ` + eventColumns + `, CASE WHEN u.role='super_user' THEN 'manager' ELSE s.role END
- FROM events e JOIN users u ON u.id=$1
- LEFT JOIN event_staff s ON s.event_id=e.id AND s.user_id=u.id
- WHERE (u.role='super_user' OR s.role IS NOT NULL)`
+
+// managedEvents takes the user ($1) and whether the user reaches every event
+// ($2, global events.view); otherwise only events the user staffs match. The
+// last column is the user's event_staff role, or ” when unassigned.
+const managedEvents = `SELECT ` + eventColumns + `, COALESCE(s.role, '')
+ FROM events e
+ LEFT JOIN event_staff s ON s.event_id=e.id AND s.user_id=$1
+ WHERE ($2::boolean OR s.role IS NOT NULL)`
 
 func eventFields(e *models.Event) []any {
 	return []any{&e.ID, &e.Slug, &e.Title, &e.Speaker, &e.SpeakerID, &e.Location, &e.LocationID, &e.LocationMapsURL, &e.Gate, &e.StartsAt, &e.Timezone,
@@ -74,7 +78,9 @@ func eventScanError(err error) error {
 	return err
 }
 
-func (r *EventRepository) List(ctx context.Context, user uuid.UUID) ([]models.Event, error) {
+// List returns the public agenda when user is uuid.Nil, else the events the
+// user manages (see managedEvents).
+func (r *EventRepository) List(ctx context.Context, user uuid.UUID, allEvents bool) ([]models.Event, error) {
 	const order = " ORDER BY e.starts_at, e.id"
 	if user == uuid.Nil {
 		rows, err := r.queryContext(ctx, publicAgendaEventsWithSeries+order)
@@ -83,7 +89,7 @@ func (r *EventRepository) List(ctx context.Context, user uuid.UUID) ([]models.Ev
 		}
 		return collectRows(rows, scanPublicEvent)
 	}
-	rows, err := r.queryContext(ctx, managedEvents+order, user)
+	rows, err := r.queryContext(ctx, managedEvents+order, user, allEvents)
 	if err != nil {
 		return nil, err
 	}
@@ -108,8 +114,8 @@ func (r *EventRepository) Public(ctx context.Context, slug string) (models.Event
 	return e, nil
 }
 
-func (r *EventRepository) Managed(ctx context.Context, user, id uuid.UUID) (models.Event, error) {
-	event, err := scanEvent(r.queryRowContext(ctx, managedEvents+" AND e.id=$2", user, id))
+func (r *EventRepository) Managed(ctx context.Context, user, id uuid.UUID, allEvents bool) (models.Event, error) {
+	event, err := scanEvent(r.queryRowContext(ctx, managedEvents+" AND e.id=$3", user, allEvents, id))
 	if status, _ := apperr.From(err); status == 404 {
 		return event, apperr.ErrForbidden
 	}

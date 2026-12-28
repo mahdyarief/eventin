@@ -4,10 +4,11 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"eventin/internal/dtos"
+	"eventin/internal/lib/permission"
 )
 
 func (h *EventHandler) Monitor(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.ReportsView)
 	if err != nil {
 		return err
 	}

@@ -16,10 +16,9 @@ import (
 	"github.com/google/uuid"
 
 	"eventin/internal/dtos"
-	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
-	"eventin/internal/lib/constant"
 	"eventin/internal/lib/eventcustom"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -281,7 +280,7 @@ func (h *EventHandler) sendMaterialFile(c fiber.Ctx, m models.EventMaterial) err
 }
 
 func (h *EventHandler) ListMaterials(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}
@@ -296,19 +295,18 @@ func (h *EventHandler) ensureAccessPolicyAllowed(c fiber.Ctx, requested, previou
 	if requested == models.MaterialAccessAttended || requested == previous {
 		return nil
 	}
-	uid, err := lib.ContextGetUID(c)
+	access, err := callerAccess(c)
 	if err != nil {
-		return apperr.ErrUnauthorized
+		return err
 	}
-	role, err := h.app.Repositories.User.Role(c.Context(), uid)
-	if err != nil || role != constant.RoleSuperUser {
-		return apperr.New(apperr.KindForbidden, "Hanya super user yang dapat memperluas kebijakan akses materi.")
+	if !access.Has(permission.MaterialsPolicy) {
+		return apperr.New(apperr.KindForbidden, "Anda tidak berhak memperluas kebijakan akses materi.")
 	}
 	return nil
 }
 
 func (h *EventHandler) CreateMaterial(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -352,7 +350,7 @@ func (h *EventHandler) CreateMaterial(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) UpdateMaterial(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -415,7 +413,7 @@ func (h *EventHandler) UpdateMaterial(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) DeleteMaterial(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -432,7 +430,7 @@ func (h *EventHandler) DeleteMaterial(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) DownloadAdminMaterialFile(c fiber.Ctx) error {
-	e, err := h.managed(c, false)
+	e, err := h.authorizeEvent(c, permission.EventsView)
 	if err != nil {
 		return err
 	}

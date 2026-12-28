@@ -7,27 +7,15 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-	"github.com/gofiber/fiber/v3/middleware/requestid"
 
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
 )
 
 // HeaderRequestID is the HTTP header used to correlate requests across logs and clients.
-const HeaderRequestID = "X-Request-ID"
+const HeaderRequestID = lib.HeaderRequestID
 
 const unmatchedRouteLabel = "unmatched"
-
-// RequestID returns the correlation ID attached to the current request.
-func RequestID(c fiber.Ctx) string {
-	if id := requestid.FromContext(c); id != "" {
-		return id
-	}
-	if id := c.GetRespHeader(HeaderRequestID); id != "" {
-		return id
-	}
-	return c.Get(HeaderRequestID)
-}
 
 // RouteStat summarizes in-memory HTTP metrics for a single route pattern.
 type RouteStat struct {

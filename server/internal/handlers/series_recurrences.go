@@ -15,6 +15,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -196,11 +197,7 @@ func (h *seriesHandler) loadSeriesRecurrenceSource(c fiber.Ctx, seriesID, source
 	if !isEventLinkedToSeries(series, sourceID) {
 		return models.EventSeries{}, models.Event{}, apperr.New(apperr.KindBadRequest, "Acara sumber harus sudah terhubung ke seri ini.")
 	}
-	uid, err := lib.ContextGetUID(c)
-	if err != nil {
-		return models.EventSeries{}, models.Event{}, err
-	}
-	source, err := h.app.Repositories.Event.Managed(c.Context(), uid, sourceID)
+	source, err := authorizeEventIn(c, &h.app.Repositories.Event, sourceID, permission.EventsCreate)
 	if err != nil {
 		return models.EventSeries{}, models.Event{}, err
 	}

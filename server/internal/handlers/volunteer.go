@@ -10,6 +10,7 @@ import (
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
 
@@ -132,7 +133,7 @@ func parsePathUUID(c fiber.Ctx, param, message string) (uuid.UUID, error) {
 }
 
 func (h *EventHandler) ListVolunteers(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -145,7 +146,7 @@ func (h *EventHandler) ListVolunteers(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CreateVolunteer(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -165,7 +166,7 @@ func (h *EventHandler) CreateVolunteer(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) UpdateVolunteer(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -189,7 +190,7 @@ func (h *EventHandler) UpdateVolunteer(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) DeleteVolunteer(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -204,7 +205,7 @@ func (h *EventHandler) DeleteVolunteer(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) ListVolunteerShifts(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -217,7 +218,7 @@ func (h *EventHandler) ListVolunteerShifts(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) CreateVolunteerShift(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -237,7 +238,7 @@ func (h *EventHandler) CreateVolunteerShift(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) UpdateVolunteerShift(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -261,7 +262,7 @@ func (h *EventHandler) UpdateVolunteerShift(c fiber.Ctx) error {
 }
 
 func (h *EventHandler) DeleteVolunteerShift(c fiber.Ctx) error {
-	e, err := h.managed(c, true)
+	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
 		return err
 	}

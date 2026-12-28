@@ -27,6 +27,7 @@ import { Route as appSettingsIndexRouteImport } from './routes/(app)/settings/in
 import { Route as appMasterCategoriesIndexRouteImport } from './routes/(app)/master/categories/index'
 import { Route as appMasterLocationsIndexRouteImport } from './routes/(app)/master/locations/index'
 import { Route as appMasterSpeakersIndexRouteImport } from './routes/(app)/master/speakers/index'
+import { Route as appSystemAccessIndexRouteImport } from './routes/(app)/system/access/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -118,6 +119,11 @@ const appMasterSpeakersIndexRoute = appMasterSpeakersIndexRouteImport.update({
   path: '/master/speakers/',
   getParentRoute: () => appRouteRoute,
 } as any)
+const appSystemAccessIndexRoute = appSystemAccessIndexRouteImport.update({
+  id: '/system/access/',
+  path: '/system/access/',
+  getParentRoute: () => appRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/master/categories/': typeof appMasterCategoriesIndexRoute
   '/master/locations/': typeof appMasterLocationsIndexRoute
   '/master/speakers/': typeof appMasterSpeakersIndexRoute
+  '/system/access/': typeof appSystemAccessIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/master/categories': typeof appMasterCategoriesIndexRoute
   '/master/locations': typeof appMasterLocationsIndexRoute
   '/master/speakers': typeof appMasterSpeakersIndexRoute
+  '/system/access': typeof appSystemAccessIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/(app)/master/categories/': typeof appMasterCategoriesIndexRoute
   '/(app)/master/locations/': typeof appMasterLocationsIndexRoute
   '/(app)/master/speakers/': typeof appMasterSpeakersIndexRoute
+  '/(app)/system/access/': typeof appSystemAccessIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -198,6 +207,7 @@ export interface FileRouteTypes {
     | '/master/categories/'
     | '/master/locations/'
     | '/master/speakers/'
+    | '/system/access/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/master/categories'
     | '/master/locations'
     | '/master/speakers'
+    | '/system/access'
   id:
     | '__root__'
     | '/'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/(app)/master/categories/'
     | '/(app)/master/locations/'
     | '/(app)/master/speakers/'
+    | '/(app)/system/access/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -377,6 +389,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof appMasterSpeakersIndexRouteImport
       parentRoute: typeof appRouteRoute
     }
+    '/(app)/system/access/': {
+      id: '/(app)/system/access/'
+      path: '/system/access'
+      fullPath: '/system/access/'
+      preLoaderRoute: typeof appSystemAccessIndexRouteImport
+      parentRoute: typeof appRouteRoute
+    }
   }
 }
 
@@ -392,6 +411,7 @@ interface appRouteRouteChildren {
   appMasterCategoriesIndexRoute: typeof appMasterCategoriesIndexRoute
   appMasterLocationsIndexRoute: typeof appMasterLocationsIndexRoute
   appMasterSpeakersIndexRoute: typeof appMasterSpeakersIndexRoute
+  appSystemAccessIndexRoute: typeof appSystemAccessIndexRoute
 }
 
 const appRouteRouteChildren: appRouteRouteChildren = {
@@ -406,6 +426,7 @@ const appRouteRouteChildren: appRouteRouteChildren = {
   appMasterCategoriesIndexRoute: appMasterCategoriesIndexRoute,
   appMasterLocationsIndexRoute: appMasterLocationsIndexRoute,
   appMasterSpeakersIndexRoute: appMasterSpeakersIndexRoute,
+  appSystemAccessIndexRoute: appSystemAccessIndexRoute,
 }
 
 const appRouteRouteWithChildren = appRouteRoute._addFileChildren(
