@@ -32,7 +32,7 @@ type EventSeries struct {
 	ThemeColor                  string            `json:"theme_color"`
 	EventsCount                 int               `json:"events_count"`
 	CertificatesCount           int               `json:"certificates_count"`
-	Events                      []EventSeriesItem `json:"events,omitempty"`
+	Events                      []EventSeriesItem `json:"events"`
 }
 
 // EventSeriesItem represents an event linked to a series in display order.
