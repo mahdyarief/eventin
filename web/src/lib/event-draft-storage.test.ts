@@ -21,9 +21,28 @@ function memoryStorage(): StorageLike & { map: Map<string, string> } {
   }
 }
 
-test('eventDraftKey scopes drafts per account', () => {
+test('eventDraftKey scopes drafts per account and event ID', () => {
   assert.equal(eventDraftKey('u1'), 'eventin:event-draft:v1:u1:new')
+  assert.equal(eventDraftKey('u1', ''), 'eventin:event-draft:v1:u1:new')
+  assert.equal(eventDraftKey('u1', '   '), 'eventin:event-draft:v1:u1:new')
+  assert.equal(eventDraftKey('u1', 'evt-1'), 'eventin:event-draft:v1:u1:evt-1')
   assert.notEqual(eventDraftKey('u1'), eventDraftKey('u2'))
+  assert.notEqual(eventDraftKey('u1'), eventDraftKey('u1', 'evt-1'))
+  assert.notEqual(eventDraftKey('u1', 'evt-1'), eventDraftKey('u1', 'evt-2'))
+})
+
+test('per-event draft can be written and cleared independently from new draft', () => {
+  const storage = memoryStorage()
+  const newKey = eventDraftKey('u1')
+  const eventKey = eventDraftKey('u1', 'evt-42')
+  writeEventDraft(storage, newKey, { fields: { title: 'Awal' } }, new Date(0))
+  writeEventDraft(storage, eventKey, { fields: { title: 'Revisi' } }, new Date(1000))
+  clearEventDraft(storage, newKey)
+  assert.equal(readEventDraft(storage, newKey), null)
+  assert.deepEqual(readEventDraft(storage, eventKey), {
+    savedAt: new Date(1000).toISOString(),
+    snapshot: { fields: { title: 'Revisi' } },
+  })
 })
 
 test('write then read round-trips the snapshot', () => {

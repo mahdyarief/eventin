@@ -14,8 +14,9 @@ export interface StoredEventDraft<Snapshot> {
 
 const VERSION = 1
 
-export function eventDraftKey(userId: string): string {
-  return `eventin:event-draft:v${VERSION}:${userId}:new`
+export function eventDraftKey(userId: string, eventId?: string): string {
+  const scope = eventId?.trim() || 'new'
+  return `eventin:event-draft:v${VERSION}:${userId}:${scope}`
 }
 
 /** Returns window.localStorage, or null when the browser blocks access. */

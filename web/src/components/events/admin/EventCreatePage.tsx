@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { useEventDraft } from '@/hooks/use-event-draft'
@@ -9,6 +9,7 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { queries } from '@/lib/api/queries'
 import { formatDraftTime } from '@/lib/event-draft-storage'
+import type { EventFormSnapshot } from '@/lib/event-editor'
 
 import EventForm, { type EventSaveIntent } from './EventForm'
 import { EventDraftStatus } from './EventDraftStatus'
@@ -43,23 +44,55 @@ export function EventCreatePage() {
 type DraftChoice = 'ask' | 'resume' | 'fresh'
 
 function EventCreateEditor({ userId }: { userId: string }) {
-  const draft = useEventDraft(userId)
+  const [serverEventId, setServerEventId] = useState<string>()
+  const [dirty, setDirty] = useState(false)
+  const latestSnapshot = useRef<EventFormSnapshot>(undefined)
+  const draft = useEventDraft(userId, serverEventId)
   const navigate = useNavigate()
   const [choice, setChoice] = useState<DraftChoice>(draft.stored ? 'ask' : 'fresh')
   const [formKey, setFormKey] = useState(0)
-  const [serverSaved, setServerSaved] = useState(false)
+
+  const hasPendingLocal = draft.status === 'saving' || draft.status === 'error'
+  const shouldWarnBeforeUnload = dirty || hasPendingLocal
+
+  useEffect(() => {
+    if (!shouldWarnBeforeUnload) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [shouldWarnBeforeUnload])
 
   function discard() {
     draft.clear()
+    latestSnapshot.current = undefined
+    setDirty(false)
     setChoice('fresh')
     setFormKey((key) => key + 1)
   }
 
-  function handleSaved(saved: ManagedEvent, intent: EventSaveIntent) {
-    // The server now holds the event, so the local copy must not be offered again.
-    draft.clear()
+  function handleSnapshotChange(snapshot: EventFormSnapshot) {
+    latestSnapshot.current = snapshot
+    if (serverEventId) setDirty(true)
+    draft.schedule(snapshot)
+  }
+
+  function handleSaved(saved: ManagedEvent, intent: EventSaveIntent, meta: { isLatest: boolean }) {
+    // Drop the pre-create (:new) draft once the event exists on the server.
+    draft.clear('new')
+    if (!meta.isLatest && latestSnapshot.current) {
+      // Preserve edits made while this save was in flight under the server event ID.
+      draft.flushTo(saved.id, latestSnapshot.current)
+      setServerEventId(saved.id)
+      setDirty(true)
+      return
+    }
+    draft.clear(saved.id)
+    setDirty(false)
     if (intent === 'stay') {
-      setServerSaved(true)
+      setServerEventId(saved.id)
       return
     }
     void navigate({ to: '/events/$eventId', params: { eventId: saved.id }, replace: true })
@@ -78,7 +111,8 @@ function EventCreateEditor({ userId }: { userId: string }) {
           <EventDraftStatus
             status={draft.status}
             savedAt={draft.savedAt}
-            serverSaved={serverSaved}
+            serverSaved={Boolean(serverEventId)}
+            dirty={dirty}
             onRetry={draft.retry}
             onDiscard={discard}
           />
@@ -106,7 +140,7 @@ function EventCreateEditor({ userId }: { userId: string }) {
           <EventForm
             key={formKey}
             draft={choice === 'resume' ? draft.stored?.snapshot : undefined}
-            onSnapshotChange={serverSaved ? undefined : draft.schedule}
+            onSnapshotChange={handleSnapshotChange}
             onSaved={handleSaved}
           />
         </div>

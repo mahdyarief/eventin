@@ -62,6 +62,7 @@ INSERT INTO events (
     capacity, status, description_html,
     allow_family_registration, max_tickets_per_contact,
     enable_area_quota, ikhwan_capacity, akhwat_capacity, ikhwan_gate, akhwat_gate,
+    is_series,
     consumption_enabled, consumption_portions_per_person, consumption_note
 )
 VALUES
@@ -83,6 +84,7 @@ VALUES
         '<p>Acara sintetis untuk pengujian registrasi keluarga, kuota area ikhwan/akhwat, dan konsumsi.</p>',
         true, 5,
         true, 60, 60, 'Gerbang Ikhwan (Barat)', 'Gerbang Akhwat (Timur)',
+        false,
         true, 1, 'Snack box pagi (data demo).'
     ),
     (
@@ -103,6 +105,7 @@ VALUES
         '<p>Acara berkuota 1 untuk menguji skenario perebutan kuota terakhir secara serentak.</p>',
         false, 1,
         false, NULL, NULL, '', '',
+        false,
         false, 1, ''
     ),
     (
@@ -123,6 +126,7 @@ VALUES
         '<p>Pertemuan pertama dari kajian berseri demo untuk pengujian sertifikat.</p>',
         false, 1,
         false, NULL, NULL, '', '',
+        true,
         false, 1, ''
     )
 ON CONFLICT (id) DO NOTHING;

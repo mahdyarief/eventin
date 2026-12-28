@@ -14,11 +14,14 @@ export type EventDraftStatus = 'idle' | 'saving' | 'saved' | 'error'
 const DEBOUNCE_MS = 500
 
 /**
- * Autosaves the new-event form to this browser, scoped to one account. Writes
+ * Autosaves the new-event form to this browser, scoped to one account (and
+ * optionally to a server event ID after "Simpan draf & lanjutkan"). Writes
  * are debounced and flushed when the page hides or the editor unmounts.
  */
-export function useEventDraft(userId: string) {
-  const key = eventDraftKey(userId)
+export function useEventDraft(userId: string, eventId?: string) {
+  const key = eventDraftKey(userId, eventId)
+  const keyRef = useRef(key)
+  keyRef.current = key
   const [stored] = useState(() => {
     const draft = readEventDraft(browserStorage(), key)
     if (!draft) return null
@@ -29,18 +32,31 @@ export function useEventDraft(userId: string) {
   const pending = useRef<EventFormSnapshot>(undefined)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const flush = useCallback(() => {
-    clearTimeout(timer.current)
-    if (!pending.current) return
+  const writeSnapshot = useCallback((targetKey: string, snapshot: EventFormSnapshot) => {
     try {
-      setSavedAt(writeEventDraft(browserStorage(), key, pending.current))
+      setSavedAt(writeEventDraft(browserStorage(), targetKey, snapshot))
       pending.current = undefined
       setStatus('saved')
     } catch {
       // Keep the pending snapshot so "Coba lagi" can write it.
+      pending.current = snapshot
       setStatus('error')
     }
-  }, [key])
+  }, [])
+
+  const flush = useCallback(() => {
+    clearTimeout(timer.current)
+    if (!pending.current) return
+    writeSnapshot(keyRef.current, pending.current)
+  }, [writeSnapshot])
+
+  const flushTo = useCallback(
+    (targetEventId: string, snapshot: EventFormSnapshot) => {
+      clearTimeout(timer.current)
+      writeSnapshot(eventDraftKey(userId, targetEventId), snapshot)
+    },
+    [userId, writeSnapshot],
+  )
 
   const schedule = useCallback(
     (snapshot: EventFormSnapshot) => {
@@ -52,14 +68,20 @@ export function useEventDraft(userId: string) {
     [flush],
   )
 
-  /** Drops pending writes and the stored draft, e.g. after a server save or "Buang draf". */
-  const clear = useCallback(() => {
-    clearTimeout(timer.current)
-    pending.current = undefined
-    clearEventDraft(browserStorage(), key)
-    setStatus('idle')
-    setSavedAt(undefined)
-  }, [key])
+  /** Drops pending writes and the stored draft for the active key or a specific event ID. */
+  const clear = useCallback(
+    (targetEventId?: string) => {
+      const targetKey =
+        targetEventId === undefined ? keyRef.current : eventDraftKey(userId, targetEventId)
+      clearEventDraft(browserStorage(), targetKey)
+      if (targetKey !== keyRef.current) return
+      clearTimeout(timer.current)
+      pending.current = undefined
+      setStatus('idle')
+      setSavedAt(undefined)
+    },
+    [userId],
+  )
 
   useEffect(() => {
     const onHide = () => {
@@ -74,5 +96,5 @@ export function useEventDraft(userId: string) {
     }
   }, [flush])
 
-  return { stored, status, savedAt, schedule, retry: flush, clear }
+  return { stored, status, savedAt, schedule, retry: flush, flushTo, clear }
 }
