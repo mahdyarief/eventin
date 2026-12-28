@@ -41,6 +41,31 @@
   --sidebar-ring: 217.2 91.2% 59.8%;
 }
 
+/* Public storefront: ivory canvas, ink text, emerald primary, dark-brass accent.
+   AA on #FAF9F4: ink 11.8, primary 6.2, muted 5.8, brass 5.2. --gold is decorative only (2.2). */
+.light-scope {
+  --background: #faf9f4;
+  --foreground: #163a35;
+  --card: #ffffff;
+  --card-foreground: #163a35;
+  --popover: #ffffff;
+  --popover-foreground: #163a35;
+  --primary: #1c6b45;
+  --primary-foreground: #ffffff;
+  --primary-deep: #0f4028;
+  --secondary: #f1eee4;
+  --secondary-foreground: #163a35;
+  --muted: #f1eee4;
+  --muted-foreground: #52665e;
+  --accent: #e9f2ec;
+  --accent-foreground: #0f4028;
+  --brass: #866320;
+  --gold: #caa65c;
+  --border: #e4dfd0;
+  --input: #7d8e86;
+  --ring: #1c6b45;
+}
+
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -90,6 +115,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-skeleton: var(--skeleton);
+  --color-primary-deep: var(--primary-deep);
+  --color-brass: var(--brass);
+  --color-gold: var(--gold);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -129,8 +157,7 @@
 }
 
 /* Brand palette — applied via <html data-theme="forest-amber"> in index.html */
-[data-theme='forest-amber'],
-[data-theme='forest-amber'] .light-scope {
+[data-theme='forest-amber'] {
   --primary: #1c6b45;
   --primary-foreground: oklch(0.985 0 0);
   --ring: #2e9663;

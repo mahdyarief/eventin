@@ -46,8 +46,7 @@ func (h *EventHandler) List(c fiber.Ctx) error {
 		return err
 	}
 	decorateEvents(events)
-	stripPublicEventsSecrets(events)
-	return dtos.OK(c, events)
+	return dtos.OK(c, models.NewPublicEvents(events))
 }
 
 func (h *EventHandler) Detail(c fiber.Ctx) error {
@@ -59,8 +58,7 @@ func (h *EventHandler) Detail(c fiber.Ctx) error {
 		e.WhatsAppTemplate = tmpl
 	}
 	decorateEvent(&e)
-	stripPublicEventSecrets(&e)
-	return dtos.OK(c, e)
+	return dtos.OK(c, models.NewPublicEvent(e))
 }
 
 func (h *EventHandler) Manage(c fiber.Ctx) error {

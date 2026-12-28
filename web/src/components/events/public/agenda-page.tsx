@@ -1,6 +1,6 @@
-import { IconCalendarEvent } from '@tabler/icons-react'
+import { IconCalendarEvent, IconInfoCircle } from '@tabler/icons-react'
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { LoadState, PublicShell } from '@/components/events/public/public-shell'
 import { Button } from '@/components/ui/button'
@@ -11,7 +11,6 @@ import { publicEventQueries } from '@/lib/api/queries/public-events'
 import { buildStorefront, filterStorefront, type StorefrontChip } from '@/lib/storefront'
 
 import { EventGrid } from './storefront/EventGrid'
-import { FeaturedEvents } from './storefront/FeaturedEvents'
 import { PastEvents } from './storefront/PastEvents'
 import { SeriesShelf } from './storefront/SeriesShelf'
 import { StorefrontFooter } from './storefront/StorefrontFooter'
@@ -28,17 +27,38 @@ export function Agenda() {
   const storefront = buildStorefront(events.data ?? [], now)
   const results = filterStorefront(storefront.upcoming, { query: query.trim(), chip, now })
   const browsing = chip === 'all' && !query.trim()
+  const searchRef = useRef<HTMLInputElement>(null)
+  const scheduled = storefront.upcoming.length > 0
+  // Every upcoming event is full or closed: nothing can be booked right now.
+  const allFull =
+    scheduled &&
+    storefront.upcoming.every((item) => item.bucket !== 'open' && item.bucket !== 'soon')
 
   function resetFilters() {
     setQuery('')
     setChip('all')
+    // The reset button lives in the empty state, which unmounts; return focus to the search.
+    searchRef.current?.focus()
+  }
+
+  function heroNote() {
+    if (!events.data || storefront.nextOpen) return undefined
+    if (!scheduled) return 'Jadwal pendaftaran berikutnya segera tampil.'
+    if (allFull) return 'Semua acara mendatang sedang penuh atau ditutup.'
+    return 'Pendaftaran acara berikutnya segera dibuka.'
   }
 
   function renderAgenda() {
     if (events.isPending) return <AgendaSkeleton />
     if (!events.data) return <LoadState pending={false} retry={() => void events.refetch()} />
-    if (results.length) return <EventGrid items={results} />
-    return <AgendaEmpty filtered={!browsing} onReset={resetFilters} />
+    if (!scheduled) return <AgendaEmpty kind="unscheduled" />
+    if (!results.length) return <AgendaEmpty kind="no_results" onReset={resetFilters} />
+    return (
+      <>
+        {allFull && browsing && <AllFullNotice />}
+        <EventGrid items={results} />
+      </>
+    )
   }
 
   return (
@@ -49,14 +69,15 @@ export function Agenda() {
         description={profile.description}
         contact={profile.contact}
         nextOpen={storefront.nextOpen}
+        note={heroNote()}
       />
-      {browsing && <FeaturedEvents items={storefront.featured} />}
       <section aria-labelledby="agenda-heading" className="mt-12">
         <h2 id="agenda-heading" className="mb-5 text-2xl font-extrabold tracking-tight sm:text-3xl">
           Agenda acara
         </h2>
-        {Boolean(events.data?.length) && (
+        {scheduled && (
           <StorefrontToolbar
+            inputRef={searchRef}
             query={query}
             onQueryChange={setQuery}
             chip={chip}
@@ -87,21 +108,38 @@ function AgendaSkeleton() {
   )
 }
 
-function AgendaEmpty({ filtered, onReset }: { filtered: boolean; onReset: () => void }) {
+function AllFullNotice() {
   return (
-    <Empty className="border">
+    <p className="mb-5 flex gap-2 rounded-xl border border-brass/30 bg-card p-4 text-sm text-foreground">
+      <IconInfoCircle aria-hidden size={18} className="mt-0.5 shrink-0 text-brass" />
+      Semua acara mendatang sedang penuh atau ditutup. Buka detail acara untuk melihat daftar tunggu
+      atau jadwal pendaftaran.
+    </p>
+  )
+}
+
+const emptyCopy = {
+  unscheduled: {
+    title: 'Belum ada acara terjadwal',
+    description: 'Jadwal kajian berikutnya akan tampil di sini.',
+  },
+  no_results: {
+    title: 'Acara tidak ditemukan',
+    description: 'Pencarian hanya mencakup acara mendatang. Coba kata kunci atau filter lain.',
+  },
+}
+
+function AgendaEmpty({ kind, onReset }: { kind: keyof typeof emptyCopy; onReset?: () => void }) {
+  return (
+    <Empty className="border bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconCalendarEvent aria-hidden />
         </EmptyMedia>
-        <EmptyTitle>{filtered ? 'Acara tidak ditemukan' : 'Belum ada acara terbuka'}</EmptyTitle>
-        <EmptyDescription>
-          {filtered
-            ? 'Coba kata kunci atau filter lain.'
-            : 'Jadwal berikutnya akan tampil di sini.'}
-        </EmptyDescription>
+        <EmptyTitle>{emptyCopy[kind].title}</EmptyTitle>
+        <EmptyDescription>{emptyCopy[kind].description}</EmptyDescription>
       </EmptyHeader>
-      {filtered && (
+      {onReset && (
         <Button variant="outline" onClick={onReset}>
           Hapus pencarian dan filter
         </Button>

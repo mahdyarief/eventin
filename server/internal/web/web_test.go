@@ -45,7 +45,7 @@ func firstAssetName(t *testing.T) string {
 func newTestApp(t *testing.T) *fiber.App {
 	t.Helper()
 
-	handler, err := Handler()
+	handler, err := Handler(testOrigin, fakePages{})
 	if err != nil {
 		t.Fatalf("Handler(): %v", err)
 	}
@@ -77,6 +77,9 @@ func TestHandlerServesShellForClientRoutes(t *testing.T) {
 		}
 		if !strings.Contains(string(body), `<div id="root">`) {
 			t.Errorf("GET %s: body is not the SPA shell", path)
+		}
+		if !strings.Contains(string(body), `<html lang="id"`) || !strings.Contains(string(body), `property="og:title"`) {
+			t.Errorf("GET %s: shell lacks the server-rendered head", path)
 		}
 	}
 }

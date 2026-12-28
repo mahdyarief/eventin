@@ -62,12 +62,6 @@ func stripPublicEventSecrets(e *models.Event) {
 	}
 }
 
-func stripPublicEventsSecrets(events []models.Event) {
-	for i := range events {
-		stripPublicEventSecrets(&events[i])
-	}
-}
-
 func cloneEventLinks(links []models.EventLink) []models.EventLink {
 	if len(links) == 0 {
 		return []models.EventLink{}

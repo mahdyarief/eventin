@@ -22,7 +22,6 @@ function event(slug: string, overrides: Partial<PublicEvent> = {}): PublicEvent 
     registration_closes_at: iso(4),
     capacity: 100,
     registered: 10,
-    checked_in: 0,
     status: 'published',
     ...overrides,
   }
@@ -43,15 +42,15 @@ test('orders upcoming by bucket then start time, closed-but-upcoming last', () =
   )
   assert.deepEqual(slugs(store.upcoming), ['open-early', 'open-late', 'soon', 'full', 'closed'])
   assert.equal(store.upcoming.at(-1)?.bucket, 'closed_upcoming')
-  assert.deepEqual(slugs(store.featured), ['open-early', 'open-late'])
+  assert.deepEqual(store.featured, [])
   assert.equal(store.nextOpen?.event.slug, 'open-early')
 })
 
-test('moves started, cancelled and archived events to past, newest first', () => {
+test('moves started-and-closed, cancelled and archived events to past, newest first', () => {
   const store = buildStorefront(
     [
       event('old', { starts_at: iso(-10), status: 'closed' }),
-      event('recent', { starts_at: iso(-1) }),
+      event('recent', { starts_at: iso(-1), registration_closes_at: iso(-1) }),
       event('cancelled', { status: 'cancelled', starts_at: iso(3) }),
       event('archived', { status: 'archived', starts_at: iso(-20) }),
     ],
@@ -71,20 +70,49 @@ test('computes seats left, fill ratio and low-seat signal', () => {
     ],
     now,
   ).upcoming
-  assert.deepEqual([low.seatsLeft, low.fillRatio, low.isLowSeats], [10, 0.8, true])
+  assert.deepEqual(
+    [low.registered, low.offered, low.usedSeats, low.seatsLeft, low.fillRatio, low.isLowSeats],
+    [38, 2, 40, 10, 0.8, true],
+  )
   assert.deepEqual([plenty.seatsLeft, plenty.isLowSeats], [40, false])
   assert.deepEqual(
-    [unlimited.seatsLeft, unlimited.fillRatio, unlimited.isLowSeats],
-    [null, 0, false],
+    [unlimited.usedSeats, unlimited.seatsLeft, unlimited.fillRatio, unlimited.isLowSeats],
+    [0, null, 0, false],
   )
 })
 
-test('groups series meetings by position with the next bookable meeting', () => {
+test('keeps a started event on the agenda while registration is still open', () => {
+  const at = (time: string) => `2027-01-04T${time}:00+07:00`
+  const minuteAfterStart = Date.parse(at('10:01'))
+  const window = { starts_at: at('10:00'), registration_closes_at: at('12:00') }
+  const store = buildStorefront(
+    [
+      event('ongoing', window),
+      event('ongoing-full', { ...window, registered: 100 }),
+      event('ongoing-closed', { ...window, status: 'closed' }),
+      event('ahead', { starts_at: at('19:00'), registration_closes_at: at('18:00') }),
+    ],
+    minuteAfterStart,
+  )
+  assert.deepEqual(slugs(store.upcoming), ['ongoing', 'ahead', 'ongoing-full'])
+  assert.deepEqual(
+    store.upcoming.map((item) => [item.bucket, item.isStartedWhileOpen]),
+    [
+      ['open', true],
+      ['open', false],
+      ['full', true],
+    ],
+  )
+  assert.deepEqual(slugs(store.past), ['ongoing-closed'])
+  assert.equal(store.past[0].isStartedWhileOpen, false)
+})
+
+test('groups series meetings by position with the nearest upcoming meeting', () => {
   const series = (position: number) => ({ slug: 'fiqih', title: 'Fiqih Ibadah', position })
   const store = buildStorefront(
     [
       event('m3', { series: series(3), starts_at: iso(10), registration_closes_at: iso(9) }),
-      event('m1', { series: series(1), starts_at: iso(-7) }),
+      event('m1', { series: series(1), starts_at: iso(-7), registration_closes_at: iso(-8) }),
       event('m2', { series: series(2), starts_at: iso(3) }),
       event('solo', { series: null }),
     ],
@@ -95,6 +123,20 @@ test('groups series meetings by position with the next bookable meeting', () => 
   assert.deepEqual([group.slug, group.title], ['fiqih', 'Fiqih Ibadah'])
   assert.deepEqual(slugs(group.items), ['m1', 'm2', 'm3'])
   assert.equal(group.nextItem.event.slug, 'm2')
+})
+
+test('picks the nearest series meeting as next even when it is full', () => {
+  const series = (position: number) => ({ slug: 'sirah', title: 'Sirah Nabawiyah', position })
+  const store = buildStorefront(
+    [
+      event('m2', { series: series(2), starts_at: iso(2), registration_closes_at: iso(1) }),
+      event('m1', { series: series(1), starts_at: iso(1), registered: 100 }),
+    ],
+    now,
+  )
+  assert.deepEqual(slugs(store.upcoming), ['m2', 'm1'])
+  assert.equal(store.seriesGroups[0].nextItem.event.slug, 'm1')
+  assert.equal(store.seriesGroups[0].nextItem.bucket, 'full')
 })
 
 test('filters by chip and query without reordering', () => {
