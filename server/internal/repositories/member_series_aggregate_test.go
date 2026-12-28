@@ -153,3 +153,76 @@ func TestBuildMemberSeriesRedactsPrivateEventWithoutRegistration(t *testing.T) {
 		t.Fatalf("expected private meeting redacted, got %+v", m2)
 	}
 }
+
+func TestBuildMemberSeriesNextMeetingSkipsRedactedPrivateAndSortsByStartsAt(t *testing.T) {
+	now := time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)
+	done1 := now.Add(-24 * time.Hour)
+	seriesID, p1, p2, p3 := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	t1 := uuid.New()
+	r1 := uuid.New()
+
+	series := portalSeriesRow{ID: seriesID, Slug: "seri-campur", Title: "Seri Campur", IsPublic: true, CertificateEnabled: true, CertificateThreshold: 75}
+	p1Event := portalSeriesEventRow{SeriesID: seriesID, EventID: p1, Position: 1, Slug: "p1", Title: "Arsip", StartsAt: done1, Status: models.EventStatusArchived, CompletedAt: &done1}
+	p2Event := portalSeriesEventRow{SeriesID: seriesID, EventID: p2, Position: 2, Slug: "secret-p2", Title: "Judul Privat P2", StartsAt: now.Add(time.Hour), Status: models.EventStatusPublished, IsPrivate: true}
+	p3Event := portalSeriesEventRow{SeriesID: seriesID, EventID: p3, Position: 3, Slug: "public-p3", Title: "Publik P3", StartsAt: now.Add(48 * time.Hour), Status: models.EventStatusPublished}
+	baseRegs := []portalRegistrationRow{
+		{ID: r1, EventID: p1, Email: "a@example.com", Name: "A", ApprovalStatus: models.ApprovalStatusApproved, TicketID: &t1, CheckedIn: true, CreatedAt: done1},
+	}
+
+	// P1 arsip + P2 privat tanpa registrasi -> nextMeeting tidak boleh membocorkan P2.
+	detailOnlyPrivate, _, _, nextOnlyPrivate := buildMemberSeriesPersonDetail(series, []portalSeriesEventRow{p1Event, p2Event}, baseRegs, nil, nil, nil, now)
+	if nextOnlyPrivate != nil {
+		t.Fatalf("expected nil nextMeeting when only upcoming meeting is redacted private, got %+v", nextOnlyPrivate)
+	}
+	if !detailOnlyPrivate.Meetings[1].Redacted || detailOnlyPrivate.Meetings[1].Slug != "" {
+		t.Fatalf("expected P2 redacted, got %+v", detailOnlyPrivate.Meetings[1])
+	}
+
+	// P1 arsip + P2 privat tanpa registrasi + P3 publik -> nextMeeting harus P3.
+	_, _, _, nextWithPublic := buildMemberSeriesPersonDetail(series, []portalSeriesEventRow{p1Event, p2Event, p3Event}, baseRegs, nil, nil, nil, now)
+	if nextWithPublic == nil || nextWithPublic.EventID != p3 || nextWithPublic.Slug != "public-p3" || nextWithPublic.Title != "Publik P3" {
+		t.Fatalf("expected nextMeeting to be P3, got %+v", nextWithPublic)
+	}
+
+	// Registrasi ditolak/dicabut/dibatalkan pada P2 privat tetap dianggap redacted dan tidak masuk nextMeeting.
+	revokedAt := now.Add(-30 * time.Minute)
+	cancelledAt := now.Add(-30 * time.Minute)
+	t2 := uuid.New()
+	invalidCases := []struct {
+		name string
+		reg  portalRegistrationRow
+	}{
+		{
+			name: "rejected",
+			reg:  portalRegistrationRow{ID: uuid.New(), EventID: p2, Email: "a@example.com", Name: "A", ApprovalStatus: models.ApprovalStatusRejected, CreatedAt: now.Add(-time.Hour)},
+		},
+		{
+			name: "revoked",
+			reg:  portalRegistrationRow{ID: uuid.New(), EventID: p2, Email: "a@example.com", Name: "A", ApprovalStatus: models.ApprovalStatusApproved, TicketID: &t2, TicketRevoked: &revokedAt, CreatedAt: now.Add(-time.Hour)},
+		},
+		{
+			name: "cancelled",
+			reg:  portalRegistrationRow{ID: uuid.New(), EventID: p2, Email: "a@example.com", Name: "A", ApprovalStatus: models.ApprovalStatusApproved, TicketID: &t2, CancelledAt: &cancelledAt, CreatedAt: now.Add(-time.Hour)},
+		},
+	}
+	for _, tc := range invalidCases {
+		t.Run(tc.name, func(t *testing.T) {
+			regs := append(append([]portalRegistrationRow{}, baseRegs...), tc.reg)
+			detail, _, _, next := buildMemberSeriesPersonDetail(series, []portalSeriesEventRow{p1Event, p2Event, p3Event}, regs, nil, nil, nil, now)
+			if !detail.Meetings[1].Redacted || detail.Meetings[1].Slug != "" {
+				t.Fatalf("%s: expected P2 redacted, got %+v", tc.name, detail.Meetings[1])
+			}
+			if next == nil || next.EventID != p3 {
+				t.Fatalf("%s: expected nextMeeting to skip P2 and pick P3, got %+v", tc.name, next)
+			}
+		})
+	}
+
+	// Pemilihan nextMeeting harus berdasarkan starts_at terdekat, bukan position terkecil.
+	p2Earlier := portalSeriesEventRow{SeriesID: seriesID, EventID: p2, Position: 2, Slug: "later-pos-later-time", Title: "Lebih Lama", StartsAt: now.Add(72 * time.Hour), Status: models.EventStatusPublished}
+	p3Soon := portalSeriesEventRow{SeriesID: seriesID, EventID: p3, Position: 3, Slug: "sooner-event", Title: "Lebih Dekat", StartsAt: now.Add(2 * time.Hour), Status: models.EventStatusPublished}
+	_, _, _, nextSorted := buildMemberSeriesPersonDetail(series, []portalSeriesEventRow{p1Event, p2Earlier, p3Soon}, baseRegs, nil, nil, nil, now)
+	if nextSorted == nil || nextSorted.EventID != p3 {
+		t.Fatalf("expected nextMeeting to pick earliest starts_at (P3), got %+v", nextSorted)
+	}
+}
