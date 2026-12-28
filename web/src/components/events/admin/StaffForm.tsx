@@ -1,8 +1,18 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -15,6 +25,8 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
   const staff = useQuery(adminEventQueries.staff(eventId))
   const sessionList = sessions.data ?? []
   const staffList = staff.data ?? []
+  const [formOpen, setFormOpen] = useState(false)
+  const [editingEmail, setEditingEmail] = useState<string | null>(null)
 
   const form = useTextForm(
     { email: '', role: 'staff', assigned_gate: '', assigned_session_id: '' },
@@ -33,6 +45,8 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
         {
           onSuccess: () => {
             toast.success(`Akses untuk ${email} disimpan`)
+            setFormOpen(false)
+            setEditingEmail(null)
             onDone()
           },
         },
@@ -40,84 +54,37 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
     },
   )
 
+  function openAdd() {
+    assign.reset()
+    setEditingEmail(null)
+    form.setValue('email', '')
+    form.setValue('role', 'staff')
+    form.setValue('assigned_gate', '')
+    form.setValue('assigned_session_id', '')
+    setFormOpen(true)
+  }
+
   function editAssignment(item: EventStaffAssignment) {
+    assign.reset()
+    setEditingEmail(item.email)
     form.setValue('email', item.email)
     form.setValue('role', item.role)
     form.setValue('assigned_gate', item.assigned_gate)
     form.setValue('assigned_session_id', item.assigned_session_id ?? '')
+    setFormOpen(true)
   }
 
   return (
-    <div className="grid gap-6 px-5 pb-6">
-      <form className="grid gap-4" onSubmit={form.onSubmit}>
-        <label className="grid gap-2 font-medium">
-          Email akun panitia
-          <Input {...form.field('email')} type="email" required placeholder="petugas@example.com" />
-        </label>
-        <fieldset className="grid gap-3">
-          <legend className="mb-2 font-medium">Hak akses untuk acara ini</legend>
-          <label className="flex items-center gap-3 rounded-lg border p-4">
-            <input
-              type="radio"
-              {...form.field('role')}
-              value="staff"
-              checked={form.values.role === 'staff'}
-            />
-            <span>
-              <strong>Petugas</strong>
-              <br />
-              Periksa tiket dan pantau kehadiran.
-            </span>
-          </label>
-          <label className="flex items-center gap-3 rounded-lg border p-4">
-            <input
-              type="radio"
-              {...form.field('role')}
-              value="manager"
-              checked={form.values.role === 'manager'}
-            />
-            <span>
-              <strong>Pengelola</strong>
-              <br />
-              Ubah acara, kelola panitia, dan unduh data peserta.
-            </span>
-          </label>
-        </fieldset>
-        <label className="grid gap-2 font-medium">
-          Gerbang tugas (opsional)
-          <Input
-            {...form.field('assigned_gate')}
-            placeholder="Kosongkan jika boleh di semua gerbang"
-          />
-        </label>
-        {sessionList.length > 0 && (
-          <label className="grid gap-2 font-medium">
-            Sesi tugas (opsional)
-            <select
-              {...form.field('assigned_session_id')}
-              className="h-10 rounded-md border bg-background px-3 text-sm"
-            >
-              <option value="">Semua sesi</option>
-              {sessionList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {assign.error && (
-          <p className="text-destructive" role="alert">
-            {axiosErrorMessage(assign.error)}
-          </p>
-        )}
-        <Button type="submit" disabled={assign.isPending}>
-          {assign.isPending ? 'Menyimpan…' : 'Simpan akses'}
+    <div className="grid gap-5 px-5 pb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Daftar panitia saat ini ({staffList.length})</h3>
+        <Button type="button" size="sm" onClick={openAdd}>
+          <Plus />
+          Tambah panitia
         </Button>
-      </form>
+      </div>
 
-      <section className="grid gap-3 border-t pt-5">
-        <h3 className="font-semibold">Daftar panitia saat ini</h3>
+      <section className="grid gap-3">
         {staff.isPending && <p className="text-sm text-muted-foreground">Memuat panitia…</p>}
         {staff.error && (
           <p className="text-sm text-destructive" role="alert">
@@ -125,7 +92,9 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
           </p>
         )}
         {!staff.isPending && !staff.error && staffList.length === 0 && (
-          <p className="text-sm text-muted-foreground">Belum ada panitia yang ditetapkan.</p>
+          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            Belum ada panitia yang ditetapkan.
+          </p>
         )}
         {staffList.length > 0 && (
           <ul className="grid gap-2">
@@ -160,6 +129,107 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
           </ul>
         )}
       </section>
+
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!open && !assign.isPending) setFormOpen(false)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingEmail ? 'Ubah akses panitia' : 'Tambah panitia'}</DialogTitle>
+            <DialogDescription>
+              Tetapkan hak akses, gerbang tugas, dan sesi untuk akun panitia acara ini.
+            </DialogDescription>
+          </DialogHeader>
+          <form className="grid gap-4" onSubmit={form.onSubmit}>
+            <label className="grid gap-2 text-sm font-medium">
+              Email akun panitia
+              <Input
+                {...form.field('email')}
+                type="email"
+                required
+                placeholder="petugas@example.com"
+              />
+            </label>
+            <fieldset className="grid gap-2.5 text-sm">
+              <legend className="mb-1.5 font-medium">Hak akses untuk acara ini</legend>
+              <label className="flex items-center gap-3 rounded-lg border p-3">
+                <input
+                  type="radio"
+                  {...form.field('role')}
+                  value="staff"
+                  checked={form.values.role === 'staff'}
+                />
+                <span>
+                  <strong>Petugas</strong>
+                  <br />
+                  <span className="text-xs text-muted-foreground">
+                    Periksa tiket dan pantau kehadiran.
+                  </span>
+                </span>
+              </label>
+              <label className="flex items-center gap-3 rounded-lg border p-3">
+                <input
+                  type="radio"
+                  {...form.field('role')}
+                  value="manager"
+                  checked={form.values.role === 'manager'}
+                />
+                <span>
+                  <strong>Pengelola</strong>
+                  <br />
+                  <span className="text-xs text-muted-foreground">
+                    Ubah acara, kelola panitia, dan unduh data peserta.
+                  </span>
+                </span>
+              </label>
+            </fieldset>
+            <label className="grid gap-2 text-sm font-medium">
+              Gerbang tugas (opsional)
+              <Input
+                {...form.field('assigned_gate')}
+                placeholder="Kosongkan jika boleh di semua gerbang"
+              />
+            </label>
+            {sessionList.length > 0 && (
+              <label className="grid gap-2 text-sm font-medium">
+                Sesi tugas (opsional)
+                <select
+                  {...form.field('assigned_session_id')}
+                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                >
+                  <option value="">Semua sesi</option>
+                  {sessionList.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {assign.error && (
+              <p className="text-sm text-destructive" role="alert">
+                {axiosErrorMessage(assign.error)}
+              </p>
+            )}
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={assign.isPending}
+                onClick={() => setFormOpen(false)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={assign.isPending}>
+                {assign.isPending ? 'Menyimpan…' : 'Simpan akses'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

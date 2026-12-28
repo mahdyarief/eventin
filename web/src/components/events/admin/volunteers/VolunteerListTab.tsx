@@ -4,6 +4,14 @@ import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -49,6 +57,7 @@ export function VolunteerListTab({ event }: { event: ManagedEvent }) {
   const update = useMutation(adminEventQueries.updateVolunteer(event.id))
   const remove = useMutation(adminEventQueries.deleteVolunteer(event.id))
 
+  const [formOpen, setFormOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<VolunteerInput>(emptyForm)
 
@@ -58,8 +67,15 @@ export function VolunteerListTab({ event }: { event: ManagedEvent }) {
   const submitLabel = saving ? 'Menyimpan…' : idleSubmitLabel
 
   function resetForm() {
+    setFormOpen(false)
     setEditingId(null)
     setForm(emptyForm)
+  }
+
+  function openAdd() {
+    setEditingId(null)
+    setForm(emptyForm)
+    setFormOpen(true)
   }
 
   function startEdit(item: EventVolunteer) {
@@ -72,6 +88,7 @@ export function VolunteerListTab({ event }: { event: ManagedEvent }) {
       status: item.status,
       notes: item.notes,
     })
+    setFormOpen(true)
   }
 
   function handleSubmit(e: FormEvent) {
@@ -122,109 +139,125 @@ export function VolunteerListTab({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <form onSubmit={handleSubmit} className="grid gap-3 rounded-xl border bg-muted/20 p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <UsersRound className="size-4" />
-            {editingId ? 'Ubah data relawan' : 'Tambah relawan baru'}
-          </h3>
-          {editingId && (
-            <Button type="button" variant="ghost" size="sm" onClick={resetForm}>
-              Batal ubah
-            </Button>
-          )}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1 text-xs font-medium">
-            Nama lengkap *
-            <Input
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              placeholder="Mis. Ahmad Fauzi"
-              maxLength={150}
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Peran / divisi *
-            <Input
-              required
-              list="volunteer-role-suggestions"
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-              placeholder="Mis. Registrasi"
-              maxLength={100}
-            />
-            <datalist id="volunteer-role-suggestions">
-              {roleSuggestions.map((role) => (
-                <option key={role} value={role} />
-              ))}
-            </datalist>
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Nomor WhatsApp / HP
-            <Input
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="08xxxxxxxxxx"
-              maxLength={40}
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Email (opsional)
-            <Input
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="relawan@contoh.id"
-              maxLength={200}
-            />
-          </label>
-          <label className="grid gap-1 text-xs font-medium">
-            Status
-            <select
-              className="h-9 rounded-md border bg-background px-3 text-sm"
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as VolunteerStatus })}
-            >
-              <option value="active">Aktif</option>
-              <option value="standby">Siaga</option>
-              <option value="inactive">Nonaktif</option>
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs font-medium sm:col-span-2">
-            Catatan tugas (opsional)
-            <Textarea
-              rows={2}
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              placeholder="Mis. Bertanggung jawab di pintu ikhwan"
-              maxLength={500}
-            />
-          </label>
-        </div>
-        <div className="flex justify-end">
-          <Button type="submit" size="sm" disabled={saving}>
-            <Plus />
-            {submitLabel}
-          </Button>
-        </div>
-      </form>
-
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           Total: <strong>{volunteers.length}</strong> relawan
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={list.isFetching}
-          onClick={() => void list.refetch()}
-        >
-          <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
-          Muat ulang
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={list.isFetching}
+            onClick={() => void list.refetch()}
+          >
+            <RefreshCw className={list.isFetching ? 'animate-spin' : ''} />
+            Muat ulang
+          </Button>
+          <Button size="sm" onClick={openAdd}>
+            <Plus />
+            Tambah relawan
+          </Button>
+        </div>
       </div>
+
+      <Dialog
+        open={formOpen}
+        onOpenChange={(open) => {
+          if (!open && !saving) resetForm()
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UsersRound className="size-4" />
+              {editingId ? 'Ubah data relawan' : 'Tambah relawan baru'}
+            </DialogTitle>
+            <DialogDescription>
+              Lengkapi identitas, peran, dan kontak relawan acara ini.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="grid gap-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-xs font-medium">
+                Nama lengkap *
+                <Input
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Mis. Ahmad Fauzi"
+                  maxLength={150}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Peran / divisi *
+                <Input
+                  required
+                  list="volunteer-role-suggestions"
+                  value={form.role}
+                  onChange={(e) => setForm({ ...form, role: e.target.value })}
+                  placeholder="Mis. Registrasi"
+                  maxLength={100}
+                />
+                <datalist id="volunteer-role-suggestions">
+                  {roleSuggestions.map((role) => (
+                    <option key={role} value={role} />
+                  ))}
+                </datalist>
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Nomor WhatsApp / HP
+                <Input
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  placeholder="08xxxxxxxxxx"
+                  maxLength={40}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Email (opsional)
+                <Input
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  placeholder="relawan@contoh.id"
+                  maxLength={200}
+                />
+              </label>
+              <label className="grid gap-1 text-xs font-medium">
+                Status
+                <select
+                  className="h-9 rounded-md border bg-background px-3 text-sm"
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value as VolunteerStatus })}
+                >
+                  <option value="active">Aktif</option>
+                  <option value="standby">Siaga</option>
+                  <option value="inactive">Nonaktif</option>
+                </select>
+              </label>
+              <label className="grid gap-1 text-xs font-medium sm:col-span-2">
+                Catatan tugas (opsional)
+                <Textarea
+                  rows={2}
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  placeholder="Mis. Bertanggung jawab di pintu ikhwan"
+                  maxLength={500}
+                />
+              </label>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={saving} onClick={resetForm}>
+                Batal
+              </Button>
+              <Button type="submit" disabled={saving}>
+                <Plus />
+                {submitLabel}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {list.error && (
         <p

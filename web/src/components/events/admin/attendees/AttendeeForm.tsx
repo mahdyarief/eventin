@@ -39,7 +39,7 @@ export function AttendeeForm({
   return (
     <form
       onSubmit={form.onSubmit}
-      className="grid gap-4 rounded-xl border bg-card p-4 [&_label]:grid [&_label]:gap-1.5 [&_label]:text-sm [&_label]:font-medium"
+      className="grid gap-4 [&_label]:grid [&_label]:gap-1.5 [&_label]:text-sm [&_label]:font-medium"
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
