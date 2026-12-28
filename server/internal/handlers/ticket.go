@@ -241,6 +241,12 @@ func (h *EventHandler) CheckIn(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	return respondCheckIn(c, result)
+}
+
+// respondCheckIn answers a scan: 201 when attendance was recorded, 409 when
+// the ticket was already used.
+func respondCheckIn(c fiber.Ctx, result models.CheckIn) error {
 	c.Set("Cache-Control", "no-store")
 	if result.Result == "already_checked_in" {
 		msg := result.Message

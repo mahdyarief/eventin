@@ -330,6 +330,7 @@ func TestIntegration(t *testing.T) {
 		func(email, password string) string { return signIn(email, password)["access_token"].(string) })
 	testTicketTransferRestore(t, application, db, server, superToken,
 		func(email, password string) string { return signIn(email, password)["access_token"].(string) })
+	testTotpCheckin(t, application, server, superToken, userEmail, signIn(userEmail, userPass)["access_token"].(string))
 
 	// Signing out revokes the access token.
 	if status, out := call(http.MethodPost, "/api/v1/auth/sign-out", superToken, map[string]any{}); status != http.StatusOK {
