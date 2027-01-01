@@ -143,7 +143,7 @@ Temuan yang saya anggap keliru: **cream-palette**, karena kanvas gading adalah k
 3. Setujui Lucide sebagai set ikon tunggal.
 4. Setujui target 44px untuk layar check-in.
 5. Setujui penolakan warna tema acara yang kontrasnya kurang.
-6. Setujui arah kreatif "Serambi Masjid" atau ganti dengan nama lain.
+6. Arah kreatif sudah diputuskan owner: "Event Agama Islam".
 
 ## Tindak lanjut kode
 
