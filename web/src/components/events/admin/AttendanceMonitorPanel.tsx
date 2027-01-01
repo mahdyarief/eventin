@@ -11,6 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type {
   GateMonitorStat,
@@ -78,7 +86,7 @@ function staffAssignmentLabel(staff: StaffMonitorStat) {
 
 function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-xs">
+    <section>
       <h3 className="text-sm font-semibold">Statistik per sesi</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Jumlah hadir, pendaftar aktif, dan sisa kuota tiap sesi.
@@ -86,54 +94,52 @@ function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
       {sessions.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada data sesi atau pendaftar.</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">Sesi</th>
-                <th className="px-2 py-2 font-medium">Gerbang</th>
-                <th className="px-2 py-2 text-right font-medium">Di lokasi</th>
-                <th className="px-2 py-2 text-right font-medium">Pernah hadir</th>
-                <th className="px-2 py-2 text-right font-medium">Terdaftar</th>
-                <th className="px-2 py-2 text-right font-medium">Daftar tunggu</th>
-                <th className="px-2 py-2 text-right font-medium">Belum hadir</th>
-                <th className="px-2 py-2 text-right font-medium">Dapat dipesan</th>
-                <th className="py-2 pl-2 text-right font-medium">Tingkat</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {sessions.map((session) => (
-                <tr key={session.session_id ?? 'unassigned'}>
-                  <td className="py-2.5 pr-3 font-medium">{sessionLabel(session)}</td>
-                  <td className="px-2 py-2.5 text-muted-foreground">
-                    {session.gate ? session.gate : '—'}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-success tabular-nums">
-                    {session.checked_in.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {session.ever_checked_in.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {session.registered.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
-                    {session.waitlist_offered.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
-                    {session.not_checked_in.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {quotaLabel(session.remaining_quota, session.capacity)}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right tabular-nums">
-                    {formatPercent(session.attendance_rate)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table containerClassName="mt-3" className="min-w-[34rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Sesi</TableHead>
+              <TableHead>Gerbang</TableHead>
+              <TableHead className="text-right">Di lokasi</TableHead>
+              <TableHead className="text-right">Pernah hadir</TableHead>
+              <TableHead className="text-right">Terdaftar</TableHead>
+              <TableHead className="text-right">Daftar tunggu</TableHead>
+              <TableHead className="text-right">Belum hadir</TableHead>
+              <TableHead className="text-right">Dapat dipesan</TableHead>
+              <TableHead className="text-right">Tingkat</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sessions.map((session) => (
+              <TableRow key={session.session_id ?? 'unassigned'}>
+                <TableCell className="min-w-48 font-medium">{sessionLabel(session)}</TableCell>
+                <TableCell className="text-muted-foreground">
+                  {session.gate ? session.gate : '—'}
+                </TableCell>
+                <TableCell className="text-right text-success tabular-nums">
+                  {session.checked_in.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {session.ever_checked_in.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {session.registered.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground tabular-nums">
+                  {session.waitlist_offered.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground tabular-nums">
+                  {session.not_checked_in.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {quotaLabel(session.remaining_quota, session.capacity)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatPercent(session.attendance_rate)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </section>
   )
@@ -141,7 +147,7 @@ function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
 
 function GateStatsTable({ gates }: { gates: GateMonitorStat[] }) {
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-xs">
+    <section>
       <h3 className="text-sm font-semibold">Statistik per gerbang</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Ringkasan scan berhasil, duplikat, dan ditolak pada tiap gerbang.
@@ -149,46 +155,44 @@ function GateStatsTable({ gates }: { gates: GateMonitorStat[] }) {
       {gates.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada aktivitas scan per gerbang.</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">Gerbang</th>
-                <th className="px-2 py-2 text-right font-medium">Hadir</th>
-                <th className="px-2 py-2 text-right font-medium">Berhasil</th>
-                <th className="px-2 py-2 text-right font-medium">Duplikat</th>
-                <th className="px-2 py-2 text-right font-medium">Ditolak</th>
-                <th className="px-2 py-2 text-right font-medium">Check-out</th>
-                <th className="py-2 pl-2 text-right font-medium">Total scan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {gates.map((gate) => (
-                <tr key={gate.gate || 'empty'}>
-                  <td className="py-2.5 pr-3 font-medium">{gateLabel(gate.gate)}</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {gate.checked_in.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-success tabular-nums">
-                    {gate.accepted_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-warning tabular-nums">
-                    {gate.duplicate_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-destructive tabular-nums">
-                    {gate.rejected_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
-                    {gate.checked_out_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right font-medium tabular-nums">
-                    {gate.total_scans.toLocaleString('id-ID')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table containerClassName="mt-3" className="min-w-[34rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Gerbang</TableHead>
+              <TableHead className="text-right">Hadir</TableHead>
+              <TableHead className="text-right">Berhasil</TableHead>
+              <TableHead className="text-right">Duplikat</TableHead>
+              <TableHead className="text-right">Ditolak</TableHead>
+              <TableHead className="text-right">Check-out</TableHead>
+              <TableHead className="text-right">Total scan</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {gates.map((gate) => (
+              <TableRow key={gate.gate || 'empty'}>
+                <TableCell className="font-medium">{gateLabel(gate.gate)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {gate.checked_in.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-success tabular-nums">
+                  {gate.accepted_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-warning tabular-nums">
+                  {gate.duplicate_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-destructive tabular-nums">
+                  {gate.rejected_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground tabular-nums">
+                  {gate.checked_out_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right font-medium tabular-nums">
+                  {gate.total_scans.toLocaleString('id-ID')}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </section>
   )
@@ -196,7 +200,7 @@ function GateStatsTable({ gates }: { gates: GateMonitorStat[] }) {
 
 function StaffStatsTable({ staff, timezone }: { staff: StaffMonitorStat[]; timezone: string }) {
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-xs">
+    <section>
       <h3 className="text-sm font-semibold">Statistik per petugas</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Performa pemeriksaan tiket per petugas (termasuk scan berhasil, duplikat, dan ditolak).
@@ -204,53 +208,51 @@ function StaffStatsTable({ staff, timezone }: { staff: StaffMonitorStat[]; timez
       {staff.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada petugas atau aktivitas scan.</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[40rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">Petugas</th>
-                <th className="px-2 py-2 font-medium">Penugasan</th>
-                <th className="px-2 py-2 text-right font-medium">Hadir</th>
-                <th className="px-2 py-2 text-right font-medium">Berhasil</th>
-                <th className="px-2 py-2 text-right font-medium">Duplikat</th>
-                <th className="px-2 py-2 text-right font-medium">Ditolak</th>
-                <th className="px-2 py-2 text-right font-medium">Total scan</th>
-                <th className="py-2 pl-2 text-right font-medium">Scan terakhir</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {staff.map((item) => (
-                <tr key={item.user_id}>
-                  <td className="py-2.5 pr-3">
-                    <div className="font-medium wrap-anywhere">{item.email}</div>
-                    <div className="text-xs text-muted-foreground">{roleLabel(item.role)}</div>
-                  </td>
-                  <td className="px-2 py-2.5 text-xs text-muted-foreground">
-                    {staffAssignmentLabel(item)}
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {item.checked_in.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-success tabular-nums">
-                    {item.accepted_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-warning tabular-nums">
-                    {item.duplicate_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-destructive tabular-nums">
-                    {item.rejected_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-medium tabular-nums">
-                    {item.total_scans.toLocaleString('id-ID')}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right text-xs text-muted-foreground tabular-nums">
-                    {formatTime(item.last_scan_at, timezone)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table containerClassName="mt-3" className="min-w-[40rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Petugas</TableHead>
+              <TableHead>Penugasan</TableHead>
+              <TableHead className="text-right">Hadir</TableHead>
+              <TableHead className="text-right">Berhasil</TableHead>
+              <TableHead className="text-right">Duplikat</TableHead>
+              <TableHead className="text-right">Ditolak</TableHead>
+              <TableHead className="text-right">Total scan</TableHead>
+              <TableHead className="text-right">Scan terakhir</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {staff.map((item) => (
+              <TableRow key={item.user_id}>
+                <TableCell>
+                  <div className="font-medium wrap-anywhere">{item.email}</div>
+                  <div className="text-xs text-muted-foreground">{roleLabel(item.role)}</div>
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  {staffAssignmentLabel(item)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {item.checked_in.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-success tabular-nums">
+                  {item.accepted_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-warning tabular-nums">
+                  {item.duplicate_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-destructive tabular-nums">
+                  {item.rejected_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right font-medium tabular-nums">
+                  {item.total_scans.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-xs text-muted-foreground tabular-nums">
+                  {formatTime(item.last_scan_at, timezone)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </section>
   )

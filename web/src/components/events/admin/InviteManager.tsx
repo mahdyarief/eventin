@@ -13,6 +13,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { EventInvite, InviteCreateResult } from '@/lib/api/models/invite'
@@ -249,72 +257,73 @@ export function InviteManager({ event }: { event: ManagedEvent }) {
       )}
 
       {invites.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5">Kode & Label</th>
-                <th className="px-3 py-2.5">Pemakaian</th>
-                <th className="px-3 py-2.5">Kedaluwarsa</th>
-                <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {invites.map((invite) => {
-                const meta = inviteStatusMeta(invite)
-                return (
-                  <tr key={invite.id}>
-                    <td className="px-3 py-2.5">
-                      <div className="font-mono text-xs font-bold">{invite.code}</div>
-                      {invite.label && (
-                        <div className="text-xs text-muted-foreground wrap-anywhere">
-                          {invite.label}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs tabular-nums">
-                      {invite.used_count} / {invite.max_uses}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs text-muted-foreground tabular-nums">
-                      {formatExpiry(invite.expires_at, event.timezone)}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${meta.cls}`}
+        <Table className="min-w-[34rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Kode & Label</TableHead>
+              <TableHead>Pemakaian</TableHead>
+              <TableHead>Kedaluwarsa</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead sticky className="text-right">
+                Aksi
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {invites.map((invite) => {
+              const meta = inviteStatusMeta(invite)
+              return (
+                <TableRow key={invite.id}>
+                  <TableCell>
+                    <div className="font-mono text-xs font-bold">{invite.code}</div>
+                    {invite.label && (
+                      <div className="text-xs text-muted-foreground wrap-anywhere">
+                        {invite.label}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-xs tabular-nums">
+                    {invite.used_count} / {invite.max_uses}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground tabular-nums">
+                    {formatExpiry(invite.expires_at, event.timezone)}
+                  </TableCell>
+                  <TableCell>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${meta.cls}`}
+                    >
+                      {meta.label}
+                    </span>
+                  </TableCell>
+                  <TableCell sticky className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Salin kode ${invite.code}`}
+                        onClick={() => void copyText(invite.code, 'Kode')}
                       >
-                        {meta.label}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <div className="flex justify-end gap-1">
+                        <Copy />
+                      </Button>
+                      {!invite.revoked_at && (
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => void copyText(invite.code, 'Kode')}
+                          className="text-destructive hover:text-destructive"
+                          disabled={revoke.isPending}
+                          onClick={() => handleRevoke(invite)}
                         >
-                          <Copy />
+                          <Ban />
+                          Cabut
                         </Button>
-                        {!invite.revoked_at && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:text-destructive"
-                            disabled={revoke.isPending}
-                            onClick={() => handleRevoke(invite)}
-                          >
-                            <Ban />
-                            Cabut
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       )}
     </div>
   )
