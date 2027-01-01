@@ -17,6 +17,7 @@ Sebelum menyelesaikan perubahan, periksa panjang setiap file kode yang dibuat at
 
 ## Frontend
 
+- Ikuti [standar desain](DESIGN.md) untuk token, komponen, state wajib, teks UI dan pemeriksaan sebelum mengubah tampilan.
 - Batasi `web/src/routes` pada deklarasi route, penjagaan akses, metadata dan komposisi halaman. Letakkan bagian halaman di `components` per fitur, hook di `hooks` dan logika mandiri di `lib`.
 - Gunakan `useAppForm` dari `@/hooks/form` untuk formulir. Gunakan `useTextForm` untuk input teks dengan validasi HTML dan konversi nilai saat submit. Pertahankan validasi akhir di server.
 - Definisikan kontrak dan skema permintaan di `lib/api/dtos`, model respons di `lib/api/models`, HTTP di `lib/api/services`, lalu query key, opsi dan mutasi TanStack di `lib/api/queries`. Komponen mengonsumsi query atau hook aplikasi.

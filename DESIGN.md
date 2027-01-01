@@ -1,0 +1,449 @@
+---
+name: Eventin
+description: Sistem desain web Eventin untuk halaman jamaah (publik) dan panel panitia (admin).
+colors:
+  primary: "#1c6b45"
+  primary-foreground: "oklch(0.985 0 0)"
+  background: "oklch(1 0 0)"
+  foreground: "oklch(0.145 0 0)"
+  card: "oklch(1 0 0)"
+  secondary: "oklch(0.97 0 0)"
+  secondary-foreground: "oklch(0.205 0 0)"
+  muted: "oklch(0.97 0 0)"
+  muted-foreground: "oklch(0.556 0 0)"
+  accent: "#96d4b0"
+  accent-foreground: "#0f4028"
+  destructive: "oklch(0.577 0.245 27.325)"
+  destructive-foreground: "oklch(0.985 0 0)"
+  border: "oklch(0.922 0 0)"
+  input: "oklch(0.922 0 0)"
+  ring: "#2e9663"
+  dark-primary: "#5cb887"
+  dark-primary-foreground: "#0f4028"
+  dark-background: "oklch(0.145 0 0)"
+  dark-foreground: "oklch(0.985 0 0)"
+  dark-card: "oklch(0.205 0 0)"
+  dark-popover: "oklch(0.269 0 0)"
+  dark-muted: "oklch(0.269 0 0)"
+  dark-muted-foreground: "oklch(0.708 0 0)"
+  dark-accent: "#0f4028"
+  dark-destructive: "oklch(0.704 0.191 22.216)"
+  dark-ring: "#5cb887"
+  public-background: "#faf9f4"
+  public-foreground: "#163a35"
+  public-card: "#ffffff"
+  public-primary: "#1c6b45"
+  public-primary-foreground: "#ffffff"
+  public-primary-deep: "#0f4028"
+  public-muted: "#f1eee4"
+  public-muted-foreground: "#52665e"
+  public-accent: "#e9f2ec"
+  public-brass: "#866320"
+  public-gold: "#caa65c"
+  public-border: "#e4dfd0"
+  public-input: "#7d8e86"
+  public-ring: "#1c6b45"
+typography:
+  display:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "clamp(2.1rem, 5vw, 3.25rem)"
+    fontWeight: 800
+    lineHeight: 1.06
+    letterSpacing: "-0.04em"
+  headline-public:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 800
+    lineHeight: 1.25
+    letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.333
+    letterSpacing: "-0.025em"
+  title:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: 1.556
+    letterSpacing: "-0.025em"
+  body:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.429
+  body-public:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.625
+  label:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 500
+    lineHeight: 1
+  caption:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: 1.333
+rounded:
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
+  xl: "14px"
+  hero: "24px"
+  full: "9999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
+    typography: "{typography.label}"
+    rounded: "{rounded.md}"
+    height: "36px"
+    padding: "0 12px"
+  button-outline:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.accent-foreground}"
+    rounded: "{rounded.md}"
+    height: "36px"
+    padding: "0 12px"
+  button-destructive:
+    backgroundColor: "{colors.destructive}"
+    textColor: "{colors.destructive-foreground}"
+    rounded: "{rounded.md}"
+    height: "36px"
+    padding: "0 12px"
+  input:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.md}"
+    height: "36px"
+    padding: "0 12px"
+  input-public:
+    backgroundColor: "{colors.public-card}"
+    textColor: "{colors.public-foreground}"
+    rounded: "{rounded.lg}"
+    height: "48px"
+    padding: "0 16px"
+  card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.foreground}"
+    rounded: "{rounded.xl}"
+    padding: "20px"
+  tabs-list:
+    backgroundColor: "{colors.muted}"
+    textColor: "{colors.muted-foreground}"
+    rounded: "{rounded.lg}"
+    height: "44px"
+    padding: "4px"
+---
+
+# Design System: Eventin
+
+Dokumen ini menjadi acuan tampilan untuk semua perubahan di `web/`. Sumber nilai token adalah `web/src/styles.css`. Jika angka di sini berbeda dari file itu, `styles.css` yang berlaku dan dokumen ini harus diperbaiki.
+
+**Cara membaca status aturan**
+
+- **[Berlaku]** sudah terlihat di token, komponen bersama, atau `AGENTS.md`. Kode baru wajib mengikutinya.
+- **[Usulan]** belum ada di kode dan menunggu persetujuan owner. Jangan menganggapnya sudah tersedia.
+
+Pelanggaran yang sudah ada tercatat di [laporan review](docs/review-desain-2027-01-01.md). Kode baru tidak boleh menambah jumlahnya; lihat [Pemeriksaan](#pemeriksaan).
+
+## Overview
+
+**Creative North Star: "Serambi Masjid" [Usulan]**
+
+Serambi adalah tempat jamaah datang, membaca pengumuman, lalu masuk. Halaman publik terasa hangat dan tenang: kanvas gading, tinta hijau tua, panel zamrud, aksen kuningan. Panel panitia adalah meja kerja di belakangnya: netral, padat, cepat dipindai. Keduanya memakai huruf dan hijau utama yang sama.
+
+| Permukaan | Tugas | Tema | Kepadatan |
+| --- | --- | --- | --- |
+| Publik: `/`, `/e/*`, `/s/*`, `/member`, halaman legal, embed | Membaca agenda, mendaftar, menunjukkan QR | Selalu terang lewat `.light-scope` | Longgar, target sentuh minimal 44px |
+| Admin: `/dashboard`, `/events/*`, `/series/*`, `/master/*`, `/settings`, `/system/*` | Mengelola acara dan peserta | Terang, gelap, sistem; bawaan gelap | Padat, kontrol 32–36px |
+| Operasional lapangan: tab Check-in dan Mode Kios | Memindai tiket di pintu, sering di bawah matahari | Mengikuti admin | Target sentuh 44px [Usulan] |
+
+**Key Characteristics:**
+
+- Satu hijau untuk aksi utama: `primary`.
+- Satu keluarga huruf: Nunito Sans. Hierarki dibentuk ukuran dan ketebalan.
+- Status selalu memakai teks; warna hanya memperkuat.
+- Kedalaman berasal dari garis tepi dan perbedaan nada, bukan bayangan besar.
+
+## Colors
+
+Hijau zamrud menandai aksi. Admin memakai abu-abu netral, sedangkan publik memakai gading dan tinta hijau.
+
+### Primary
+
+- **Zamrud** (`primary`): tombol utama, tautan, tab filter aktif, progres, centang. Di tema gelap nilainya menjadi `dark-primary` dengan teks `dark-primary-foreground`.
+- **Zamrud tua** (`public-primary-deep`): panel hero dan logo publik. Token ini hanya ada di `.light-scope`; jangan dipakai di admin.
+
+### Secondary
+
+- **Kuningan** (`public-brass`): teks atau ikon aksen kecil di halaman publik.
+- **Emas** (`public-gold`): garis hias dan ring fokus di atas zamrud tua. Kontrasnya hanya 2,18:1 di atas gading, jadi tidak boleh menjadi teks atau ikon bermakna di sana.
+
+### Neutral
+
+- **Latar, kartu, popover** (`background`, `card`, `popover`): tiga lapisan permukaan.
+- **Teks utama** (`foreground`) dan **teks sekunder** (`muted-foreground`).
+- **Garis** (`border`) untuk pemisah; **garis kontrol** (`input`) untuk batas isian.
+
+### Kontras terukur
+
+| Pasangan | Terang | Gelap | Publik | Ambang |
+| --- | --- | --- | --- | --- |
+| `foreground` / `background` | 19,79 | 18,96 | 11,78 | 4,5 |
+| `muted-foreground` / `background` | 4,73 | 7,63 | 5,82 | 4,5 |
+| `muted-foreground` / `muted` | **4,34 gagal** | 5,83 | 5,29 | 4,5 |
+| `primary-foreground` / `primary` | 6,21 | 4,85 | 6,48 | 4,5 |
+| `destructive-foreground` / `destructive` | 4,56 | **2,77 gagal** | 4,56 | 4,5 |
+| `input` / `background` | **1,26 gagal** | **1,47 gagal** | 3,27 | 3 |
+| `ring` / `background` | 3,71 | 8,16 | 6,15 | 3 |
+
+### Warna status
+
+| Arti | Pakai sekarang [Berlaku] | Token tujuan [Usulan] |
+| --- | --- | --- |
+| Berhasil, hadir, terbit | `Badge variant="success" appearance="light"` | `success`, `success-soft`, `success-foreground` |
+| Perlu perhatian, penuh, menunggu | `Badge variant="warning" appearance="light"` | `warning`, `warning-soft`, `warning-foreground` |
+| Gagal, dibatalkan, dicabut | `Badge variant="destructive" appearance="light"` | `destructive-soft` |
+| Informasi | `Badge variant="secondary"` | `info`, `info-soft`, `info-foreground` |
+| Netral, draf, ditutup | `Badge variant="secondary"` | tidak perlu |
+
+Token status belum didefinisikan di `styles.css`. `Badge` memakai warna cadangan Tailwind, sehingga `appearance="default"` untuk `success` dan `warning` hanya mencapai 2,22:1 dan 1,91:1. Jangan memakai tampilan itu. Varian `destructive` `light` di tema gelap juga masih 3,39:1 sampai tokennya tersedia.
+
+### Named Rules
+
+**The One Green Rule.** [Berlaku untuk kode baru] Aksi utama memakai `bg-primary`. `teal-*`, `emerald-*`, dan `#086451` tidak dipakai untuk antarmuka baru. Uji: tidak ada dua hijau berbeda pada tombol di satu layar.
+
+**The Token Only Rule.** [Berlaku untuk kode baru] Tidak ada hex atau warna palet Tailwind di `className`. Pengecualian: `bg-white` di belakang QR, overlay foto, dan warna tema acara dari data.
+
+**The Full Ink Rule.** [Berlaku untuk kode baru] Jangan menurunkan opasitas `muted-foreground` untuk teks. Pada 80% kontrasnya 3,23:1 dan pada 70% hanya 2,64:1.
+
+**The Event Color Rule.** Warna tema acara berasal dari penyelenggara lewat `resolveThemeColor()` dan hanya mewarnai tombol serta tautan acara. [Usulan] Warna kustom ditolak bila kontrasnya terhadap putih di bawah 4,5:1.
+
+## Typography
+
+**Display, Body, Label:** Nunito Sans dengan cadangan `sans-serif`, dari `--font-sans`.
+**Mono:** `font-mono` bawaan Tailwind, hanya untuk kode tiket, kode undangan, dan nilai hex.
+
+### Hierarchy
+
+| Peran | Kelas | Dipakai untuk |
+| --- | --- | --- |
+| Display | `text-[clamp(2.1rem,5vw,3.25rem)] font-extrabold` | Judul hero beranda, satu per situs |
+| Headline publik | `text-3xl sm:text-4xl font-extrabold tracking-tight` | `h1` halaman publik |
+| Headline admin | `text-2xl sm:text-3xl font-semibold tracking-tight` | `h1` halaman admin |
+| Title | `text-lg font-semibold tracking-tight` | Judul kartu dan bagian |
+| Angka ringkasan | `text-xl font-semibold tabular-nums` | Metrik kartu |
+| Body admin | `text-sm` | Isi, tabel, isian |
+| Body publik | `text-base leading-relaxed` | Deskripsi dan isian jamaah |
+| Caption | `text-xs text-muted-foreground` | Metadata dan bantuan |
+
+### Named Rules
+
+**The Three Weights Rule.** [Berlaku untuk kode baru] Admin memakai 400, 500, dan 600. Publik menambah 700 dan 800. `font-black` hanya untuk nama aplikasi di header publik.
+
+**The Twelve Pixel Floor.** [Usulan] Teks bermakna minimal 12px. `text-[10px]` dan `text-[11px]` tidak ditambah lagi.
+
+**The Aligned Digits Rule.** [Berlaku] Angka yang dibandingkan, jam, dan kuota memakai `tabular-nums`; kolom angka rata kanan.
+
+**The Reading Measure Rule.** [Usulan] Paragraf panjang dibatasi `max-w-prose`. Halaman privasi saat ini sekitar 100 karakter per baris.
+
+## Layout
+
+| Elemen | Nilai |
+| --- | --- |
+| Halaman admin | `mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6` |
+| Pengaturan | `max-w-5xl` |
+| Dokumentasi | `max-w-7xl` dengan kolom samping |
+| Halaman publik | `mx-auto max-w-6xl px-5 pb-16 md:px-10` |
+| Sidebar | 19rem, header lengket 56px |
+| Breakpoint | Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280 |
+
+Irama jarak [Berlaku]: `gap-2` antar kontrol, `gap-3` atau `gap-4` di dalam kelompok, `gap-6` antar bagian. Isi kartu `p-4` di ponsel dan `p-5` di desktop.
+
+- Mulai dari 390px. Tidak boleh ada gulir horizontal pada halaman; hanya tabel yang boleh menggulir di wadahnya.
+- Satu `<main>` per halaman. `SidebarInset` sudah merender `<main>`, jadi halaman admin memakai `<div>` atau `<section>`.
+- Urutan heading tidak melompat: `h1`, `h2`, `h3`. `CardTitle` merender `h3`, sehingga bagian di atasnya memerlukan `h2`.
+- Hindari kartu berbatas di dalam kartu berbatas. Gunakan pemisah, `bg-muted`, atau jarak.
+
+## Elevation & Depth
+
+Sistem ini nyaris datar. Permukaan dipisahkan oleh `border` dan nada latar.
+
+- **Kartu, tombol, isian** (`shadow-xs`): bayangan halus bawaan komponen.
+- **Popover dan select** (`shadow-md shadow-black/5`).
+- **Dialog dan toast** (`shadow-lg`).
+
+**The Quiet Surface Rule.** [Berlaku] Jangan menambah bayangan di luar tiga tingkat ini, termasuk saat hover kartu. Blur hanya dipakai pada overlay dialog.
+
+## Shapes
+
+| Bentuk | Radius | Dipakai untuk |
+| --- | --- | --- |
+| `rounded-sm` | 6px | Item menu, badge kecil |
+| `rounded-md` | 8px | Tombol, isian, tab aktif |
+| `rounded-lg` | 10px | Daftar tab, peringatan, dialog |
+| `rounded-xl` | 14px | Kartu, wadah tabel, panel |
+| `rounded-3xl` | 24px | Hero dan banner publik saja |
+| `rounded-full` | penuh | Chip filter publik, progres, avatar, titik status |
+
+Elemen anak tidak boleh lebih bulat daripada wadahnya. Garis tepi 1px; garis putus-putus hanya untuk keadaan kosong dan area unggah.
+
+## Components
+
+Ambil komponen dari `@/components/ui/*`. Komposisi lintas fitur ada di `@/components/block/*`. Jangan membuat ulang dengan elemen HTML mentah.
+
+### State wajib
+
+Komponen belum selesai sebelum setiap state pada barisnya tersedia dan diperiksa di tema terang serta gelap. Halaman publik cukup diperiksa di tema terang.
+
+| Komponen | State wajib |
+| --- | --- |
+| Tombol | default, hover, focus-visible, disabled, pending dengan label proses |
+| Isian, textarea, select | kosong, terisi, focus-visible, disabled, invalid dengan pesan |
+| Checkbox, switch, radio | nyala, mati, focus-visible, disabled; indeterminate untuk pilih semua |
+| Tab | default, hover, aktif, focus-visible; tetap terjangkau di 390px |
+| Daftar dan tabel | memuat, kosong, hasil filter kosong, galat dengan coba lagi, terisi, data panjang |
+| Dialog formulir | terbuka, menyimpan, galat server tanpa menghapus isian, sukses |
+| Konfirmasi destruktif | terbuka, memproses, gagal |
+| Kartu acara | tiap status acara, penuh, tanpa peserta, judul panjang |
+| Hasil check-in | siap, memproses, diterima, sudah dipakai, ditolak, luring |
+| Halaman | memuat, galat, tidak ditemukan, tanpa izin |
+
+### Buttons
+
+Tombol tegas dan ringkas, dengan satu aksi utama per area.
+
+- **Varian:** `primary` untuk aksi utama, `outline` untuk aksi pendamping, `ghost` untuk ikon dan aksi ringan, `destructive` untuk konfirmasi hapus. `mono` dan `dashed` tidak dipakai untuk layar baru.
+- **Ukuran:** `md` 36px sebagai bawaan; `sm` 32px untuk baris tabel dan toolbar; `lg` 40px untuk formulir. Di halaman publik tambahkan `min-h-11`, seperti pada hero dan chip filter.
+- **Fokus:** ring 2px `ring` dengan offset. Jangan menghapusnya.
+- **Pending:** nonaktifkan tombol, tampilkan label proses, misalnya `Menyimpan…`.
+- **Ikon saja:** wajib `aria-label` berbahasa Indonesia.
+- **Lebih dari dua aksi:** tampilkan 1–2 aksi dan pindahkan sisanya ke menu `•••`. Aksi destruktif berada di kelompok paling bawah.
+- Jangan menimpa warna tombol lewat `className`.
+
+### Inputs / Fields
+
+- **Formulir admin:** `useAppForm` dengan `TextField`, `SelectField`, `NumberField`, atau `PasswordField`. `useTextForm` untuk input teks dengan validasi HTML.
+- **Ukuran:** 36px (`md`) di toolbar dan 40px (`lg`) di formulir. Formulir publik memakai `Input variant="xl"` setinggi 48px dengan teks 16px agar iOS tidak memperbesar halaman [Usulan; isian publik sekarang memakai kelas mentah].
+- **Label:** selalu terlihat di atas isian. Placeholder hanya contoh.
+- **Wajib dan opsional:** tandai `*` untuk wajib atau tulis `(opsional)`.
+- **Galat:** `aria-invalid`, pesan `FieldError` di bawah isian, dan nilai tetap tersimpan.
+- **Batas isian:** minimal 3:1. Token `input` admin belum memenuhi syarat ini.
+
+### Cards / Containers
+
+- **Bawaan:** `Card` dengan `CardHeader`, `CardTitle`, `CardContent`. `SectionCard` untuk bagian halaman dengan toolbar.
+- Kartu acara menempatkan status, judul, waktu, lokasi, metrik, lalu aksi.
+- Seluruh kartu publik dapat diklik lewat tautan judul; ring fokus mengelilingi kartu.
+
+### Badges
+
+- Gunakan `appearance="light"` untuk status dan `variant="outline"` untuk atribut seperti Ikhwan, Akhwat, atau Keluarga.
+- Pemetaan status ke label dan varian berada di satu modul per domain, seperti `event-display.ts` dan `series-display.ts`. Jangan menulis kelas warna di komponen.
+
+### Tables
+
+- **Data induk:** `ReactTable` dari `block/common/react-table`.
+- **Tabel lain:** wadah `overflow-x-auto rounded-xl border`; kepala `bg-muted/40 text-xs text-muted-foreground`; sel `px-4 py-3`; pemisah `divide-y`. [Usulan] Ekstrak menjadi komponen `ui/table`.
+- Kolom aksi harus terlihat tanpa menggulir pada 1280px, atau dibuat lengket di kanan [Usulan].
+
+### Dialogs
+
+- Formulir pendek memakai `Dialog`. Konfirmasi memakai `SimpleAlertDialog` atau `AlertDialog`.
+- `window.confirm`, `window.alert`, dan `window.prompt` tidak dipakai.
+- Judul menyebut objek dan isi menjelaskan akibat: `Hapus lokasi ini?`, lalu apa yang tetap tersimpan.
+- Tombol konfirmasi memakai kata kerja yang sama dengan judul, misalnya `Hapus`, bukan `Proceed` atau `OK`.
+
+### Navigation
+
+- Sidebar dikelompokkan menurut tugas. Judul halaman, breadcrumb, dan menu memakai istilah yang sama.
+- Tab utama memakai `Tabs`. Jika tab melewati lebar layar, berikan petunjuk visual bahwa daftar dapat digulir [Usulan].
+- Filter memakai tombol dengan `aria-pressed`; `role="tab"` hanya untuk tab yang mempunyai panel.
+
+### Feedback
+
+| Kebutuhan | Pola |
+| --- | --- |
+| Hasil aksi singkat | `toast.success` atau `toast.error` |
+| Galat pemuatan | `role="alert"`, penyebab, dan tombol `Coba lagi` |
+| Memuat daftar | `Skeleton` seukuran isi; `role="status"` untuk pembaca layar |
+| Kosong | `EmptyState` dengan judul, penjelasan, dan satu aksi |
+| Peringatan yang perlu tetap terlihat | Blok `rounded-lg border` di dalam halaman, bukan toast |
+
+### Icons
+
+[Usulan] Standar tunggal adalah Lucide, sesuai `components.json`, dengan stroke 2. Ukuran 16px di kontrol, 14px di metadata, dan 40px di keadaan kosong. Tabler masih dipakai luas, jadi migrasi dilakukan saat file disentuh. Jangan mencampur dua set dalam satu file.
+
+### Motion
+
+- Gerak hanya menjelaskan perubahan state. Warna dan bayangan memakai transisi bawaan; dialog 200ms.
+- `animate-spin` untuk proses, `animate-pulse` untuk skeleton. Hindari animasi dekoratif.
+- [Usulan] Di `prefers-reduced-motion`, hilangkan zoom dan slide, pertahankan perubahan opasitas singkat serta indikator proses.
+
+### Teks antarmuka
+
+- Seluruh antarmuka berbahasa Indonesia, termasuk label pembaca layar, dialog, paginasi, dan halaman galat. Sapaan: `Anda`.
+- Istilah tetap: acara, peserta (dalam acara), jamaah (lintas acara dan publik), panitia, petugas, gerbang, sesi, pertemuan (dalam seri), check-in.
+- Gunakan `persetujuan`, bukan `approval`. Gunakan elipsis `…`, bukan tiga titik.
+- Tombol memakai kata kerja dan objek: `Tambah peserta`, `Simpan perubahan`.
+- Galat menyebut masalah dan langkah berikutnya: `Acara gagal dimuat. Periksa koneksi internet Anda.`
+- Tanggal Masehi lebih dahulu, Hijriah sesudahnya. Jam selalu menyertakan zona waktu.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** pakai `bg-primary text-primary-foreground` lewat `<Button>` untuk aksi utama.
+- **Do** pasangkan status berwarna dengan teks, dan tambahkan ikon pada hasil check-in.
+- **Do** sediakan target 44px di halaman publik; batas minimum mutlak 24px.
+- **Do** periksa setiap layar admin di terang, gelap, dan 390px.
+- **Do** gunakan `EmptyState`, `Skeleton`, dan `SimpleAlertDialog` yang sudah ada.
+- **Do** tambahkan token ke `styles.css` untuk ketiga cakupan sebelum memakai warna baru.
+
+### Don't:
+
+- **Don't** menulis `bg-teal-800`, `text-[#526c66]`, atau warna mentah lain. Gunakan `bg-primary` dan `text-muted-foreground`.
+- **Don't** memakai kelas token yang tidak terdaftar, seperti `text-success`, `text-info`, `font-heading`, atau `bg-obsidian-black`. Tailwind tidak menghasilkan CSS untuk kelas itu.
+- **Don't** menurunkan opasitas teks sekunder.
+- **Don't** memakai `<select>`, `<button>`, `<input>`, atau `<textarea>` mentah di luar `components/ui`, kecuali input berkas tersembunyi dan pemilih warna.
+- **Don't** menaruh kartu di dalam kartu.
+- **Don't** memakai indigo, violet, atau sky sebagai aksen baru.
+- **Don't** menambah kicker huruf besar di atas judul, teks bergradasi, atau garis tebal satu sisi pada kartu.
+
+## Pemeriksaan
+
+Jalankan dari akar repo. Angka dasar diukur pada 1 Januari 2027, commit `f145aea`. Hasil baru tidak boleh lebih besar.
+
+```sh
+# Hex mentah di className
+git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 313
+
+# Utilitas warna palet Tailwind
+git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 261
+
+# Dialog bawaan browser
+git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 4
+
+# Teks sekunder yang dipudarkan
+git grep -nE 'text-muted-foreground/[0-9]+' -- 'web/src/*.tsx' | wc -l        # dasar: 4
+```
+
+Sebelum menyerahkan perubahan UI:
+
+- [ ] Semua state wajib tersedia.
+- [ ] Terang, gelap, dan 390px sudah dilihat langsung.
+- [ ] Alur utama selesai dengan keyboard dan fokus selalu terlihat.
+- [ ] Teks minimal 4,5:1; batas kontrol dan ring minimal 3:1.
+- [ ] Teks berbahasa Indonesia dan memakai istilah tetap.
+- [ ] `make check` lulus.
