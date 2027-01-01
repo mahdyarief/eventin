@@ -10,13 +10,13 @@ colors:
   secondary: "oklch(0.97 0 0)"
   secondary-foreground: "oklch(0.205 0 0)"
   muted: "oklch(0.97 0 0)"
-  muted-foreground: "oklch(0.556 0 0)"
+  muted-foreground: "oklch(0.53 0 0)"
   accent: "#96d4b0"
   accent-foreground: "#0f4028"
   destructive: "oklch(0.577 0.245 27.325)"
   destructive-foreground: "oklch(0.985 0 0)"
   border: "oklch(0.922 0 0)"
-  input: "oklch(0.922 0 0)"
+  input: "oklch(0.65 0 0)"
   ring: "#2e9663"
   dark-primary: "#5cb887"
   dark-primary-foreground: "#0f4028"
@@ -28,6 +28,8 @@ colors:
   dark-muted-foreground: "oklch(0.708 0 0)"
   dark-accent: "#0f4028"
   dark-destructive: "oklch(0.704 0.191 22.216)"
+  dark-destructive-foreground: "oklch(0.205 0 0)"
+  dark-input: "oklch(0.56 0 0)"
   dark-ring: "#5cb887"
   public-background: "#faf9f4"
   public-foreground: "#163a35"
@@ -201,12 +203,14 @@ Hijau zamrud menandai aksi. Admin memakai abu-abu netral, sedangkan publik memak
 | Pasangan | Terang | Gelap | Publik | Ambang |
 | --- | --- | --- | --- | --- |
 | `foreground` / `background` | 19,79 | 18,96 | 11,78 | 4,5 |
-| `muted-foreground` / `background` | 4,73 | 7,63 | 5,82 | 4,5 |
-| `muted-foreground` / `muted` | **4,34 gagal** | 5,83 | 5,29 | 4,5 |
+| `muted-foreground` / `background` | 5,25 | 7,63 | 5,82 | 4,5 |
+| `muted-foreground` / `muted` | 4,82 | 5,83 | 5,29 | 4,5 |
 | `primary-foreground` / `primary` | 6,21 | 4,85 | 6,48 | 4,5 |
-| `destructive-foreground` / `destructive` | 4,56 | **2,77 gagal** | 4,56 | 4,5 |
-| `input` / `background` | **1,26 gagal** | **1,47 gagal** | 3,27 | 3 |
+| `destructive-foreground` / `destructive` | 4,57 | 6,21 | 4,57 | 4,5 |
+| `input` / `background` | 3,23 | 4,24 | 3,27 | 3 |
 | `ring` / `background` | 3,71 | 8,16 | 6,15 | 3 |
+
+Pasangan ini dijaga oleh `web/src/lib/design-tokens.test.ts`, yang membaca `styles.css` langsung.
 
 ### Warna status
 
@@ -226,7 +230,7 @@ Token status belum didefinisikan di `styles.css`. `Badge` memakai warna cadangan
 
 **The Token Only Rule.** [Berlaku untuk kode baru] Tidak ada hex atau warna palet Tailwind di `className`. Pengecualian: `bg-white` di belakang QR, overlay foto, dan warna tema acara dari data.
 
-**The Full Ink Rule.** [Berlaku untuk kode baru] Jangan menurunkan opasitas `muted-foreground` untuk teks. Pada 80% kontrasnya 3,23:1 dan pada 70% hanya 2,64:1.
+**The Full Ink Rule.** [Berlaku] Jangan menurunkan opasitas `muted-foreground` untuk teks. Nilai penuhnya sudah mendekati ambang, jadi pudar sedikit saja membuatnya gagal.
 
 **The Event Color Rule.** Warna tema acara berasal dari penyelenggara lewat `resolveThemeColor()` dan hanya mewarnai tombol serta tautan acara. [Usulan] Warna kustom ditolak bila kontrasnya terhadap putih di bawah 4,5:1.
 
@@ -339,7 +343,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 - **Label:** selalu terlihat di atas isian. Placeholder hanya contoh.
 - **Wajib dan opsional:** tandai `*` untuk wajib atau tulis `(opsional)`.
 - **Galat:** `aria-invalid`, pesan `FieldError` di bawah isian, dan nilai tetap tersimpan.
-- **Batas isian:** minimal 3:1. Token `input` admin belum memenuhi syarat ini.
+- **Batas isian:** minimal 3:1 lewat token `input`, termasuk saat `aria-invalid`. [Berlaku]
 
 ### Cards / Containers
 
@@ -423,11 +427,11 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 ## Pemeriksaan
 
-Jalankan dari akar repo. Angka dasar diukur pada 1 Januari 2027, commit `f145aea`. Hasil baru tidak boleh lebih besar.
+Jalankan dari akar repo. Setiap PR yang menurunkan angka ini memperbarui angka dasarnya. Hasil baru tidak boleh lebih besar.
 
 ```sh
 # Hex mentah di className
-git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 313
+git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 302
 
 # Utilitas warna palet Tailwind
 git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 261
@@ -436,7 +440,7 @@ git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(s
 git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 4
 
 # Teks sekunder yang dipudarkan
-git grep -nE 'text-muted-foreground/[0-9]+' -- 'web/src/*.tsx' | wc -l        # dasar: 4
+git grep -nE 'text-muted-foreground/[0-9]+' -- 'web/src/*.tsx' | wc -l        # dasar: 0
 ```
 
 Sebelum menyerahkan perubahan UI:

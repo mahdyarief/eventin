@@ -80,7 +80,7 @@ export function RichTextEditor({ value, onChange, maxLength = 20000 }: RichTextE
           {value.length.toLocaleString('id-ID')} / {maxLength.toLocaleString('id-ID')}
         </span>
       </div>
-      <div className="overflow-hidden rounded-md border bg-background focus-within:ring-2 focus-within:ring-ring/30">
+      <div className="overflow-hidden rounded-md border border-input bg-background focus-within:ring-2 focus-within:ring-ring/30">
         <div
           role="toolbar"
           aria-label="Alat format deskripsi"

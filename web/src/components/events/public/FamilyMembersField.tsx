@@ -38,7 +38,7 @@ function AreaToggle({
     <div
       role="group"
       aria-label={`Area anggota #${memberNumber}`}
-      className="mt-1.5 inline-flex overflow-hidden rounded-lg border border-[#c8d6d1] bg-white p-0.5 text-xs font-bold"
+      className="mt-1.5 inline-flex overflow-hidden rounded-lg border border-input bg-white p-0.5 text-xs font-bold"
     >
       {(
         [

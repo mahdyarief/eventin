@@ -129,7 +129,7 @@ export function SeriesPage() {
 
           {!listQuery.isLoading && !listQuery.isError && items.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-14 text-center">
-              <IconAward className="mb-3 size-10 text-muted-foreground/60" />
+              <IconAward className="mb-3 size-10 text-muted-foreground" />
               <p className="text-sm font-medium">
                 {search.trim() ? 'Tidak ada seri yang cocok.' : 'Belum ada seri kajian.'}
               </p>
