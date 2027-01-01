@@ -3,7 +3,9 @@ import { RefreshCw, RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
 import { FilterButtons } from '@/components/block/common/filter-buttons'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -59,16 +61,14 @@ export function EmailQueuePanel({ eventId }: { eventId?: string }) {
         </Button>
       </div>
 
-      {query.isPending && <p className="text-sm text-muted-foreground">Memuat antrean email…</p>}
+      {query.isPending && <LoadingState label="Memuat antrean email…" />}
       {query.isError && (
         <p role="alert" className="text-sm text-destructive">
           Gagal memuat antrean email: {axiosErrorMessage(query.error)}
         </p>
       )}
       {query.data && query.data.length === 0 && (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Belum ada antrean pengiriman email.
-        </p>
+        <EmptyState framed title="Belum ada antrean pengiriman email" />
       )}
       {query.data && query.data.length > 0 && (
         <div className="grid gap-2">

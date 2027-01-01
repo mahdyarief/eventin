@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { formatConversionRate, shouldShowConversion } from '@/components/events/admin/event-metrics'
 import { ReportBarChart, type ReportBarDatum } from '@/components/events/admin/ReportBarChart'
 import { Button } from '@/components/ui/button'
@@ -90,11 +91,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
         </p>
       )}
 
-      {!query.error && query.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat laporan statistik…
-        </p>
-      )}
+      {!query.error && query.isPending && <LoadingState label="Memuat laporan statistik…" />}
 
       {report && (
         <>

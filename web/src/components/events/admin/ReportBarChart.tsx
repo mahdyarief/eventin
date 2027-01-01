@@ -1,3 +1,4 @@
+import EmptyState from '@/components/block/common/empty-state'
 export interface ReportBarDatum {
   key: string
   label: string
@@ -45,12 +46,7 @@ export function ReportBarChart({
         <p className="text-xs text-muted-foreground">{description}</p>
       </div>
       {data.length === 0 ? (
-        <p
-          role="status"
-          className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground"
-        >
-          {emptyMessage}
-        </p>
+        <EmptyState framed title={emptyMessage} />
       ) : (
         <div className="overflow-x-auto pb-1">
           <svg

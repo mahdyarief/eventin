@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import { memberQueries, type MemberTicket } from '@/lib/api/queries/member'
 import { useOrganizer } from '@/lib/api/queries/organizer'
@@ -12,8 +13,8 @@ import { formatEventSchedule } from '@/lib/event-date'
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { MemberSeriesSection } from './MemberSeriesSection'
 import { PublicShell } from './public-shell'
-import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketView } from './ticket-view'
+import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { usePublicUser } from './use-public-user'
 
 const outlineButtonClass =
@@ -39,12 +40,7 @@ export function MemberPage() {
     (tickets.error as { response?: { status: number } } | null)?.response?.status === 403
 
   function renderTickets() {
-    if (tickets.isPending)
-      return (
-        <p role="status" className="py-10 text-center">
-          Memuat tiket…
-        </p>
-      )
+    if (tickets.isPending) return <LoadingState label="Memuat tiket…" />
     if (tickets.isError)
       return (
         <div className="space-y-4 py-10 text-center">

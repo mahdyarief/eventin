@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, RefreshCw, Search, ShieldAlert, Users } from 'lucide-react'
 import { useState } from 'react'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { AttendeeHistorySheet } from '@/components/events/admin/attendees/AttendeeHistorySheet'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -96,16 +98,12 @@ export function AttendeeDirectoryPage() {
       </header>
 
       {isForbidden && (
-        <section
-          role="alert"
-          className="grid justify-items-center gap-3 rounded-xl border border-dashed p-10 text-center"
-        >
-          <ShieldAlert className="size-10 text-muted-foreground" />
-          <h2 className="text-lg font-medium">Akses terbatas</h2>
-          <p className="max-w-md text-sm text-muted-foreground">
-            Direktori jamaah lintas acara hanya tersedia bagi admin utama atau pengelola acara.
-          </p>
-        </section>
+        <EmptyState
+          framed
+          icon={ShieldAlert}
+          title="Akses terbatas"
+          description="Direktori jamaah lintas acara hanya tersedia bagi admin utama atau pengelola acara."
+        />
       )}
 
       {!isForbidden && (
@@ -144,16 +142,15 @@ export function AttendeeDirectoryPage() {
             </p>
           )}
 
-          {!error && directory.isPending && <p role="status">Memuat direktori jamaah…</p>}
+          {!error && directory.isPending && <LoadingState label="Memuat direktori jamaah…" />}
 
           {!error && !directory.isPending && items.length === 0 && (
-            <section className="grid justify-items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-              <Users className="size-10 text-muted-foreground" />
-              <h2 className="text-lg font-medium">Belum ada data jamaah</h2>
-              <p className="max-w-sm text-sm text-muted-foreground">
-                Tidak ada jamaah yang sesuai dengan pencarian atau filter acara saat ini.
-              </p>
-            </section>
+            <EmptyState
+              framed
+              icon={Users}
+              title="Belum ada data jamaah"
+              description="Tidak ada jamaah yang sesuai dengan pencarian atau filter acara saat ini."
+            />
           )}
 
           {!error && items.length > 0 && (

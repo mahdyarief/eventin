@@ -12,6 +12,8 @@ import {
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import {
   EventMaterialFormDialog,
@@ -124,16 +126,14 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
 
       <section className="grid gap-3">
         <h2 className="text-sm font-semibold">Daftar materi ({list.data?.length ?? 0})</h2>
-        {list.isPending && <p className="text-sm text-muted-foreground">Memuat materi…</p>}
+        {list.isPending && <LoadingState label="Memuat materi…" />}
         {list.error && (
           <p role="alert" className="text-sm text-destructive">
             {axiosErrorMessage(list.error)}
           </p>
         )}
         {!list.isPending && !list.error && list.data?.length === 0 && (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-            Belum ada materi untuk acara ini.
-          </p>
+          <EmptyState framed title="Belum ada materi untuk acara ini" />
         )}
         {list.data?.map((item) => {
           const policyMeta = getAccessPolicyMeta(item.access_policy)

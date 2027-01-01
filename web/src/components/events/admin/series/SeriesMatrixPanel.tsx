@@ -13,6 +13,8 @@ import {
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -176,18 +178,14 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
           })}
         </div>
 
-        {matrixQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Memuat matriks…</p>
-        ) : null}
+        {matrixQuery.isLoading ? <LoadingState label="Memuat matriks…" /> : null}
         {matrixQuery.isError ? (
           <p className="py-8 text-center text-sm text-destructive">
             {axiosErrorMessage(matrixQuery.error)}
           </p>
         ) : null}
         {!matrixQuery.isLoading && !matrixQuery.isError && rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            Tidak ada data peserta yang cocok dengan filter.
-          </p>
+          <EmptyState framed title="Tidak ada data peserta yang cocok dengan filter" />
         ) : null}
 
         {!matrixQuery.isLoading && !matrixQuery.isError && rows.length > 0 ? (

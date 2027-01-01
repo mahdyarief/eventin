@@ -2,6 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Forward, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -90,15 +92,9 @@ export function WaitlistManager({ event }: { event: ManagedEvent }) {
           {axiosErrorMessage(list.error)}
         </p>
       )}
-      {!list.error && list.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat daftar tunggu…
-        </p>
-      )}
+      {!list.error && list.isPending && <LoadingState label="Memuat daftar tunggu…" />}
       {!list.error && !list.isPending && entries.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Belum ada peserta di daftar tunggu.
-        </p>
+        <EmptyState framed title="Belum ada peserta di daftar tunggu" />
       )}
 
       {entries.length > 0 && (

@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, RefreshCw, Ticket } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 
@@ -73,12 +74,7 @@ export function LoadState({
   retry: () => void
   missing?: boolean
 }) {
-  if (pending)
-    return (
-      <p role="status" className="py-14 text-center text-muted-foreground">
-        Memuat acara…
-      </p>
-    )
+  if (pending) return <LoadingState label="Memuat acara…" />
   return (
     <div className="space-y-4 py-14 text-center">
       <p role="alert">

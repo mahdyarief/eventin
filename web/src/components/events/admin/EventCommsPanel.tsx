@@ -3,6 +3,7 @@ import { BellRing, Megaphone, RefreshCw, Send } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -93,9 +94,7 @@ export function EventCommsPanel({ eventId }: { eventId: string }) {
           </Button>
         </header>
 
-        {remindersQuery.isPending && (
-          <p className="text-sm text-muted-foreground">Memuat status pengingat…</p>
-        )}
+        {remindersQuery.isPending && <LoadingState label="Memuat status pengingat…" rows={1} />}
         {remindersQuery.isError && (
           <p role="alert" className="text-sm text-destructive">
             Gagal memuat status pengingat: {axiosErrorMessage(remindersQuery.error)}

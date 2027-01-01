@@ -3,6 +3,8 @@ import { Pencil, Plus, RefreshCw, Trash2, UsersRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -286,15 +288,9 @@ export function VolunteerListTab({ event }: { event: ManagedEvent }) {
           {axiosErrorMessage(list.error)}
         </p>
       )}
-      {!list.error && list.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat daftar relawan…
-        </p>
-      )}
+      {!list.error && list.isPending && <LoadingState label="Memuat daftar relawan…" />}
       {!list.error && !list.isPending && volunteers.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Belum ada relawan terdaftar untuk acara ini.
-        </p>
+        <EmptyState framed title="Belum ada relawan terdaftar untuk acara ini" />
       )}
 
       {volunteers.length > 0 && (

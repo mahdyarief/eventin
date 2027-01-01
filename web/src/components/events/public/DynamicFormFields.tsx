@@ -13,8 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { EventFormField } from '@/lib/api/models/event-form'
 import { isFormFieldVisible, numberLimits, type FormAnswers } from '@/lib/form-rules'
 
-const inputClass =
-  'mt-1.5 h-auto rounded-xl border-input bg-card px-3.5 py-3 text-base font-normal text-foreground focus-visible:border-primary focus-visible:ring-primary/20'
+const inputClass = 'mt-1.5 bg-card font-normal'
 
 export function DynamicFormFields({
   fields,
@@ -66,7 +65,7 @@ function DynamicFieldItem({
         return (
           <Textarea
             id={fieldId}
-            className={inputClass + ' min-h-24'}
+            className={inputClass + ' min-h-24 rounded-lg px-4 py-3 text-base'}
             value={stringVal}
             placeholder={field.placeholder}
             required={field.required}
@@ -77,7 +76,7 @@ function DynamicFieldItem({
       case 'select':
         return (
           <Select value={stringVal} required={field.required} onValueChange={onChange}>
-            <SelectTrigger id={fieldId} className={inputClass}>
+            <SelectTrigger id={fieldId} size="xl" className={inputClass}>
               <SelectValue placeholder={field.placeholder || 'Pilih salah satu'} />
             </SelectTrigger>
             <SelectContent>
@@ -168,6 +167,7 @@ function DynamicFieldItem({
         return (
           <Input
             id={fieldId}
+            variant="xl"
             className={inputClass}
             type="email"
             value={stringVal}
@@ -181,6 +181,7 @@ function DynamicFieldItem({
         return (
           <Input
             id={fieldId}
+            variant="xl"
             className={inputClass}
             type="tel"
             value={stringVal}
@@ -194,6 +195,7 @@ function DynamicFieldItem({
         return (
           <Input
             id={fieldId}
+            variant="xl"
             className={inputClass}
             type="number"
             step="any"
@@ -208,6 +210,7 @@ function DynamicFieldItem({
         return (
           <Input
             id={fieldId}
+            variant="xl"
             className={inputClass}
             type="text"
             value={stringVal}

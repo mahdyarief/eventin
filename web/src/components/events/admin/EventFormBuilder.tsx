@@ -3,6 +3,8 @@ import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
@@ -21,11 +23,7 @@ export function EventFormBuilder({ event, onDone }: { event: ManagedEvent; onDon
   const fieldsQuery = useQuery(adminEventQueries.formFields(event.id))
 
   if (fieldsQuery.isPending) {
-    return (
-      <p role="status" className="px-5 py-6 text-sm text-muted-foreground">
-        Memuat formulir pendaftaran…
-      </p>
-    )
+    return <LoadingState label="Memuat formulir pendaftaran…" className="px-5" />
   }
 
   if (fieldsQuery.error) {
@@ -118,11 +116,7 @@ function FormBuilderBody({
         </p>
       )}
 
-      {items.length === 0 && (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Belum ada pertanyaan tambahan.
-        </p>
-      )}
+      {items.length === 0 && <EmptyState framed title="Belum ada pertanyaan tambahan" />}
 
       <div className="space-y-3">
         {items.map((item, index) => (

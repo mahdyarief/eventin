@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { lazy, Suspense } from 'react'
+
+import { LoadingState } from '@/components/block/common/loading-state'
 import ThemeToggle from '@/components/block/common/theme-toggle'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 
@@ -27,7 +29,7 @@ export default function LoginPage({ admin = false }: { admin?: boolean }) {
           </Link>
           <ThemeToggle />
         </div>
-        <Suspense fallback={<p role="status">Memuat formulir…</p>}>
+        <Suspense fallback={<LoadingState label="Memuat formulir…" />}>
           <LoginForm admin={admin} className="w-full max-w-sm" />
         </Suspense>
       </section>

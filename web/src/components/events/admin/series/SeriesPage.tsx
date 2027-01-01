@@ -4,6 +4,8 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -103,9 +105,7 @@ export function SeriesPage() {
         </CardHeader>
 
         <CardContent className="space-y-3 p-5">
-          {listQuery.isLoading ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">Memuat daftar seri…</p>
-          ) : null}
+          {listQuery.isLoading ? <LoadingState label="Memuat daftar seri…" /> : null}
 
           {listQuery.isError ? (
             <div className="flex flex-col items-center gap-2 py-10 text-center">
@@ -117,17 +117,16 @@ export function SeriesPage() {
           ) : null}
 
           {!listQuery.isLoading && !listQuery.isError && items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-14 text-center">
-              <Award className="mb-3 size-10 text-muted-foreground" />
-              <p className="text-sm font-medium">
-                {search.trim() ? 'Tidak ada seri yang cocok.' : 'Belum ada seri kajian.'}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {search.trim()
+            <EmptyState
+              framed
+              icon={Award}
+              title={search.trim() ? 'Tidak ada seri yang cocok' : 'Belum ada seri kajian'}
+              description={
+                search.trim()
                   ? 'Coba kata kunci pencarian lain.'
-                  : 'Buat seri kajian pertama Anda untuk menghubungkan beberapa pertemuan.'}
-              </p>
-            </div>
+                  : 'Buat seri kajian pertama Anda untuk menghubungkan beberapa pertemuan.'
+              }
+            />
           ) : null}
 
           {!listQuery.isLoading && !listQuery.isError && items.length > 0 ? (

@@ -70,11 +70,7 @@ export function SessionAreaSelector({
             value={sessionId || ALL_SESSIONS_VALUE}
             onValueChange={(value) => onSessionChange(value === ALL_SESSIONS_VALUE ? '' : value)}
           >
-            <SelectTrigger
-              id="public-session-select"
-              size="lg"
-              className="h-12 w-full rounded-xl border-input bg-card px-3.5 text-base font-normal text-foreground focus-visible:border-primary focus-visible:ring-primary/20"
-            >
+            <SelectTrigger id="public-session-select" size="xl" className="bg-card font-normal">
               <SelectValue placeholder="Seluruh sesi acara" />
             </SelectTrigger>
             <SelectContent className="rounded-xl border-input bg-card text-foreground">

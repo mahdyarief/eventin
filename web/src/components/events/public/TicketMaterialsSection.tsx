@@ -2,6 +2,7 @@ import { Download, ExternalLink, FileText, Lock, Video } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -45,11 +46,7 @@ export function TicketMaterialsSection({
   }
 
   if (list.isPending) {
-    return (
-      <p role="status" className="text-left text-xs text-muted-foreground">
-        Memuat materi kajian…
-      </p>
-    )
+    return <LoadingState label="Memuat materi kajian…" />
   }
   if (list.error) {
     return (

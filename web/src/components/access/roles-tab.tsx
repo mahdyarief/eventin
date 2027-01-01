@@ -3,6 +3,7 @@ import { MoreHorizontal, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -52,11 +53,7 @@ export function RolesTab({ actor }: { actor: AccessActor }) {
   }
 
   if (rolesQuery.isPending || groupsQuery.isPending) {
-    return (
-      <p role="status" className="text-sm text-muted-foreground">
-        Memuat peran dan izin…
-      </p>
-    )
+    return <LoadingState label="Memuat peran dan izin…" />
   }
   if (rolesQuery.isError || groupsQuery.isError) {
     return (

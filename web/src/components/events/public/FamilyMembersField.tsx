@@ -12,7 +12,6 @@ export interface FamilyMemberDraft {
 interface FamilyMembersFieldProps {
   members: FamilyMemberDraft[]
   maxAdditional: number
-  inputClassName: string
   enableAreaQuota?: boolean
   defaultArea?: '' | 'ikhwan' | 'akhwat'
   ikhwanFull?: boolean
@@ -71,7 +70,6 @@ function AreaToggle({
 export function FamilyMembersField({
   members,
   maxAdditional,
-  inputClassName,
   enableAreaQuota = false,
   defaultArea = '',
   ikhwanFull = false,
@@ -147,7 +145,8 @@ export function FamilyMembersField({
                   </Label>
                   <Input
                     id={`family-member-${index}`}
-                    className={inputClassName}
+                    variant="xl"
+                    className="mt-1.5 bg-card font-normal"
                     value={member.name}
                     onChange={(e) => updateMember(index, { name: e.target.value })}
                     required

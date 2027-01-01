@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 
+import EmptyState from '@/components/block/common/empty-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -260,9 +261,7 @@ export function AttendeeTable({
 }: AttendeeTableProps) {
   if (attendees.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-        Tidak ada peserta yang sesuai dengan pencarian atau filter ini.
-      </p>
+      <EmptyState framed title="Tidak ada peserta yang sesuai dengan pencarian atau filter ini" />
     )
   }
 

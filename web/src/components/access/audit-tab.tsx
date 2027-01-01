@@ -2,6 +2,8 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useState } from 'react'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -44,11 +46,7 @@ export function AuditTab({
         </div>
       )}
 
-      {auditQuery.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat log audit…
-        </p>
-      )}
+      {auditQuery.isPending && <LoadingState label="Memuat log audit…" />}
       {auditQuery.isError && (
         <p
           role="alert"
@@ -58,9 +56,7 @@ export function AuditTab({
         </p>
       )}
       {auditQuery.isSuccess && logs.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Belum ada perubahan akses yang tercatat.
-        </p>
+        <EmptyState framed title="Belum ada perubahan akses yang tercatat" />
       )}
 
       {logs.map((log) => (
