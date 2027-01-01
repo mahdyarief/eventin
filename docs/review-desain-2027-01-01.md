@@ -160,7 +160,7 @@ Temuan yang saya anggap keliru: **cream-palette**, karena kanvas gading adalah k
 | 9 | Satukan tabel, isian, keadaan memuat, dan ikon | 11–13, 15 | `/impeccable extract` |
 | 10 | Kurangi kartu bertumpuk, rapikan sisa kecil, lalu audit ulang | 16, 18 | `/impeccable polish` |
 
-Setelah dokumen ini disetujui, tambahkan tautan ke `DESIGN.md` di bagian Frontend pada `AGENTS.md` agar agen dan kontributor membacanya.
+Tautan ke `DESIGN.md` sudah ada di bagian Frontend pada `AGENTS.md` agar agen dan kontributor membacanya.
 
 Urutan 1 sampai 4 kecil dan berdampak luas karena menyentuh komponen bersama.
 

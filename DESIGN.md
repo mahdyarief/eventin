@@ -423,11 +423,11 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 ## Pemeriksaan
 
-Jalankan dari akar repo. Angka dasar diukur pada 1 Januari 2027, commit `0dd87c0`. Hasil baru tidak boleh lebih besar.
+Jalankan dari akar repo. Angka dasar diukur pada 1 Januari 2027, commit `f145aea`. Hasil baru tidak boleh lebih besar.
 
 ```sh
 # Hex mentah di className
-git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 314
+git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 313
 
 # Utilitas warna palet Tailwind
 git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 261
@@ -436,7 +436,7 @@ git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(s
 git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 4
 
 # Teks sekunder yang dipudarkan
-git grep -nE 'text-muted-foreground/[0-9]+' -- 'web/src/*.tsx' | wc -l        # dasar: 6
+git grep -nE 'text-muted-foreground/[0-9]+' -- 'web/src/*.tsx' | wc -l        # dasar: 4
 ```
 
 Sebelum menyerahkan perubahan UI:
