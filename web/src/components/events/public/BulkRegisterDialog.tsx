@@ -321,17 +321,17 @@ export function BulkRegisterDialog({
                 members={familyMembers}
                 maxAdditional={10}
                 enableAreaQuota={anySelectedAreaQuota}
-                inputClassName="mt-1.5 block w-full rounded-xl border border-input bg-white px-3.5 py-2.5 text-sm font-normal outline-none focus:border-[#086451]"
+                inputClassName="mt-1.5 block w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm font-normal outline-none focus:border-primary"
                 onChange={setFamilyMembers}
               />
             )}
 
             <div className="space-y-3">
-              <p className="text-sm font-bold text-[#163a35]">
+              <p className="text-sm font-bold text-foreground">
                 Pertemuan tersedia ({eligible.length})
               </p>
               {eligible.length === 0 ? (
-                <p className="rounded-lg border border-[#dbe5df] bg-[#f7faf8] p-3 text-sm text-[#526c66]">
+                <p className="rounded-lg border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
                   Saat ini belum ada pertemuan yang membuka pendaftaran.
                 </p>
               ) : (
@@ -344,7 +344,7 @@ export function BulkRegisterDialog({
                     return (
                       <li
                         key={meeting.slug}
-                        className="rounded-xl border border-[#dbe5df] bg-white p-3.5"
+                        className="rounded-xl border border-border bg-card p-3.5"
                       >
                         <div className="flex items-start gap-3">
                           <Checkbox
@@ -357,12 +357,12 @@ export function BulkRegisterDialog({
                           <div className="min-w-0 flex-1">
                             <Label
                               htmlFor={`pick-${meeting.slug}`}
-                              className="cursor-pointer font-bold text-[#163a35]"
+                              className="cursor-pointer font-bold text-foreground"
                             >
                               P{meeting.position} · {meeting.title}
                               {locked ? ' (sudah terdaftar)' : ''}
                             </Label>
-                            <p className="mt-0.5 text-xs text-[#526c66]">
+                            <p className="mt-0.5 text-xs text-muted-foreground">
                               {formatEventSchedule(meeting)}
                             </p>
                           </div>
@@ -380,7 +380,7 @@ export function BulkRegisterDialog({
                         {!locked && checked && !event && queryBySlug.get(meeting.slug)?.isError && (
                           <div
                             role="alert"
-                            className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-[#fff0ea] p-2.5 text-xs text-[#982e10]"
+                            className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-destructive-soft p-2.5 text-xs text-destructive"
                           >
                             <span>Detail pertemuan gagal dimuat.</span>
                             <Button
@@ -397,7 +397,7 @@ export function BulkRegisterDialog({
                           checked &&
                           !event &&
                           !queryBySlug.get(meeting.slug)?.isError && (
-                            <p className="mt-3 border-t border-[#e5ede9] pt-2.5 text-xs text-[#526c66]">
+                            <p className="mt-3 border-t border-border pt-2.5 text-xs text-muted-foreground">
                               Memuat detail pertemuan…
                             </p>
                           )}
@@ -409,11 +409,11 @@ export function BulkRegisterDialog({
             </div>
 
             {excluded.length > 0 && (
-              <div className="space-y-2 rounded-xl border border-[#e5ede9] bg-[#f7faf8] p-3.5">
-                <p className="text-xs font-bold text-[#526c66]">
+              <div className="space-y-2 rounded-xl border border-border bg-muted/50 p-3.5">
+                <p className="text-xs font-bold text-muted-foreground">
                   Tidak termasuk ({excluded.length})
                 </p>
-                <ul className="space-y-1 text-xs text-[#526c66]">
+                <ul className="space-y-1 text-xs text-muted-foreground">
                   {excluded.map((meeting) => (
                     <li key={meeting.slug}>
                       P{meeting.position} · {meeting.title} —{' '}
@@ -425,7 +425,7 @@ export function BulkRegisterDialog({
             )}
 
             {validationError && (
-              <p role="alert" className="text-sm font-medium text-[#982e10]">
+              <p role="alert" className="text-sm font-medium text-destructive">
                 {validationError}
               </p>
             )}

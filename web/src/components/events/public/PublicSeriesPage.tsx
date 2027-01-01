@@ -71,7 +71,7 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
         />
       ) : (
         <div className="space-y-8">
-          <section className="rounded-3xl bg-[#103f38] p-6 text-white md:p-9">
+          <section className="rounded-3xl bg-primary-deep p-6 text-white md:p-9">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="max-w-3xl space-y-3">
                 <Badge variant="secondary" className="bg-white/15 text-white">
@@ -81,7 +81,7 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
                   {series.title}
                 </h1>
                 {series.description && (
-                  <p className="text-sm leading-relaxed text-[#d3e7de] sm:text-base">
+                  <p className="text-sm leading-relaxed text-accent sm:text-base">
                     {series.description}
                   </p>
                 )}
@@ -89,7 +89,7 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
               {registrableCount > 0 && (
                 <Button
                   type="button"
-                  className="bg-white font-bold text-[#103f38] hover:bg-[#edf5f1]"
+                  className="bg-card font-bold text-foreground hover:bg-accent"
                   onClick={() => setBulkOpen(true)}
                 >
                   Daftar semua ({registrableCount})
@@ -97,7 +97,7 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
               )}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-[#d3e7de]">
+            <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-accent">
               <span className="inline-flex items-center gap-1.5">
                 <IconCalendarEvent size={17} aria-hidden />
                 {series.meetings.length} pertemuan
@@ -118,7 +118,7 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
                 <CardTitle>Silabus</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-sm leading-relaxed whitespace-pre-line text-[#215247]">
+                <p className="text-sm leading-relaxed whitespace-pre-line text-foreground">
                   {series.syllabus}
                 </p>
               </CardContent>
@@ -126,7 +126,7 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
           )}
 
           {materialError && (
-            <p role="alert" className="rounded-xl bg-[#fff0ea] p-3 text-sm text-[#982e10]">
+            <p role="alert" className="rounded-xl bg-destructive-soft p-3 text-sm text-destructive">
               {materialError}
             </p>
           )}
@@ -174,7 +174,7 @@ function MeetingCard({
   const recordingCount = meeting.materials.filter((m) => m.material_type === 'recording').length
 
   return (
-    <li className="rounded-2xl border border-[#dbe5df] bg-white p-5 sm:p-6">
+    <li className="rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -186,12 +186,12 @@ function MeetingCard({
               {phaseLabel(meeting.phase)}
             </Badge>
             {isArchived && <Badge variant="outline">Arsip</Badge>}
-            <span className="text-xs font-medium text-[#526c66]">
+            <span className="text-xs font-medium text-muted-foreground">
               {readableReason(meeting.reason) || meeting.registration_state}
             </span>
           </div>
           <h3 className="text-xl font-extrabold tracking-tight wrap-anywhere">{meeting.title}</h3>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#526c66]">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <IconCalendarEvent size={16} aria-hidden />
               {formatEventSchedule(meeting)}
@@ -210,7 +210,7 @@ function MeetingCard({
             )}
           </div>
           {isArchived && (
-            <p className="text-xs text-[#526c66]">
+            <p className="text-xs text-muted-foreground">
               Pertemuan telah diarsipkan. Ringkasan dan materi yang diizinkan tersedia di bawah.
             </p>
           )}
@@ -225,8 +225,8 @@ function MeetingCard({
         )}
       </div>
 
-      <div className="mt-4 space-y-2 border-t border-[#e5ede9] pt-4">
-        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-[#526c66]">
+      <div className="mt-4 space-y-2 border-t border-border pt-4">
+        <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <IconFileTypePdf size={15} aria-hidden />
             {pdfCount} PDF
@@ -242,11 +242,11 @@ function MeetingCard({
             {meeting.materials.map((material) => (
               <li
                 key={material.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-[#e5ede9] bg-[#f7faf8] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-xs"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-[#163a35]">{material.title}</p>
-                  <p className="text-[#526c66]">
+                  <p className="truncate font-semibold text-foreground">{material.title}</p>
+                  <p className="text-muted-foreground">
                     {policyLabel(material.access_policy)}
                     {!material.can_open && material.reason
                       ? ` · ${readableReason(material.reason)}`
@@ -264,7 +264,7 @@ function MeetingCard({
                     Buka
                   </Button>
                 ) : (
-                  <IconLock size={15} className="shrink-0 text-[#526c66]" aria-hidden />
+                  <IconLock size={15} className="shrink-0 text-muted-foreground" aria-hidden />
                 )}
               </li>
             ))}

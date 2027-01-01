@@ -46,11 +46,11 @@ function resultBadge(status: BulkResultStatus) {
 function ResultIcon({ status }: { status: BulkResultStatus }) {
   switch (status) {
     case 'ticket':
-      return <IconCheck size={18} className="shrink-0 text-[#086451]" aria-hidden />
+      return <IconCheck size={18} className="shrink-0 text-primary" aria-hidden />
     case 'pending_approval':
-      return <IconClock size={18} className="shrink-0 text-amber-600" aria-hidden />
+      return <IconClock size={18} className="shrink-0 text-warning" aria-hidden />
     default:
-      return <IconAlertTriangle size={18} className="shrink-0 text-[#982e10]" aria-hidden />
+      return <IconAlertTriangle size={18} className="shrink-0 text-destructive" aria-hidden />
   }
 }
 
@@ -83,12 +83,12 @@ export function BulkRegisterResultStep({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-[#d6e2dc] bg-[#f7faf8] p-3 text-sm text-[#163a35]">
+      <div className="rounded-xl border border-border bg-muted/50 p-3 text-sm text-foreground">
         {buildSummaryText(results, submitting)}
       </div>
 
       {hasTimeout && (
-        <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+        <p role="alert" className="rounded-lg bg-warning-soft p-3 text-xs text-warning">
           Ada permintaan dengan hasil tidak diketahui (timeout atau koneksi terputus). Periksa{' '}
           <Link to="/member" className="font-bold underline">
             Tiket saya
@@ -103,16 +103,18 @@ export function BulkRegisterResultStep({
           const slug = item.meeting.slug
           const reconciled = Boolean(reconciledSlugs[slug])
           return (
-            <li key={slug} className="space-y-3 rounded-xl border border-[#dbe5df] bg-white p-4">
+            <li key={slug} className="space-y-3 rounded-xl border border-border bg-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex min-w-0 items-start gap-2">
                   <ResultIcon status={item.status} />
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#163a35] wrap-anywhere">
+                    <p className="text-sm font-bold text-foreground wrap-anywhere">
                       P{item.meeting.position} · {item.meeting.title}
                     </p>
                     {item.message && (
-                      <p className="mt-0.5 text-xs text-[#526c66] wrap-anywhere">{item.message}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+                        {item.message}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -159,7 +161,7 @@ export function BulkRegisterResultStep({
               )}
 
               {item.status === 'timeout' && !submitting && (
-                <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+                <div className="space-y-2 rounded-lg border border-warning/30 bg-warning-soft p-3">
                   <div className="flex items-start gap-2">
                     <Checkbox
                       id={`reconcile-${slug}`}
@@ -169,7 +171,7 @@ export function BulkRegisterResultStep({
                     />
                     <Label
                       htmlFor={`reconcile-${slug}`}
-                      className="cursor-pointer text-xs leading-snug text-amber-950"
+                      className="cursor-pointer text-xs leading-snug text-foreground"
                     >
                       Saya sudah memeriksa Tiket saya atau email dan tiket untuk pertemuan ini belum
                       terbit.

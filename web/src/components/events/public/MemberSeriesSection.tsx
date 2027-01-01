@@ -43,7 +43,7 @@ export function MemberSeriesSection({
   function renderContent() {
     if (list.isPending) {
       return (
-        <p role="status" className="py-6 text-center text-sm text-[#526c66]">
+        <p role="status" className="py-6 text-center text-sm text-muted-foreground">
           Memuat kajian berseri…
         </p>
       )
@@ -51,8 +51,8 @@ export function MemberSeriesSection({
 
     if (list.isError) {
       return (
-        <div className="space-y-3 rounded-2xl border border-[#dbe5df] bg-white p-6 text-center">
-          <p role="alert" className="text-sm text-[#982e10]">
+        <div className="space-y-3 rounded-2xl border border-border bg-card p-6 text-center">
+          <p role="alert" className="text-sm text-destructive">
             {forbidden
               ? 'Verifikasi email akun Anda untuk melihat progres kajian berseri.'
               : 'Kajian berseri gagal dimuat. Periksa koneksi internet Anda.'}
@@ -67,7 +67,7 @@ export function MemberSeriesSection({
     const items = list.data ?? []
     if (items.length === 0) {
       return (
-        <div className="space-y-3 rounded-2xl border border-[#dbe5df] bg-white p-6 text-center text-sm text-[#526c66]">
+        <div className="space-y-3 rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
           <p>Belum ada kajian berseri untuk email ini.</p>
           <Button asChild variant="outline" size="sm">
             <Link to="/">Lihat agenda acara</Link>
@@ -154,23 +154,23 @@ function SeriesSummaryCard({
             </SelectContent>
           </Select>
         ) : (
-          <p className="text-sm font-semibold text-[#086451]">{activePerson.name}</p>
+          <p className="text-sm font-semibold text-primary">{activePerson.name}</p>
         )}
       </CardHeader>
 
       <CardContent className="space-y-3">
-        <p className="text-sm font-bold text-[#163a35]">
+        <p className="text-sm font-bold text-foreground">
           {series.title} · {formatProgressSummary(activePerson.progress)}
         </p>
 
         {activePerson.unread_missed_count > 0 && (
-          <p className="text-xs font-medium text-amber-800">
+          <p className="text-xs font-medium text-warning">
             {activePerson.unread_missed_count} materi terlewat belum dibuka
           </p>
         )}
 
         {activePerson.next_meeting && (
-          <p className="flex items-start gap-1.5 text-xs text-[#526c66]">
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
             <IconCalendarEvent size={15} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               Berikutnya: P{activePerson.next_meeting.position} · {activePerson.next_meeting.title}{' '}
