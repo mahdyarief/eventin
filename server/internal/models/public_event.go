@@ -19,6 +19,7 @@ type PublicEvent struct {
 	HijriDate               string             `json:"hijri_date"`
 	EndTimeLabel            string             `json:"end_time_label"`
 	RequirePhone            bool               `json:"require_phone"`
+	Price                   int                `json:"price"`
 	Speaker                 string             `json:"speaker"`
 	Location                string             `json:"location"`
 	LocationMapsURL         string             `json:"location_maps_url,omitempty"`
@@ -68,7 +69,7 @@ func NewPublicEvent(e Event) PublicEvent {
 	return PublicEvent{
 		ID: e.ID, Slug: e.Slug, Title: e.Title, Speaker: e.Speaker,
 		Subtitle: e.Subtitle, OrganizerName: e.OrganizerName, HijriDate: e.HijriDate,
-		EndTimeLabel: e.EndTimeLabel, RequirePhone: e.RequirePhone,
+		EndTimeLabel: e.EndTimeLabel, RequirePhone: e.RequirePhone, Price: e.Price,
 		Location: e.Location, LocationMapsURL: e.LocationMapsURL, Gate: e.Gate,
 		StartsAt: e.StartsAt, Timezone: e.Timezone,
 		RegistrationOpensAt: e.RegistrationOpensAt, RegistrationClosesAt: e.RegistrationClosesAt,

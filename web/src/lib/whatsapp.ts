@@ -5,6 +5,7 @@ export const DEFAULT_WHATSAPP_TEMPLATE = `Assalamu'alaikum {{name}},
 Berikut informasi tiket Anda untuk acara *{{event}}*:
 - Waktu: {{time}}
 - Lokasi: {{location}}
+- HTM: {{price}}
 - Sesi: {{session}}
 - Gerbang: {{gate}}
 - Kode Tiket: {{code}}
@@ -28,6 +29,12 @@ export const WHATSAPP_PLACEHOLDERS: WhatsAppPlaceholder[] = [
     label: 'Lokasi',
     description: 'Tempat pelaksanaan',
     example: 'Masjid Al-Ikhlas, Aula Utama',
+  },
+  {
+    key: 'price',
+    label: 'HTM',
+    description: 'Harga tiket masuk acara',
+    example: 'Rp50.000',
   },
   { key: 'session', label: 'Sesi', description: 'Nama sesi (bila ada)', example: 'Sesi Pagi' },
   {
@@ -55,6 +62,7 @@ export interface WhatsAppTemplateData {
   event?: string
   time?: string
   location?: string
+  price?: string
   session?: string
   gate?: string
   code?: string
@@ -86,6 +94,7 @@ export function renderWhatsAppTemplate(template: string, data: WhatsAppTemplateD
     event: (data.event ?? '').trim(),
     time: (data.time ?? '').trim(),
     location: (data.location ?? '').trim(),
+    price: (data.price ?? '').trim(),
     session: (data.session ?? '').trim(),
     gate: (data.gate ?? '').trim(),
     code: (data.code ?? '').trim(),

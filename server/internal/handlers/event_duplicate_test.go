@@ -24,6 +24,7 @@ func TestBuildDuplicateEventDefaultsAndDraftStatus(t *testing.T) {
 	source.RequireApproval = true
 	source.AllowReentry = true
 	source.WaitlistOfferHours = 48
+	source.Price = 50_000
 
 	clone, exactSlug, err := buildDuplicateEvent(source, duplicateEventRequest{})
 	if err != nil {
@@ -38,6 +39,9 @@ func TestBuildDuplicateEventDefaultsAndDraftStatus(t *testing.T) {
 	if !clone.IsPrivate || !clone.RequireApproval || !clone.AllowReentry || clone.WaitlistOfferHours != 48 {
 		t.Fatalf("expected access/waitlist settings preserved: private=%v approval=%v reentry=%v offer_hours=%d",
 			clone.IsPrivate, clone.RequireApproval, clone.AllowReentry, clone.WaitlistOfferHours)
+	}
+	if clone.Price != 50_000 {
+		t.Fatalf("Price = %d, want 50000", clone.Price)
 	}
 	if clone.Title != "Kajian Jumat (Salinan)" {
 		t.Fatalf("Title = %q, want %q", clone.Title, "Kajian Jumat (Salinan)")

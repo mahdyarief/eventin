@@ -12,6 +12,7 @@ import (
 	"eventin/internal/lib/emailqueue"
 	"eventin/internal/lib/emailtpl"
 	"eventin/internal/lib/eventdate"
+	"eventin/internal/lib/rupiah"
 )
 
 // SoonLeadTime is how long before the event start the "menjelang acara" reminder fires.
@@ -34,6 +35,7 @@ type EventSummary struct {
 	Timezone     string
 	HijriDate    string
 	EndTimeLabel string
+	Price        int
 }
 
 // AttendeeSummary holds the attendee fields needed to personalize reminder and announcement emails.
@@ -188,6 +190,7 @@ func buildDetailsList(event EventSummary, attendee AttendeeSummary) (text string
 
 	addRow("Waktu", eventdate.Format(event.StartsAt, event.Timezone, event.HijriDate, event.EndTimeLabel))
 	addRow("Lokasi", event.Location)
+	addRow("HTM", rupiah.Format(event.Price))
 	addRow("Sesi", attendee.SessionTitle)
 	addRow("Area", area)
 	addRow("Gerbang", gate)

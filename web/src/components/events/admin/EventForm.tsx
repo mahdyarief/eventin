@@ -216,8 +216,10 @@ export default function EventForm({ event, draft, onSnapshotChange, onSaved }: E
           <EventInfoFields
             subtitle={extras.subtitle}
             organizerName={extras.organizerName}
+            price={extras.price}
             onSubtitleChange={set('subtitle')}
             onOrganizerNameChange={set('organizerName')}
+            onPriceChange={set('price')}
           />
 
           <RichTextEditor value={extras.descriptionHtml} onChange={set('descriptionHtml')} />

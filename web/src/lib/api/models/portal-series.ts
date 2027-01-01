@@ -45,6 +45,7 @@ export interface PublicSeriesMeeting {
   starts_at: string
   timezone: string
   hijri_date?: string
+  price?: number
   status?: string
   is_archived?: boolean
   phase: SeriesMeetingPhase
@@ -85,6 +86,7 @@ export interface MemberSeriesNextMeeting {
   starts_at: string
   timezone: string
   hijri_date?: string
+  price?: number
 }
 
 export interface MemberSeriesPersonSummary {
@@ -115,6 +117,7 @@ export interface MemberSeriesMeeting {
   starts_at: string
   timezone: string
   hijri_date?: string
+  price?: number
   phase?: SeriesMeetingPhase
   status: SeriesAttendanceStatus
   registration_state: string

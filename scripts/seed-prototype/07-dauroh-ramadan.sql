@@ -1,5 +1,5 @@
 -- =============================================================================
--- 22. Dauroh gratis dengan kuota per jenis kelamin (000036)
+-- 22. Dauroh gratis dengan kuota per jenis kelamin (000036, 000037)
 --     Fakta acara ditulis persis seperti dari penyelenggara (tanggal Hijriah
 --     tidak dihitung ulang), WhatsApp wajib, dan pernyataan wajib dicentang.
 -- =============================================================================
@@ -8,7 +8,7 @@ INSERT INTO events (
     starts_at, hijri_date, end_time_label, timezone,
     registration_opens_at, registration_closes_at,
     capacity, enable_area_quota, ikhwan_capacity, akhwat_capacity,
-    require_phone, status, description_html
+    require_phone, price, status, description_html
 )
 VALUES (
     '01970000-0000-7000-8000-000000000315',
@@ -26,9 +26,8 @@ VALUES (
     '2027-01-01 00:00:00+07',
     '2027-01-31 09:00:00+07',
     300, true, 100, 200,
-    true, 'published',
-    '<p><strong>HTM: GRATIS</strong></p>'
-    || '<p>Terbuka untuk umum, khusus peserta yang bersedia mengikuti seluruh rangkaian acara hingga selesai.</p>'
+    true, 0, 'published',
+    '<p>Terbuka untuk umum, khusus peserta yang bersedia mengikuti seluruh rangkaian acara hingga selesai.</p>'
     || '<h3>Ketentuan peserta</h3>'
     || '<ol>'
     || '<li>Wajib mengikuti seluruh rangkaian dauroh dari awal hingga akhir.</li>'
@@ -40,6 +39,14 @@ VALUES (
     || '<p>Pendaftaran akan ditutup apabila kuota telah terpenuhi. Jazakumullahu khairan. Sampai berjumpa di majelis ilmu, insyaallah.</p>'
 )
 ON CONFLICT DO NOTHING;
+
+-- Instalasi lama menulis HTM sebagai teks deskripsi; sekarang HTM adalah kolom price (000037).
+-- Setelah teksnya hilang, baris ini tidak lagi mengubah apa pun.
+UPDATE events
+SET price = 0,
+    description_html = replace(description_html, '<p><strong>HTM: GRATIS</strong></p>', '')
+WHERE slug = 'dauroh-ramadan-2027'
+  AND description_html LIKE '%<p><strong>HTM: GRATIS</strong></p>%';
 
 -- Nama, email, WhatsApp, dan jenis kelamin (area) adalah isian bawaan formulir.
 INSERT INTO event_form_fields (id, event_id, field_key, label, field_type, required, options, eligibility, sort_order)

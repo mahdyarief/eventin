@@ -55,7 +55,7 @@ Alur web berikut tersedia untuk pengujian. Petugas perlu terhubung ke server saa
 | Area | Status | Cakupan dan batasan |
 | --- | --- | --- |
 | Landing page | Tersedia | Agenda, pencarian dan identitas yang bisa diubah melalui Pengaturan. |
-| Pengelolaan acara | Sebagian | Buat, lihat, edit, terbitkan dan tutup pendaftaran. Penghapusan belum tersedia. |
+| Pengelolaan acara | Sebagian | Buat, lihat, edit, terbitkan dan tutup pendaftaran. HTM dicatat sebagai informasi, tanpa pembayaran. Penghapusan belum tersedia. |
 | Registrasi tamu | Tersedia | Satu tiket per email per acara. Pemeriksaan kuota menangani pendaftaran serentak. |
 | Login dan otorisasi | Tersedia | Member di `/sign-in`, admin dan panitia di `/admin`. Hak panitia dibatasi per acara. |
 | Portal member | Tersedia | `/member` menampilkan tiket dan riwayat kehadiran berdasarkan email terverifikasi, termasuk tiket tamu. |

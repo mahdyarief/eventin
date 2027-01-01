@@ -170,6 +170,9 @@ func TestBuildReminderAndAnnouncementEmails(t *testing.T) {
 	if !strings.Contains(rem.HTML, "Rabu, 30 Desember 2026 / 20 Rajab 1448 H · 09.00 WIB") {
 		t.Errorf("reminder HTML should include formatted event time in WIB, got: %s", rem.HTML)
 	}
+	if !strings.Contains(rem.HTML, "<strong>HTM:</strong> Gratis") {
+		t.Errorf("reminder HTML should show a zero price as free, got: %s", rem.HTML)
+	}
 
 	ann := BuildAnnouncementEmail("Perubahan Jadwal", "Jadwal diundur 1 jam.\nMohon diperhatikan.", event, attendee, org)
 	if ann.Subject != "Perubahan Jadwal" {

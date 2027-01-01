@@ -34,7 +34,7 @@ const eventColumns = `
  e.status,
  e.cancelled_at, e.cancel_reason, e.archived_at, e.banner_file, e.description_html,
  e.theme_color, e.cta_text, e.extra_links, e.ticket_holder_info,
- e.subtitle, e.organizer_name, e.hijri_date, e.end_time_label, e.require_phone,
+ e.subtitle, e.organizer_name, e.hijri_date, e.end_time_label, e.require_phone, e.price,
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.approval_status='approved' AND r.cancelled_at IS NULL),
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='ikhwan' AND r.approval_status='approved' AND r.cancelled_at IS NULL),
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.area='akhwat' AND r.approval_status='approved' AND r.cancelled_at IS NULL),
@@ -64,7 +64,7 @@ func eventFields(e *models.Event) []any {
 		&e.Status,
 		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.BannerFile, &e.DescriptionHTML,
 		&e.ThemeColor, &e.CTAText, (*jsonbEventLinks)(&e.ExtraLinks), &e.TicketHolderInfo,
-		&e.Subtitle, &e.OrganizerName, &e.HijriDate, &e.EndTimeLabel, &e.RequirePhone,
+		&e.Subtitle, &e.OrganizerName, &e.HijriDate, &e.EndTimeLabel, &e.RequirePhone, &e.Price,
 		&e.Registered, &e.IkhwanRegistered, &e.AkhwatRegistered, &e.WaitlistOffered, &e.WaitlistWaiting, &e.PendingApprovals, &e.CheckedIn, &e.PageViews, &e.Role}
 }
 
@@ -151,15 +151,15 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 	maxTickets := effectiveMaxTicketsPerContact(e.AllowFamilyRegistration, e.MaxTicketsPerContact)
 	offerHours := effectiveWaitlistOfferHours(e.WaitlistOfferHours)
 	portionsPerPerson := effectivePortionsPerPerson(e.ConsumptionPortionsPerPerson)
-	args := []any{e.Slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.EnableAreaQuota, e.IkhwanCapacity, e.AkhwatCapacity, e.IkhwanGate, e.AkhwatGate, e.AllowFamilyRegistration, maxTickets, offerHours, e.IsPrivate, e.IsSeries, e.RequireApproval, e.AllowReentry, e.ConsumptionEnabled, portionsPerPerson, e.ConsumptionFieldKey, e.ConsumptionNote, e.Status, e.DescriptionHTML, e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo, e.Subtitle, e.OrganizerName, e.HijriDate, e.EndTimeLabel, e.RequirePhone}
+	args := []any{e.Slug, e.Title, e.Speaker, e.SpeakerID, e.Location, e.LocationID, e.Gate, e.StartsAt, e.Timezone, e.RegistrationOpensAt, e.RegistrationClosesAt, e.Capacity, e.EnableAreaQuota, e.IkhwanCapacity, e.AkhwatCapacity, e.IkhwanGate, e.AkhwatGate, e.AllowFamilyRegistration, maxTickets, offerHours, e.IsPrivate, e.IsSeries, e.RequireApproval, e.AllowReentry, e.ConsumptionEnabled, portionsPerPerson, e.ConsumptionFieldKey, e.ConsumptionNote, e.Status, e.DescriptionHTML, e.ThemeColor, e.CTAText, jsonbEventLinks(e.ExtraLinks), e.TicketHolderInfo, e.Subtitle, e.OrganizerName, e.HijriDate, e.EndTimeLabel, e.RequirePhone, e.Price}
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	defer tx.Rollback()
 
-	query := `INSERT INTO events(slug,title,speaker,speaker_id,location,location_id,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,enable_area_quota,ikhwan_capacity,akhwat_capacity,ikhwan_gate,akhwat_gate,allow_family_registration,max_tickets_per_contact,waitlist_offer_hours,is_private,is_series,require_approval,allow_reentry,consumption_enabled,consumption_portions_per_person,consumption_field_key,consumption_note,status,description_html,theme_color,cta_text,extra_links,ticket_holder_info,subtitle,organizer_name,hijri_date,end_time_label,require_phone)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39) RETURNING id`
+	query := `INSERT INTO events(slug,title,speaker,speaker_id,location,location_id,gate,starts_at,timezone,registration_opens_at,registration_closes_at,capacity,enable_area_quota,ikhwan_capacity,akhwat_capacity,ikhwan_gate,akhwat_gate,allow_family_registration,max_tickets_per_contact,waitlist_offer_hours,is_private,is_series,require_approval,allow_reentry,consumption_enabled,consumption_portions_per_person,consumption_field_key,consumption_note,status,description_html,theme_color,cta_text,extra_links,ticket_holder_info,subtitle,organizer_name,hijri_date,end_time_label,require_phone,price)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40) RETURNING id`
 	if e.ID != uuid.Nil {
 		// Registration also locks this row before checking capacity.
 		var slug, currentStatus string
@@ -187,7 +187,7 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
 		query = `UPDATE events SET slug=$1,title=$2,speaker=$3,speaker_id=$4,location=$5,location_id=$6,gate=$7,starts_at=$8,timezone=$9,
             registration_opens_at=$10,registration_closes_at=$11,capacity=$12,enable_area_quota=$13,ikhwan_capacity=$14,akhwat_capacity=$15,ikhwan_gate=$16,akhwat_gate=$17,allow_family_registration=$18,max_tickets_per_contact=$19,waitlist_offer_hours=$20,is_private=$21,is_series=$22,require_approval=$23,allow_reentry=$24,consumption_enabled=$25,consumption_portions_per_person=$26,consumption_field_key=$27,consumption_note=$28,status=$29,description_html=$30,
             theme_color=$31,cta_text=$32,extra_links=$33,ticket_holder_info=$34,
-            subtitle=$35,organizer_name=$36,hijri_date=$37,end_time_label=$38,require_phone=$39 WHERE id=$40 RETURNING id`
+            subtitle=$35,organizer_name=$36,hijri_date=$37,end_time_label=$38,require_phone=$39,price=$40 WHERE id=$41 RETURNING id`
 	}
 	if err = tx.QueryRowContext(ctx, query, args...).Scan(&e.ID); err != nil {
 		var pg *pgconn.PgError

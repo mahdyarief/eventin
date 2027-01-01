@@ -101,6 +101,7 @@ type PublicSeriesMeeting struct {
 	StartsAt          time.Time            `json:"starts_at"`
 	Timezone          string               `json:"timezone"`
 	HijriDate         string               `json:"hijri_date"`
+	Price             int                  `json:"price"`
 	Status            string               `json:"status"`
 	IsArchived        bool                 `json:"is_archived"`
 	Phase             string               `json:"phase"`
@@ -128,6 +129,7 @@ type MemberNextMeeting struct {
 	StartsAt  time.Time `json:"starts_at"`
 	Timezone  string    `json:"timezone"`
 	HijriDate string    `json:"hijri_date"`
+	Price     int       `json:"price"`
 	Phase     string    `json:"phase"`
 }
 
@@ -176,6 +178,7 @@ type MemberSeriesMeeting struct {
 	StartsAt          time.Time            `json:"starts_at"`
 	Timezone          string               `json:"timezone"`
 	HijriDate         string               `json:"hijri_date"`
+	Price             int                  `json:"price"`
 	Status            string               `json:"status"`
 	RegistrationState string               `json:"registration_state"`
 	Reason            string               `json:"reason"`

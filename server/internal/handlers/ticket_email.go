@@ -20,6 +20,7 @@ import (
 	"eventin/internal/lib/emailqueue"
 	"eventin/internal/lib/emailtpl"
 	"eventin/internal/lib/eventdate"
+	"eventin/internal/lib/rupiah"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -118,6 +119,7 @@ func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
 	data.Name = ticket.Name
 	data.Event = ticket.Event.Title
 	data.Time = eventSchedule(ticket.Event)
+	data.Price = rupiah.Format(ticket.Event.Price)
 	data.Location = ticket.Event.Location
 	data.Session = ticket.SessionTitle
 	data.Area = formatTicketArea(ticket.Area)
@@ -161,6 +163,7 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 	data := h.organizerData(ctx)
 	data.Event = batch.Event.Title
 	data.Time = eventSchedule(batch.Event)
+	data.Price = rupiah.Format(batch.Event.Price)
 	data.Location = batch.Event.Location
 	data.Session = first.SessionTitle
 	data.Area = formatTicketArea(first.Area)
@@ -168,8 +171,8 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 
 	var textBuf strings.Builder
 	var htmlBuf strings.Builder
-	fmt.Fprintf(&textBuf, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil.\nWaktu: %s\n\nSetiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location, data.Time)
-	fmt.Fprintf(&htmlBuf, "<p>Assalamu’alaikum,</p><p>Pendaftaran keluarga (<strong>%d tiket</strong>) untuk <strong>%s</strong> di %s berhasil.</p><p>Waktu: %s</p><ol>", len(batch.Tickets), html.EscapeString(batch.Event.Title), html.EscapeString(batch.Event.Location), html.EscapeString(data.Time))
+	fmt.Fprintf(&textBuf, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil.\nWaktu: %s\nHTM: %s\n\nSetiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location, data.Time, data.Price)
+	fmt.Fprintf(&htmlBuf, "<p>Assalamu’alaikum,</p><p>Pendaftaran keluarga (<strong>%d tiket</strong>) untuk <strong>%s</strong> di %s berhasil.</p><p>Waktu: %s<br />HTM: %s</p><ol>", len(batch.Tickets), html.EscapeString(batch.Event.Title), html.EscapeString(batch.Event.Location), html.EscapeString(data.Time), data.Price)
 
 	attachments := make([]emailqueue.TicketAttachmentSpec, 0, len(batch.Tickets))
 	for i, ticket := range batch.Tickets {

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -52,6 +53,16 @@ func TestValidateEventStatus(t *testing.T) {
 				t.Fatalf("validateEvent(id=%v, status=%q) err = %v, want invalid=%v", tc.id, tc.status, err, tc.invalid)
 			}
 		})
+	}
+}
+
+func TestValidateEventPrice(t *testing.T) {
+	for price, ok := range map[int]bool{0: true, 50_000: true, math.MaxInt32: true, -1: false, math.MaxInt32 + 1: false} {
+		ev := validEventForTest()
+		ev.Price = price
+		if err := validateEvent(&ev); (err == nil) != ok {
+			t.Errorf("price %d: err = %v, want ok=%v", price, err, ok)
+		}
 	}
 }
 

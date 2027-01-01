@@ -30,6 +30,7 @@ type ExportableTicket struct {
 	Timezone       string
 	HijriDate      string
 	EndTimeLabel   string
+	Price          int
 	Location       string
 	ThemeColor     string
 }
@@ -40,7 +41,7 @@ func (r *EventRepository) TicketForPublicPDF(ctx context.Context, slug, token, f
 	var storedCode sql.NullString
 	err := r.queryRowContext(ctx, `SELECT
 		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
-		t.code, t.code_hash, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label
+		t.code, t.code_hash, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label, e.price
 		FROM tickets t
 		JOIN registrations r ON r.id = t.registration_id
 		JOIN events e ON e.id = r.event_id
@@ -53,7 +54,7 @@ func (r *EventRepository) TicketForPublicPDF(ctx context.Context, slug, token, f
 		slug, digest(token)).Scan(
 		&t.RegistrationID, &t.AttendeeName, &t.SessionTitle, &t.Area, &t.Gate,
 		&storedCode, &t.CodeHash, &t.EventTitle, &t.EventSlug, &t.Speaker,
-		&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel,
+		&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel, &t.Price,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, apperr.New(apperr.KindNotFound, "Tiket tidak valid untuk acara ini.")
@@ -81,7 +82,7 @@ func (r *EventRepository) TicketForAdminPDF(ctx context.Context, eventID, regist
 	var storedToken, storedCode sql.NullString
 	err := r.queryRowContext(ctx, `SELECT
 		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
-		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label
+		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label, e.price
 		FROM tickets t
 		JOIN registrations r ON r.id = t.registration_id
 		JOIN events e ON e.id = r.event_id
@@ -93,7 +94,7 @@ func (r *EventRepository) TicketForAdminPDF(ctx context.Context, eventID, regist
 		eventID, registrationID).Scan(
 		&t.RegistrationID, &t.AttendeeName, &t.SessionTitle, &t.Area, &t.Gate,
 		&storedToken, &storedCode, &t.EventTitle, &t.EventSlug, &t.Speaker,
-		&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel,
+		&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel, &t.Price,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, apperr.New(apperr.KindNotFound, "Tiket aktif tidak ditemukan.")
@@ -120,7 +121,7 @@ func (r *EventRepository) TicketForAdminPDF(ctx context.Context, eventID, regist
 func (r *EventRepository) ActiveTicketsForExport(ctx context.Context, eventID uuid.UUID) ([]ExportableTicket, int, error) {
 	rows, err := r.queryContext(ctx, `SELECT
 		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
-		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label
+		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label, e.price
 		FROM tickets t
 		JOIN registrations r ON r.id = t.registration_id
 		JOIN events e ON e.id = r.event_id
@@ -143,7 +144,7 @@ func (r *EventRepository) ActiveTicketsForExport(ctx context.Context, eventID uu
 		if err := rows.Scan(
 			&t.RegistrationID, &t.AttendeeName, &t.SessionTitle, &t.Area, &t.Gate,
 			&storedToken, &storedCode, &t.EventTitle, &t.EventSlug, &t.Speaker,
-			&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel,
+			&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel, &t.Price,
 		); err != nil {
 			return nil, 0, err
 		}
@@ -174,7 +175,7 @@ func (r *EventRepository) BadgeForAdminPDF(ctx context.Context, eventID, registr
 	var storedToken, storedCode sql.NullString
 	err := r.queryRowContext(ctx, `SELECT
 		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
-		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label
+		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label, e.price
 		FROM tickets t
 		JOIN registrations r ON r.id = t.registration_id
 		JOIN events e ON e.id = r.event_id
@@ -187,7 +188,7 @@ func (r *EventRepository) BadgeForAdminPDF(ctx context.Context, eventID, registr
 		eventID, registrationID).Scan(
 		&t.RegistrationID, &t.AttendeeName, &t.SessionTitle, &t.Area, &t.Gate,
 		&storedToken, &storedCode, &t.EventTitle, &t.EventSlug, &t.Speaker,
-		&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel,
+		&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel, &t.Price,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, apperr.New(apperr.KindNotFound, "Peserta aktif tidak ditemukan.")
@@ -211,7 +212,7 @@ func (r *EventRepository) BadgeForAdminPDF(ctx context.Context, eventID, registr
 func (r *EventRepository) ActiveBadgesForExport(ctx context.Context, eventID uuid.UUID) ([]ExportableTicket, error) {
 	rows, err := r.queryContext(ctx, `SELECT
 		r.id, r.name, coalesce(s.title, ''), r.area, COALESCE(NULLIF(r.gate, ''), e.gate),
-		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label
+		t.token, t.code, e.title, e.slug, e.speaker, e.starts_at, e.timezone, e.location, e.theme_color, e.hijri_date, e.end_time_label, e.price
 		FROM tickets t
 		JOIN registrations r ON r.id = t.registration_id
 		JOIN events e ON e.id = r.event_id
@@ -233,7 +234,7 @@ func (r *EventRepository) ActiveBadgesForExport(ctx context.Context, eventID uui
 		if err := rows.Scan(
 			&t.RegistrationID, &t.AttendeeName, &t.SessionTitle, &t.Area, &t.Gate,
 			&storedToken, &storedCode, &t.EventTitle, &t.EventSlug, &t.Speaker,
-			&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel,
+			&t.StartsAt, &t.Timezone, &t.Location, &t.ThemeColor, &t.HijriDate, &t.EndTimeLabel, &t.Price,
 		); err != nil {
 			return nil, err
 		}

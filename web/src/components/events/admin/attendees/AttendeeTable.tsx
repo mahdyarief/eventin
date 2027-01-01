@@ -33,6 +33,7 @@ import {
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { Attendee, AttendeeStatus, RSVPStatus } from '@/lib/api/models/attendee'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 import {
   buildTicketShareUrl,
   buildWhatsAppShareUrl,
@@ -140,6 +141,7 @@ function AttendeeActionsMenu({
           event: event.title,
           time: formatEventSchedule(event),
           location: event.location,
+          price: formatPrice(event.price),
           session: attendee.session_title,
           gate: attendee.assigned_gate || attendee.gate || event.gate,
           ticket_url: buildTicketShareUrl(event.slug),

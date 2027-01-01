@@ -9,6 +9,8 @@ import (
 	"time"
 
 	qrcode "github.com/skip2/go-qrcode"
+
+	"eventin/internal/lib/rupiah"
 )
 
 const (
@@ -37,6 +39,7 @@ type TicketData struct {
 	StartsAt     time.Time
 	HijriDate    string
 	EndTimeLabel string
+	Price        int
 	Timezone     string
 	Location     string
 
@@ -122,7 +125,9 @@ func buildTicketPageStream(t TicketData) ([]byte, error) {
 	y = drawField(&buf, cardLeft+24, y, "LOKASI", t.Location, 58)
 
 	// Two-column layout for attendee & session/area/gate.
-	y = drawField(&buf, cardLeft+24, y, "NAMA PESERTA", firstNonEmpty(t.AttendeeName, "-"), 52)
+	// The price shares the name's row: a row of its own would shrink the QR.
+	drawSingleField(&buf, cardLeft+24+(cardWidth-48)*2/3, y, "HTM", rupiah.Format(t.Price))
+	y = drawField(&buf, cardLeft+24, y, "NAMA PESERTA", firstNonEmpty(t.AttendeeName, "-"), 44)
 	metaItems := buildTicketMetaPairs(t)
 	if len(metaItems) > 0 {
 		colWidth := (cardWidth - 48) / float64(len(metaItems))

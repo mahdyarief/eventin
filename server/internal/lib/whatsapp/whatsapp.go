@@ -18,6 +18,7 @@ const DefaultTemplate = `Assalamu'alaikum {{name}},
 Berikut informasi tiket Anda untuk acara *{{event}}*:
 - Waktu: {{time}}
 - Lokasi: {{location}}
+- HTM: {{price}}
 - Sesi: {{session}}
 - Gerbang: {{gate}}
 - Kode Tiket: {{code}}
@@ -41,6 +42,7 @@ var SupportedPlaceholders = []Placeholder{
 	{Key: "event", Label: "Acara", Description: "Judul acara", Example: "Kajian Fiqih Muamalah"},
 	{Key: "time", Label: "Waktu", Description: "Tanggal & jam acara", Example: "Ahad, 27 Desember 2026 / 18 Rajab 1448 H · 09.00 WIB"},
 	{Key: "location", Label: "Lokasi", Description: "Tempat pelaksanaan", Example: "Masjid Al-Ikhlas, Aula Utama"},
+	{Key: "price", Label: "HTM", Description: "Harga tiket masuk acara", Example: "Rp50.000"},
 	{Key: "session", Label: "Sesi", Description: "Nama sesi (bila ada)", Example: "Sesi Pagi"},
 	{Key: "gate", Label: "Gerbang", Description: "Gerbang masuk (bila ada)", Example: "Gerbang A (Ikhwan)"},
 	{Key: "code", Label: "Kode Tiket", Description: "Kode tiket manual", Example: "EVTN-4K9M-2P7Q"},
@@ -53,6 +55,7 @@ type TemplateData struct {
 	Event     string
 	Time      string
 	Location  string
+	Price     string
 	Session   string
 	Gate      string
 	Code      string
@@ -130,6 +133,7 @@ func RenderTemplate(tmpl string, data TemplateData) string {
 		"event":      strings.TrimSpace(data.Event),
 		"time":       strings.TrimSpace(data.Time),
 		"location":   strings.TrimSpace(data.Location),
+		"price":      strings.TrimSpace(data.Price),
 		"session":    strings.TrimSpace(data.Session),
 		"gate":       strings.TrimSpace(data.Gate),
 		"code":       strings.TrimSpace(data.Code),

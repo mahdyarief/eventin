@@ -16,7 +16,7 @@ var requiredPublicKeys = []string{
 	"id", "slug", "title", "speaker", "location", "banner_url", "theme_color", "cta_text", "status",
 	"starts_at", "timezone", "registration_opens_at", "registration_closes_at", "capacity", "registered",
 	"waitlist_offered", "waitlist_waiting", "require_approval", "allow_family_registration",
-	"max_tickets_per_contact", "is_series", "series", "extra_links", "description_html",
+	"max_tickets_per_contact", "is_series", "series", "extra_links", "description_html", "price",
 }
 
 func operationalEvent() Event {

@@ -9,6 +9,7 @@ import { memberQueries, type MemberTicket } from '@/lib/api/queries/member'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { signOut } from '@/lib/auth/email-auth'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { MemberSeriesSection } from './MemberSeriesSection'
@@ -215,7 +216,9 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
           </Link>
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          {[event.location, event.gate].filter(Boolean).join(' · ')}
+          {[event.location, event.gate, `HTM: ${formatPrice(event.price)}`]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         <p className="mt-3 font-bold">{ticket.name}</p>
       </div>

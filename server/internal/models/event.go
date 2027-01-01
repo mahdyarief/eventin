@@ -71,6 +71,7 @@ type Event struct {
 	HijriDate                    string             `json:"hijri_date"`     // verbatim from the organizer; never recomputed
 	EndTimeLabel                 string             `json:"end_time_label"` // free text, e.g. "Dzuhur"
 	RequirePhone                 bool               `json:"require_phone"`
+	Price                        int                `json:"price"` // whole rupiah, 0 = free; information only
 	Speaker                      string             `json:"speaker"`
 	SpeakerID                    *uuid.UUID         `json:"speaker_id,omitempty"`
 	Location                     string             `json:"location"`

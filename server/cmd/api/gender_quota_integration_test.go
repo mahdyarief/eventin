@@ -23,6 +23,32 @@ func statementField(key, label string) map[string]any {
 	return map[string]any{"field_key": key, "label": label, "field_type": "checkbox", "required": true, "options": []string{agreeOption}}
 }
 
+// checkEventPrice covers the admission price: free unless set, whole
+// non-negative rupiah only. The event is left at Rp50.000.
+func checkEventPrice(t *testing.T, server *fiber.App, superToken, eventPath, slug string, event map[string]any) {
+	t.Helper()
+	save := func(price any, wantStatus int, wantPublic float64) {
+		t.Helper()
+		event["price"] = price
+		if status, out := adminCall(t, server, "PATCH", eventPath, superToken, event); status != wantStatus {
+			t.Fatalf("save price %v: %d %v, want %d", price, status, out, wantStatus)
+		}
+		_, out := adminCall(t, server, "GET", "/api/v1/events/"+slug, "", nil)
+		if public, _ := out["data"].(map[string]any); public["price"] != wantPublic {
+			t.Fatalf("public price after saving %v = %v, want %v", price, public["price"], wantPublic)
+		}
+	}
+	if event["price"] != float64(0) {
+		t.Fatalf("price of an event created without one = %v, want 0", event["price"])
+	}
+	save(50_000, 200, 50_000)
+	for _, invalid := range []any{-1, 1.5, "50000", "gratis"} {
+		save(invalid, 400, 50_000)
+	}
+	save(0, 200, 0)
+	save(50_000, 200, 50_000)
+}
+
 // testGenderQuotaRegistration drives a free dauroh with organizer-supplied
 // facts, a mandatory WhatsApp number, required statements and separate
 // Ikhwan/Akhwat quotas: each group closes on its own, also under concurrency.
@@ -41,12 +67,14 @@ func testGenderQuotaRegistration(t *testing.T, application *app.Application, db 
 		"timezone": "Asia/Jakarta", "status": "published", "require_phone": true,
 		"capacity": 5, "enable_area_quota": true, "ikhwan_capacity": 2, "akhwat_capacity": 3,
 		"starts_at": now.Add(48 * time.Hour), "registration_opens_at": now.Add(-time.Hour), "registration_closes_at": now.Add(24 * time.Hour),
-		"description_html": "<p>HTM: GRATIS</p><ol><li>Wajib mengikuti seluruh rangkaian dauroh.</li></ol>",
+		"description_html": "<ol><li>Wajib mengikuti seluruh rangkaian dauroh.</li></ol>",
 	})
 	if status != 201 {
 		t.Fatalf("create event: %d %v", status, out)
 	}
-	eventPath := "/api/v1/events/" + out["data"].(map[string]any)["id"].(string)
+	created := out["data"].(map[string]any)
+	eventPath := "/api/v1/events/" + created["id"].(string)
+	checkEventPrice(t, server, superToken, eventPath, slug, created)
 	if status, out := adminCall(t, server, "PUT", eventPath+"/form-fields", superToken, map[string]any{"fields": []map[string]any{
 		{"field_key": "domisili", "label": "Domisili (kota/kabupaten)", "field_type": "text", "required": true},
 		{"field_key": "usia", "label": "Usia", "field_type": "number", "required": true,
@@ -139,7 +167,7 @@ func testGenderQuotaRegistration(t *testing.T, application *app.Application, db 
 
 	// Exported tickets carry the organizer's Hijri date next to the start time.
 	tickets, _, err := application.Repositories.Event.ActiveTicketsForExport(context.Background(), uuid.MustParse(strings.TrimPrefix(eventPath, "/api/v1/events/")))
-	if err != nil || len(tickets) == 0 || tickets[0].HijriDate != hijri || tickets[0].EndTimeLabel != "Dzuhur" {
-		t.Fatalf("ticket export dates: %v %+v", err, tickets)
+	if err != nil || len(tickets) == 0 || tickets[0].HijriDate != hijri || tickets[0].EndTimeLabel != "Dzuhur" || tickets[0].Price != 50_000 {
+		t.Fatalf("ticket export event facts: %v %+v", err, tickets)
 	}
 }
