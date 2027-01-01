@@ -72,7 +72,7 @@ lint:
 .PHONY: fmt
 fmt:
 	cd $(WEB_DIR) && $(PNPM) format
-	cd $(SERVER_DIR) && gofmt -w .
+	cd $(SERVER_DIR) && "$$(go env GOROOT)/bin/gofmt" -w .
 
 ## audit: run the gofi and vine layer/env audits (needs the ai-coding-skills plugin)
 .PHONY: audit
@@ -99,7 +99,7 @@ check-size:
 .PHONY: check
 check: check-size
 	cd $(WEB_DIR) && $(PNPM) format:check
-	cd $(SERVER_DIR) && gofmt -l . | tee /tmp/eventin-gofmt.out && test ! -s /tmp/eventin-gofmt.out
+	cd $(SERVER_DIR) && "$$(go env GOROOT)/bin/gofmt" -l . | tee /tmp/eventin-gofmt.out && test ! -s /tmp/eventin-gofmt.out
 	$(MAKE) lint
 	$(MAKE) test
 	$(MAKE) audit
