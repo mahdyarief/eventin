@@ -66,7 +66,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
     : null
 
   return (
-    <div className="grid gap-5 px-5 py-5">
+    <div className="grid grid-cols-1 gap-5 px-5 py-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-muted-foreground">
           Zona waktu laporan: <span className="font-medium text-foreground">{event.timezone}</span>

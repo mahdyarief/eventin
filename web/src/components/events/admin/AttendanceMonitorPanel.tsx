@@ -3,6 +3,7 @@ import { AlertTriangle, Pause, Play, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import { LoadingState } from '@/components/block/common/loading-state'
+import { ReportStat } from '@/components/events/admin/ReportStats'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -282,7 +283,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
     : null
 
   return (
-    <div className="grid gap-5 px-5 py-5">
+    <div className="grid grid-cols-1 gap-5 px-5 py-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span
@@ -371,59 +372,38 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
       {monitor && (
         <>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Sedang di lokasi</dt>
-              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
-                {monitor.checked_in.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                check-out: {monitor.checked_out.toLocaleString('id-ID')}
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Pernah hadir</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.ever_checked_in.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                {formatPercent(monitor.attendance_rate)} dari{' '}
-                {monitor.registered.toLocaleString('id-ID')} terdaftar
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Belum hadir</dt>
-              <dd className="mt-1 text-2xl font-semibold text-warning tabular-nums">
-                {monitor.not_checked_in.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">peserta aktif belum scan</p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Terdaftar</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.registered.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                kapasitas {monitor.capacity.toLocaleString('id-ID')}
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Dicadangkan daftar tunggu</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.waitlist_offered.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                tawaran aktif belum kedaluwarsa
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Dapat dipesan</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {monitor.bookable.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                tersisa dari {monitor.capacity.toLocaleString('id-ID')} kursi
-              </p>
-            </div>
+            <ReportStat
+              label="Sedang di lokasi"
+              value={monitor.checked_in.toLocaleString('id-ID')}
+              note={`check-out: ${monitor.checked_out.toLocaleString('id-ID')}`}
+              tone="text-success"
+            />
+            <ReportStat
+              label="Pernah hadir"
+              value={monitor.ever_checked_in.toLocaleString('id-ID')}
+              note={`${formatPercent(monitor.attendance_rate)} dari ${monitor.registered.toLocaleString('id-ID')} terdaftar`}
+            />
+            <ReportStat
+              label="Belum hadir"
+              value={monitor.not_checked_in.toLocaleString('id-ID')}
+              note="peserta aktif belum scan"
+              tone="text-warning"
+            />
+            <ReportStat
+              label="Terdaftar"
+              value={monitor.registered.toLocaleString('id-ID')}
+              note={`kapasitas ${monitor.capacity.toLocaleString('id-ID')}`}
+            />
+            <ReportStat
+              label="Dicadangkan daftar tunggu"
+              value={monitor.waitlist_offered.toLocaleString('id-ID')}
+              note="tawaran aktif belum kedaluwarsa"
+            />
+            <ReportStat
+              label="Dapat dipesan"
+              value={monitor.bookable.toLocaleString('id-ID')}
+              note={`tersisa dari ${monitor.capacity.toLocaleString('id-ID')} kursi`}
+            />
           </dl>
 
           <p className="text-xs text-muted-foreground">
