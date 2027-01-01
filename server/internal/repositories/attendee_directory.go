@@ -160,7 +160,7 @@ func (r *EventRepository) AttendeeDirectory(ctx context.Context, user uuid.UUID,
 func (r *EventRepository) AttendeeHistory(ctx context.Context, user uuid.UUID, allEvents bool, email string) (models.DirectoryAttendeeDetail, error) {
 	normEmail := strings.ToLower(strings.TrimSpace(email))
 	const query = `
-		SELECT r.id, e.id, e.slug, e.title, e.starts_at, e.timezone,
+		SELECT r.id, e.id, e.slug, e.title, e.starts_at, e.timezone, e.hijri_date,
 		       r.name, r.phone, r.created_at,
 		       c.checked_at, coalesce(c.gate, ''), t.revoked_at
 		FROM registrations r
@@ -191,6 +191,7 @@ func (r *EventRepository) AttendeeHistory(ctx context.Context, user uuid.UUID, a
 			&reg.EventTitle,
 			&reg.StartsAt,
 			&reg.Timezone,
+			&reg.HijriDate,
 			&reg.Name,
 			&reg.Phone,
 			&reg.CreatedAt,

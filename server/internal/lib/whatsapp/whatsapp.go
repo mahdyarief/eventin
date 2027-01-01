@@ -39,7 +39,7 @@ type Placeholder struct {
 var SupportedPlaceholders = []Placeholder{
 	{Key: "name", Label: "Nama", Description: "Nama peserta", Example: "Ahmad Fauzi"},
 	{Key: "event", Label: "Acara", Description: "Judul acara", Example: "Kajian Fiqih Muamalah"},
-	{Key: "time", Label: "Waktu", Description: "Tanggal & jam acara", Example: "Sabtu, 27 Des 2026 pukul 09.00 WIB"},
+	{Key: "time", Label: "Waktu", Description: "Tanggal & jam acara", Example: "Ahad, 27 Desember 2026 / 18 Rajab 1448 H · 09.00 WIB"},
 	{Key: "location", Label: "Lokasi", Description: "Tempat pelaksanaan", Example: "Masjid Al-Ikhlas, Aula Utama"},
 	{Key: "session", Label: "Sesi", Description: "Nama sesi (bila ada)", Example: "Sesi Pagi"},
 	{Key: "gate", Label: "Gerbang", Description: "Gerbang masuk (bila ada)", Example: "Gerbang A (Ikhwan)"},

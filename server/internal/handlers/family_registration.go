@@ -125,6 +125,9 @@ func (h *EventHandler) RegisterFamily(c fiber.Ctx) error {
 	if !event.AllowFamilyRegistration {
 		return apperr.New(apperr.KindConflict, "Pendaftaran keluarga tidak diaktifkan untuk acara ini.")
 	}
+	if err = checkRequiredPhone(event, req.Phone); err != nil {
+		return err
+	}
 	req.Answers, err = ValidateAnswers(event.FormFields, req.Answers)
 	if err != nil {
 		return err

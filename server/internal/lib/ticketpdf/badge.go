@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	qrcode "github.com/skip2/go-qrcode"
+
+	"eventin/internal/lib/eventdate"
 )
 
 const (
@@ -106,9 +108,9 @@ func drawBadge(buf *bytes.Buffer, t TicketData, x, y float64) error {
 		writeCenteredInBox(buf, "F2", 10.5, 0.14, 0.24, 0.22, x, badgeWidth, curY, line)
 		curY -= 13
 	}
-	if timeLabel := FormatEventTime(t.StartsAt, t.Timezone); timeLabel != "" {
-		writeCenteredInBox(buf, "F1", 7.0, 0.42, 0.50, 0.48, x, badgeWidth, curY-1, truncateText(timeLabel, 38))
-		curY -= 11
+	for _, line := range wrapText(eventdate.Format(t.StartsAt, t.Timezone, t.HijriDate, ""), 44) {
+		writeCenteredInBox(buf, "F1", 7.0, 0.42, 0.50, 0.48, x, badgeWidth, curY-1, line)
+		curY -= 9
 	}
 
 	// Thin divider above attendee name.

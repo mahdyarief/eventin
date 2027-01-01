@@ -121,6 +121,7 @@ function DynamicFieldItem({
                   <Checkbox
                     id={optionId}
                     checked={checked}
+                    required={field.required && arrayVal.length === 0}
                     onCheckedChange={(nextChecked) => {
                       const next =
                         nextChecked === true

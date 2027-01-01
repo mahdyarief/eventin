@@ -1,17 +1,7 @@
 import { IconClock, IconMapPin, IconMicrophone } from '@tabler/icons-react'
 
 import type { EventSession } from '@/lib/api/models/admin-event'
-import { formatHijriDate } from '@/lib/hijri-date'
-
-function formatDateKey(iso: string, timezone: string): string {
-  return new Intl.DateTimeFormat('id-ID', {
-    timeZone: timezone,
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(iso))
-}
+import { formatGregorianDate, sessionHijriDate, type EventSchedule } from '@/lib/event-date'
 
 function formatClock(iso: string, timezone: string): string {
   return new Intl.DateTimeFormat('id-ID', {
@@ -31,16 +21,19 @@ function formatZone(iso: string, timezone: string): string {
 
 export function EventRundown({
   sessions,
-  timezone,
+  event,
 }: {
   sessions?: EventSession[]
-  timezone: string
+  event: EventSchedule
 }) {
   if (!sessions || sessions.length === 0) return null
 
-  const uniqueDates = new Set(sessions.map((session) => formatDateKey(session.starts_at, timezone)))
+  const { timezone } = event
+  const uniqueDates = new Set(
+    sessions.map((session) => formatGregorianDate(session.starts_at, timezone)),
+  )
   const showDate = uniqueDates.size > 1
-  const firstHijriDate = formatHijriDate(sessions[0].starts_at, timezone)
+  const firstHijriDate = sessionHijriDate(sessions[0].starts_at, event)
 
   return (
     <section aria-labelledby="rundown-heading" className="mt-8 sm:px-2">
@@ -49,13 +42,13 @@ export function EventRundown({
       </h2>
       {!showDate && firstHijriDate && (
         <p className="mt-1 text-sm text-[#526c66]">
-          {formatDateKey(sessions[0].starts_at, timezone)} · {firstHijriDate}
+          {formatGregorianDate(sessions[0].starts_at, timezone)} · {firstHijriDate}
         </p>
       )}
       <ol className="mt-4 grid gap-3">
         {sessions.map((session, index) => {
           const timeRange = `${formatClock(session.starts_at, timezone)}–${formatClock(session.ends_at, timezone)} ${formatZone(session.starts_at, timezone)}`
-          const sessionHijri = showDate ? formatHijriDate(session.starts_at, timezone) : ''
+          const sessionHijri = showDate ? sessionHijriDate(session.starts_at, event) : ''
           return (
             <li
               key={session.id}
@@ -73,7 +66,7 @@ export function EventRundown({
                   <span>{timeRange}</span>
                   {showDate && (
                     <span className="font-normal text-[#526c66]">
-                      · {formatDateKey(session.starts_at, timezone)}
+                      · {formatGregorianDate(session.starts_at, timezone)}
                       {sessionHijri && ` (${sessionHijri})`}
                     </span>
                   )}

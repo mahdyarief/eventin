@@ -8,6 +8,8 @@ interface EventCompactSettingsProps {
   isSeries?: boolean
   requireApproval: boolean
   allowReentry: boolean
+  requirePhone: boolean
+  onRequirePhoneChange: (checked: boolean) => void
   onAllowFamilyChange: (checked: boolean) => void
   onMaxTicketsChange: (value: string) => void
   onIsPrivateChange: (checked: boolean) => void
@@ -23,6 +25,8 @@ export function EventCompactSettings({
   isSeries = false,
   requireApproval,
   allowReentry,
+  requirePhone,
+  onRequirePhoneChange,
   onAllowFamilyChange,
   onMaxTicketsChange,
   onIsPrivateChange,
@@ -117,6 +121,21 @@ export function EventCompactSettings({
           </label>
           <p className="text-xs text-muted-foreground">
             Peserta check-out dapat check-in ulang dengan tiket sama.
+          </p>
+        </div>
+      </div>
+      <div className="flex items-start gap-2.5">
+        <Checkbox
+          id="event-require-phone"
+          checked={requirePhone}
+          onCheckedChange={(checked) => onRequirePhoneChange(checked === true)}
+        />
+        <div className="grid gap-0.5">
+          <label htmlFor="event-require-phone" className="cursor-pointer font-medium">
+            Wajibkan nomor WhatsApp
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Pendaftar harus mengisi nomor WhatsApp yang valid.
           </p>
         </div>
       </div>

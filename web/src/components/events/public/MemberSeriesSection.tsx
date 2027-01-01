@@ -15,14 +15,10 @@ import {
 } from '@/components/ui/select'
 import type { MemberSeriesSummary } from '@/lib/api/models/portal-series'
 import { portalSeriesQueries } from '@/lib/api/queries/portal-series'
+import { formatEventSchedule } from '@/lib/event-date'
 
 import { MemberSeriesDetail } from './MemberSeriesDetail'
-import {
-  certificateStateLabel,
-  formatMeetingDate,
-  formatProgressSummary,
-  httpStatusOf,
-} from './series-helpers'
+import { certificateStateLabel, formatProgressSummary, httpStatusOf } from './series-helpers'
 
 interface MemberSeriesSectionProps {
   userId: string
@@ -178,12 +174,7 @@ function SeriesSummaryCard({
             <IconCalendarEvent size={15} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               Berikutnya: P{activePerson.next_meeting.position} · {activePerson.next_meeting.title}{' '}
-              (
-              {formatMeetingDate(
-                activePerson.next_meeting.starts_at,
-                activePerson.next_meeting.timezone,
-              )}
-              )
+              ({formatEventSchedule(activePerson.next_meeting)})
             </span>
           </p>
         )}

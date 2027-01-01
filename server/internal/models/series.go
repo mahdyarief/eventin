@@ -66,6 +66,7 @@ type EventSeriesItem struct {
 	Title       string     `json:"title"`
 	StartsAt    time.Time  `json:"starts_at"`
 	Timezone    string     `json:"timezone"`
+	HijriDate   string     `json:"hijri_date"`
 	Status      string     `json:"status"`
 }
 

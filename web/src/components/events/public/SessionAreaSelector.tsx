@@ -16,6 +16,8 @@ interface SessionAreaSelectorProps {
   area: '' | 'ikhwan' | 'akhwat'
   onSessionChange: (sessionId: string) => void
   onAreaChange: (area: '' | 'ikhwan' | 'akhwat') => void
+  /** The waitlist is for full groups, so they stay selectable there. */
+  allowFull?: boolean
 }
 
 function sessionQuotaLabel(session: EventSession): string {
@@ -45,6 +47,7 @@ export function SessionAreaSelector({
   area,
   onSessionChange,
   onAreaChange,
+  allowFull = false,
 }: SessionAreaSelectorProps) {
   const sessions = event.sessions ?? []
   const hasSessionQuotaOrChoice = sessions.length > 0
@@ -79,7 +82,7 @@ export function SessionAreaSelector({
                 const full =
                   session.capacity != null && session.capacity - (session.registered ?? 0) <= 0
                 return (
-                  <SelectItem key={session.id} value={session.id} disabled={full}>
+                  <SelectItem key={session.id} value={session.id} disabled={full && !allowFull}>
                     {session.title}
                     {session.gate ? ` · ${session.gate}` : ''}
                     {sessionQuotaLabel(session)}
@@ -94,7 +97,7 @@ export function SessionAreaSelector({
       {showArea && (
         <fieldset className="space-y-2">
           <legend className="text-sm font-bold">
-            Area peserta <span className="text-[#982e10]">*</span>
+            Jenis kelamin <span className="text-[#982e10]">*</span>
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {(
@@ -114,6 +117,7 @@ export function SessionAreaSelector({
               ] as const
             ).map((opt) => {
               const selected = area === opt.value
+              const disabled = opt.info.full && !allowFull
               return (
                 <label
                   key={opt.value}
@@ -121,7 +125,7 @@ export function SessionAreaSelector({
                     selected
                       ? 'border-[#086451] bg-[#edf6f3] text-[#083c33]'
                       : 'border-[#c8d6d1] bg-white text-[#215247]'
-                  } ${opt.info.full ? 'cursor-not-allowed opacity-55' : ''}`}
+                  } ${disabled ? 'cursor-not-allowed opacity-55' : ''}`}
                 >
                   <span className="flex items-center gap-2 font-bold">
                     <input
@@ -129,7 +133,7 @@ export function SessionAreaSelector({
                       name="registration-area"
                       value={opt.value}
                       required
-                      disabled={opt.info.full}
+                      disabled={disabled}
                       checked={selected}
                       onChange={() => onAreaChange(opt.value)}
                       className="accent-[#086451]"

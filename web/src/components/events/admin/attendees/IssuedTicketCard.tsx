@@ -4,7 +4,8 @@ import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { Button } from '@/components/ui/button'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { IssuedTicket } from '@/lib/api/models/attendee'
-import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
+import { buildTicketShareUrl } from '@/lib/whatsapp'
+import { formatEventSchedule } from '@/lib/event-date'
 
 interface IssuedTicketCardProps {
   ticket: IssuedTicket
@@ -63,7 +64,7 @@ export function IssuedTicketCard({
               data={{
                 name: ticket.name,
                 event: event.title,
-                time: buildEventTimeLabel(event.starts_at, event.timezone),
+                time: formatEventSchedule(event),
                 location: event.location,
                 gate: event.gate,
                 code: ticket.code,

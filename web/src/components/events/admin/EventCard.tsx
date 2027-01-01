@@ -4,7 +4,6 @@ import { CalendarDays, MapPin, ScanLine, Settings2, Utensils } from 'lucide-reac
 import {
   EVENT_STATUS_LABELS,
   eventStatusBadgeProps,
-  formatEventDate,
   getEventDerivedState,
 } from '@/components/events/admin/event-display'
 import { formatConversionRate } from '@/components/events/admin/event-metrics'
@@ -13,7 +12,7 @@ import type { LifecycleAction } from '@/components/events/admin/EventLifecycleDi
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
-import { formatHijriDate } from '@/lib/hijri-date'
+import { formatEventSchedule } from '@/lib/event-date'
 
 export function EventCard({
   event,
@@ -25,8 +24,6 @@ export function EventCard({
   onLifecycle: (action: LifecycleAction) => void
 }) {
   const state = getEventDerivedState(event)
-  const eventDate = formatEventDate(event.starts_at, event.timezone)
-  const hijriDate = formatHijriDate(event.starts_at, event.timezone)
   const statusBadge = eventStatusBadgeProps(event.status)
 
   return (
@@ -81,10 +78,7 @@ export function EventCard({
           <div className="grid gap-1 text-xs text-muted-foreground">
             <p className="flex items-start gap-1.5">
               <CalendarDays className="mt-0.5 size-3.5 shrink-0" />
-              <span>
-                {eventDate}
-                {hijriDate && <span className="text-muted-foreground/80"> · {hijriDate}</span>}
-              </span>
+              <span>{formatEventSchedule(event)}</span>
             </p>
             <p className="flex items-start gap-1.5 wrap-anywhere">
               <MapPin className="mt-0.5 size-3.5 shrink-0" />

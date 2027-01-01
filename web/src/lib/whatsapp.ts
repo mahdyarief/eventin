@@ -21,7 +21,7 @@ export const WHATSAPP_PLACEHOLDERS: WhatsAppPlaceholder[] = [
     key: 'time',
     label: 'Waktu',
     description: 'Tanggal & jam acara',
-    example: 'Sabtu, 27 Des 2026 pukul 09.00 WIB',
+    example: 'Ahad, 27 Desember 2026 / 18 Rajab 1448 H · 09.00 WIB',
   },
   {
     key: 'location',
@@ -102,16 +102,6 @@ export function buildWhatsAppShareUrl(phone: string | undefined | null, message:
   const encoded = encodeURIComponent(message)
   if (!normalized) return `https://wa.me/?text=${encoded}`
   return `https://wa.me/${normalized}?text=${encoded}`
-}
-
-export function buildEventTimeLabel(startsAt: string, timezone: string): string {
-  const date = new Date(startsAt)
-  if (Number.isNaN(date.getTime())) return startsAt
-  return `${date.toLocaleString('id-ID', {
-    timeZone: timezone,
-    dateStyle: 'full',
-    timeStyle: 'short',
-  })} (${timezone})`
 }
 
 export function buildTicketShareUrl(slug: string, token?: string, code?: string): string {

@@ -29,6 +29,7 @@ import { EventCompactSettings } from './EventCompactSettings'
 import { EventConsumptionSettings } from './EventConsumptionSettings'
 import { EventCustomizationFields } from './EventCustomizationFields'
 import { LocationDirectoryPicker, SpeakerDirectoryPicker } from './EventDirectoryPickers'
+import { EventInfoFields } from './EventInfoFields'
 import { EventScheduleFields } from './EventScheduleFields'
 import { RichTextEditor } from './RichTextEditor'
 
@@ -212,6 +213,13 @@ export default function EventForm({ event, draft, onSnapshotChange, onSaved }: E
             </div>
           </div>
 
+          <EventInfoFields
+            subtitle={extras.subtitle}
+            organizerName={extras.organizerName}
+            onSubtitleChange={set('subtitle')}
+            onOrganizerNameChange={set('organizerName')}
+          />
+
           <RichTextEditor value={extras.descriptionHtml} onChange={set('descriptionHtml')} />
 
           <EventScheduleFields
@@ -221,6 +229,10 @@ export default function EventForm({ event, draft, onSnapshotChange, onSaved }: E
             startsAtField={form.field('starts_at')}
             opensAtField={form.field('registration_opens_at')}
             closesAtField={form.field('registration_closes_at')}
+            hijriDate={extras.hijriDate}
+            endTimeLabel={extras.endTimeLabel}
+            onHijriDateChange={set('hijriDate')}
+            onEndTimeLabelChange={set('endTimeLabel')}
           />
 
           <EventConsumptionSettings
@@ -348,6 +360,8 @@ export default function EventForm({ event, draft, onSnapshotChange, onSaved }: E
             isSeries={extras.isSeries}
             requireApproval={extras.requireApproval}
             allowReentry={extras.allowReentry}
+            requirePhone={extras.requirePhone}
+            onRequirePhoneChange={set('requirePhone')}
             onAllowFamilyChange={set('allowFamily')}
             onMaxTicketsChange={set('maxTicketsPerContact')}
             onIsPrivateChange={set('isPrivate')}

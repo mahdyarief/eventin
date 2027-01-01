@@ -19,6 +19,7 @@ import (
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/emailqueue"
 	"eventin/internal/lib/emailtpl"
+	"eventin/internal/lib/eventdate"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -85,15 +86,8 @@ func (h *EventHandler) organizerData(ctx context.Context) emailtpl.TemplateData 
 	}
 }
 
-func formatEventTime(startsAt time.Time, timezone string) string {
-	if startsAt.IsZero() {
-		return ""
-	}
-	loc, err := time.LoadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	return startsAt.In(loc).Format("02 Jan 2006 15:04 MST")
+func eventSchedule(e models.Event) string {
+	return eventdate.Format(e.StartsAt, e.Timezone, e.HijriDate, e.EndTimeLabel)
 }
 
 func (h *EventHandler) enqueueEmailJob(ctx context.Context, eventID uuid.UUID, kind, recipient, subject string, payload emailqueue.JobPayload) error {
@@ -123,7 +117,7 @@ func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
 	data := h.organizerData(ctx)
 	data.Name = ticket.Name
 	data.Event = ticket.Event.Title
-	data.Time = formatEventTime(ticket.Event.StartsAt, ticket.Event.Timezone)
+	data.Time = eventSchedule(ticket.Event)
 	data.Location = ticket.Event.Location
 	data.Session = ticket.SessionTitle
 	data.Area = formatTicketArea(ticket.Area)
@@ -166,7 +160,7 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 	}
 	data := h.organizerData(ctx)
 	data.Event = batch.Event.Title
-	data.Time = formatEventTime(batch.Event.StartsAt, batch.Event.Timezone)
+	data.Time = eventSchedule(batch.Event)
 	data.Location = batch.Event.Location
 	data.Session = first.SessionTitle
 	data.Area = formatTicketArea(first.Area)
@@ -174,8 +168,8 @@ func (h *EventHandler) sendFamilyTickets(email string, batch models.FamilyTicket
 
 	var textBuf strings.Builder
 	var htmlBuf strings.Builder
-	fmt.Fprintf(&textBuf, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil.\n\nSetiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location)
-	fmt.Fprintf(&htmlBuf, "<p>Assalamu’alaikum,</p><p>Pendaftaran keluarga (<strong>%d tiket</strong>) untuk <strong>%s</strong> di %s berhasil.</p><ol>", len(batch.Tickets), html.EscapeString(batch.Event.Title), html.EscapeString(batch.Event.Location))
+	fmt.Fprintf(&textBuf, "Assalamu’alaikum,\n\nPendaftaran keluarga (%d tiket) untuk %s di %s berhasil.\nWaktu: %s\n\nSetiap anggota memiliki QR dan kode masuk terpisah:\n", len(batch.Tickets), batch.Event.Title, batch.Event.Location, data.Time)
+	fmt.Fprintf(&htmlBuf, "<p>Assalamu’alaikum,</p><p>Pendaftaran keluarga (<strong>%d tiket</strong>) untuk <strong>%s</strong> di %s berhasil.</p><p>Waktu: %s</p><ol>", len(batch.Tickets), html.EscapeString(batch.Event.Title), html.EscapeString(batch.Event.Location), html.EscapeString(data.Time))
 
 	attachments := make([]emailqueue.TicketAttachmentSpec, 0, len(batch.Tickets))
 	for i, ticket := range batch.Tickets {

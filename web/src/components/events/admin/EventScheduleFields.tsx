@@ -21,6 +21,10 @@ interface EventScheduleFieldsProps {
   startsAtField: TextFieldProps
   opensAtField: TextFieldProps
   closesAtField: TextFieldProps
+  hijriDate: string
+  endTimeLabel: string
+  onHijriDateChange: (value: string) => void
+  onEndTimeLabelChange: (value: string) => void
 }
 
 export function EventScheduleFields({
@@ -30,6 +34,10 @@ export function EventScheduleFields({
   startsAtField,
   opensAtField,
   closesAtField,
+  hijriDate,
+  endTimeLabel,
+  onHijriDateChange,
+  onEndTimeLabelChange,
 }: EventScheduleFieldsProps) {
   return (
     <fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 border-y py-5 @lg:grid-cols-2">
@@ -49,8 +57,32 @@ export function EventScheduleFields({
         </Select>
       </label>
       <label>
-        Acara dimulai
+        Acara dimulai (tanggal Masehi)
         <Input required type="datetime-local" {...startsAtField} />
+      </label>
+      <label>
+        Tanggal Hijriah (opsional)
+        <Input
+          maxLength={250}
+          value={hijriDate}
+          onChange={(e) => onHijriDateChange(e.target.value)}
+          placeholder="Contoh: 30 Rajab 1447 H"
+        />
+        <span className="text-xs font-normal text-muted-foreground">
+          Ditampilkan persis seperti tertulis. Kosongkan untuk tanggal Hijriah otomatis.
+        </span>
+      </label>
+      <label>
+        Waktu selesai (opsional)
+        <Input
+          maxLength={250}
+          value={endTimeLabel}
+          onChange={(e) => onEndTimeLabelChange(e.target.value)}
+          placeholder="Contoh: Dzuhur atau 11.30 WIB"
+        />
+        <span className="text-xs font-normal text-muted-foreground">
+          Teks bebas, tampil setelah jam mulai.
+        </span>
       </label>
       <label>
         Pendaftaran dibuka

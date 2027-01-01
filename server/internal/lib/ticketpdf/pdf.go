@@ -30,12 +30,14 @@ type TicketData struct {
 	OrganizerContact string
 	ThemeColor       string
 
-	EventTitle string
-	EventSlug  string
-	Speaker    string
-	StartsAt   time.Time
-	Timezone   string
-	Location   string
+	EventTitle   string
+	EventSlug    string
+	Speaker      string
+	StartsAt     time.Time
+	HijriDate    string
+	EndTimeLabel string
+	Timezone     string
+	Location     string
 
 	AttendeeName string
 	SessionTitle string
@@ -115,7 +117,7 @@ func buildTicketPageStream(t TicketData) ([]byte, error) {
 	y -= 26
 
 	// Event & ticket metadata rows.
-	y = drawField(&buf, cardLeft+24, y, "WAKTU & ZONA WAKTU", FormatEventTime(t.StartsAt, t.Timezone), 58)
+	y = drawField(&buf, cardLeft+24, y, "WAKTU & ZONA WAKTU", formatEventTime(t), 58)
 	y = drawField(&buf, cardLeft+24, y, "LOKASI", t.Location, 58)
 
 	// Two-column layout for attendee & session/area/gate.
@@ -144,7 +146,9 @@ func buildTicketPageStream(t TicketData) ([]byte, error) {
 	fmt.Fprintf(&buf, "0.72 0.79 0.76 RG 1 w [4 4] 0 d %.2f %.2f m %.2f %.2f l S [] 0 d\n", cardLeft+16, qrDividerY, cardRight-16, qrDividerY)
 
 	// Centered vector QR code (crisp at any zoom/print DPI).
-	qrSize := 196.0
+	// Long event details push the divider down; the QR shrinks by the same
+	// amount so the manual code never runs into the footer.
+	qrSize := 196.0 - (cardBottom + 318 - qrDividerY)
 	qrX := (pageWidth - qrSize) / 2
 	qrY := qrDividerY - 22 - qrSize
 	drawVectorQR(&buf, qr.Bitmap(), qrX, qrY, qrSize)

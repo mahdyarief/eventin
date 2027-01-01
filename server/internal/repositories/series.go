@@ -51,7 +51,7 @@ func scanEventSeriesItem(row rowScanner) (models.EventSeriesItem, error) {
 	var item models.EventSeriesItem
 	err := row.Scan(
 		&item.SeriesID, &item.EventID, &item.Position, &item.CompletedAt,
-		&item.Slug, &item.Title, &item.StartsAt, &item.Timezone, &item.Status,
+		&item.Slug, &item.Title, &item.StartsAt, &item.Timezone, &item.HijriDate, &item.Status,
 	)
 	return item, err
 }
@@ -117,7 +117,7 @@ func (r *EventSeriesRepository) Get(ctx context.Context, id uuid.UUID) (models.E
 func (r *EventSeriesRepository) ListEvents(ctx context.Context, seriesID uuid.UUID) ([]models.EventSeriesItem, error) {
 	rows, err := r.queryContext(ctx, `
 		SELECT i.series_id, i.event_id, i.position, i.completed_at,
-		       e.slug, e.title, e.starts_at, e.timezone, e.status
+		       e.slug, e.title, e.starts_at, e.timezone, e.hijri_date, e.status
 		FROM event_series_items i
 		JOIN events e ON e.id = i.event_id
 		WHERE i.series_id = $1

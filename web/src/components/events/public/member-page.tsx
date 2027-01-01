@@ -7,8 +7,8 @@ import { Button } from '@/components/ui/button'
 import { memberQueries, type MemberTicket } from '@/lib/api/queries/member'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { signOut } from '@/lib/auth/email-auth'
+import { formatEventSchedule } from '@/lib/event-date'
 
-import { schedule } from './event-time'
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { MemberSeriesSection } from './MemberSeriesSection'
 import { PublicShell } from './public-shell'
@@ -212,7 +212,7 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
   return (
     <li className="min-w-0 space-y-4 rounded-2xl border border-[#dbe5df] bg-white p-5 wrap-anywhere sm:p-7">
       <div>
-        <p className="text-sm font-bold text-[#086451]">{schedule(event)}</p>
+        <p className="text-sm font-bold text-[#086451]">{formatEventSchedule(event)}</p>
         <h3 className="mt-2 text-xl font-extrabold tracking-tight">
           <Link to="/e/$slug" params={{ slug: event.slug }} className="hover:underline">
             {event.title}

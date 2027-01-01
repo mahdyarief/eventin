@@ -23,11 +23,11 @@ import type {
   PortalSeriesMaterial,
 } from '@/lib/api/models/portal-series'
 import { portalSeriesQueries } from '@/lib/api/queries/portal-series'
+import { formatEventSchedule } from '@/lib/event-date'
 
 import {
   attendanceStatusLabel,
   certificateStateLabel,
-  formatMeetingDate,
   formatProgressSummary,
   formatShortDateTime,
   policyLabel,
@@ -354,7 +354,7 @@ export function MemberSeriesDetail({
                       )}
                     </h4>
                     <p className="text-xs text-[#526c66]">
-                      {formatMeetingDate(meeting.starts_at, meeting.timezone)}
+                      {formatEventSchedule(meeting)}
                       {meeting.location ? ` · ${meeting.location}` : ''}
                     </p>
                   </div>

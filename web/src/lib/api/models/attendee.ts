@@ -131,6 +131,7 @@ export interface DirectoryRegistration {
   event_title: string
   starts_at: string
   timezone: string
+  hijri_date?: string
   name: string
   phone: string
   created_at: string

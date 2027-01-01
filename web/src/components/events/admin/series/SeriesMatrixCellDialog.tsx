@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { SeriesMatrixCell, SeriesMatrixColumn, SeriesMatrixRow } from '@/lib/api/models/series'
+import { formatEventSchedule } from '@/lib/event-date'
 
 import { formatSeriesDate, MATRIX_STATUS_META } from './series-display'
 
@@ -54,9 +55,7 @@ export function SeriesMatrixCellDialog({ selected, onClose }: SeriesMatrixCellDi
 
           <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
             <span className="text-muted-foreground">Jadwal</span>
-            <span className="text-right tabular-nums">
-              {formatSeriesDate(column.starts_at, column.timezone)}
-            </span>
+            <span className="text-right tabular-nums">{formatEventSchedule(column)}</span>
           </div>
 
           {cell.registration_state ? (

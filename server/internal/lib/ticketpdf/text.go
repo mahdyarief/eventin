@@ -3,8 +3,9 @@ package ticketpdf
 import (
 	"fmt"
 	"strings"
-	"time"
 	"unicode"
+
+	"eventin/internal/lib/eventdate"
 )
 
 // RGB holds normalized 0..1 PDF color components.
@@ -104,21 +105,13 @@ func wrapText(input string, maxChars int) []string {
 	return lines
 }
 
-// FormatEventTime formats event start time with timezone abbreviation and IANA name.
-func FormatEventTime(startsAt time.Time, timezone string) string {
-	if startsAt.IsZero() {
+// formatEventTime formats the event schedule followed by its IANA timezone name.
+func formatEventTime(t TicketData) string {
+	label := eventdate.Format(t.StartsAt, t.Timezone, t.HijriDate, t.EndTimeLabel)
+	if label == "" {
 		return ""
 	}
-	tz := strings.TrimSpace(timezone)
-	if tz == "" {
-		tz = "UTC"
-	}
-	loc, err := time.LoadLocation(tz)
-	if err != nil {
-		loc = time.UTC
-		tz = "UTC"
-	}
-	return fmt.Sprintf("%s (%s)", startsAt.In(loc).Format("02 Jan 2006 15:04 MST"), tz)
+	return fmt.Sprintf("%s (%s)", label, firstNonEmpty(t.Timezone, "UTC"))
 }
 
 // FormatArea returns a human-readable label for ikhwan/akhwat areas.

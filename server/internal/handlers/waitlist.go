@@ -80,6 +80,9 @@ func (h *EventHandler) JoinWaitlist(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if err = checkRequiredPhone(event, req.Phone); err != nil {
+		return err
+	}
 	req.Answers, err = ValidateAnswers(event.FormFields, req.Answers)
 	if err != nil {
 		return err

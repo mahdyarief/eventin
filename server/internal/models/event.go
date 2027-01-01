@@ -66,6 +66,11 @@ type Event struct {
 	ID                           uuid.UUID          `json:"id"`
 	Slug                         string             `json:"slug"`
 	Title                        string             `json:"title"`
+	Subtitle                     string             `json:"subtitle"`
+	OrganizerName                string             `json:"organizer_name"`
+	HijriDate                    string             `json:"hijri_date"`     // verbatim from the organizer; never recomputed
+	EndTimeLabel                 string             `json:"end_time_label"` // free text, e.g. "Dzuhur"
+	RequirePhone                 bool               `json:"require_phone"`
 	Speaker                      string             `json:"speaker"`
 	SpeakerID                    *uuid.UUID         `json:"speaker_id,omitempty"`
 	Location                     string             `json:"location"`
@@ -255,6 +260,7 @@ type DirectoryRegistration struct {
 	EventTitle string     `json:"event_title"`
 	StartsAt   time.Time  `json:"starts_at"`
 	Timezone   string     `json:"timezone"`
+	HijriDate  string     `json:"hijri_date"`
 	Name       string     `json:"name"`
 	Phone      string     `json:"phone"`
 	CreatedAt  time.Time  `json:"created_at"`

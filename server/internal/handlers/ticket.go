@@ -57,6 +57,9 @@ func (h *EventHandler) Register(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if err = checkRequiredPhone(event, guest.Phone); err != nil {
+		return err
+	}
 	guest.Answers, err = ValidateAnswers(event.FormFields, guest.Answers)
 	if err != nil {
 		return err

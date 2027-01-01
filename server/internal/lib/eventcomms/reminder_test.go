@@ -142,13 +142,14 @@ func TestIdempotencyKeysUniqueAndDeterministic(t *testing.T) {
 func TestBuildReminderAndAnnouncementEmails(t *testing.T) {
 	wib, _ := time.LoadLocation("Asia/Jakarta")
 	event := EventSummary{
-		ID:       uuid.New(),
-		Slug:     "kajian-ahad",
-		Title:    "Kajian Ahad <Pagi>",
-		Location: "Masjid Al-Ikhlas",
-		Gate:     "Gerbang Utama",
-		StartsAt: time.Date(2026, 12, 30, 9, 0, 0, 0, wib).UTC(),
-		Timezone: "Asia/Jakarta",
+		ID:        uuid.New(),
+		Slug:      "kajian-ahad",
+		Title:     "Kajian Ahad <Pagi>",
+		Location:  "Masjid Al-Ikhlas",
+		Gate:      "Gerbang Utama",
+		StartsAt:  time.Date(2026, 12, 30, 9, 0, 0, 0, wib).UTC(),
+		Timezone:  "Asia/Jakarta",
+		HijriDate: "20 Rajab 1448 H",
 	}
 	attendee := AttendeeSummary{
 		RegistrationID: uuid.New(),
@@ -166,7 +167,7 @@ func TestBuildReminderAndAnnouncementEmails(t *testing.T) {
 	if strings.Contains(rem.HTML, "<script>") {
 		t.Errorf("reminder HTML must escape attendee name")
 	}
-	if !strings.Contains(rem.HTML, "30 Dec 2026 09:00 WIB") {
+	if !strings.Contains(rem.HTML, "Rabu, 30 Desember 2026 / 20 Rajab 1448 H · 09.00 WIB") {
 		t.Errorf("reminder HTML should include formatted event time in WIB, got: %s", rem.HTML)
 	}
 

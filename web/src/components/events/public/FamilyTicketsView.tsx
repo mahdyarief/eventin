@@ -20,12 +20,12 @@ import {
 } from '@/lib/api/queries/public-events'
 import { resolveThemeColor } from '@/lib/event-customization'
 import {
-  buildEventTimeLabel,
   buildTicketShareUrl,
   buildWhatsAppShareUrl,
   DEFAULT_WHATSAPP_TEMPLATE,
   renderWhatsAppTemplate,
 } from '@/lib/whatsapp'
+import { formatEventSchedule } from '@/lib/event-date'
 
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
@@ -74,7 +74,7 @@ function FamilyTicketCard({
     {
       name: ticket.name,
       event: ticket.event.title,
-      time: buildEventTimeLabel(ticket.event.starts_at, ticket.event.timezone),
+      time: formatEventSchedule(ticket.event),
       location: ticket.event.location,
       session: ticket.session_title,
       gate: ticket.gate || ticket.event.gate,

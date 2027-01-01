@@ -1,4 +1,4 @@
--- Data prototipe sintetis lengkap (NON-PRODUKSI) untuk Eventin (skema migrasi 000001-000030).
+-- Data prototipe sintetis lengkap (NON-PRODUKSI) untuk Eventin (skema migrasi 000001-000036).
 -- Seluruh nama, email (.example), nomor WhatsApp (0800-0000-*), kode undangan,
 -- token QR, dan tautan eksternal bersifat fiktif. JANGAN jalankan di database produksi.
 --
@@ -16,5 +16,6 @@ BEGIN;
 \ir seed-prototype/04-registrations.sql
 \ir seed-prototype/05-checkins.sql
 \ir seed-prototype/06-operations.sql
+\ir seed-prototype/07-dauroh-ramadan.sql
 
 COMMIT;
