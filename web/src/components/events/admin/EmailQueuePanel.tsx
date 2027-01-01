@@ -71,11 +71,11 @@ export function EmailQueuePanel({ eventId }: { eventId?: string }) {
         <EmptyState framed title="Belum ada antrean pengiriman email" />
       )}
       {query.data && query.data.length > 0 && (
-        <div className="grid gap-2">
+        <div className="divide-y">
           {query.data.map((job) => (
             <article
               key={job.id}
-              className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3.5 text-sm"
+              className="flex flex-wrap items-start justify-between gap-3 py-3.5 text-sm"
             >
               <div className="grid min-w-0 gap-1">
                 <div className="flex flex-wrap items-center gap-2">

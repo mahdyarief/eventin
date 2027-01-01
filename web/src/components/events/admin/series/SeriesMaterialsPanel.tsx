@@ -285,14 +285,14 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                     }
                   />
                 ) : (
-                  <div className="space-y-2">
+                  <div className="divide-y">
                     {group.filteredItems.map((item) => {
                       const policy = item.access_policy ?? 'attended'
                       const policyMeta = getAccessPolicyMeta(policy)
                       return (
                         <div
                           key={item.id}
-                          className="flex flex-wrap items-start justify-between gap-3 rounded-md border bg-muted/10 px-3 py-2.5"
+                          className="flex flex-wrap items-start justify-between gap-3 py-2.5"
                         >
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -304,7 +304,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                               <span className="text-sm font-medium wrap-anywhere">
                                 {item.title}
                               </span>
-                              <Badge variant="secondary" className="text-[11px]">
+                              <Badge variant="secondary">
                                 {MATERIAL_TYPE_LABEL[item.material_type]}
                               </Badge>
                               <Badge variant="outline" className={policyMeta.badgeClass}>

@@ -163,7 +163,7 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
   }
 
   return (
-    <div className="field-controls grid gap-4 px-5 pb-6">
+    <div className="field-controls grid gap-4 pb-6">
       {kiosk && (
         <CheckInKiosk
           event={event}

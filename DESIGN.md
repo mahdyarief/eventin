@@ -275,11 +275,11 @@ Badge status memakai `appearance="light"`. `success` sama dengan `primary` supay
 
 **The Three Weights Rule.** [Berlaku untuk kode baru] Admin memakai 400, 500, dan 600. Publik menambah 700 dan 800. `font-black` hanya untuk nama aplikasi di header publik.
 
-**The Twelve Pixel Floor.** [Usulan] Teks bermakna minimal 12px. `text-[10px]` dan `text-[11px]` tidak ditambah lagi.
+**The Twelve Pixel Floor.** [Berlaku] Teks bermakna minimal 12px (`text-xs`), termasuk `Badge` dan label grafik.
 
 **The Aligned Digits Rule.** [Berlaku] Angka yang dibandingkan, jam, dan kuota memakai `tabular-nums`; kolom angka rata kanan.
 
-**The Reading Measure Rule.** [Usulan] Paragraf panjang dibatasi `max-w-prose`. Halaman privasi saat ini sekitar 100 karakter per baris.
+**The Reading Measure Rule.** [Berlaku] Paragraf panjang dibatasi `max-w-prose`, seperti pada halaman privasi dan ketentuan.
 
 ## Layout
 
@@ -347,7 +347,7 @@ Komponen belum selesai sebelum setiap state pada barisnya tersedia dan diperiksa
 
 Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
-- **Varian:** `primary` untuk aksi utama, `outline` untuk aksi pendamping, `ghost` untuk ikon dan aksi ringan, `destructive` untuk konfirmasi hapus. `mono` dan `dashed` tidak dipakai untuk layar baru.
+- **Varian:** `primary` untuk aksi utama, `outline` untuk aksi pendamping, `ghost` untuk ikon dan aksi ringan, `destructive` untuk konfirmasi hapus.
 - **Ukuran:** `md` 36px sebagai bawaan; `sm` 32px untuk baris tabel dan toolbar; `lg` 40px untuk formulir. Di halaman publik tambahkan `min-h-11`, seperti pada hero dan chip filter.
 - **Fokus:** ring 2px `ring` dengan offset. Jangan menghapusnya.
 - **Pending:** nonaktifkan tombol, tampilkan label proses, misalnya `Menyimpan…`.
@@ -367,6 +367,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 ### Cards / Containers
 
 - **Bawaan:** `Card` dengan `CardHeader`, `CardTitle`, `CardContent`. `SectionCard` untuk bagian halaman dengan toolbar.
+- **Tanpa kartu di dalam kartu:** [Berlaku] pisahkan bagian dengan `border-t` dan daftar dengan `divide-y`. Kotak di dalam kartu hanya untuk pratinjau, area unggah atau pindai, dan peringatan.
 - Kartu acara menempatkan status, judul, waktu, lokasi, metrik, lalu aksi.
 - Seluruh kartu publik dapat diklik lewat tautan judul; ring fokus mengelilingi kartu.
 
@@ -453,10 +454,10 @@ Jalankan dari akar repo. Setiap PR yang menurunkan angka ini memperbarui angka d
 git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 0
 
 # Utilitas warna palet Tailwind
-git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 21
+git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 0
 
 # Dialog bawaan browser
-git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 4
+git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 0
 
 # Teks sekunder yang dipudarkan
 git grep -nE 'text-muted-foreground/[0-9]+' -- 'web/src/*.tsx' | wc -l        # dasar: 0

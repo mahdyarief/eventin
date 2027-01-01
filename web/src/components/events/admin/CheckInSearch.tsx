@@ -91,7 +91,7 @@ export default function CheckInSearch({
       )}
 
       {query && items.length > 0 && (
-        <ul className="grid gap-2">
+        <ul className="divide-y">
           {items.map((candidate) => {
             const meta = statusMeta[candidate.status]
             const details = candidateDetails(candidate)
@@ -101,7 +101,7 @@ export default function CheckInSearch({
             return (
               <li
                 key={candidate.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"
+                className="flex flex-wrap items-center justify-between gap-3 py-3"
               >
                 <div className="grid min-w-0 flex-1 gap-1">
                   <div className="flex flex-wrap items-center gap-2">

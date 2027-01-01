@@ -97,11 +97,11 @@ export default function CheckInAuditPanel({ event }: { event: ManagedEvent }) {
       )}
 
       {items.length > 0 && (
-        <ul className="grid gap-2">
+        <ul className="divide-y">
           {items.map((item) => {
             const meta = actionMeta[item.action] ?? { label: item.action, variant: 'outline' }
             return (
-              <li key={item.id} className="grid gap-1 rounded-lg border p-3 text-sm">
+              <li key={item.id} className="grid gap-1 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge variant={meta.variant} appearance="light">

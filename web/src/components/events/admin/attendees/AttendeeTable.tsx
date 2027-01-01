@@ -353,7 +353,7 @@ export function AttendeeTable({
                   {meta.label}
                 </Badge>
                 {attendee.cancelled_at && (
-                  <div className="mt-0.5 text-[11px] whitespace-nowrap text-muted-foreground">
+                  <div className="mt-0.5 text-xs whitespace-nowrap text-muted-foreground">
                     Batal mandiri
                   </div>
                 )}

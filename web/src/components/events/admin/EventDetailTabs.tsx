@@ -76,11 +76,7 @@ export function EventAttendeesTab({ event }: { event: ManagedEvent }) {
 }
 
 export function EventCheckInTab({ event }: { event: ManagedEvent }) {
-  return (
-    <div className="overflow-hidden rounded-xl border bg-card pt-4">
-      <CheckIn event={event} />
-    </div>
-  )
+  return <CheckIn event={event} />
 }
 
 export function EventContentTab({ event, isManager }: { event: ManagedEvent; isManager: boolean }) {

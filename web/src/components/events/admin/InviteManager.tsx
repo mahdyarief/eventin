@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 
 import EmptyState from '@/components/block/common/empty-state'
 import { LoadingState } from '@/components/block/common/loading-state'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -29,11 +30,11 @@ import type { EventInvite, InviteCreateResult } from '@/lib/api/models/invite'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
 function inviteStatusMeta(invite: EventInvite) {
-  if (invite.revoked_at) return { label: 'Dicabut', cls: 'bg-destructive-soft text-destructive' }
+  if (invite.revoked_at) return { label: 'Dicabut', variant: 'destructive' } as const
   if (invite.expires_at && new Date(invite.expires_at) <= new Date())
-    return { label: 'Kedaluwarsa', cls: 'bg-muted text-muted-foreground' }
-  if (invite.remaining_uses <= 0) return { label: 'Habis', cls: 'bg-warning-soft text-warning' }
-  return { label: 'Aktif', cls: 'bg-success-soft text-success' }
+    return { label: 'Kedaluwarsa', variant: 'secondary' } as const
+  if (invite.remaining_uses <= 0) return { label: 'Habis', variant: 'warning' } as const
+  return { label: 'Aktif', variant: 'success' } as const
 }
 
 function formatExpiry(value: string | null | undefined, timezone: string) {
@@ -285,11 +286,9 @@ export function InviteManager({ event }: { event: ManagedEvent }) {
                     {formatExpiry(invite.expires_at, event.timezone)}
                   </TableCell>
                   <TableCell>
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${meta.cls}`}
-                    >
+                    <Badge variant={meta.variant} appearance="light">
                       {meta.label}
-                    </span>
+                    </Badge>
                   </TableCell>
                   <TableCell sticky className="text-right">
                     <div className="flex justify-end gap-1">

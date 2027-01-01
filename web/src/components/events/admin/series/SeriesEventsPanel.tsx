@@ -285,7 +285,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
             }
           />
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y">
             {visibleIds.map((eventId) => {
               const idx = selectedIds.indexOf(eventId)
               const ev = eventMap.get(eventId)
@@ -299,7 +299,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
               return (
                 <div
                   key={eventId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -313,9 +313,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                       >
                         {title}
                       </Link>
-                      <Badge variant="secondary" className="text-[11px]">
-                        {formatEventStatus(status)}
-                      </Badge>
+                      <Badge variant="secondary">{formatEventStatus(status)}</Badge>
                       {isCompleted ? (
                         <Badge variant="success" appearance="light">
                           Selesai
