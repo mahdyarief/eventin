@@ -56,7 +56,7 @@ export function InviteCodeField({
             type="button"
             disabled={!code.trim() || preview.isPending}
             onClick={() => preview.mutate({ code: code.trim() })}
-            className="shrink-0 cursor-pointer rounded-xl border border-[#c8d6d1] px-3.5 text-sm font-bold text-[#086451] hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 cursor-pointer rounded-xl border border-input px-3.5 text-sm font-bold text-[#086451] hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {preview.isPending ? 'Cek…' : 'Cek'}
           </button>

@@ -32,7 +32,7 @@ const primary =
 const secondary =
   'block w-full cursor-pointer py-2 text-center text-sm font-bold text-[#086451] underline-offset-4 hover:underline disabled:opacity-60'
 const field =
-  'mt-1.5 block w-full rounded-xl border border-[#c8d6d1] bg-white px-3.5 py-3 text-base font-normal outline-none focus:border-[#086451] focus:ring-2 focus:ring-[#086451]/20'
+  'mt-1.5 block w-full rounded-xl border border-input bg-white px-3.5 py-3 text-base font-normal outline-none focus:border-[#086451] focus:ring-2 focus:ring-[#086451]/20'
 
 export function PublicEventPage({ slug }: { slug: string }) {
   const profile = useOrganizer()

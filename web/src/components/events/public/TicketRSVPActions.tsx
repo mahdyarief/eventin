@@ -90,7 +90,7 @@ export function TicketRSVPActions({
           className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
             status === 'attending'
               ? 'border-[#086451] bg-[#086451] text-white'
-              : 'border-[#c8d6d1] bg-white text-[#163a35] hover:border-[#086451]'
+              : 'border-input bg-white text-[#163a35] hover:border-[#086451]'
           }`}
         >
           <IconCheck size={16} aria-hidden />
@@ -104,7 +104,7 @@ export function TicketRSVPActions({
           className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
             status === 'not_attending'
               ? 'border-[#982e10] bg-[#982e10] text-white'
-              : 'border-[#c8d6d1] bg-white text-[#163a35] hover:border-[#982e10]'
+              : 'border-input bg-white text-[#163a35] hover:border-[#982e10]'
           }`}
         >
           <IconX size={16} aria-hidden />
@@ -153,7 +153,7 @@ export function TicketRSVPActions({
               type="button"
               disabled={busy}
               onClick={() => setConfirmOpen(false)}
-              className="cursor-pointer rounded-lg border border-[#c8d6d1] bg-white px-3 py-2 font-bold text-[#163a35] hover:bg-[#f6faf8] disabled:opacity-60"
+              className="cursor-pointer rounded-lg border border-input bg-white px-3 py-2 font-bold text-[#163a35] hover:bg-[#f6faf8] disabled:opacity-60"
             >
               Kembali
             </button>

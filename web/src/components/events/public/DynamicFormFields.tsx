@@ -14,7 +14,7 @@ import type { EventFormField } from '@/lib/api/models/event-form'
 import { isFormFieldVisible, numberLimits, type FormAnswers } from '@/lib/form-rules'
 
 const inputClass =
-  'mt-1.5 h-auto rounded-xl border-[#c8d6d1] bg-white px-3.5 py-3 text-base font-normal text-[#163a35] focus-visible:border-[#086451] focus-visible:ring-[#086451]/20'
+  'mt-1.5 h-auto rounded-xl border-input bg-white px-3.5 py-3 text-base font-normal text-[#163a35] focus-visible:border-[#086451] focus-visible:ring-[#086451]/20'
 
 export function DynamicFormFields({
   fields,

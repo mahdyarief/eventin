@@ -321,7 +321,7 @@ export function BulkRegisterDialog({
                 members={familyMembers}
                 maxAdditional={10}
                 enableAreaQuota={anySelectedAreaQuota}
-                inputClassName="mt-1.5 block w-full rounded-xl border border-[#c8d6d1] bg-white px-3.5 py-2.5 text-sm font-normal outline-none focus:border-[#086451]"
+                inputClassName="mt-1.5 block w-full rounded-xl border border-input bg-white px-3.5 py-2.5 text-sm font-normal outline-none focus:border-[#086451]"
                 onChange={setFamilyMembers}
               />
             )}
