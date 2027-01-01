@@ -14,13 +14,13 @@ import (
 // where its access is actually scoped. Anything else behind m.Authorization
 // must use m.RequirePermission or call authorizeEvent in its handler.
 var signedInOnly = map[string]string{
-	"GET /api/v1/me":                               "the caller's own profile",
-	"GET /api/v1/me/tickets":                       "the caller's own tickets",
-	"POST /api/v1/me/tickets/:slug/replace":        "the caller's own tickets",
-	"POST /api/v1/me/tickets/:slug/transfer":       "the caller's own tickets (MemberRegistrationID by verified email)",
-	"GET /api/v1/me/tickets/:slug/totp":            "the caller's own tickets",
-	"GET /api/v1/me/series":                        "the caller's own series",
-	"GET /api/v1/me/series/:id/people/:person_ref": "the caller's own series",
+	"GET /api/v1/me":                                                                "the caller's own profile",
+	"GET /api/v1/me/tickets":                                                        "the caller's own tickets",
+	"POST /api/v1/me/tickets/:slug/replace":                                         "the caller's own tickets",
+	"POST /api/v1/me/tickets/:slug/transfer":                                        "the caller's own tickets (MemberRegistrationID by verified email)",
+	"GET /api/v1/me/tickets/:slug/totp":                                             "the caller's own tickets",
+	"GET /api/v1/me/series":                                                         "the caller's own series",
+	"GET /api/v1/me/series/:id/people/:person_ref":                                  "the caller's own series",
 	"POST /api/v1/me/series/:id/people/:person_ref/materials/:material_id/open":     "the caller's own series",
 	"GET /api/v1/me/series/:id/people/:person_ref/certificates/:certificate_id/pdf": "the caller's own series",
 	"POST /api/v1/me/delete-account":                                                "the caller's own account",
