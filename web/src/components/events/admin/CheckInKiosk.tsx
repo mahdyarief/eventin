@@ -47,9 +47,8 @@ function resolveKioskStatus(
 const statusSurface: Record<KioskStatus, string> = {
   ready: 'border-border bg-card text-card-foreground',
   pending: 'border-border bg-muted text-foreground',
-  accepted:
-    'border-emerald-300 bg-emerald-50 text-emerald-950 dark:bg-emerald-950/60 dark:text-emerald-100',
-  warning: 'border-amber-300 bg-amber-50 text-amber-950 dark:bg-amber-950/60 dark:text-amber-100',
+  accepted: 'border-success/30 bg-success-soft text-foreground',
+  warning: 'border-warning/30 bg-warning-soft text-foreground',
   error: 'border-destructive/50 bg-destructive/10 text-destructive',
 }
 

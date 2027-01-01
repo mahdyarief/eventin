@@ -108,7 +108,7 @@ function SessionStatsTable({ sessions }: { sessions: SessionMonitorStat[] }) {
                   <td className="px-2 py-2.5 text-muted-foreground">
                     {session.gate ? session.gate : '—'}
                   </td>
-                  <td className="px-2 py-2.5 text-right text-teal-700 tabular-nums dark:text-teal-400">
+                  <td className="px-2 py-2.5 text-right text-success tabular-nums">
                     {session.checked_in.toLocaleString('id-ID')}
                   </td>
                   <td className="px-2 py-2.5 text-right tabular-nums">
@@ -169,10 +169,10 @@ function GateStatsTable({ gates }: { gates: GateMonitorStat[] }) {
                   <td className="px-2 py-2.5 text-right tabular-nums">
                     {gate.checked_in.toLocaleString('id-ID')}
                   </td>
-                  <td className="px-2 py-2.5 text-right text-teal-700 tabular-nums dark:text-teal-400">
+                  <td className="px-2 py-2.5 text-right text-success tabular-nums">
                     {gate.accepted_scans.toLocaleString('id-ID')}
                   </td>
-                  <td className="px-2 py-2.5 text-right text-amber-700 tabular-nums dark:text-amber-400">
+                  <td className="px-2 py-2.5 text-right text-warning tabular-nums">
                     {gate.duplicate_scans.toLocaleString('id-ID')}
                   </td>
                   <td className="px-2 py-2.5 text-right text-destructive tabular-nums">
@@ -231,10 +231,10 @@ function StaffStatsTable({ staff, timezone }: { staff: StaffMonitorStat[]; timez
                   <td className="px-2 py-2.5 text-right tabular-nums">
                     {item.checked_in.toLocaleString('id-ID')}
                   </td>
-                  <td className="px-2 py-2.5 text-right text-teal-700 tabular-nums dark:text-teal-400">
+                  <td className="px-2 py-2.5 text-right text-success tabular-nums">
                     {item.accepted_scans.toLocaleString('id-ID')}
                   </td>
-                  <td className="px-2 py-2.5 text-right text-amber-700 tabular-nums dark:text-amber-400">
+                  <td className="px-2 py-2.5 text-right text-warning tabular-nums">
                     {item.duplicate_scans.toLocaleString('id-ID')}
                   </td>
                   <td className="px-2 py-2.5 text-right text-destructive tabular-nums">
@@ -286,14 +286,14 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
             className={
               paused
                 ? 'inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 font-medium text-foreground'
-                : 'inline-flex items-center gap-1.5 rounded-full bg-teal-100 px-2.5 py-1 font-medium text-teal-900 dark:bg-teal-950/60 dark:text-teal-200'
+                : 'inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 font-medium text-success'
             }
           >
             <span
               className={
                 paused
                   ? 'size-1.5 rounded-full bg-muted-foreground'
-                  : 'size-1.5 animate-pulse rounded-full bg-teal-600'
+                  : 'size-1.5 animate-pulse rounded-full bg-primary'
               }
             />
             {paused ? 'Dijeda' : `Setiap ${intervalMs / 1000} detik`}
@@ -344,7 +344,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
       {isStale && (
         <p
           role="status"
-          className="flex items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+          className="flex items-center gap-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning"
         >
           <AlertTriangle className="size-4 shrink-0" />
           <span>
@@ -374,7 +374,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
               <dt className="text-xs text-muted-foreground">Sedang di lokasi</dt>
-              <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
+              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
                 {monitor.checked_in.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
@@ -393,7 +393,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
               <dt className="text-xs text-muted-foreground">Belum hadir</dt>
-              <dd className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums dark:text-amber-400">
+              <dd className="mt-1 text-2xl font-semibold text-warning tabular-nums">
                 {monitor.not_checked_in.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground">peserta aktif belum scan</p>

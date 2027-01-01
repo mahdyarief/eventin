@@ -29,11 +29,11 @@ import { adminEventQueries } from '@/lib/api/queries/admin-events'
 const statusMeta: Record<VolunteerStatus, { label: string; cls: string }> = {
   active: {
     label: 'Aktif',
-    cls: 'bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-200',
+    cls: 'bg-success-soft text-success',
   },
   standby: {
     label: 'Siaga',
-    cls: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200',
+    cls: 'bg-warning-soft text-warning',
   },
   inactive: { label: 'Nonaktif', cls: 'bg-muted text-muted-foreground' },
 }

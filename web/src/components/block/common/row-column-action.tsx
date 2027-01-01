@@ -30,8 +30,8 @@ export default function RowColumnAction({
   return (
     <div className="flex flex-row flex-wrap items-center gap-3">
       {onEdit && (
-        <Button mode="link" underline="solid" className="dark:text-neutral-300" onClick={onEdit}>
-          <IconEdit className="text-primary size-4 dark:text-neutral-300" />
+        <Button mode="link" underline="solid" onClick={onEdit}>
+          <IconEdit className="text-primary size-4" />
           <span>Ubah</span>
         </Button>
       )}
@@ -41,8 +41,8 @@ export default function RowColumnAction({
       {(onShow || onDelete || dropdown) && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button mode="link" underline="solid" className="dark:text-neutral-300">
-              <MoreHorizontal className="text-primary size-4 dark:text-neutral-300" />
+            <Button mode="link" underline="solid">
+              <MoreHorizontal className="text-primary size-4" />
               <span>Lainnya</span>
             </Button>
           </DropdownMenuTrigger>

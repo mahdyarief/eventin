@@ -293,9 +293,9 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               {item.material_type === 'pdf' ? (
-                                <IconFileText className="size-4 shrink-0 text-teal-700" />
+                                <IconFileText className="size-4 shrink-0 text-primary" />
                               ) : (
-                                <IconVideo className="size-4 shrink-0 text-teal-700" />
+                                <IconVideo className="size-4 shrink-0 text-primary" />
                               )}
                               <span className="text-sm font-medium wrap-anywhere">
                                 {item.title}

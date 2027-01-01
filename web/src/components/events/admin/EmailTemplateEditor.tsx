@@ -221,10 +221,7 @@ function EmailTemplateEditorBody({ initial, scope, eventId, onSaved }: EditorBod
         </div>
 
         {mutation.isSuccess && (
-          <p
-            role="status"
-            className="flex items-center gap-2 text-sm text-teal-800 dark:text-teal-300"
-          >
+          <p role="status" className="flex items-center gap-2 text-sm text-success">
             <CheckCircle2 className="size-4" />
             Templat email berhasil diperbarui.
           </p>

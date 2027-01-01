@@ -19,11 +19,11 @@ import type { EventInvite, InviteCreateResult } from '@/lib/api/models/invite'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 
 function inviteStatusMeta(invite: EventInvite) {
-  if (invite.revoked_at) return { label: 'Dicabut', cls: 'bg-red-100 text-red-900' }
+  if (invite.revoked_at) return { label: 'Dicabut', cls: 'bg-destructive-soft text-destructive' }
   if (invite.expires_at && new Date(invite.expires_at) <= new Date())
     return { label: 'Kedaluwarsa', cls: 'bg-muted text-muted-foreground' }
-  if (invite.remaining_uses <= 0) return { label: 'Habis', cls: 'bg-amber-100 text-amber-900' }
-  return { label: 'Aktif', cls: 'bg-teal-100 text-teal-900' }
+  if (invite.remaining_uses <= 0) return { label: 'Habis', cls: 'bg-warning-soft text-warning' }
+  return { label: 'Aktif', cls: 'bg-success-soft text-success' }
 }
 
 function formatExpiry(value: string | null | undefined, timezone: string) {
@@ -99,8 +99,8 @@ export function InviteManager({ event }: { event: ManagedEvent }) {
   return (
     <div className="flex flex-col gap-5 px-5 pb-6">
       {created && (
-        <div className="grid gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm dark:border-teal-900 dark:bg-teal-950/30">
-          <p className="font-semibold text-teal-900 dark:text-teal-200">
+        <div className="grid gap-2 rounded-xl border border-success/30 bg-success-soft p-4 text-sm">
+          <p className="font-semibold text-success">
             Undangan siap dibagikan — simpan tautan unik ini sekarang
           </p>
           <div className="flex flex-wrap items-center gap-2">

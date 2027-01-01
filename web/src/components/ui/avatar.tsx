@@ -11,10 +11,10 @@ const avatarStatusVariants = cva(
   {
     variants: {
       variant: {
-        online: 'bg-green-600',
-        offline: 'bg-zinc-400 dark:bg-zinc-500',
-        busy: 'bg-yellow-600',
-        away: 'bg-blue-600',
+        online: 'bg-success',
+        offline: 'bg-muted-foreground',
+        busy: 'bg-warning',
+        away: 'bg-info',
       },
     },
     defaultVariants: {

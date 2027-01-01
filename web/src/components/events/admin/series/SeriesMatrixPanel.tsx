@@ -209,7 +209,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
                           <span className="truncate font-medium">{row.name || '-'}</span>
                           {row.identity_conflict ? (
                             <IconAlertTriangle
-                              className="size-4 shrink-0 text-amber-600"
+                              className="size-4 shrink-0 text-warning"
                               title="Konflik identitas duplikat"
                             />
                           ) : null}

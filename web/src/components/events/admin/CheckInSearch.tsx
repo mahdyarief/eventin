@@ -117,7 +117,7 @@ export default function CheckInSearch({
                     <span className="text-xs text-muted-foreground">{details.join(' · ')}</span>
                   )}
                   {candidate.checked_at && (
-                    <span className="flex items-center gap-1 text-xs text-emerald-700">
+                    <span className="flex items-center gap-1 text-xs text-success">
                       <CheckCircle2 size={14} />
                       Masuk{' '}
                       {new Date(candidate.checked_at).toLocaleString('id-ID', {

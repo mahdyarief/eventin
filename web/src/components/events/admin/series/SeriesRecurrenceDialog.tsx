@@ -131,7 +131,7 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <IconCalendarRepeat className="size-5 text-teal-700" />
+            <IconCalendarRepeat className="size-5 text-primary" />
             Buat pertemuan berulang
           </DialogTitle>
           <DialogDescription>

@@ -49,7 +49,7 @@ export default function AppSidebar({ user, userError, onRetryUser, ...props }: A
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link to="/dashboard">
-                <div className="bg-teal-800 text-white flex aspect-square size-8 items-center justify-center rounded-lg">
+                <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <IconTicket className="size-5" />
                 </div>
                 <div className="flex flex-col gap-1 leading-none">

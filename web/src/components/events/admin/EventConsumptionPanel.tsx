@@ -57,7 +57,7 @@ function SessionConsumptionTable({ sessions }: { sessions: ConsumptionSessionSta
                   <td className="px-2 py-2.5 text-right tabular-nums">
                     {session.active_recipients.toLocaleString('id-ID')}
                   </td>
-                  <td className="px-2 py-2.5 text-right font-medium text-teal-700 tabular-nums dark:text-teal-400">
+                  <td className="px-2 py-2.5 text-right font-medium text-success tabular-nums">
                     {session.total_portions.toLocaleString('id-ID')}
                   </td>
                   <td className="py-2.5 pl-2 text-right text-muted-foreground tabular-nums">
@@ -104,7 +104,7 @@ function AreaConsumptionTable({ areas }: { areas: ConsumptionAreaStat[] }) {
                   <td className="px-2 py-2.5 text-right tabular-nums">
                     {item.active_recipients.toLocaleString('id-ID')}
                   </td>
-                  <td className="px-2 py-2.5 text-right font-medium text-teal-700 tabular-nums dark:text-teal-400">
+                  <td className="px-2 py-2.5 text-right font-medium text-success tabular-nums">
                     {item.total_portions.toLocaleString('id-ID')}
                   </td>
                   <td className="py-2.5 pl-2 text-right text-muted-foreground tabular-nums">
@@ -214,7 +214,7 @@ export function EventConsumptionPanel({ event }: { event: ManagedEvent }) {
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border bg-card p-4 shadow-xs">
                   <dt className="text-xs text-muted-foreground">Total porsi aktif</dt>
-                  <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
+                  <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
                     {summary.total_portions.toLocaleString('id-ID')}
                   </dd>
                   <p className="mt-1 text-xs text-muted-foreground">

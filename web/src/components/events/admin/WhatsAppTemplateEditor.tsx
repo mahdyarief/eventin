@@ -170,10 +170,7 @@ function WhatsAppTemplateEditorBody({ initial, scope, eventId, onSaved }: Editor
         </div>
 
         {mutation.isSuccess && (
-          <p
-            role="status"
-            className="flex items-center gap-2 text-sm text-teal-800 dark:text-teal-300"
-          >
+          <p role="status" className="flex items-center gap-2 text-sm text-success">
             <CheckCircle2 className="size-4" />
             Templat berhasil diperbarui.
           </p>
@@ -197,7 +194,7 @@ function WhatsAppTemplateEditorBody({ initial, scope, eventId, onSaved }: Editor
           href={previewUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-medium text-teal-800 underline underline-offset-4 hover:opacity-80 dark:text-teal-300"
+          className="text-xs font-medium text-primary underline underline-offset-4 hover:opacity-80"
         >
           Uji buka tautan wa.me
         </a>
