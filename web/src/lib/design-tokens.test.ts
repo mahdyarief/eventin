@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
+import { contrastRatio, hexToLinear, relativeLuminance } from './color-contrast.ts'
+
 const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8')
 
 type Tokens = Record<string, string>
@@ -28,13 +30,6 @@ const scopes: Record<string, Tokens> = {
   public: { ...light, ...tokensOf('.light-scope') },
 }
 
-function hexToLinear(hex: string) {
-  return [1, 3, 5].map((start) => {
-    const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  })
-}
-
 function oklchToLinear(lightness: number, chroma: number, hue: number) {
   const a = chroma * Math.cos((hue * Math.PI) / 180)
   const b = chroma * Math.sin((hue * Math.PI) / 180)
@@ -52,15 +47,11 @@ function luminance(color: string) {
   const oklch = color.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)
   // Translucent values fail here on purpose: their contrast depends on what is underneath.
   assert.ok(oklch || /^#[0-9a-f]{6}$/i.test(color), `cannot measure ${color}`)
-  const [r, g, b] = oklch
-    ? oklchToLinear(Number(oklch[1]), Number(oklch[2]), Number(oklch[3]))
-    : hexToLinear(color)
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-function contrast(first: string, second: string) {
-  const [high, low] = [luminance(first), luminance(second)].sort((a, b) => b - a)
-  return (high + 0.05) / (low + 0.05)
+  return relativeLuminance(
+    oklch
+      ? oklchToLinear(Number(oklch[1]), Number(oklch[2]), Number(oklch[3]))
+      : hexToLinear(color),
+  )
 }
 
 const TEXT = 4.5
@@ -94,7 +85,7 @@ const pairs: [foreground: string, background: string, minimum: number][] = [
 for (const [scope, tokens] of Object.entries(scopes)) {
   test(`${scope} tokens meet WCAG AA contrast`, () => {
     for (const [foreground, background, minimum] of pairs) {
-      const ratio = contrast(tokens[foreground], tokens[background])
+      const ratio = contrastRatio(luminance(tokens[foreground]), luminance(tokens[background]))
       assert.ok(ratio >= minimum, `${foreground} on ${background}: ${ratio.toFixed(2)}:1`)
     }
   })

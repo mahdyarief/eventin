@@ -102,6 +102,10 @@ func TestCloneEventBaseCopiesCustomization(t *testing.T) {
 	if len(cloned.ExtraLinks) != 1 || cloned.ExtraLinks[0] != source.ExtraLinks[0] {
 		t.Fatalf("extra links not copied: %+v", cloned.ExtraLinks)
 	}
+	source.ThemeColor = "#f5c542"
+	if got := cloneEventBase(source).ThemeColor; got != "" {
+		t.Fatalf("unreadable theme color copied: %q", got)
+	}
 	cloned.ExtraLinks[0].Label = "Changed"
 	if source.ExtraLinks[0].Label != "Modul" {
 		t.Fatal("mutating cloned links mutated source links")

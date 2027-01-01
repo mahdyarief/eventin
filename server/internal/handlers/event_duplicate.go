@@ -92,7 +92,7 @@ func cloneEventBase(source models.Event) models.Event {
 		AllowReentry:       source.AllowReentry,
 		Status:             models.EventStatusDraft,
 		DescriptionHTML:    sanitize.HTML(source.DescriptionHTML),
-		ThemeColor:         source.ThemeColor,
+		ThemeColor:         eventcustom.UsableThemeColor(source.ThemeColor),
 		CTAText:            source.CTAText,
 		ExtraLinks:         cloneEventLinks(source.ExtraLinks),
 		TicketHolderInfo:   source.TicketHolderInfo,

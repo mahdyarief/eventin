@@ -1,6 +1,7 @@
 import { IconPlus, IconTrash } from '@tabler/icons-react'
 
 import { Button } from '@/components/ui/button'
+import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import type { EventLink } from '@/lib/api/models/admin-event'
 import {
@@ -9,6 +10,7 @@ import {
   EVENT_CUSTOM_LIMITS,
   THEME_COLOR_PRESETS,
   isValidHexColor,
+  themeColorError,
 } from '@/lib/event-customization'
 
 interface EventCustomizationFieldsProps {
@@ -33,6 +35,7 @@ export function EventCustomizationFields({
   onTicketHolderInfoChange,
 }: EventCustomizationFieldsProps) {
   const pickerColor = isValidHexColor(themeColor) ? themeColor : DEFAULT_EVENT_THEME_COLOR
+  const colorError = themeColorError(themeColor)
 
   function updateLink(index: number, patch: Partial<EventLink>) {
     onExtraLinksChange(extraLinks.map((item, i) => (i === index ? { ...item, ...patch } : item)))
@@ -76,6 +79,9 @@ export function EventCustomizationFields({
             className="h-8 w-10 cursor-pointer rounded border bg-background p-0.5"
           />
           <Input
+            aria-label="Kode warna hex"
+            aria-invalid={Boolean(colorError)}
+            aria-describedby="theme-color-help"
             value={themeColor}
             onChange={(e) => onThemeColorChange(e.target.value)}
             placeholder={DEFAULT_EVENT_THEME_COLOR}
@@ -88,6 +94,15 @@ export function EventCustomizationFields({
             <Button type="button" variant="ghost" size="sm" onClick={() => onThemeColorChange('')}>
               Reset
             </Button>
+          )}
+        </div>
+        <div id="theme-color-help">
+          {colorError ? (
+            <FieldError>{colorError}</FieldError>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Teks tombol selalu putih, jadi gunakan warna yang cukup gelap.
+            </p>
           )}
         </div>
       </div>

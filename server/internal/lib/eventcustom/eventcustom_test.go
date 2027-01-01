@@ -20,6 +20,10 @@ func TestNormalizeThemeColor(t *testing.T) {
 		{name: "short hex", input: "#086", wantErr: ErrInvalidThemeColor},
 		{name: "invalid chars", input: "#08645z", wantErr: ErrInvalidThemeColor},
 		{name: "css injection", input: "#086451;color:red", wantErr: ErrInvalidThemeColor},
+		{name: "lightest readable gray", input: "#767676", want: "#767676"},
+		{name: "just too light", input: "#777777", wantErr: ErrThemeColorTooLight},
+		{name: "yellow", input: "#f5c542", wantErr: ErrThemeColorTooLight},
+		{name: "white", input: "#ffffff", wantErr: ErrThemeColorTooLight},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -31,6 +35,14 @@ func TestNormalizeThemeColor(t *testing.T) {
 				t.Fatalf("got %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestUsableThemeColorDropsRejectedColors(t *testing.T) {
+	for input, want := range map[string]string{"#0F5F73": "#0f5f73", "#f5c542": "", "": ""} {
+		if got := UsableThemeColor(input); got != want {
+			t.Fatalf("UsableThemeColor(%q) = %q, want %q", input, got, want)
+		}
 	}
 }
 
