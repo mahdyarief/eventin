@@ -38,7 +38,7 @@ function AbstractForm({
     onSubmit: async ({ value }) => {
       try {
         await mutation.mutateAsync(parseDto(schema, value))
-        toast.success(`Category ${isEdit ? 'updated' : 'created'} successfully`)
+        toast.success(isEdit ? 'Kategori diperbarui' : 'Kategori ditambahkan')
         onOpenChange(false)
         form.reset()
       } catch (error) {
@@ -55,15 +55,15 @@ function AbstractForm({
       }}
       open={open}
       onOpenChange={onOpenChange}
-      title={`${isEdit ? 'Edit' : 'Create'} Category`}
-      confirmText={isEdit ? 'Update' : 'Save'}
+      title={isEdit ? 'Ubah kategori' : 'Tambah kategori'}
+      confirmText={isEdit ? 'Perbarui' : 'Simpan'}
       loading={mutation.isPending}
       size="md"
     >
       <form.AppField
         name="name"
         children={(field) => (
-          <field.TextField asterisk label="Name" placeholder="e.g. Category Name" />
+          <field.TextField asterisk label="Nama kategori" placeholder="mis. Kajian rutin" />
         )}
       />
     </SimpleAlertScrollableDialogForm>

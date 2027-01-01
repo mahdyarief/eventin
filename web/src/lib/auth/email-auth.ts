@@ -21,7 +21,7 @@ export async function signInWithEmail({ email, password }: SignInWithEmailParams
     const payload = res?.data
 
     if (!payload?.access_token) {
-      throw new Error('Sign-in response did not include an access token')
+      throw new Error('Server tidak mengirim token masuk. Coba lagi.')
     }
 
     getQueryClient().clear()
@@ -58,7 +58,7 @@ export async function signUpMember(body: { name: string; email: string; password
 
 export class OAuthUnavailableError extends Error {
   constructor() {
-    super('Google OAuth is not available')
+    super('Masuk dengan Google belum tersedia')
     this.name = 'OAuthUnavailableError'
   }
 }
@@ -102,7 +102,7 @@ export async function exchangeSessionForTokens() {
     const payload = res?.data
 
     if (!payload?.access_token) {
-      throw new Error('Token response did not include an access token')
+      throw new Error('Server tidak mengirim token masuk. Coba lagi.')
     }
 
     getQueryClient().clear()

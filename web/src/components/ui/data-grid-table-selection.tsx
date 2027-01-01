@@ -22,7 +22,7 @@ export function DataGridTableRowSelect<TData extends RowData>({
       <Checkbox
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
+        aria-label="Pilih baris"
         size={size ?? 'sm'}
         className="align-[inherit]"
       />
@@ -40,7 +40,7 @@ export function DataGridTableRowSelectAll({ size }: { size?: 'sm' | 'md' | 'lg' 
       }
       disabled={isLoading || recordCount === 0}
       onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-      aria-label="Select all"
+      aria-label="Pilih semua"
       size={size}
       className="align-[inherit]"
     />

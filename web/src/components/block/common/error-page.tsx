@@ -15,24 +15,24 @@ export default function ErrorPage({ error, onRetry }: ErrorPageProps) {
   const description =
     import.meta.env.DEV && error instanceof Error
       ? error.message
-      : 'An unexpected error occurred. Please try again.'
+      : 'Halaman gagal dimuat. Coba lagi, atau kembali ke daftar acara.'
 
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
       <EmptyState
         icon={IconAlertTriangle}
-        title="Something went wrong"
+        title="Terjadi kesalahan"
         description={description}
         action={
           <div className="flex gap-2">
             <Button onClick={onRetry}>
               <IconRefresh />
-              <span>Try again</span>
+              <span>Coba lagi</span>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/dashboard">
                 <IconArrowLeft />
-                <span>Back to dashboard</span>
+                <span>Kembali ke Acara saya</span>
               </Link>
             </Button>
           </div>

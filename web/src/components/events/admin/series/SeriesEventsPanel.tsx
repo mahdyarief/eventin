@@ -250,7 +250,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
             onClick={handleSave}
             disabled={setEventsMut.isPending || !detailLoaded || !hasChanges}
           >
-            {setEventsMut.isPending ? 'Menyimpan...' : 'Simpan urutan'}
+            {setEventsMut.isPending ? 'Menyimpan…' : 'Simpan urutan'}
           </Button>
         </div>
       </CardHeader>
@@ -392,7 +392,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
         <div className="space-y-2 border-t pt-4">
           <p className="text-sm font-medium">Tambahkan acara ke seri</p>
           {pickerLoading ? (
-            <p className="text-xs text-muted-foreground">Memuat daftar acara...</p>
+            <p className="text-xs text-muted-foreground">Memuat daftar acara…</p>
           ) : null}
           {!pickerLoading && pickerError ? (
             <p className="text-xs text-destructive">

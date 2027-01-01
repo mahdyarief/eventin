@@ -215,7 +215,7 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
           {!preview ? (
             <div className="flex justify-end">
               <Button type="submit" variant="outline" disabled={busy || linkedEvents.length === 0}>
-                {previewMut.isPending ? 'Memuat pratinjau...' : 'Tampilkan pratinjau'}
+                {previewMut.isPending ? 'Memuat pratinjau…' : 'Tampilkan pratinjau'}
               </Button>
             </div>
           ) : null}
@@ -302,7 +302,7 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
                 disabled={busy || hasConflict || preview.items.length === 0}
                 onClick={handleCommit}
               >
-                {commitMut.isPending ? 'Membuat draf...' : `Buat ${preview.items.length} draf`}
+                {commitMut.isPending ? 'Membuat draf…' : `Buat ${preview.items.length} draf`}
               </Button>
             </>
           ) : null}

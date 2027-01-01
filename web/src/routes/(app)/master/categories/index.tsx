@@ -10,9 +10,9 @@ function RouteComponent() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Categories</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Kategori</h1>
         <p className="text-muted-foreground text-sm">
-          Master data shared across the application. Search, add, and review entries here.
+          Data induk yang dipakai bersama di aplikasi. Cari, tambah, atau ubah kategori di sini.
         </p>
       </div>
 

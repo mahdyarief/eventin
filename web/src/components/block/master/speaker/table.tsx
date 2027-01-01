@@ -52,7 +52,7 @@ export default function SpeakerTable() {
           <InputWrapper className="w-full sm:w-72">
             <IconSearch />
             <Input
-              placeholder="Cari pemateri..."
+              placeholder="Cari pemateri…"
               value={search ?? ''}
               onChange={(e) => void setSearch(e.target.value || null)}
             />
@@ -60,7 +60,7 @@ export default function SpeakerTable() {
 
           <Button size="sm" onClick={() => setOpenAdd(true)}>
             <IconPlus />
-            <span>Tambah Pemateri</span>
+            <span>Tambah pemateri</span>
           </Button>
         </div>
       }
@@ -72,7 +72,7 @@ export default function SpeakerTable() {
           action={
             <Button onClick={() => setOpenAdd(true)}>
               <IconPlus />
-              <span>Tambah Pemateri</span>
+              <span>Tambah pemateri</span>
             </Button>
           }
         />

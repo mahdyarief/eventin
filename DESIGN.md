@@ -386,7 +386,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 - Formulir pendek memakai `Dialog`. Konfirmasi memakai `SimpleAlertDialog` atau `AlertDialog`.
 - `window.confirm`, `window.alert`, dan `window.prompt` tidak dipakai.
 - Judul menyebut objek dan isi menjelaskan akibat: `Hapus lokasi ini?`, lalu apa yang tetap tersimpan.
-- Tombol konfirmasi memakai kata kerja yang sama dengan judul, misalnya `Hapus`, bukan `Proceed` atau `OK`.
+- Tombol konfirmasi memakai kata kerja yang sama dengan judul, misalnya `Hapus`, bukan `Lanjutkan` atau `OK`.
 
 ### Navigation
 
@@ -416,7 +416,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 ### Teks antarmuka
 
-- Seluruh antarmuka berbahasa Indonesia, termasuk label pembaca layar, dialog, paginasi, dan halaman galat. Sapaan: `Anda`.
+- [Berlaku] Dokumen memakai `lang="id"` dan seluruh antarmuka berbahasa Indonesia, termasuk label pembaca layar, dialog, paginasi, dan halaman galat. Sapaan: `Anda`.
 - Istilah tetap: acara, peserta (dalam acara), jamaah (lintas acara dan publik), panitia, petugas, gerbang, sesi, pertemuan (dalam seri), check-in.
 - Gunakan `persetujuan`, bukan `approval`. Gunakan elipsis `…`, bukan tiga titik.
 - Tombol memakai kata kerja dan objek: `Tambah peserta`, `Simpan perubahan`.

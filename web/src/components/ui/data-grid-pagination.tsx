@@ -57,12 +57,12 @@ function DataGridPagination({
 
   const defaultProps: Partial<DataGridPaginationProps> = {
     sizes: [5, 10, 25, 50, 100],
-    sizesLabel: 'Show',
-    sizesDescription: 'per page',
+    sizesLabel: 'Tampilkan',
+    sizesDescription: 'per halaman',
     sizesSkeleton: <Skeleton className="h-8 w-44" />,
     moreLimit: 5,
     more: false,
-    info: '{from} - {to} of {count}',
+    info: '{from}–{to} dari {count}',
     infoSkeleton: <Skeleton className="h-8 w-60" />,
   }
 
@@ -84,7 +84,7 @@ function DataGridPagination({
         .replace('{from}', from.toString())
         .replace('{to}', to.toString())
         .replace('{count}', recordCount.toString())
-    : `${from} - ${to} of ${recordCount}`
+    : `${from}–${to} dari ${recordCount}`
 
   // Pagination limit logic
   const paginationMoreLimit = mergedProps?.moreLimit || 5
@@ -176,7 +176,7 @@ function DataGridPagination({
           mergedProps?.sizesSkeleton
         ) : (
           <>
-            <div className="text-muted-foreground text-sm">Rows per page</div>
+            <div className="text-muted-foreground text-sm">Baris per halaman</div>
             <Select
               value={`${newPageSize}`}
               indicatorPosition="right"
@@ -222,7 +222,7 @@ function DataGridPagination({
                   }}
                   disabled={currentPage === 1}
                 >
-                  <span className="sr-only">Go to previous page</span>
+                  <span className="sr-only">Halaman sebelumnya</span>
                   <ChevronLeftIcon className="size-4" />
                 </Button>
 
@@ -244,7 +244,7 @@ function DataGridPagination({
                   }}
                   disabled={currentPage >= pageCount}
                 >
-                  <span className="sr-only">Go to next page</span>
+                  <span className="sr-only">Halaman berikutnya</span>
                   <ChevronRightIcon className="size-4" />
                 </Button>
               </div>

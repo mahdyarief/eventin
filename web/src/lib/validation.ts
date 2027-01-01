@@ -3,10 +3,10 @@ import z from 'zod'
 // Field-level zod helpers shared by the request DTO schemas. `attribute` is the
 // field name shown in the message.
 
-const required = (attribute: string) => `The ${attribute} field is required.`
-const mustBeString = (attribute: string) => `The ${attribute} must be a string.`
-const mustBeNumber = (attribute: string) => `The ${attribute} must be a number.`
-const mustBeInteger = (attribute: string) => `The ${attribute} must be an integer.`
+const required = (attribute: string) => `${attribute} wajib diisi.`
+const mustBeString = (attribute: string) => `${attribute} harus berupa teks.`
+const mustBeNumber = (attribute: string) => `${attribute} harus berupa angka.`
+const mustBeInteger = (attribute: string) => `${attribute} harus berupa bilangan bulat.`
 
 export const requiredString = (attribute: string) =>
   z
@@ -22,7 +22,7 @@ export const requiredNonNegativeInteger = (attribute: string) =>
       error: (issue) => (issue.input === undefined ? required(attribute) : mustBeNumber(attribute)),
     })
     .int(mustBeInteger(attribute))
-    .min(0, `The ${attribute} must be at least 0.`)
+    .min(0, `${attribute} minimal 0.`)
 
 export const optionalNumber = (attribute: string) =>
   z
@@ -40,4 +40,4 @@ export const optionalString = (attribute: string) =>
 export const requiredEnum = <const T extends readonly [string, ...string[]]>(
   values: T,
   attribute: string,
-) => z.enum(values, { error: `The selected ${attribute} is invalid.` })
+) => z.enum(values, { error: `Pilihan ${attribute} tidak valid.` })

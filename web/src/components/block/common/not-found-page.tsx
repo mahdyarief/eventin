@@ -10,13 +10,13 @@ export default function NotFoundPage() {
     <div className="flex min-h-svh items-center justify-center p-6">
       <EmptyState
         icon={IconError404}
-        title="Page not found"
-        description="The page you are looking for does not exist or has been moved."
+        title="Halaman tidak ditemukan"
+        description="Alamat ini tidak ada atau sudah dipindahkan. Periksa kembali tautannya."
         action={
           <Button asChild>
             <Link to="/dashboard">
               <IconArrowLeft />
-              <span>Back to dashboard</span>
+              <span>Kembali ke Acara saya</span>
             </Link>
           </Button>
         }

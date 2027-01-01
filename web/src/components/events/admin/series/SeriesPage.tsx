@@ -103,7 +103,7 @@ export function SeriesPage() {
             <IconSearch className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
             <Input
               className="pl-8"
-              placeholder="Cari judul atau slug seri..."
+              placeholder="Cari judul atau slug seri…"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -115,7 +115,7 @@ export function SeriesPage() {
 
         <CardContent className="space-y-3 p-5">
           {listQuery.isLoading ? (
-            <p className="py-10 text-center text-sm text-muted-foreground">Memuat daftar seri...</p>
+            <p className="py-10 text-center text-sm text-muted-foreground">Memuat daftar seri…</p>
           ) : null}
 
           {listQuery.isError ? (

@@ -24,7 +24,7 @@ export function CategoryColumn({ loading }: BaseColumnProps) {
     () => [
       {
         accessorKey: 'name',
-        header: 'Name',
+        header: 'Nama kategori',
         cell: (info) => {
           const value = info.getValue() as string
           return (
@@ -36,7 +36,7 @@ export function CategoryColumn({ loading }: BaseColumnProps) {
       },
       {
         accessorKey: 'actions',
-        header: 'Actions',
+        header: 'Aksi',
         cell: actionCell,
         size: 160,
         minSize: 160,
@@ -61,7 +61,7 @@ function ActionCell({ record }: ActionCellProps) {
   const handleDelete = async () => {
     try {
       await deleteMutation.mutateAsync(record.id)
-      toast.success('Category deleted successfully')
+      toast.success('Kategori dihapus')
       setOpenDelete(false)
     } catch (error) {
       toastAxiosError(error as Error)
@@ -73,12 +73,12 @@ function ActionCell({ record }: ActionCellProps) {
       <RowColumnAction onEdit={() => setOpenEdit(true)} onDelete={() => setOpenDelete(true)} />
 
       <SimpleAlertDialog
-        title="Do you want to delete this category?"
-        description="This category will be permanently deleted and cannot be undone."
+        title="Hapus kategori ini?"
+        description="Kategori akan dihapus permanen dan tidak dapat dikembalikan."
         open={openDelete}
         onOpenChange={setOpenDelete}
         onConfirm={handleDelete}
-        confirmText="Delete"
+        confirmText="Hapus"
         variant="destructive"
       />
 

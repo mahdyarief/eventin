@@ -39,7 +39,7 @@ export default function PasswordField({ label, placeholder, asterisk }: Password
           type="button"
           className="text-muted-foreground hover:text-foreground"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
         >
           {visible ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
         </button>
