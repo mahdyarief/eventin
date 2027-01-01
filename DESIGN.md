@@ -178,9 +178,9 @@ Pelanggaran yang sudah ada tercatat di [laporan review](docs/review-desain-2027-
 
 ## Overview
 
-**Creative North Star: "Serambi Masjid" [Usulan]**
+**Creative North Star: "Event Agama Islam" [Berlaku]**
 
-Serambi adalah tempat jamaah datang, membaca pengumuman, lalu masuk. Halaman publik terasa hangat dan tenang: kanvas gading, tinta hijau tua, panel zamrud, aksen kuningan. Panel panitia adalah meja kerja di belakangnya: netral, padat, cepat dipindai. Keduanya memakai huruf dan hijau utama yang sama.
+Eventin adalah platform acara keagamaan Islam: kajian, dauroh, dan tabligh. Jamaah datang untuk membaca agenda, mendaftar, lalu hadir. Halaman publik terasa hangat dan tenang: kanvas gading, tinta hijau tua, panel zamrud, aksen kuningan. Panel panitia adalah meja kerja di balik acara: netral, padat, cepat dipindai. Keduanya memakai huruf dan hijau utama yang sama.
 
 | Permukaan | Tugas | Tema | Kepadatan |
 | --- | --- | --- | --- |
