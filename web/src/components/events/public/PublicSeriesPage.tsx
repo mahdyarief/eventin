@@ -1,4 +1,4 @@
-import { Award, CalendarDays, FileText, Lock, MapPin, Mic, Video } from 'lucide-react'
+import { Award, CalendarDays, FileText, Lock, MapPin, Mic, Ticket, Video } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -12,6 +12,7 @@ import type { PortalSeriesMaterial, PublicSeriesMeeting } from '@/lib/api/models
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { portalSeriesQueries } from '@/lib/api/queries/portal-series'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 
 import { BulkRegisterDialog } from './BulkRegisterDialog'
 import { LoadState, PublicShell } from './public-shell'
@@ -200,6 +201,10 @@ function MeetingCard({
                 {meeting.location}
               </span>
             )}
+            <span className="inline-flex items-center gap-1.5">
+              <Ticket size={16} aria-hidden />
+              HTM: {formatPrice(meeting.price)}
+            </span>
           </div>
           {isArchived && (
             <p className="text-xs text-muted-foreground">

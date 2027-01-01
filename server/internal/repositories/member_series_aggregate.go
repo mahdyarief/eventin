@@ -35,6 +35,7 @@ type portalSeriesEventRow struct {
 	StartsAt    time.Time
 	Timezone    string
 	HijriDate   string
+	Price       int
 	Status      string
 	IsPrivate   bool
 	CompletedAt *time.Time
@@ -326,6 +327,7 @@ func buildMemberSeriesPersonDetail(
 			StartsAt:          ev.StartsAt,
 			Timezone:          ev.Timezone,
 			HijriDate:         ev.HijriDate,
+			Price:             ev.Price,
 			Status:            status,
 			RegistrationState: regState,
 			Reason:            reason,
@@ -338,6 +340,7 @@ func buildMemberSeriesPersonDetail(
 			meeting.Title = "Pertemuan privat"
 			meeting.Speaker = ""
 			meeting.Location = ""
+			meeting.Price = 0
 			meetings = append(meetings, meeting)
 			continue
 		}
@@ -353,6 +356,7 @@ func buildMemberSeriesPersonDetail(
 				StartsAt:  ev.StartsAt,
 				Timezone:  ev.Timezone,
 				HijriDate: ev.HijriDate,
+				Price:     ev.Price,
 				Phase:     phase,
 			}
 		}

@@ -8,6 +8,7 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type Ticket } from '@/lib/api/queries/public-events'
 import { resolveThemeColor } from '@/lib/event-customization'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 import { buildTicketShareUrl } from '@/lib/whatsapp'
 
 import { PublicAction } from './public-action'
@@ -139,6 +140,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           event: ticket.event.title,
           time: formatEventSchedule(ticket.event),
           location: ticket.event.location,
+          price: formatPrice(ticket.event.price),
           session: ticket.session_title,
           gate: ticket.gate || ticket.event.gate,
           code: ticket.code,

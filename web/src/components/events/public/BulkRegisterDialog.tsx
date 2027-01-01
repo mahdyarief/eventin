@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import type { PublicSeriesMeeting } from '@/lib/api/models/portal-series'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 
 import {
   EMPTY_MEETING_DRAFT,
@@ -363,7 +364,10 @@ export function BulkRegisterDialog({
                               {locked ? ' (sudah terdaftar)' : ''}
                             </Label>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              {formatEventSchedule(meeting)}
+                              {formatEventSchedule(meeting)} ·{' '}
+                              <span className="font-semibold text-foreground">
+                                HTM: {formatPrice(meeting.price)}
+                              </span>
                             </p>
                           </div>
                         </div>

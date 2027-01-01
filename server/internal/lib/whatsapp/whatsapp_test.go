@@ -64,12 +64,13 @@ func TestValidateTemplate(t *testing.T) {
 }
 
 func TestRenderTemplateSinglePassSafe(t *testing.T) {
-	tmpl := "Halo {{name}} | {{event}} | {{time}} | {{location}} | {{session}} | {{gate}} | {{code}} | {{ticket_url}}"
+	tmpl := "Halo {{name}} | {{event}} | {{time}} | {{location}} | {{price}} | {{session}} | {{gate}} | {{code}} | {{ticket_url}}"
 	data := TemplateData{
 		Name:      "{{code}} Budi",
 		Event:     "Kajian Ahad",
 		Time:      "27 Des 2026 09.00 WIB",
 		Location:  "Masjid Al-Ikhlas",
+		Price:     "Rp50.000",
 		Session:   "Sesi 1",
 		Gate:      "Gerbang A",
 		Code:      "SECRET-123",
@@ -77,7 +78,7 @@ func TestRenderTemplateSinglePassSafe(t *testing.T) {
 	}
 
 	got := RenderTemplate(tmpl, data)
-	want := "Halo {{code}} Budi | Kajian Ahad | 27 Des 2026 09.00 WIB | Masjid Al-Ikhlas | Sesi 1 | Gerbang A | SECRET-123 | https://example.com/e/kajian#ticket=xyz"
+	want := "Halo {{code}} Budi | Kajian Ahad | 27 Des 2026 09.00 WIB | Masjid Al-Ikhlas | Rp50.000 | Sesi 1 | Gerbang A | SECRET-123 | https://example.com/e/kajian#ticket=xyz"
 	if got != want {
 		t.Fatalf("RenderTemplate mismatch:\ngot:  %q\nwant: %q", got, want)
 	}

@@ -17,6 +17,7 @@ import type {
 } from '@/lib/api/models/portal-series'
 import { portalSeriesQueries } from '@/lib/api/queries/portal-series'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 
 import {
   attendanceStatusLabel,
@@ -345,6 +346,8 @@ export function MemberSeriesDetail({
                     <p className="text-xs text-muted-foreground">
                       {formatEventSchedule(meeting)}
                       {meeting.location ? ` · ${meeting.location}` : ''}
+                      {/* A private meeting hidden from this member has no slug; its price stays hidden too. */}
+                      {meeting.slug && ` · HTM: ${formatPrice(meeting.price)}`}
                     </p>
                   </div>
                 </div>

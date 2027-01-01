@@ -17,6 +17,7 @@ import {
 import type { MemberSeriesSummary } from '@/lib/api/models/portal-series'
 import { portalSeriesQueries } from '@/lib/api/queries/portal-series'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 
 import { MemberSeriesDetail } from './MemberSeriesDetail'
 import { certificateStateLabel, formatProgressSummary, httpStatusOf } from './series-helpers'
@@ -171,7 +172,8 @@ function SeriesSummaryCard({
             <CalendarDays size={15} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               Berikutnya: P{activePerson.next_meeting.position} · {activePerson.next_meeting.title}{' '}
-              ({formatEventSchedule(activePerson.next_meeting)})
+              ({formatEventSchedule(activePerson.next_meeting)}) · HTM:{' '}
+              {formatPrice(activePerson.next_meeting.price)}
             </span>
           </p>
         )}

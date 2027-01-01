@@ -28,6 +28,7 @@ type publicSeriesMeetingRow struct {
 	StartsAt        time.Time
 	Timezone        string
 	HijriDate       string
+	Price           int
 	Status          string
 	IsPrivate       bool
 	CompletedAt     *time.Time
@@ -123,6 +124,7 @@ func (r *PublicSeriesRepository) GetPublicBySlug(ctx context.Context, slug strin
 			StartsAt:          ev.StartsAt,
 			Timezone:          ev.Timezone,
 			HijriDate:         ev.HijriDate,
+			Price:             ev.Price,
 			Status:            ev.Status,
 			IsArchived:        ev.Status == models.EventStatusArchived,
 			Phase:             phase,
@@ -204,7 +206,7 @@ func (r *PublicSeriesRepository) GetPublicMaterialForOpen(ctx context.Context, s
 func (r *PublicSeriesRepository) listPublicSeriesMeetings(ctx context.Context, seriesID uuid.UUID) ([]publicSeriesMeetingRow, error) {
 	rows, err := r.queryContext(ctx, `
 		SELECT e.id, i.position, e.slug, e.title, e.speaker, e.location,
-		       e.starts_at, e.timezone, e.hijri_date, e.status, e.is_private, i.completed_at,
+		       e.starts_at, e.timezone, e.hijri_date, e.price, e.status, e.is_private, i.completed_at,
 		       e.registration_opens_at, e.registration_closes_at, e.capacity,
 		       (SELECT count(*) FROM registrations r
 		        WHERE r.event_id = e.id AND r.approval_status = 'approved' AND r.cancelled_at IS NULL),
@@ -223,7 +225,7 @@ func (r *PublicSeriesRepository) listPublicSeriesMeetings(ctx context.Context, s
 		var m publicSeriesMeetingRow
 		err := row.Scan(
 			&m.EventID, &m.Position, &m.Slug, &m.Title, &m.Speaker, &m.Location,
-			&m.StartsAt, &m.Timezone, &m.HijriDate, &m.Status, &m.IsPrivate, &m.CompletedAt,
+			&m.StartsAt, &m.Timezone, &m.HijriDate, &m.Price, &m.Status, &m.IsPrivate, &m.CompletedAt,
 			&m.OpensAt, &m.ClosesAt, &m.Capacity, &m.Registered, &m.WaitlistOffered,
 		)
 		return m, err

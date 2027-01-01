@@ -6,6 +6,7 @@ import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { IssuedTicket } from '@/lib/api/models/attendee'
 import { buildTicketShareUrl } from '@/lib/whatsapp'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 
 interface IssuedTicketCardProps {
   ticket: IssuedTicket
@@ -66,6 +67,7 @@ export function IssuedTicketCard({
                 event: event.title,
                 time: formatEventSchedule(event),
                 location: event.location,
+                price: formatPrice(event.price),
                 gate: event.gate,
                 code: ticket.code,
                 ticket_url: buildTicketShareUrl(event.slug, undefined, ticket.code),
