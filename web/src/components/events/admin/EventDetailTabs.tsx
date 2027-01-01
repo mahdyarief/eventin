@@ -18,7 +18,7 @@ import { VolunteerManager } from '@/components/events/admin/volunteers/Volunteer
 import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
 import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsScroller, TabsTrigger } from '@/components/ui/tabs'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 
 function SubTabBar<T extends string>({
@@ -133,7 +133,7 @@ export function EventContentTab({ event, isManager }: { event: ManagedEvent; isM
       onValueChange={(value) => setSub(value as typeof sub)}
       className="min-w-0 gap-4"
     >
-      <div className="overflow-x-auto pb-1">
+      <TabsScroller>
         <TabsList aria-label="Bagian konten acara">
           {items.map(([value, title]) => (
             <TabsTrigger key={value} value={value}>
@@ -141,7 +141,7 @@ export function EventContentTab({ event, isManager }: { event: ManagedEvent; isM
             </TabsTrigger>
           ))}
         </TabsList>
-      </div>
+      </TabsScroller>
       <div className="rounded-xl border bg-card">
         {isManager && (
           <TabsContent value="edit">
@@ -174,7 +174,7 @@ export function EventContentTab({ event, isManager }: { event: ManagedEvent; isM
 export function EventTeamTab({ event }: { event: ManagedEvent }) {
   return (
     <Tabs defaultValue="staff" className="min-w-0 gap-4">
-      <div className="overflow-x-auto pb-1">
+      <TabsScroller>
         <TabsList aria-label="Bagian tim dan komunikasi">
           <TabsTrigger value="staff">
             <ShieldCheck />
@@ -193,7 +193,7 @@ export function EventTeamTab({ event }: { event: ManagedEvent }) {
             Email
           </TabsTrigger>
         </TabsList>
-      </div>
+      </TabsScroller>
       <TabsContent value="staff">
         <div className="overflow-hidden rounded-xl border bg-card pt-5">
           <StaffForm eventId={event.id} onDone={noop} />
