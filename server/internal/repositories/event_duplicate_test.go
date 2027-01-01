@@ -41,8 +41,8 @@ func TestInsertDraftCloneCopiesAccessAndWaitlistSettings(t *testing.T) {
 			t.Fatalf("insertDraftCloneQuery missing column %q", col)
 		}
 	}
-	if !strings.Contains(insertDraftCloneQuery, "$40") {
-		t.Fatalf("insertDraftCloneQuery missing $40 placeholder:\n%s", insertDraftCloneQuery)
+	if !strings.Contains(insertDraftCloneQuery, "$41") {
+		t.Fatalf("insertDraftCloneQuery missing $41 placeholder:\n%s", insertDraftCloneQuery)
 	}
 
 	ev := models.Event{
@@ -53,8 +53,8 @@ func TestInsertDraftCloneCopiesAccessAndWaitlistSettings(t *testing.T) {
 		AllowReentry:       true,
 	}
 	args := draftCloneArgs(ev, "kajian-salinan")
-	if len(args) != 40 {
-		t.Fatalf("len(draftCloneArgs) = %d, want 40", len(args))
+	if len(args) != 41 {
+		t.Fatalf("len(draftCloneArgs) = %d, want 41", len(args))
 	}
 	if args[19] != 48 || args[20] != true || args[21] != true || args[22] != true || args[23] != true {
 		t.Fatalf("unexpected access/waitlist args: offer_hours=%v private=%v series=%v approval=%v reentry=%v",

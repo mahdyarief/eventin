@@ -16,6 +16,8 @@ export interface EventDraft {
   /** Free-text end of the event, e.g. "Dzuhur". */
   end_time_label?: string
   require_phone?: boolean
+  /** Admission price (HTM) in whole rupiah; 0 is free. */
+  price?: number
   speaker: string
   speaker_id?: string | null
   location: string

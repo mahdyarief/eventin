@@ -287,7 +287,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
     timeStyle: 'long',
   })
   const accentColor = resolveThemeColor(event.theme_color)
-  const registrationTitle = open ? 'Daftar gratis' : state
+  const openTitle = event.price ? 'Daftar' : 'Daftar gratis'
+  const registrationTitle = open ? openTitle : state
   const submitLabel = recovering ? 'Kirim tautan pemulihan' : resolveCtaText(event.cta_text)
   function renderRegistration() {
     if (recovering && request.isSuccess)

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"math"
 	"net/mail"
 	"regexp"
 	"strings"
@@ -128,6 +129,9 @@ func validateEvent(e *models.Event) error {
 	}
 	if e.Capacity < 1 || e.Capacity > 2147483647 {
 		return apperr.New(apperr.KindBadRequest, "Kuota tidak valid.")
+	}
+	if e.Price < 0 || e.Price > math.MaxInt32 {
+		return apperr.New(apperr.KindBadRequest, "Harga harus berupa rupiah bulat antara 0 dan 2.147.483.647.")
 	}
 	if err := normalizeEventInfo(e); err != nil {
 		return err

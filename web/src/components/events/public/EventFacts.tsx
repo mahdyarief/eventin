@@ -1,8 +1,18 @@
-import { Building2, CalendarDays, DoorOpen, ExternalLink, MapPin, Mic, Users } from 'lucide-react'
+import {
+  Building2,
+  CalendarDays,
+  DoorOpen,
+  ExternalLink,
+  MapPin,
+  Mic,
+  Ticket,
+  Users,
+} from 'lucide-react'
 
 import type { PublicEvent } from '@/lib/api/queries/public-events'
 import { formatEventSchedule } from '@/lib/event-date'
 import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
+import { formatPrice } from '@/lib/price'
 
 function genderQuota(event: PublicEvent) {
   if (!event.enable_area_quota) return ''
@@ -22,6 +32,7 @@ export function EventFacts({ event }: { event: PublicEvent }) {
   const facts = [
     { Icon: CalendarDays, label: 'Waktu', value: formatEventSchedule(event) },
     { Icon: MapPin, label: 'Lokasi', value: event.location, link: mapsUrl },
+    { Icon: Ticket, label: 'HTM', value: formatPrice(event.price) },
     { Icon: DoorOpen, label: 'Pintu masuk', value: event.gate },
     { Icon: Mic, label: 'Pemateri', value: event.speaker },
     { Icon: Users, label: 'Kuota peserta', value: genderQuota(event) },

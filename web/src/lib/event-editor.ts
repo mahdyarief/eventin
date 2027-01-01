@@ -37,6 +37,7 @@ export interface EventExtras {
   hijriDate: string
   endTimeLabel: string
   requirePhone: boolean
+  price: string
   descriptionHtml: string
   themeColor: string
   ctaText: string
@@ -117,6 +118,7 @@ export function initialEventSnapshot(event?: ManagedEvent): EventFormSnapshot {
       hijriDate: event?.hijri_date ?? '',
       endTimeLabel: event?.end_time_label ?? '',
       requirePhone: Boolean(event?.require_phone),
+      price: String(event?.price ?? 0),
       descriptionHtml: event?.description_html ?? '',
       themeColor: event?.theme_color ?? '',
       ctaText: event?.cta_text ?? '',
@@ -165,7 +167,8 @@ export function slugFromTitle(title: string) {
 
 type PayloadResult = { body: EventDraft; error?: undefined } | { error: string; body?: undefined }
 
-function parseOptionalQuota(raw: string) {
+/** Blank is null; anything but a whole number from 0 up is NaN. */
+function parseOptionalWholeNumber(raw: string) {
   const trimmed = raw.trim()
   if (!trimmed) return null
   const n = Number(trimmed)
@@ -215,10 +218,16 @@ export function buildEventPayload(
   if (opens >= closes) return { error: 'Tentukan waktu penutupan setelah pendaftaran dibuka.' }
   const ruleError = extrasError(extras)
   if (ruleError) return { error: ruleError }
-  const ikhwanCapacity = extras.enableAreaQuota ? parseOptionalQuota(extras.ikhwanCapacity) : null
-  const akhwatCapacity = extras.enableAreaQuota ? parseOptionalQuota(extras.akhwatCapacity) : null
+  const ikhwanCapacity = extras.enableAreaQuota
+    ? parseOptionalWholeNumber(extras.ikhwanCapacity)
+    : null
+  const akhwatCapacity = extras.enableAreaQuota
+    ? parseOptionalWholeNumber(extras.akhwatCapacity)
+    : null
   if (Number.isNaN(ikhwanCapacity) || Number.isNaN(akhwatCapacity))
     return { error: 'Kuota area ikhwan dan akhwat harus berupa bilangan bulat non-negatif.' }
+  const price = parseOptionalWholeNumber(extras.price) ?? 0
+  if (Number.isNaN(price)) return { error: 'HTM harus berupa rupiah bulat, minimal 0.' }
 
   return {
     body: {
@@ -229,6 +238,7 @@ export function buildEventPayload(
       hijri_date: extras.hijriDate.trim(),
       end_time_label: extras.endTimeLabel.trim(),
       require_phone: extras.requirePhone,
+      price,
       speaker: field('speaker'),
       speaker_id: extras.speakerId || null,
       location: field('location'),

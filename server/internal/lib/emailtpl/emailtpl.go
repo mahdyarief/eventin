@@ -22,6 +22,7 @@ const (
 <ul>
   <li><strong>Waktu:</strong> {{time}}</li>
   <li><strong>Lokasi:</strong> {{location}}</li>
+  <li><strong>HTM:</strong> {{price}}</li>
   <li><strong>Sesi:</strong> {{session}}</li>
   <li><strong>Area:</strong> {{area}}</li>
   <li><strong>Gerbang:</strong> {{gate}}</li>
@@ -46,6 +47,7 @@ var SupportedPlaceholders = []Placeholder{
 	{Key: "event", Label: "Acara", Description: "Judul acara", Example: "Kajian Fiqih Muamalah"},
 	{Key: "time", Label: "Waktu", Description: "Tanggal & jam acara", Example: "Ahad, 27 Desember 2026 / 18 Rajab 1448 H · 09.00 WIB"},
 	{Key: "location", Label: "Lokasi", Description: "Tempat pelaksanaan", Example: "Masjid Al-Ikhlas, Aula Utama"},
+	{Key: "price", Label: "HTM", Description: "Harga tiket masuk acara", Example: "Rp50.000"},
 	{Key: "session", Label: "Sesi", Description: "Nama sesi (bila ada)", Example: "Sesi Pagi"},
 	{Key: "area", Label: "Area", Description: "Area ikhwan/akhwat (bila ada)", Example: "Ikhwan"},
 	{Key: "gate", Label: "Gerbang", Description: "Gerbang masuk (bila ada)", Example: "Gerbang A (Ikhwan)"},
@@ -61,6 +63,7 @@ type TemplateData struct {
 	Event            string
 	Time             string
 	Location         string
+	Price            string
 	Session          string
 	Area             string
 	Gate             string
@@ -124,6 +127,7 @@ func SampleData(organizerAppName, organizerName, organizerContact string) Templa
 		Event:            "Kajian Fiqih Muamalah",
 		Time:             "Ahad, 27 Desember 2026 / 18 Rajab 1448 H · 09.00 WIB",
 		Location:         "Masjid Al-Ikhlas, Aula Utama",
+		Price:            "Rp50.000",
 		Session:          "Sesi Pagi",
 		Area:             "Ikhwan",
 		Gate:             "Gerbang A (Ikhwan)",
@@ -311,6 +315,7 @@ func valueMap(data TemplateData) map[string]string {
 		"event":             strings.TrimSpace(data.Event),
 		"time":              strings.TrimSpace(data.Time),
 		"location":          strings.TrimSpace(data.Location),
+		"price":             strings.TrimSpace(data.Price),
 		"session":           strings.TrimSpace(data.Session),
 		"area":              strings.TrimSpace(data.Area),
 		"gate":              strings.TrimSpace(data.Gate),

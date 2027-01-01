@@ -80,6 +80,7 @@ func cloneEventBase(source models.Event) models.Event {
 		EndTimeLabel:  source.EndTimeLabel,
 		// HijriDate is left empty: it belongs to the source date only.
 		RequirePhone:       source.RequirePhone,
+		Price:              source.Price,
 		Speaker:            source.Speaker,
 		Location:           strings.TrimSpace(source.Location),
 		Gate:               source.Gate,

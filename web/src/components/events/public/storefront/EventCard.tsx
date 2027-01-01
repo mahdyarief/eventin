@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, MapPin, Mic } from 'lucide-react'
+import { ArrowRight, Clock, MapPin, Mic, Ticket } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
 import { registrationState } from '@/components/events/public/event-time'
@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import type { PublicEvent } from '@/lib/api/queries/public-events'
 import { formatEventSchedule } from '@/lib/event-date'
+import { formatPrice } from '@/lib/price'
 import type { StorefrontBucket, StorefrontItem } from '@/lib/storefront'
 
 // The text comes from registrationState (SSOT); the bucket only picks the colour.
@@ -56,6 +57,10 @@ export function EventMeta({ event }: { event: PublicEvent }) {
           {event.location}
         </li>
       )}
+      <li className="flex gap-2">
+        <Ticket size={16} className="mt-0.5 shrink-0" aria-hidden />
+        HTM: {formatPrice(event.price)}
+      </li>
     </ul>
   )
 }

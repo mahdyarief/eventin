@@ -36,6 +36,7 @@ func eventSummaryFromModel(e models.Event) eventcomms.EventSummary {
 		Timezone:     e.Timezone,
 		HijriDate:    e.HijriDate,
 		EndTimeLabel: e.EndTimeLabel,
+		Price:        e.Price,
 	}
 }
 
