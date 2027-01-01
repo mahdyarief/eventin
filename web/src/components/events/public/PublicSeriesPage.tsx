@@ -179,7 +179,10 @@ function MeetingCard({
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">P{meeting.position}</Badge>
-            <Badge variant={meeting.phase === 'cancelled' ? 'destructive' : 'secondary'}>
+            <Badge
+              variant={meeting.phase === 'cancelled' ? 'destructive' : 'secondary'}
+              appearance="light"
+            >
               {phaseLabel(meeting.phase)}
             </Badge>
             {isArchived && <Badge variant="outline">Arsip</Badge>}

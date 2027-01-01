@@ -34,15 +34,13 @@ export const ACCESS_POLICY_META: Record<
     shortLabel: 'Susulan',
     description:
       'Terbuka untuk yang hadir dan peserta aktif seri yang melewatkan pertemuan setelah selesai.',
-    badgeClass:
-      'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+    badgeClass: 'border-warning/30 bg-warning-soft text-warning',
   },
   public: {
     label: 'Publik',
     shortLabel: 'Publik',
     description: 'Terbuka untuk semua pengunjung pada acara non-privat di seri publik.',
-    badgeClass:
-      'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300',
+    badgeClass: 'border-success/30 bg-success-soft text-success',
   },
 }
 
@@ -75,14 +73,12 @@ export const MATRIX_STATUS_META: Record<SeriesMatrixCellStatus, MatrixStatusMeta
   attended: {
     label: 'Hadir',
     shortLabel: 'Hadir',
-    cellClass:
-      'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/50 dark:text-teal-200',
+    cellClass: 'border-success/30 bg-success-soft text-success',
   },
   missed: {
     label: 'Absen',
     shortLabel: 'Absen',
-    cellClass:
-      'border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-200',
+    cellClass: 'border-destructive/30 bg-destructive-soft text-destructive',
   },
   upcoming: {
     label: 'Belum mulai',
@@ -92,14 +88,12 @@ export const MATRIX_STATUS_META: Record<SeriesMatrixCellStatus, MatrixStatusMeta
   ongoing: {
     label: 'Berlangsung',
     shortLabel: 'Jalan',
-    cellClass:
-      'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-200',
+    cellClass: 'border-info/30 bg-info-soft text-info',
   },
   cancelled_registration: {
     label: 'Batal peserta',
     shortLabel: 'Batal',
-    cellClass:
-      'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
+    cellClass: 'border-warning/30 bg-warning-soft text-warning',
   },
   cancelled_event: {
     label: 'Acara batal',

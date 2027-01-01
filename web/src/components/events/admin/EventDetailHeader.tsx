@@ -57,13 +57,7 @@ export function EventDetailHeader({
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Badge
-                shape="circle"
-                size="sm"
-                appearance="light"
-                variant={statusBadge.variant}
-                className={statusBadge.className}
-              >
+              <Badge shape="circle" size="sm" appearance="light" variant={statusBadge.variant}>
                 {EVENT_STATUS_LABELS[event.status]}
               </Badge>
               {state.isFull && (

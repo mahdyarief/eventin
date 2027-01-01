@@ -226,12 +226,12 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium">Pratinjau {preview.items.length} draf baru</p>
               {hasConflict ? (
-                <Badge variant="destructive" className="gap-1">
+                <Badge variant="destructive" appearance="light" className="gap-1">
                   <IconAlertTriangle className="size-3.5" />
                   Ada konflik
                 </Badge>
               ) : (
-                <Badge variant="outline" className="gap-1 text-teal-700 border-teal-300">
+                <Badge variant="success" appearance="light" className="gap-1">
                   <IconCheck className="size-3.5" />
                   Siap dibuat
                 </Badge>

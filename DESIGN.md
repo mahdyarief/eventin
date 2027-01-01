@@ -13,8 +13,18 @@ colors:
   muted-foreground: "oklch(0.53 0 0)"
   accent: "#96d4b0"
   accent-foreground: "#0f4028"
-  destructive: "oklch(0.577 0.245 27.325)"
+  destructive: "#c2261f"
   destructive-foreground: "oklch(0.985 0 0)"
+  destructive-soft: "#ffe2dd"
+  success: "#1c6b45"
+  success-soft: "#dcefe3"
+  success-foreground: "#ffffff"
+  warning: "#7d4a00"
+  warning-soft: "#f7e6d6"
+  warning-foreground: "#ffffff"
+  info: "#185e87"
+  info-soft: "#dcecf9"
+  info-foreground: "#ffffff"
   border: "oklch(0.922 0 0)"
   input: "oklch(0.65 0 0)"
   ring: "#2e9663"
@@ -29,6 +39,13 @@ colors:
   dark-accent: "#0f4028"
   dark-destructive: "oklch(0.704 0.191 22.216)"
   dark-destructive-foreground: "oklch(0.205 0 0)"
+  dark-destructive-soft: "#580001"
+  dark-success: "#92ceaa"
+  dark-success-soft: "#00351e"
+  dark-warning: "#e5b380"
+  dark-warning-soft: "#402400"
+  dark-info: "#90c5ec"
+  dark-info-soft: "#002f49"
   dark-input: "oklch(0.56 0 0)"
   dark-ring: "#5cb887"
   public-background: "#faf9f4"
@@ -206,7 +223,7 @@ Hijau zamrud menandai aksi. Admin memakai abu-abu netral, sedangkan publik memak
 | `muted-foreground` / `background` | 5,25 | 7,63 | 5,82 | 4,5 |
 | `muted-foreground` / `muted` | 4,82 | 5,83 | 5,29 | 4,5 |
 | `primary-foreground` / `primary` | 6,21 | 4,85 | 6,48 | 4,5 |
-| `destructive-foreground` / `destructive` | 4,57 | 6,21 | 4,57 | 4,5 |
+| `destructive-foreground` / `destructive` | 5,58 | 6,21 | 5,58 | 4,5 |
 | `input` / `background` | 3,23 | 4,24 | 3,27 | 3 |
 | `ring` / `background` | 3,71 | 8,16 | 6,15 | 3 |
 
@@ -214,15 +231,17 @@ Pasangan ini dijaga oleh `web/src/lib/design-tokens.test.ts`, yang membaca `styl
 
 ### Warna status
 
-| Arti | Pakai sekarang [Berlaku] | Token tujuan [Usulan] |
-| --- | --- | --- |
-| Berhasil, hadir, terbit | `Badge variant="success" appearance="light"` | `success`, `success-soft`, `success-foreground` |
-| Perlu perhatian, penuh, menunggu | `Badge variant="warning" appearance="light"` | `warning`, `warning-soft`, `warning-foreground` |
-| Gagal, dibatalkan, dicabut | `Badge variant="destructive" appearance="light"` | `destructive-soft` |
-| Informasi | `Badge variant="secondary"` | `info`, `info-soft`, `info-foreground` |
-| Netral, draf, ditutup | `Badge variant="secondary"` | tidak perlu |
+Setiap status punya tiga token [Berlaku]. Token polos menjadi teks di atas pasangan `-soft`, atau isian pekat di bawah teks `-foreground`.
 
-Token status belum didefinisikan di `styles.css`. `Badge` memakai warna cadangan Tailwind, sehingga `appearance="default"` untuk `success` dan `warning` hanya mencapai 2,22:1 dan 1,91:1. Jangan memakai tampilan itu. Varian `destructive` `light` di tema gelap juga masih 3,39:1 sampai tokennya tersedia.
+| Arti | Badge | Token |
+| --- | --- | --- |
+| Berhasil, hadir, terbit | `variant="success"` | `success`, `success-soft`, `success-foreground` |
+| Perlu perhatian, penuh, menunggu | `variant="warning"` | `warning`, `warning-soft`, `warning-foreground` |
+| Gagal, dibatalkan, dicabut | `variant="destructive"` | `destructive`, `destructive-soft`, `destructive-foreground` |
+| Informasi | `variant="info"` | `info`, `info-soft`, `info-foreground` |
+| Netral, draf, ditutup | `variant="secondary"` | `secondary`, `secondary-foreground` |
+
+Badge status memakai `appearance="light"`. `success` sama dengan `primary` supaya tidak ada hijau kedua. Semua pasangan minimal 4,5:1 di ketiga cakupan dan dijaga oleh tes token.
 
 ### Named Rules
 
@@ -418,7 +437,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 ### Don't:
 
 - **Don't** menulis `bg-teal-800`, `text-[#526c66]`, atau warna mentah lain. Gunakan `bg-primary` dan `text-muted-foreground`.
-- **Don't** memakai kelas token yang tidak terdaftar, seperti `text-success`, `text-info`, `font-heading`, atau `bg-obsidian-black`. Tailwind tidak menghasilkan CSS untuk kelas itu.
+- **Don't** memakai kelas token yang tidak terdaftar, seperti `font-heading` atau `bg-obsidian-black`. Tailwind tidak menghasilkan CSS untuk kelas itu.
 - **Don't** menurunkan opasitas teks sekunder.
 - **Don't** memakai `<select>`, `<button>`, `<input>`, atau `<textarea>` mentah di luar `components/ui`, kecuali input berkas tersembunyi dan pemilih warna.
 - **Don't** menaruh kartu di dalam kartu.
@@ -434,7 +453,7 @@ Jalankan dari akar repo. Setiap PR yang menurunkan angka ini memperbarui angka d
 git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 302
 
 # Utilitas warna palet Tailwind
-git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 261
+git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 227
 
 # Dialog bawaan browser
 git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 4

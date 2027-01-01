@@ -106,7 +106,9 @@ export default function CheckInSearch({
                 <div className="grid min-w-0 flex-1 gap-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="break-words font-semibold">{candidate.name}</span>
-                    <Badge variant={meta.variant}>{meta.label}</Badge>
+                    <Badge variant={meta.variant} appearance="light">
+                      {meta.label}
+                    </Badge>
                   </div>
                   {candidate.phone && (
                     <span className="text-sm text-muted-foreground">{candidate.phone}</span>

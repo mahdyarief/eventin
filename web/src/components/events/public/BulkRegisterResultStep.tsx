@@ -23,7 +23,11 @@ interface BulkRegisterResultStepProps {
 function resultBadge(status: BulkResultStatus) {
   switch (status) {
     case 'ticket':
-      return <Badge variant="primary">Berhasil</Badge>
+      return (
+        <Badge variant="success" appearance="light">
+          Berhasil
+        </Badge>
+      )
     case 'pending_approval':
       return <Badge variant="secondary">Menunggu persetujuan</Badge>
     case 'full':
@@ -31,7 +35,11 @@ function resultBadge(status: BulkResultStatus) {
     case 'timeout':
       return <Badge variant="outline">Hasil tak diketahui</Badge>
     default:
-      return <Badge variant="destructive">Gagal pasti</Badge>
+      return (
+        <Badge variant="destructive" appearance="light">
+          Gagal pasti
+        </Badge>
+      )
   }
 }
 
