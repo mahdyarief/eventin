@@ -66,7 +66,7 @@ export function EventScheduleFields({
           maxLength={250}
           value={hijriDate}
           onChange={(e) => onHijriDateChange(e.target.value)}
-          placeholder="Contoh: 30 Rajab 1447 H"
+          placeholder="Contoh: 30 Rajab 1448 H"
         />
         <span className="text-xs font-normal text-muted-foreground">
           Ditampilkan persis seperti tertulis. Kosongkan untuk tanggal Hijriah otomatis.

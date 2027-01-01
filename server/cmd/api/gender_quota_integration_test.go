@@ -31,7 +31,7 @@ func testGenderQuotaRegistration(t *testing.T, application *app.Application, db 
 	const (
 		slug    = "dauroh-kuota-gender"
 		speaker = "Ustadz Fatahillah Aly, S.Ag., M.Ag. حفظه الله"
-		hijri   = "30 Rajab 1447 H" // as given by the organizer, not the computed date
+		hijri   = "30 Rajab 1448 H" // as given by the organizer, not the computed date
 	)
 	now := time.Now()
 	status, out := adminCall(t, server, "POST", "/api/v1/events", superToken, map[string]any{
@@ -49,7 +49,8 @@ func testGenderQuotaRegistration(t *testing.T, application *app.Application, db 
 	eventPath := "/api/v1/events/" + out["data"].(map[string]any)["id"].(string)
 	if status, out := adminCall(t, server, "PUT", eventPath+"/form-fields", superToken, map[string]any{"fields": []map[string]any{
 		{"field_key": "domisili", "label": "Domisili (kota/kabupaten)", "field_type": "text", "required": true},
-		{"field_key": "usia", "label": "Usia", "field_type": "number", "required": true},
+		{"field_key": "usia", "label": "Usia", "field_type": "number", "required": true,
+			"eligibility": map[string]any{"operator": "between", "number": 1, "number_max": 120}},
 		statementField("pernyataan_1", "Bersedia mengikuti seluruh rangkaian dauroh dari awal sampai akhir."),
 		statementField("pernyataan_2", "Tidak membawa anak berusia di bawah 10 tahun."),
 	}}); status != 200 {
@@ -96,6 +97,8 @@ func testGenderQuotaRegistration(t *testing.T, application *app.Application, db 
 	register("missing whatsapp", "ikhwan", 400, func(b, _ map[string]any) { b["phone"] = "" })
 	register("invalid whatsapp", "ikhwan", 400, func(b, _ map[string]any) { b["phone"] = "nomor saya" })
 	register("age not a number", "ikhwan", 400, func(_, a map[string]any) { a["usia"] = "tiga puluh" })
+	register("age below minimum", "ikhwan", 400, func(_, a map[string]any) { a["usia"] = 0 })
+	register("age above maximum", "ikhwan", 400, func(_, a map[string]any) { a["usia"] = "121" })
 	register("missing domicile", "ikhwan", 400, func(_, a map[string]any) { a["domisili"] = " " })
 
 	// One Ikhwan seat is left: of eight simultaneous sign-ups exactly one wins.

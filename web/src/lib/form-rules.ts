@@ -1,4 +1,4 @@
-import type { EventFormField, FormCondition } from '@/lib/api/models/event-form'
+import type { EventFormField, FormCondition, FormEligibility } from '@/lib/api/models/event-form'
 
 export type FormAnswers = Record<string, string | string[]>
 
@@ -84,4 +84,12 @@ export function collectVisibleAnswers(
     if (normalized !== undefined) payload[field.field_key] = normalized
   }
   return payload
+}
+
+/** Input attributes for a number field's limits; the server enforces the same rule. */
+export function numberLimits(rule?: FormEligibility | null): { min?: number; max?: number } {
+  if (rule?.operator === 'min') return { min: rule.number }
+  if (rule?.operator === 'max') return { max: rule.number }
+  if (rule?.operator === 'between') return { min: rule.number, max: rule.number_max }
+  return {}
 }

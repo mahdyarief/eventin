@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { EventFormField } from '@/lib/api/models/event-form'
-import { isFormFieldVisible, type FormAnswers } from '@/lib/form-rules'
+import { isFormFieldVisible, numberLimits, type FormAnswers } from '@/lib/form-rules'
 
 const inputClass =
   'mt-1.5 h-auto rounded-xl border-[#c8d6d1] bg-white px-3.5 py-3 text-base font-normal text-[#163a35] focus-visible:border-[#086451] focus-visible:ring-[#086451]/20'
@@ -197,6 +197,7 @@ function DynamicFieldItem({
             className={inputClass}
             type="number"
             step="any"
+            {...numberLimits(field.eligibility)}
             value={stringVal}
             placeholder={field.placeholder}
             required={field.required}

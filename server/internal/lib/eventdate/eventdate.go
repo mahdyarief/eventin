@@ -13,7 +13,7 @@ var (
 	months = [...]string{"Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
 )
 
-// Format returns e.g. "Ahad, 31 Januari 2027 / 30 Rajab 1447 H · 09.00 WIB – Dzuhur".
+// Format returns e.g. "Ahad, 31 Januari 2027 / 30 Rajab 1448 H · 09.00 WIB – Dzuhur".
 // hijriDate and endTimeLabel are the organizer's own text, never computed here,
 // and are left out when empty.
 func Format(startsAt time.Time, timezone, hijriDate, endTimeLabel string) string {

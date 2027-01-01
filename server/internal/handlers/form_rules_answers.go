@@ -315,15 +315,13 @@ func checkEligibility(f models.EventFormField, val any) error {
 }
 
 func evaluateEligibility(rule *models.FormEligibility, val any) bool {
-	if rule.Operator == models.EligibilityMin || rule.Operator == models.EligibilityMax {
-		num, ok := val.(float64)
-		if !ok || rule.Number == nil {
-			return false
-		}
-		if rule.Operator == models.EligibilityMin {
-			return num >= *rule.Number
-		}
-		return num <= *rule.Number
+	switch rule.Operator {
+	case models.EligibilityMin:
+		return numberWithin(val, rule.Number, nil)
+	case models.EligibilityMax:
+		return numberWithin(val, nil, rule.Number)
+	case models.EligibilityBetween:
+		return numberWithin(val, rule.Number, rule.NumberMax)
 	}
 	values := extractAnswerStrings(val)
 	switch rule.Operator {
@@ -338,4 +336,13 @@ func evaluateEligibility(rule *models.FormEligibility, val any) bool {
 	default:
 		return false
 	}
+}
+
+// numberWithin reports whether val is a number inside the inclusive limits. A
+// comparison with NaN is false, so NaN never passes.
+func numberWithin(val any, lower, upper *float64) bool {
+	num, ok := val.(float64)
+	return ok && (lower != nil || upper != nil) &&
+		(lower == nil || num >= *lower) &&
+		(upper == nil || num <= *upper)
 }

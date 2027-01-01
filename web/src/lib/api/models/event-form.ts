@@ -2,7 +2,7 @@ export type FormFieldType =
   'text' | 'email' | 'phone' | 'number' | 'select' | 'radio' | 'checkbox' | 'textarea' | 'yesno'
 
 export type ConditionOperator = 'eq' | 'neq' | 'in' | 'not_empty'
-export type EligibilityOperator = 'eq' | 'neq' | 'in' | 'min' | 'max'
+export type EligibilityOperator = 'eq' | 'neq' | 'in' | 'min' | 'max' | 'between'
 
 export interface FormCondition {
   field_key: string
@@ -15,7 +15,9 @@ export interface FormEligibility {
   operator: EligibilityOperator
   value?: string
   values?: string[]
+  /** The limit; the lower one for 'between'. */
   number?: number
+  number_max?: number
   message?: string
 }
 

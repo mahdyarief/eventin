@@ -173,6 +173,11 @@ func normalizeEligibility(fieldType string, raw *models.FormEligibility, tag str
 		if fieldType != models.FormFieldNumber || out.Number == nil {
 			return nil, apperr.New(apperr.KindBadRequest, "%s: aturan min/max hanya untuk input angka dengan nilai batas.", tag)
 		}
+	case models.EligibilityBetween:
+		if fieldType != models.FormFieldNumber || raw.Number == nil || raw.NumberMax == nil || *raw.Number > *raw.NumberMax {
+			return nil, apperr.New(apperr.KindBadRequest, "%s: aturan rentang hanya untuk input angka dengan batas minimum yang tidak melebihi maksimum.", tag)
+		}
+		out.NumberMax = raw.NumberMax
 	default:
 		return nil, apperr.New(apperr.KindBadRequest, "%s: operator kelayakan tidak valid.", tag)
 	}

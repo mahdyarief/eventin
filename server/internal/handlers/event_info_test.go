@@ -8,11 +8,11 @@ import (
 )
 
 func TestNormalizeEventInfoKeepsOrganizerTextVerbatim(t *testing.T) {
-	e := models.Event{Subtitle: " MENYAMBUT RAMADAN DENGAN ILMU ", HijriDate: "30 Rajab 1447 H", EndTimeLabel: "Dzuhur"}
+	e := models.Event{Subtitle: " MENYAMBUT RAMADAN DENGAN ILMU ", HijriDate: "30 Rajab 1448 H", EndTimeLabel: "Dzuhur"}
 	if err := normalizeEventInfo(&e); err != nil {
 		t.Fatal(err)
 	}
-	if e.Subtitle != "MENYAMBUT RAMADAN DENGAN ILMU" || e.HijriDate != "30 Rajab 1447 H" || e.EndTimeLabel != "Dzuhur" {
+	if e.Subtitle != "MENYAMBUT RAMADAN DENGAN ILMU" || e.HijriDate != "30 Rajab 1448 H" || e.EndTimeLabel != "Dzuhur" {
 		t.Fatalf("unexpected normalization: %+v", e)
 	}
 	e.OrganizerName = strings.Repeat("a", maxEventInfoRunes+1)

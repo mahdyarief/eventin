@@ -20,7 +20,7 @@ VALUES (
     'Masjid Baiturrahman, Mitra Dago Parahyangan, Antapani, Kota Bandung',
     '',
     '2027-01-31 09:00:00+07',
-    '30 Rajab 1447 H',
+    '30 Rajab 1448 H',
     'Dzuhur',
     'Asia/Jakarta',
     '2027-01-01 00:00:00+07',
@@ -42,22 +42,23 @@ VALUES (
 ON CONFLICT DO NOTHING;
 
 -- Nama, email, WhatsApp, dan jenis kelamin (area) adalah isian bawaan formulir.
-INSERT INTO event_form_fields (id, event_id, field_key, label, field_type, required, options, sort_order)
+INSERT INTO event_form_fields (id, event_id, field_key, label, field_type, required, options, eligibility, sort_order)
 VALUES
     ('01970000-0000-7000-8000-000000000481', '01970000-0000-7000-8000-000000000315',
-     'domisili', 'Domisili (kota/kabupaten)', 'text', true, '[]'::jsonb, 0),
+     'domisili', 'Domisili (kota/kabupaten)', 'text', true, '[]'::jsonb, NULL, 0),
     ('01970000-0000-7000-8000-000000000482', '01970000-0000-7000-8000-000000000315',
-     'usia', 'Usia', 'number', true, '[]'::jsonb, 1),
+     'usia', 'Usia', 'number', true, '[]'::jsonb,
+     '{"operator":"between","number":1,"number_max":120,"message":"Usia harus antara 1 dan 120 tahun."}'::jsonb, 1),
     ('01970000-0000-7000-8000-000000000483', '01970000-0000-7000-8000-000000000315',
      'pernyataan_1', 'Bersedia mengikuti seluruh rangkaian dauroh dari awal sampai akhir.',
-     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, 2),
+     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, NULL, 2),
     ('01970000-0000-7000-8000-000000000484', '01970000-0000-7000-8000-000000000315',
      'pernyataan_2', 'Apabila berhalangan hadir, bersedia mencari pengganti dan menginformasikan kepada panitia.',
-     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, 3),
+     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, NULL, 3),
     ('01970000-0000-7000-8000-000000000485', '01970000-0000-7000-8000-000000000315',
      'pernyataan_3', 'Tidak membawa anak berusia di bawah 10 tahun.',
-     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, 4),
+     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, NULL, 4),
     ('01970000-0000-7000-8000-000000000486', '01970000-0000-7000-8000-000000000315',
      'pernyataan_4', 'Bersedia menaati seluruh tata tertib dauroh dan menjaga adab di lingkungan masjid.',
-     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, 5)
+     'checkbox', true, '["Ya, saya menyetujui"]'::jsonb, NULL, 5)
 ON CONFLICT DO NOTHING;

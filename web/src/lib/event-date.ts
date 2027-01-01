@@ -25,7 +25,7 @@ export function eventHijriDate(event: EventSchedule): string {
   return event.hijri_date || formatHijriDate(event.starts_at, event.timezone)
 }
 
-/** Both calendars, e.g. "Ahad, 31 Januari 2027 / 30 Rajab 1447 H · 09.00 WIB – Dzuhur". */
+/** Both calendars, e.g. "Ahad, 31 Januari 2027 / 30 Rajab 1448 H · 09.00 WIB – Dzuhur". */
 export function formatEventSchedule(event: EventSchedule): string {
   const date = [formatGregorianDate(event.starts_at, event.timezone), eventHijriDate(event)]
     .filter(Boolean)
