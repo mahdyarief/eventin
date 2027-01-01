@@ -26,6 +26,8 @@ func TestValidateTemplateRejectsInvalidInputs(t *testing.T) {
 		{"script-only body", "Subjek", "<script>alert(1)</script>"},
 		{"unknown placeholder in subject", "Tiket {{secret}}", "<p>Halo</p>"},
 		{"unknown placeholder in body", "Tiket", "<p>Halo {{password}}</p>"},
+		{"single-brace placeholder in subject", "Tiket {acara}", "<p>Halo</p>"},
+		{"single-brace placeholder in body", "Tiket", "<p>Halo {nama}</p>"},
 		{"null byte in subject", "Tiket\x00", "<p>Halo</p>"},
 		{"null byte in body", "Tiket", "<p>Halo\x00</p>"},
 	}
