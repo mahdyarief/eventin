@@ -111,7 +111,7 @@ func TestShellHeadForPublicEventEscapesContent(t *testing.T) {
 		`<meta property="og:url" content="https://eventin.test/e/kajian">`,
 		`<link rel="canonical" href="https://eventin.test/e/kajian">`,
 		`<meta property="og:image" content="https://eventin.test/api/v1/media/events/`+banner+`">`,
-		`content="Minggu, 3 Januari 2027 · 19.30 WIB · Masjid &#34;Al-Ikhlas&#34; · Ustadz A"`)
+		`content="Ahad, 3 Januari 2027 · 19.30 WIB · Masjid &#34;Al-Ikhlas&#34; · Ustadz A"`)
 	assertExcludes(t, body, "<script>", "noindex")
 }
 
@@ -145,7 +145,7 @@ func TestShellHeadLookupErrorStaysGeneric(t *testing.T) {
 
 func TestShellHeadCancelledEventIsNoIndex(t *testing.T) {
 	_, body := getShell(t, "/e/batal")
-	assertContains(t, body, "noindex", `content="Dibatalkan · Minggu, 3 Januari 2027`)
+	assertContains(t, body, "noindex", `content="Dibatalkan · Ahad, 3 Januari 2027`)
 }
 
 func TestShellHeadForPublicSeries(t *testing.T) {

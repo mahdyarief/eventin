@@ -7,24 +7,6 @@ import type {
   SeriesProgress,
 } from '@/lib/api/models/portal-series'
 
-export function formatMeetingDate(iso: string, timezone: string): string {
-  const date = new Date(iso)
-  const day = new Intl.DateTimeFormat('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: timezone,
-  }).format(date)
-  const time = new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZoneName: 'short',
-    timeZone: timezone,
-  }).format(date)
-  return `${day} · ${time}`
-}
-
 export function formatShortDateTime(iso: string, timezone?: string): string {
   return new Date(iso).toLocaleString('id-ID', {
     ...(timezone ? { timeZone: timezone } : {}),

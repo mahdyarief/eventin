@@ -200,6 +200,7 @@ func buildSeriesMatrixColumns(items []models.EventSeriesItem) ([]models.SeriesMa
 			Title:       item.Title,
 			StartsAt:    item.StartsAt,
 			Timezone:    item.Timezone,
+			HijriDate:   item.HijriDate,
 			Status:      item.Status,
 			CompletedAt: item.CompletedAt,
 			IsCompleted: completed,

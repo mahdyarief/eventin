@@ -129,6 +129,9 @@ func validateEvent(e *models.Event) error {
 	if e.Capacity < 1 || e.Capacity > 2147483647 {
 		return apperr.New(apperr.KindBadRequest, "Kuota tidak valid.")
 	}
+	if err := normalizeEventInfo(e); err != nil {
+		return err
+	}
 	if err := normalizeAreaQuotaSettings(e); err != nil {
 		return err
 	}

@@ -12,6 +12,7 @@ import {
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { AttendeeStatus } from '@/lib/api/models/attendee'
 import { attendeeQueries } from '@/lib/api/queries/attendees'
+import { formatEventSchedule } from '@/lib/event-date'
 
 const statusMeta: Record<
   AttendeeStatus,
@@ -81,7 +82,7 @@ export function AttendeeHistorySheet({ email, onClose }: AttendeeHistorySheetPro
                     <h3 className="font-semibold wrap-anywhere">{reg.event_title}</h3>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
                       <CalendarDays className="size-3.5 shrink-0" />
-                      {formatDateTime(reg.starts_at, reg.timezone)} ({reg.timezone})
+                      {formatEventSchedule(reg)}
                     </p>
                   </div>
                   <Badge variant={meta.variant} appearance="light" size="sm">

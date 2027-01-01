@@ -6,7 +6,8 @@ import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
 import { publicEventQueries, type Ticket } from '@/lib/api/queries/public-events'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { resolveThemeColor } from '@/lib/event-customization'
-import { buildEventTimeLabel, buildTicketShareUrl } from '@/lib/whatsapp'
+import { buildTicketShareUrl } from '@/lib/whatsapp'
+import { formatEventSchedule } from '@/lib/event-date'
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketMaterialsSection } from './TicketMaterialsSection'
@@ -134,7 +135,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
         data={{
           name: ticket.name,
           event: ticket.event.title,
-          time: buildEventTimeLabel(ticket.event.starts_at, ticket.event.timezone),
+          time: formatEventSchedule(ticket.event),
           location: ticket.event.location,
           session: ticket.session_title,
           gate: ticket.gate || ticket.event.gate,

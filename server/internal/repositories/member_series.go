@@ -258,7 +258,7 @@ func listPortalEventsBySeries(ctx context.Context, base BaseRepository, seriesID
 	}
 	rows, err := base.queryContext(ctx, `
 		SELECT i.series_id, e.id, i.position, e.slug, e.title, e.speaker, e.location,
-		       e.starts_at, e.timezone, e.status, e.is_private, i.completed_at
+		       e.starts_at, e.timezone, e.hijri_date, e.status, e.is_private, i.completed_at
 		FROM event_series_items i
 		JOIN events e ON e.id = i.event_id
 		WHERE i.series_id = ANY($1)
@@ -272,7 +272,7 @@ func listPortalEventsBySeries(ctx context.Context, base BaseRepository, seriesID
 		var ev portalSeriesEventRow
 		err := row.Scan(
 			&ev.SeriesID, &ev.EventID, &ev.Position, &ev.Slug, &ev.Title,
-			&ev.Speaker, &ev.Location, &ev.StartsAt, &ev.Timezone,
+			&ev.Speaker, &ev.Location, &ev.StartsAt, &ev.Timezone, &ev.HijriDate,
 			&ev.Status, &ev.IsPrivate, &ev.CompletedAt,
 		)
 		return ev, err

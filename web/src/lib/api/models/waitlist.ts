@@ -6,6 +6,7 @@ export interface WaitlistJoinRequest {
   phone?: string
   session_id?: string | null
   area?: 'ikhwan' | 'akhwat' | ''
+  answers?: Record<string, unknown>
 }
 
 export interface WaitlistEntry {

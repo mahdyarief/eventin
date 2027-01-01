@@ -34,6 +34,7 @@ type portalSeriesEventRow struct {
 	Location    string
 	StartsAt    time.Time
 	Timezone    string
+	HijriDate   string
 	Status      string
 	IsPrivate   bool
 	CompletedAt *time.Time
@@ -324,6 +325,7 @@ func buildMemberSeriesPersonDetail(
 			Location:          ev.Location,
 			StartsAt:          ev.StartsAt,
 			Timezone:          ev.Timezone,
+			HijriDate:         ev.HijriDate,
 			Status:            status,
 			RegistrationState: regState,
 			Reason:            reason,
@@ -344,13 +346,14 @@ func buildMemberSeriesPersonDetail(
 			(nextMeeting == nil || ev.StartsAt.Before(nextMeeting.StartsAt)) {
 			phase := models.ResolvePublicMeetingPhase(ev.Status, ev.StartsAt, ev.CompletedAt, now)
 			nextMeeting = &models.MemberNextMeeting{
-				EventID:  ev.EventID,
-				Position: pos,
-				Slug:     ev.Slug,
-				Title:    ev.Title,
-				StartsAt: ev.StartsAt,
-				Timezone: ev.Timezone,
-				Phase:    phase,
+				EventID:   ev.EventID,
+				Position:  pos,
+				Slug:      ev.Slug,
+				Title:     ev.Title,
+				StartsAt:  ev.StartsAt,
+				Timezone:  ev.Timezone,
+				HijriDate: ev.HijriDate,
+				Phase:     phase,
 			}
 		}
 

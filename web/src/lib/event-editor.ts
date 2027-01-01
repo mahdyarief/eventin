@@ -32,6 +32,11 @@ export interface EventExtras {
   customSlug: boolean
   speakerId: string
   locationId: string
+  subtitle: string
+  organizerName: string
+  hijriDate: string
+  endTimeLabel: string
+  requirePhone: boolean
   descriptionHtml: string
   themeColor: string
   ctaText: string
@@ -107,6 +112,11 @@ export function initialEventSnapshot(event?: ManagedEvent): EventFormSnapshot {
       customSlug: Boolean(event),
       speakerId: event?.speaker_id ?? '',
       locationId: event?.location_id ?? '',
+      subtitle: event?.subtitle ?? '',
+      organizerName: event?.organizer_name ?? '',
+      hijriDate: event?.hijri_date ?? '',
+      endTimeLabel: event?.end_time_label ?? '',
+      requirePhone: Boolean(event?.require_phone),
       descriptionHtml: event?.description_html ?? '',
       themeColor: event?.theme_color ?? '',
       ctaText: event?.cta_text ?? '',
@@ -215,6 +225,11 @@ export function buildEventPayload(
     body: {
       title: field('title'),
       slug: event?.registered ? event.slug : extras.slug,
+      subtitle: extras.subtitle.trim(),
+      organizer_name: extras.organizerName.trim(),
+      hijri_date: extras.hijriDate.trim(),
+      end_time_label: extras.endTimeLabel.trim(),
+      require_phone: extras.requirePhone,
       speaker: field('speaker'),
       speaker_id: extras.speakerId || null,
       location: field('location'),

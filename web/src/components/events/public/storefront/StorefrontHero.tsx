@@ -1,7 +1,7 @@
 import { IconArrowDown, IconArrowRight } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 
-import { eventTime } from '@/components/events/public/event-time'
+import { formatEventSchedule } from '@/lib/event-date'
 import { Button } from '@/components/ui/button'
 import { contactLink } from '@/lib/contact-link'
 import type { StorefrontItem } from '@/lib/storefront'
@@ -67,13 +67,7 @@ export function StorefrontHero({
               dateTime={nextOpen.event.starts_at}
               className="text-sm font-semibold tabular-nums opacity-90"
             >
-              {eventTime(nextOpen.event, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
+              {formatEventSchedule(nextOpen.event)}
             </time>
           )}
         </div>

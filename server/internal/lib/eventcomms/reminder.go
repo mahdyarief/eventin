@@ -11,6 +11,7 @@ import (
 
 	"eventin/internal/lib/emailqueue"
 	"eventin/internal/lib/emailtpl"
+	"eventin/internal/lib/eventdate"
 )
 
 // SoonLeadTime is how long before the event start the "menjelang acara" reminder fires.
@@ -24,13 +25,15 @@ var ReminderKinds = []string{
 
 // EventSummary holds the event details needed to schedule and render comms emails.
 type EventSummary struct {
-	ID       uuid.UUID
-	Slug     string
-	Title    string
-	Location string
-	Gate     string
-	StartsAt time.Time
-	Timezone string
+	ID           uuid.UUID
+	Slug         string
+	Title        string
+	Location     string
+	Gate         string
+	StartsAt     time.Time
+	Timezone     string
+	HijriDate    string
+	EndTimeLabel string
 }
 
 // AttendeeSummary holds the attendee fields needed to personalize reminder and announcement emails.
@@ -148,18 +151,6 @@ func AnnouncementIdempotencyKey(batchID string, registrationID uuid.UUID) string
 	return fmt.Sprintf("announcement:%s:%s", strings.TrimSpace(batchID), registrationID.String())
 }
 
-// FormatEventTime formats startsAt in the event's IANA timezone.
-func FormatEventTime(startsAt time.Time, timezone string) string {
-	if startsAt.IsZero() {
-		return ""
-	}
-	loc, err := loadLocation(timezone)
-	if err != nil {
-		loc = time.UTC
-	}
-	return startsAt.In(loc).Format("02 Jan 2006 15:04 MST")
-}
-
 func effectiveGate(attendeeGate, eventGate string) string {
 	if strings.TrimSpace(attendeeGate) != "" {
 		return strings.TrimSpace(attendeeGate)
@@ -179,7 +170,6 @@ func formatArea(area string) string {
 }
 
 func buildDetailsList(event EventSummary, attendee AttendeeSummary) (text string, htmlList string) {
-	when := FormatEventTime(event.StartsAt, event.Timezone)
 	gate := effectiveGate(attendee.Gate, event.Gate)
 	area := formatArea(attendee.Area)
 
@@ -196,7 +186,7 @@ func buildDetailsList(event EventSummary, attendee AttendeeSummary) (text string
 		fmt.Fprintf(&hb, "<li><strong>%s:</strong> %s</li>", html.EscapeString(label), html.EscapeString(v))
 	}
 
-	addRow("Waktu", when)
+	addRow("Waktu", eventdate.Format(event.StartsAt, event.Timezone, event.HijriDate, event.EndTimeLabel))
 	addRow("Lokasi", event.Location)
 	addRow("Sesi", attendee.SessionTitle)
 	addRow("Area", area)

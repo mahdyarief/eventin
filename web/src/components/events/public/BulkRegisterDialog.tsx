@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { PublicSeriesMeeting } from '@/lib/api/models/portal-series'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
+import { formatEventSchedule } from '@/lib/event-date'
 
 import {
   EMPTY_MEETING_DRAFT,
@@ -26,7 +27,7 @@ import {
 import { BulkRegisterMeetingFields, type MeetingFormDraft } from './BulkRegisterMeetingFields'
 import { BulkRegisterResultStep } from './BulkRegisterResultStep'
 import { FamilyMembersField, type FamilyMemberDraft } from './FamilyMembersField'
-import { formatMeetingDate, isMeetingRegistrable, readableReason } from './series-helpers'
+import { isMeetingRegistrable, readableReason } from './series-helpers'
 
 interface BulkRegisterDialogProps {
   open: boolean
@@ -97,6 +98,8 @@ export function BulkRegisterDialog({
   const hasBlockedSelected = selectedFailedSlugs.length > 0 || selectedUnloadedSlugs.length > 0
   const anySelectedAreaQuota = selectedEvents.some((event) => Boolean(event.enable_area_quota))
 
+  const phoneRequired = selectedEvents.some((event) => Boolean(event.require_phone))
+
   function toggleSlug(slug: string, checked: boolean) {
     if (lockedSlugs.has(slug)) return
     setSelectedSlugs((prev) =>
@@ -132,6 +135,7 @@ export function BulkRegisterDialog({
     }
     if (!name.trim()) return 'Nama lengkap wajib diisi.'
     if (!email.trim()) return 'Email wajib diisi.'
+    if (phoneRequired && !phone.trim()) return 'Nomor WhatsApp wajib diisi.'
     const missingArea = selectedEvents.find(
       (event) => Boolean(event.enable_area_quota) && !drafts[event.slug]?.area,
     )
@@ -299,7 +303,9 @@ export function BulkRegisterDialog({
                 />
               </div>
               <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="bulk-phone">Nomor HP / WhatsApp (opsional)</Label>
+                <Label htmlFor="bulk-phone">
+                  Nomor HP / WhatsApp{phoneRequired ? '' : ' (opsional)'}
+                </Label>
                 <Input
                   id="bulk-phone"
                   type="tel"
@@ -357,7 +363,7 @@ export function BulkRegisterDialog({
                               {locked ? ' (sudah terdaftar)' : ''}
                             </Label>
                             <p className="mt-0.5 text-xs text-[#526c66]">
-                              {formatMeetingDate(meeting.starts_at, meeting.timezone)}
+                              {formatEventSchedule(meeting)}
                             </p>
                           </div>
                         </div>

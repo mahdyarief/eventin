@@ -144,14 +144,7 @@ func buildCertificateStream(d CertificateData) []byte {
 
 func writeCenteredTextBounded(buf *bytes.Buffer, font string, size, r, g, b, centerX, y float64, text string, minX float64) {
 	clean := sanitizeText(text)
-	factor := 0.52
-	if font == "F3" {
-		factor = 0.60
-	}
-	if font == "F2" {
-		factor = 0.55
-	}
-	estWidth := float64(len(clean)) * size * factor
+	estWidth := estimateTextWidth(font, clean, size)
 	x := centerX - estWidth/2
 	if x < minX {
 		x = minX

@@ -10,6 +10,7 @@ export interface EventSeriesItem {
   title: string
   starts_at: ISO8601DateString
   timezone: string
+  hijri_date?: string
   status: string
   completed_at?: ISO8601DateString | null
 }
@@ -102,6 +103,7 @@ export interface SeriesMatrixColumn {
   slug: string
   starts_at: ISO8601DateString
   timezone: string
+  hijri_date?: string
   status: string
   completed_at?: ISO8601DateString | null
 }

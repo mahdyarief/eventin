@@ -2,8 +2,10 @@
 set -euo pipefail
 git diff --cached --check
 node scripts/check-code.mjs --staged
+# The gofmt on PATH can be another Go version than server/go.mod and CI use.
+gofmt="$(go -C server env GOROOT)/bin/gofmt"
 while IFS= read -r -d '' file; do
-  changes=$(git show ":$file" | gofmt -l)
+  changes=$(git show ":$file" | "$gofmt" -l)
   if [[ -n "$changes" ]]; then
     echo "$file: run gofmt and stage the formatted file" >&2
     exit 1

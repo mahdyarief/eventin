@@ -19,11 +19,11 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { PortalSeriesMaterial, PublicSeriesMeeting } from '@/lib/api/models/portal-series'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { portalSeriesQueries } from '@/lib/api/queries/portal-series'
+import { formatEventSchedule } from '@/lib/event-date'
 
 import { BulkRegisterDialog } from './BulkRegisterDialog'
 import { LoadState, PublicShell } from './public-shell'
 import {
-  formatMeetingDate,
   httpStatusOf,
   isMeetingRegistrable,
   phaseLabel,
@@ -191,7 +191,7 @@ function MeetingCard({
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#526c66]">
             <span className="inline-flex items-center gap-1.5">
               <IconCalendarEvent size={16} aria-hidden />
-              {formatMeetingDate(meeting.starts_at, meeting.timezone)}
+              {formatEventSchedule(meeting)}
             </span>
             {meeting.speaker && (
               <span className="inline-flex items-center gap-1.5">

@@ -4,8 +4,11 @@ import { useState } from 'react'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
+import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
 
+import { DynamicFormFields } from './DynamicFormFields'
 import { SessionAreaSelector } from './SessionAreaSelector'
+import { WhatsAppField } from './WhatsAppField'
 
 interface WaitlistJoinFormProps {
   event: PublicEvent
@@ -26,6 +29,8 @@ export function WaitlistJoinForm({
 }: WaitlistJoinFormProps) {
   const [sessionId, setSessionId] = useState('')
   const [area, setArea] = useState<'' | 'ikhwan' | 'akhwat'>('')
+  const [answers, setAnswers] = useState<FormAnswers>({})
+  const formFields = event.form_fields ?? []
   const join = useMutation(publicEventQueries.joinWaitlist(event.slug))
 
   const form = useTextForm({ name: defaultName, email: defaultEmail, phone: '' }, (values) => {
@@ -36,6 +41,7 @@ export function WaitlistJoinForm({
       phone: values.phone.trim(),
       session_id: sessionId || null,
       area: event.enable_area_quota ? area : '',
+      answers: collectVisibleAnswers(formFields, answers),
     })
   })
 
@@ -81,22 +87,23 @@ export function WaitlistJoinForm({
           maxLength={254}
         />
       </label>
-      <label className="block text-sm font-bold">
-        Nomor WhatsApp <span className="font-normal text-[#526c66]">(opsional)</span>
-        <input
-          className={inputClassName}
-          type="tel"
-          {...form.field('phone')}
-          autoComplete="tel"
-          maxLength={32}
-        />
-      </label>
+      <WhatsAppField
+        required={Boolean(event.require_phone)}
+        inputClassName={inputClassName}
+        inputProps={form.field('phone')}
+      />
       <SessionAreaSelector
         event={event}
         sessionId={sessionId}
         area={area}
         onSessionChange={setSessionId}
         onAreaChange={setArea}
+        allowFull
+      />
+      <DynamicFormFields
+        fields={formFields}
+        answers={answers}
+        onChange={(key, value) => setAnswers((prev) => ({ ...prev, [key]: value }))}
       />
       {join.error && (
         <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">

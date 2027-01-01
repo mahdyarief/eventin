@@ -29,6 +29,8 @@ func toTicketPDFData(org emailtpl.TemplateData, t repositories.ExportableTicket)
 		Speaker:          t.Speaker,
 		StartsAt:         t.StartsAt,
 		Timezone:         t.Timezone,
+		HijriDate:        t.HijriDate,
+		EndTimeLabel:     t.EndTimeLabel,
 		Location:         t.Location,
 		AttendeeName:     t.AttendeeName,
 		SessionTitle:     t.SessionTitle,

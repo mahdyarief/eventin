@@ -43,7 +43,7 @@ Alur web berikut tersedia untuk pengujian. Petugas perlu terhubung ke server saa
 | Urutan | Kebutuhan | Kriteria penerimaan |
 | --- | --- | --- |
 | 1 | Panitia menerbitkan kajian | Buat draf berisi judul, pemateri, lokasi, petunjuk gerbang, waktu beserta zona waktu, periode pendaftaran dan kuota. Hanya acara terbit yang punya halaman publik. Panitia bisa menutup pendaftaran sambil tetap menerima check-in. |
-| 2 | Jamaah mendaftar dari tautan yang dibagikan melalui WhatsApp | Nama dan email cukup untuk satu tiket per email per acara. Nomor WhatsApp opsional. Pendaftaran tanpa akun menghasilkan QR di layar dan tiket yang bisa disimpan. Jika kuota terakhir diperebutkan, satu tiket terbit. |
+| 2 | Jamaah mendaftar dari tautan yang dibagikan melalui WhatsApp | Nama dan email cukup untuk satu tiket per email per acara. Nomor WhatsApp opsional, kecuali panitia mewajibkannya untuk acara itu. Pendaftaran tanpa akun menghasilkan QR di layar dan tiket yang bisa disimpan. Jika kuota terakhir diperebutkan, satu tiket terbit. |
 | 3 | Jamaah kehilangan tiket | Jika email aktif, kirim tautan pemulihan ke alamat terdaftar. Setelah konfirmasi, terbitkan QR baru dan cabut QR lama. Member terverifikasi juga bisa mengganti QR dari portal. Penggantian tidak mengurangi kuota. |
 | 4 | Petugas menjaga beberapa pintu | Pengelola menugaskan petugas per acara. Kamera HP atau kode manual memberi hasil diterima, sudah masuk beserta waktunya, tiket dicabut, atau salah acara. Gunakan teks dan ikon agar status tetap jelas di bawah matahari. |
 | 5 | Panitia memantau peserta | Tampilkan kuota tersisa, tiket aktif, jumlah hadir, dan waktu pembaruan terakhir. Dua scan serentak untuk tiket yang sama menambah kehadiran satu kali. Hanya pengelola yang bisa mengekspor CSV. |

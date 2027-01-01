@@ -1,6 +1,5 @@
 import type { Ticket } from '@/lib/api/queries/public-events'
-
-import { schedule } from './event-time'
+import { formatEventSchedule } from '@/lib/event-date'
 
 // Keep the manual code and venue with the QR so the saved image works offline.
 export function saveTicket(ticket: Ticket, image: HTMLImageElement, appName: string) {
@@ -18,7 +17,7 @@ export function saveTicket(ticket: Ticket, image: HTMLImageElement, appName: str
   const lines = [
     appName,
     event.title,
-    schedule(event),
+    formatEventSchedule(event),
     event.location,
     session_title ? `Sesi: ${session_title}` : '',
     areaLabel,

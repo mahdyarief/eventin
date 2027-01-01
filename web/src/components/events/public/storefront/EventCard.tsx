@@ -1,11 +1,11 @@
 import { IconArrowRight, IconClock, IconMapPin, IconMicrophone } from '@tabler/icons-react'
 import { Link } from '@tanstack/react-router'
 
-import { eventTime, registrationState } from '@/components/events/public/event-time'
+import { registrationState } from '@/components/events/public/event-time'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import type { PublicEvent } from '@/lib/api/queries/public-events'
-import { formatHijriDate } from '@/lib/hijri-date'
+import { formatEventSchedule } from '@/lib/event-date'
 import type { StorefrontBucket, StorefrontItem } from '@/lib/storefront'
 
 // The text comes from registrationState (SSOT); the bucket only picks the colour.
@@ -25,23 +25,14 @@ export function StatusBadge({ item }: { item: StorefrontItem }) {
   )
 }
 
-/** Gregorian date + time leads; the Hijri date sits quietly beneath. `strong` inks the lead line. */
+/** Both calendars and the time. `strong` inks the line. */
 export function EventDate({ event, strong = false }: { event: PublicEvent; strong?: boolean }) {
-  const hijriDate = formatHijriDate(event.starts_at, event.timezone)
   return (
-    <time dateTime={event.starts_at}>
-      <span className={strong ? 'font-medium text-foreground tabular-nums' : undefined}>
-        {eventTime(event, {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZoneName: 'short',
-        })}
-      </span>
-      {hijriDate && <span className="block text-muted-foreground">{hijriDate}</span>}
+    <time
+      dateTime={event.starts_at}
+      className={strong ? 'font-medium text-foreground tabular-nums' : undefined}
+    >
+      {formatEventSchedule(event)}
     </time>
   )
 }

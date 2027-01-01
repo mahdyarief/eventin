@@ -41,6 +41,7 @@ type SeriesMatrixColumn struct {
 	Title       string     `json:"title"`
 	StartsAt    time.Time  `json:"starts_at"`
 	Timezone    string     `json:"timezone"`
+	HijriDate   string     `json:"hijri_date"`
 	Status      string     `json:"status"`
 	CompletedAt *time.Time `json:"completed_at,omitempty"`
 	IsCompleted bool       `json:"is_completed"`

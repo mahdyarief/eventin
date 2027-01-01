@@ -24,12 +24,12 @@ import {
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { Attendee, AttendeeStatus, RSVPStatus } from '@/lib/api/models/attendee'
 import {
-  buildEventTimeLabel,
   buildTicketShareUrl,
   buildWhatsAppShareUrl,
   DEFAULT_WHATSAPP_TEMPLATE,
   renderWhatsAppTemplate,
 } from '@/lib/whatsapp'
+import { formatEventSchedule } from '@/lib/event-date'
 
 const statusMeta: Record<
   AttendeeStatus,
@@ -89,7 +89,6 @@ function headerCheckState(selectedCount: number, totalCount: number): boolean | 
 interface AttendeeActionsMenuProps {
   attendee: Attendee
   event: ManagedEvent
-  timezone: string
   whatsappTemplate?: string
   locked: boolean
   isBusy: boolean
@@ -106,7 +105,6 @@ interface AttendeeActionsMenuProps {
 function AttendeeActionsMenu({
   attendee,
   event,
-  timezone,
   whatsappTemplate,
   locked,
   isBusy,
@@ -131,7 +129,7 @@ function AttendeeActionsMenu({
         renderWhatsAppTemplate(whatsappTemplate?.trim() || DEFAULT_WHATSAPP_TEMPLATE, {
           name: attendee.name,
           event: event.title,
-          time: buildEventTimeLabel(event.starts_at, timezone),
+          time: formatEventSchedule(event),
           location: event.location,
           session: attendee.session_title,
           gate: attendee.assigned_gate || attendee.gate || event.gate,
@@ -373,7 +371,6 @@ export function AttendeeTable({
                   <AttendeeActionsMenu
                     attendee={attendee}
                     event={event}
-                    timezone={timezone}
                     whatsappTemplate={whatsappTemplate}
                     locked={locked}
                     isBusy={isBusy}

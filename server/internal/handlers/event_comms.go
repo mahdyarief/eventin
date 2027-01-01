@@ -27,13 +27,15 @@ const (
 
 func eventSummaryFromModel(e models.Event) eventcomms.EventSummary {
 	return eventcomms.EventSummary{
-		ID:       e.ID,
-		Slug:     e.Slug,
-		Title:    e.Title,
-		Location: e.Location,
-		Gate:     e.Gate,
-		StartsAt: e.StartsAt,
-		Timezone: e.Timezone,
+		ID:           e.ID,
+		Slug:         e.Slug,
+		Title:        e.Title,
+		Location:     e.Location,
+		Gate:         e.Gate,
+		StartsAt:     e.StartsAt,
+		Timezone:     e.Timezone,
+		HijriDate:    e.HijriDate,
+		EndTimeLabel: e.EndTimeLabel,
 	}
 }
 

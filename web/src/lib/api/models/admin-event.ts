@@ -9,6 +9,13 @@ export interface EventLink {
 export interface EventDraft {
   title: string
   slug: string
+  subtitle?: string
+  organizer_name?: string
+  /** Shown verbatim instead of the computed Hijri date. */
+  hijri_date?: string
+  /** Free-text end of the event, e.g. "Dzuhur". */
+  end_time_label?: string
+  require_phone?: boolean
   speaker: string
   speaker_id?: string | null
   location: string

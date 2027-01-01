@@ -95,6 +95,7 @@ Catatan dependensi transitif non-MIT/ISC/BSD/Apache: `lightningcss` dan `lightni
 | --- | --- | --- |
 | `mosque.webp` | `web/public/mosque.webp` | Ilustrasi buatan AI (sebagaimana dicatat di [README.md](../README.md)). Dapat diganti dengan foto penyelenggara masing-masing instalasi. |
 | Font `Nunito Sans` | Google Fonts (`web/src/styles.css`) | `OFL-1.1` (SIL Open Font License 1.1). Diimpor via CDN Google Fonts pada runtime. Untuk instalasi luring/air-gapped, pertimbangkan self-hosting file `.woff2` beserta berkas lisensi OFL-1.1. |
+| Font `DejaVu Sans` 2.37 (subset Arab) | `server/internal/lib/ticketpdf/DejaVuSans-Arabic.ttf` | `Bitstream-Vera` (permisif; perubahan DejaVu domain publik). Disematkan pada PDF tiket, badge dan sertifikat yang memuat teks Arab. Teks lisensi: `DejaVuSans-Arabic.LICENSE.txt` di folder yang sama. |
 | Template awal | `gofi` dan `vine` oleh `masb0ymas` | `MIT` — tercantum pada [LICENSE](../LICENSE). |
 
 ## Catatan proyek referensi (non-dependensi)

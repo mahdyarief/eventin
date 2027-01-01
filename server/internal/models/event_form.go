@@ -22,11 +22,12 @@ const (
 )
 
 const (
-	EligibilityEq  = "eq"
-	EligibilityNeq = "neq"
-	EligibilityIn  = "in"
-	EligibilityMin = "min"
-	EligibilityMax = "max"
+	EligibilityEq      = "eq"
+	EligibilityNeq     = "neq"
+	EligibilityIn      = "in"
+	EligibilityMin     = "min"
+	EligibilityMax     = "max"
+	EligibilityBetween = "between"
 )
 
 type FormCondition struct {
@@ -37,11 +38,12 @@ type FormCondition struct {
 }
 
 type FormEligibility struct {
-	Operator string   `json:"operator"`
-	Value    string   `json:"value,omitempty"`
-	Values   []string `json:"values,omitempty"`
-	Number   *float64 `json:"number,omitempty"`
-	Message  string   `json:"message,omitempty"`
+	Operator  string   `json:"operator"`
+	Value     string   `json:"value,omitempty"`
+	Values    []string `json:"values,omitempty"`
+	Number    *float64 `json:"number,omitempty"` // the limit; the lower one for "between"
+	NumberMax *float64 `json:"number_max,omitempty"`
+	Message   string   `json:"message,omitempty"`
 }
 
 type EventFormField struct {

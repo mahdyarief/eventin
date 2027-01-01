@@ -1,10 +1,3 @@
-import {
-  IconCalendarEvent,
-  IconDoorEnter,
-  IconExternalLink,
-  IconMapPin,
-  IconMicrophone,
-} from '@tabler/icons-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
@@ -14,13 +7,12 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
 import { resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
-import { formatHijriDate } from '@/lib/hijri-date'
-import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
 
 import { DynamicFormFields } from './DynamicFormFields'
-import { registrationState, schedule } from './event-time'
+import { registrationState } from './event-time'
 import { EventDescription } from './EventDescription'
 import { EventExtraLinks, EventSeriesLink } from './EventExtraLinks'
+import { EventFacts } from './EventFacts'
 import { EventRundown } from './EventRundown'
 import { FamilyMembersField, type FamilyMemberDraft } from './FamilyMembersField'
 import { FamilyTicketsView } from './FamilyTicketsView'
@@ -33,6 +25,7 @@ import { RequestError, TicketPreview } from './TicketPreview'
 import { usePublicUser } from './use-public-user'
 import { WaitlistClaimView } from './WaitlistClaimView'
 import { WaitlistJoinForm } from './WaitlistJoinForm'
+import { WhatsAppField } from './WhatsAppField'
 
 const primary =
   'inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#086451] px-4 py-3 font-bold text-white hover:bg-[#065343] disabled:cursor-wait disabled:opacity-60'
@@ -48,7 +41,6 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const event = detail.data
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
-  const hijriDate = event ? formatHijriDate(event.starts_at, event.timezone) : ''
   useRecordEventView(event?.slug, event?.status)
 
   return (
@@ -70,51 +62,22 @@ export function PublicEventPage({ slug }: { slug: string }) {
                 className="absolute inset-0 -z-20 size-full object-cover"
               />
               <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#032924]/95 to-[#032924]/15" />
-              <h1 className="text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere text-white sm:text-4xl">
-                {event.title}
-              </h1>
+              <div>
+                <h1 className="text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere text-white sm:text-4xl">
+                  {event.title}
+                </h1>
+                {event.subtitle && (
+                  <p className="mt-2 text-lg font-semibold wrap-anywhere text-white/90" dir="auto">
+                    {event.subtitle}
+                  </p>
+                )}
+              </div>
             </div>
-            <dl className="mt-6 grid gap-4 text-[#215247] sm:px-2">
-              {[
-                { Icon: IconCalendarEvent, label: 'Waktu', value: schedule(event) },
-                { Icon: IconMapPin, label: 'Lokasi', value: event.location },
-                { Icon: IconDoorEnter, label: 'Pintu masuk', value: event.gate },
-                { Icon: IconMicrophone, label: 'Pemateri', value: event.speaker },
-              ].map(
-                ({ Icon, label, value }) =>
-                  value && (
-                    <div key={label} className="grid grid-cols-[auto_1fr] gap-x-3">
-                      <Icon size={21} className="row-span-2 mt-0.5" aria-hidden />
-                      <dt className="text-sm text-[#526c66]">{label}</dt>
-                      <dd className="font-bold wrap-anywhere">
-                        {value}
-                        {label === 'Waktu' && hijriDate && (
-                          <span className="mt-0.5 block text-sm font-medium text-[#477d70]">
-                            {hijriDate}
-                          </span>
-                        )}
-                        {label === 'Lokasi' &&
-                          event.location_maps_url &&
-                          isSafeGoogleMapsUrl(event.location_maps_url) && (
-                            <a
-                              href={event.location_maps_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mt-1 flex w-fit items-center gap-1 text-sm font-semibold text-[#086451] underline-offset-4 hover:underline"
-                            >
-                              <span>Buka di Google Maps</span>
-                              <IconExternalLink size={15} aria-hidden />
-                            </a>
-                          )}
-                      </dd>
-                    </div>
-                  ),
-              )}
-            </dl>
+            <EventFacts event={event} />
             <EventSeriesLink series={event.series} />
             <EventDescription html={event.description_html} />
             <EventExtraLinks links={event.extra_links} themeColor={event.theme_color} />
-            <EventRundown sessions={event.sessions} timezone={event.timezone} />
+            <EventRundown sessions={event.sessions} event={event} />
           </section>
           <section
             key={hash}
@@ -387,16 +350,11 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
             />
           </label>
           {!recovering && (
-            <label className="block text-sm font-bold">
-              Nomor WhatsApp <span className="font-normal text-[#526c66]">(opsional)</span>
-              <input
-                className={field}
-                type="tel"
-                {...attendee.field('phone')}
-                autoComplete="tel"
-                maxLength={30}
-              />
-            </label>
+            <WhatsAppField
+              required={Boolean(event.require_phone)}
+              inputClassName={field}
+              inputProps={attendee.field('phone')}
+            />
           )}
           {!recovering && (event.is_private || inviteToken) && (
             <InviteCodeField

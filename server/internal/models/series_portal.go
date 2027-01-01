@@ -100,6 +100,7 @@ type PublicSeriesMeeting struct {
 	Location          string               `json:"location"`
 	StartsAt          time.Time            `json:"starts_at"`
 	Timezone          string               `json:"timezone"`
+	HijriDate         string               `json:"hijri_date"`
 	Status            string               `json:"status"`
 	IsArchived        bool                 `json:"is_archived"`
 	Phase             string               `json:"phase"`
@@ -120,13 +121,14 @@ type SeriesCertificateSummary struct {
 
 // MemberNextMeeting points to the next relevant meeting for a member card.
 type MemberNextMeeting struct {
-	EventID  uuid.UUID `json:"event_id"`
-	Position int       `json:"position"`
-	Slug     string    `json:"slug"`
-	Title    string    `json:"title"`
-	StartsAt time.Time `json:"starts_at"`
-	Timezone string    `json:"timezone"`
-	Phase    string    `json:"phase"`
+	EventID   uuid.UUID `json:"event_id"`
+	Position  int       `json:"position"`
+	Slug      string    `json:"slug"`
+	Title     string    `json:"title"`
+	StartsAt  time.Time `json:"starts_at"`
+	Timezone  string    `json:"timezone"`
+	HijriDate string    `json:"hijri_date"`
+	Phase     string    `json:"phase"`
 }
 
 // MemberSeriesCard is one series entry returned by GET /api/v1/me/series.
@@ -173,6 +175,7 @@ type MemberSeriesMeeting struct {
 	Location          string               `json:"location"`
 	StartsAt          time.Time            `json:"starts_at"`
 	Timezone          string               `json:"timezone"`
+	HijriDate         string               `json:"hijri_date"`
 	Status            string               `json:"status"`
 	RegistrationState string               `json:"registration_state"`
 	Reason            string               `json:"reason"`

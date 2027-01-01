@@ -26,8 +26,7 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { SeriesRecurrenceFrequency } from '@/lib/api/dtos/series'
 import type { EventSeries, SeriesRecurrencePreview } from '@/lib/api/models/series'
 import { seriesQueries } from '@/lib/api/queries/series'
-
-import { formatSeriesDate } from './series-display'
+import { formatEventSchedule } from '@/lib/event-date'
 
 interface SeriesRecurrenceDialogProps {
   open: boolean
@@ -260,7 +259,7 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
                           : 'text-muted-foreground tabular-nums'
                       }
                     >
-                      {formatSeriesDate(item.starts_at, item.timezone)} ({item.timezone})
+                      {formatEventSchedule(item)}
                     </span>
                   </div>
                   <p className="mt-1 text-muted-foreground">

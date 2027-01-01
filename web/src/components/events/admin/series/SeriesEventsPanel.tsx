@@ -40,8 +40,9 @@ import type { EventSeries, EventSeriesItem } from '@/lib/api/models/series'
 import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { seriesQueries } from '@/lib/api/queries/series'
+import { formatEventSchedule } from '@/lib/event-date'
 
-import { formatEventStatus, formatSeriesDate, isStartedNotCompleted } from './series-display'
+import { formatEventStatus, isStartedNotCompleted } from './series-display'
 import { SeriesRecurrenceDialog } from './SeriesRecurrenceDialog'
 
 interface SeriesEventsPanelProps {
@@ -286,8 +287,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
               const canMarkComplete = Boolean(linked && !isCompleted && linked.status !== 'draft')
               const title = ev?.title ?? linked?.title ?? eventId
               const status = ev?.status ?? linked?.status ?? '-'
-              const startsAt = ev?.starts_at ?? linked?.starts_at
-              const tz = ev?.timezone ?? linked?.timezone
+              const schedule = ev ?? linked
 
               return (
                 <div
@@ -316,7 +316,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                       ) : null}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground tabular-nums">
-                      {formatSeriesDate(startsAt, tz)}
+                      {schedule ? formatEventSchedule(schedule) : '-'}
                     </p>
                   </div>
 

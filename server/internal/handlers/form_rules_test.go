@@ -162,3 +162,31 @@ func TestValidateAnswersConditionalRequiredAndEligibility(t *testing.T) {
 		t.Fatalf("expected eligibility error, got %v", err)
 	}
 }
+
+func TestNumberRangeEligibility(t *testing.T) {
+	age := models.EventFormField{
+		FieldKey: "usia", Label: "Usia", FieldType: models.FormFieldNumber, Required: true,
+		Eligibility: &models.FormEligibility{Operator: models.EligibilityBetween, Number: floatPtr(1), NumberMax: floatPtr(120)},
+	}
+	fields, err := ValidateFields([]models.EventFormField{age})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for answer, ok := range map[any]bool{"1": true, "120": true, 30.0: true, "0": false, "-5": false, "121": false, "NaN": false} {
+		if _, err := ValidateAnswers(fields, map[string]any{"usia": answer}); (err == nil) != ok {
+			t.Errorf("age %v: ok=%v, err=%v", answer, ok, err)
+		}
+	}
+
+	for name, rule := range map[string]models.FormEligibility{
+		"missing maximum": {Operator: models.EligibilityBetween, Number: floatPtr(1)},
+		"missing minimum": {Operator: models.EligibilityBetween, NumberMax: floatPtr(1)},
+		"reversed limits": {Operator: models.EligibilityBetween, Number: floatPtr(9), NumberMax: floatPtr(1)},
+	} {
+		invalid := age
+		invalid.Eligibility = &rule
+		if _, err := ValidateFields([]models.EventFormField{invalid}); err == nil {
+			t.Errorf("%s must be rejected", name)
+		}
+	}
+}

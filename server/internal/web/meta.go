@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
-	"time"
 	_ "time/tzdata" // event timezones must resolve even on hosts without zoneinfo
 
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/eventcustom"
+	"eventin/internal/lib/eventdate"
 	"eventin/internal/models"
 )
 
@@ -127,7 +127,7 @@ func (r metaResolver) series(ctx context.Context, slug string) pageMeta {
 
 // eventSummary mirrors the storefront schedule line: date · time zone · place · speaker.
 func eventSummary(e models.Event) string {
-	parts := []string{formatSchedule(e.StartsAt, e.Timezone), e.Location, e.Speaker}
+	parts := []string{eventdate.Format(e.StartsAt, e.Timezone, e.HijriDate, e.EndTimeLabel), e.Location, e.Speaker}
 	kept := parts[:0]
 	for _, p := range parts {
 		if strings.TrimSpace(p) != "" {
@@ -135,19 +135,6 @@ func eventSummary(e models.Event) string {
 		}
 	}
 	return strings.Join(kept, " · ")
-}
-
-var (
-	indonesianDays   = [...]string{"Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"}
-	indonesianMonths = [...]string{"Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"}
-)
-
-func formatSchedule(at time.Time, timezone string) string {
-	if loc, err := time.LoadLocation(timezone); err == nil {
-		at = at.In(loc)
-	}
-	return fmt.Sprintf("%s, %d %s %d · %s %s", indonesianDays[at.Weekday()], at.Day(),
-		indonesianMonths[at.Month()-1], at.Year(), at.Format("15.04"), at.Format("MST"))
 }
 
 func truncate(s string) string {

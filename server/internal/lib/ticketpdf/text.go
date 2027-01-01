@@ -3,8 +3,10 @@ package ticketpdf
 import (
 	"fmt"
 	"strings"
-	"time"
 	"unicode"
+	"unicode/utf8"
+
+	"eventin/internal/lib/eventdate"
 )
 
 // RGB holds normalized 0..1 PDF color components.
@@ -31,8 +33,8 @@ func ParseHexColor(hex string) RGB {
 	}
 }
 
-// sanitizeText folds common Unicode punctuation to ASCII so built-in Type1
-// PDF fonts render Indonesian text cleanly without missing glyphs.
+// sanitizeText folds common Unicode punctuation to ASCII and keeps only text the
+// built-in Type1 fonts (Latin-1) or the embedded Arabic font can draw.
 func sanitizeText(input string) string {
 	var b strings.Builder
 	b.Grow(len(input))
@@ -55,8 +57,8 @@ func sanitizeText(input string) string {
 				b.WriteRune(r)
 				continue
 			}
-			if r >= 0xa1 && r <= 0xff && !unicode.IsControl(r) {
-				b.WriteByte(byte(r))
+			if (r >= 0xa1 && r <= 0xff) || isArabicText(r) {
+				b.WriteRune(r)
 				continue
 			}
 			if unicode.IsSpace(r) {
@@ -67,11 +69,37 @@ func sanitizeText(input string) string {
 	return strings.TrimSpace(strings.Join(strings.Fields(b.String()), " "))
 }
 
-// escapePDF escapes special PDF literal string delimiters.
-func escapePDF(input string) string {
-	safe := sanitizeText(input)
-	r := strings.NewReplacer(`\`, `\\`, `(`, `\(`, `)`, `\)`)
-	return r.Replace(safe)
+var pdfStringEscaper = strings.NewReplacer(`\`, `\\`, `(`, `\(`, `)`, `\)`)
+
+// escapePDF encodes sanitized Latin text as the body of a PDF literal string,
+// one byte per character as WinAnsiEncoding expects.
+func escapePDF(latin string) string {
+	encoded := make([]byte, 0, len(latin))
+	for _, r := range latin {
+		encoded = append(encoded, byte(r))
+	}
+	return pdfStringEscaper.Replace(string(encoded))
+}
+
+// estimateTextWidth approximates Latin advance widths, which keeps centering
+// clean without font metrics tables. Arabic widths are exact.
+func estimateTextWidth(font, clean string, size float64) float64 {
+	factor := 0.52
+	switch font {
+	case "F2":
+		factor = 0.55
+	case "F3":
+		factor = 0.60
+	}
+	width := 0.0
+	for _, run := range splitRuns(clean) {
+		if run.arabic {
+			width += arabicWidth(run.text, size)
+			continue
+		}
+		width += float64(utf8.RuneCountInString(run.text)) * size * factor
+	}
+	return width
 }
 
 // wrapText splits a string into lines roughly within maxChars per line.
@@ -91,7 +119,7 @@ func wrapText(input string, maxChars int) []string {
 			current = word
 			continue
 		}
-		if len(current)+1+len(word) <= maxChars {
+		if utf8.RuneCountInString(current)+1+utf8.RuneCountInString(word) <= maxChars {
 			current += " " + word
 			continue
 		}
@@ -104,21 +132,13 @@ func wrapText(input string, maxChars int) []string {
 	return lines
 }
 
-// FormatEventTime formats event start time with timezone abbreviation and IANA name.
-func FormatEventTime(startsAt time.Time, timezone string) string {
-	if startsAt.IsZero() {
+// formatEventTime formats the event schedule followed by its IANA timezone name.
+func formatEventTime(t TicketData) string {
+	label := eventdate.Format(t.StartsAt, t.Timezone, t.HijriDate, t.EndTimeLabel)
+	if label == "" {
 		return ""
 	}
-	tz := strings.TrimSpace(timezone)
-	if tz == "" {
-		tz = "UTC"
-	}
-	loc, err := time.LoadLocation(tz)
-	if err != nil {
-		loc = time.UTC
-		tz = "UTC"
-	}
-	return fmt.Sprintf("%s (%s)", startsAt.In(loc).Format("02 Jan 2006 15:04 MST"), tz)
+	return fmt.Sprintf("%s (%s)", label, firstNonEmpty(t.Timezone, "UTC"))
 }
 
 // FormatArea returns a human-readable label for ikhwan/akhwat areas.

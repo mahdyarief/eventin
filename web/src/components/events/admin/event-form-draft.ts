@@ -21,7 +21,12 @@ export interface DraftFormField {
   showIfValue: string
   eligibilityOperator: '' | EligibilityOperator
   eligibilityValue: string
+  eligibilityMax: string
   eligibilityMessage: string
+}
+
+export function isNumberRule(operator: DraftFormField['eligibilityOperator']): boolean {
+  return operator === 'min' || operator === 'max' || operator === 'between'
 }
 
 export function slugifyFieldKey(label: string): string {
@@ -35,7 +40,7 @@ export function slugifyFieldKey(label: string): string {
 
 function formatEligibilityValue(elig: EventFormField['eligibility']): string {
   if (!elig) return ''
-  if (elig.operator === 'min' || elig.operator === 'max') return String(elig.number ?? '')
+  if (isNumberRule(elig.operator)) return String(elig.number ?? '')
   if (elig.operator === 'in') return (elig.values ?? []).join(', ')
   return elig.value ?? ''
 }
@@ -58,6 +63,7 @@ export function fromServerFormField(field: EventFormField): DraftFormField {
       showIf?.operator === 'in' ? (showIf.values ?? []).join(', ') : (showIf?.value ?? ''),
     eligibilityOperator: elig?.operator ?? '',
     eligibilityValue: formatEligibilityValue(elig),
+    eligibilityMax: String(elig?.number_max ?? ''),
     eligibilityMessage: elig?.message ?? '',
   }
 }
@@ -77,6 +83,7 @@ export function emptyDraftFormField(): DraftFormField {
     showIfValue: '',
     eligibilityOperator: '',
     eligibilityValue: '',
+    eligibilityMax: '',
     eligibilityMessage: '',
   }
 }
@@ -111,7 +118,8 @@ export function draftToFormPayload(draft: DraftFormField, order: number): EventF
         operator: op,
         value: op === 'eq' || op === 'neq' ? draft.eligibilityValue.trim() : undefined,
         values: op === 'in' ? splitCommaList(draft.eligibilityValue) : undefined,
-        number: op === 'min' || op === 'max' ? Number(draft.eligibilityValue) : undefined,
+        number: isNumberRule(op) ? Number(draft.eligibilityValue) : undefined,
+        number_max: op === 'between' ? Number(draft.eligibilityMax) : undefined,
         message: draft.eligibilityMessage.trim() || undefined,
       }
     : null

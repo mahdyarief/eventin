@@ -74,7 +74,12 @@ func defaultDuplicateTitle(sourceTitle string) string {
 
 func cloneEventBase(source models.Event) models.Event {
 	return models.Event{
-		Title:              strings.TrimSpace(source.Title),
+		Title:         strings.TrimSpace(source.Title),
+		Subtitle:      source.Subtitle,
+		OrganizerName: source.OrganizerName,
+		EndTimeLabel:  source.EndTimeLabel,
+		// HijriDate is left empty: it belongs to the source date only.
+		RequirePhone:       source.RequirePhone,
 		Speaker:            source.Speaker,
 		Location:           strings.TrimSpace(source.Location),
 		Gate:               source.Gate,

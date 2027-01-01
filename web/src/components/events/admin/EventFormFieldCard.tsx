@@ -25,7 +25,7 @@ import {
   type FormFieldType,
 } from '@/lib/api/models/event-form'
 
-import { slugifyFieldKey, type DraftFormField } from './event-form-draft'
+import { isNumberRule, slugifyFieldKey, type DraftFormField } from './event-form-draft'
 
 const NONE_VALUE = '__none__'
 
@@ -127,8 +127,7 @@ export function EventFormFieldCard({
               onChange({
                 field_type: nextType,
                 eligibilityOperator:
-                  nextType !== 'number' &&
-                  (item.eligibilityOperator === 'min' || item.eligibilityOperator === 'max')
+                  nextType !== 'number' && isNumberRule(item.eligibilityOperator)
                     ? ''
                     : item.eligibilityOperator,
               })
@@ -265,23 +264,35 @@ export function EventFormFieldCard({
               <SelectItem value="in">Harus salah satu (pisah koma)</SelectItem>
               {isNumber && <SelectItem value="min">Minimal angka</SelectItem>}
               {isNumber && <SelectItem value="max">Maksimal angka</SelectItem>}
+              {isNumber && <SelectItem value="between">Rentang angka</SelectItem>}
             </SelectContent>
           </Select>
         </label>
         {item.eligibilityOperator && (
           <>
             <label className="grid gap-1 text-xs font-medium">
-              Nilai batas
+              {item.eligibilityOperator === 'between' ? 'Nilai minimum' : 'Nilai batas'}
               <Input
-                type={
-                  item.eligibilityOperator === 'min' || item.eligibilityOperator === 'max'
-                    ? 'number'
-                    : 'text'
-                }
+                required
+                type={isNumberRule(item.eligibilityOperator) ? 'number' : 'text'}
+                step="any"
                 value={item.eligibilityValue}
                 onChange={(e) => onChange({ eligibilityValue: e.target.value })}
               />
             </label>
+            {item.eligibilityOperator === 'between' && (
+              <label className="grid gap-1 text-xs font-medium">
+                Nilai maksimum
+                <Input
+                  required
+                  type="number"
+                  step="any"
+                  min={item.eligibilityValue}
+                  value={item.eligibilityMax}
+                  onChange={(e) => onChange({ eligibilityMax: e.target.value })}
+                />
+              </label>
+            )}
             <label className="grid gap-1 text-xs font-medium">
               Pesan penolakan
               <Input

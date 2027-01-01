@@ -28,24 +28,6 @@ export function eventStatusBadgeProps(status: ManagedEvent['status']): {
   return { variant: 'secondary' }
 }
 
-export function formatEventDate(startsAt: string, timezone: string) {
-  const start = new Date(startsAt)
-  const datePart = start.toLocaleDateString('id-ID', {
-    timeZone: timezone,
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
-  const timePart = start.toLocaleTimeString('id-ID', {
-    timeZone: timezone,
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  })
-  return `${datePart} · ${timePart}`
-}
-
 export function getEventDerivedState(event: ManagedEvent) {
   const isManager = event.role === 'manager'
   const isDraft = event.status === 'draft'
