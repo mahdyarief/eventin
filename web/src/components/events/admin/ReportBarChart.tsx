@@ -1,4 +1,5 @@
 import EmptyState from '@/components/block/common/empty-state'
+
 export interface ReportBarDatum {
   key: string
   label: string
@@ -11,7 +12,6 @@ interface ReportBarChartProps {
   description: string
   data: ReportBarDatum[]
   emptyMessage: string
-  barClassName?: string
 }
 
 const CHART_HEIGHT = 180
@@ -25,13 +25,7 @@ function formatShortLabel(label: string, totalItems: number) {
   return label
 }
 
-export function ReportBarChart({
-  title,
-  description,
-  data,
-  emptyMessage,
-  barClassName = 'fill-primary',
-}: ReportBarChartProps) {
+export function ReportBarChart({ title, description, data, emptyMessage }: ReportBarChartProps) {
   const maxValue = Math.max(...data.map((item) => item.value), 1)
   const plotHeight = CHART_HEIGHT - TOP_PADDING - BOTTOM_PADDING
   const width = Math.max(data.length * BAR_SLOT_WIDTH, MIN_CHART_WIDTH)
@@ -40,7 +34,7 @@ export function ReportBarChart({
   const labelStep = data.length > 12 ? Math.ceil(data.length / 8) : 1
 
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-xs">
+    <section className="border-t pt-5">
       <div className="mb-3">
         <h3 className="text-sm font-semibold">{title}</h3>
         <p className="text-xs text-muted-foreground">{description}</p>
@@ -81,7 +75,7 @@ export function ReportBarChart({
                     width={barWidth}
                     height={barHeight}
                     rx={4}
-                    className={barClassName}
+                    className="fill-primary"
                   >
                     <title>
                       {item.fullLabel}: {item.value.toLocaleString('id-ID')}
@@ -91,7 +85,7 @@ export function ReportBarChart({
                     x={centerX}
                     y={Math.max(y - 6, 12)}
                     textAnchor="middle"
-                    className="fill-foreground text-[10px] font-medium tabular-nums"
+                    className="fill-foreground text-xs font-medium tabular-nums"
                   >
                     {item.value.toLocaleString('id-ID')}
                   </text>
@@ -100,7 +94,7 @@ export function ReportBarChart({
                       x={centerX}
                       y={CHART_HEIGHT - 14}
                       textAnchor="middle"
-                      className="fill-muted-foreground text-[10px]"
+                      className="fill-muted-foreground text-xs"
                     >
                       {formatShortLabel(item.label, data.length)}
                     </text>

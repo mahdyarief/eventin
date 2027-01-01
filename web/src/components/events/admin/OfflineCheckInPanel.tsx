@@ -183,7 +183,7 @@ export default function OfflineCheckInPanel({
                   .filter(Boolean)
                   .join(' · ')}
               </p>
-              <p className="font-mono text-[11px] opacity-75">
+              <p className="font-mono text-xs text-muted-foreground">
                 Scan lokal: {formatTime(item.queuedAt, timezone)}
                 {item.gate ? ` · Gerbang lokal: ${item.gate}` : ''} · ID {item.id.slice(0, 8)}
               </p>

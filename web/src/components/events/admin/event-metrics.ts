@@ -19,3 +19,7 @@ export function formatConversionRate(
   if (rate > 100) return '—'
   return `${rate.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
 }
+
+export function formatPercent(value: number) {
+  return `${value.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}%`
+}

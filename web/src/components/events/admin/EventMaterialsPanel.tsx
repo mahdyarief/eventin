@@ -135,90 +135,94 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
         {!list.isPending && !list.error && list.data?.length === 0 && (
           <EmptyState framed title="Belum ada materi untuk acara ini" />
         )}
-        {list.data?.map((item) => {
-          const policyMeta = getAccessPolicyMeta(item.access_policy)
-          return (
-            <article
-              key={item.id}
-              className="flex flex-wrap items-start justify-between gap-3 rounded-xl border p-4"
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  {item.material_type === 'pdf' ? (
-                    <FileText className="size-4 shrink-0 text-primary" />
-                  ) : (
-                    <Video className="size-4 shrink-0 text-primary" />
-                  )}
-                  <h3 className="font-medium wrap-anywhere">{item.title}</h3>
-                  <Badge variant="outline" className={policyMeta.badgeClass}>
-                    {policyMeta.shortLabel}
-                  </Badge>
-                </div>
-                {item.description && (
-                  <p className="text-sm text-muted-foreground wrap-anywhere">{item.description}</p>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {item.has_file
-                    ? `PDF lokal: ${item.original_name} (${formatFileSize(item.file_size)})`
-                    : item.external_url}
-                </p>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="px-2"
-                    aria-label={`Menu aksi untuk ${item.title}`}
-                  >
-                    <MoreHorizontal />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  <DropdownMenuGroup>
-                    {item.has_file ? (
-                      <DropdownMenuItem
-                        disabled={downloadFile.isPending}
-                        onSelect={() => handleDownload(item)}
-                      >
-                        <Download />
-                        Unduh PDF
-                      </DropdownMenuItem>
+        <div className="divide-y">
+          {list.data?.map((item) => {
+            const policyMeta = getAccessPolicyMeta(item.access_policy)
+            return (
+              <article
+                key={item.id}
+                className="flex flex-wrap items-start justify-between gap-3 py-4"
+              >
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {item.material_type === 'pdf' ? (
+                      <FileText className="size-4 shrink-0 text-primary" />
                     ) : (
-                      <DropdownMenuItem asChild>
-                        <a href={item.external_url} target="_blank" rel="noopener noreferrer">
-                          <ExternalLink />
-                          Buka tautan
-                        </a>
-                      </DropdownMenuItem>
+                      <Video className="size-4 shrink-0 text-primary" />
                     )}
-                    <DropdownMenuItem
-                      onSelect={() => {
-                        setFormError('')
-                        setFormState({ mode: 'edit', item })
-                      }}
+                    <h3 className="font-medium wrap-anywhere">{item.title}</h3>
+                    <Badge variant="outline" className={policyMeta.badgeClass}>
+                      {policyMeta.shortLabel}
+                    </Badge>
+                  </div>
+                  {item.description && (
+                    <p className="text-sm text-muted-foreground wrap-anywhere">
+                      {item.description}
+                    </p>
+                  )}
+                  <p className="text-xs text-muted-foreground">
+                    {item.has_file
+                      ? `PDF lokal: ${item.original_name} (${formatFileSize(item.file_size)})`
+                      : item.external_url}
+                  </p>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="px-2"
+                      aria-label={`Menu aksi untuk ${item.title}`}
                     >
-                      <Pencil />
-                      Ubah
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={remove.isPending}
-                      onSelect={() => handleDelete(item)}
-                    >
-                      <Trash2 />
-                      Hapus
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </article>
-          )
-        })}
+                      <MoreHorizontal />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    <DropdownMenuGroup>
+                      {item.has_file ? (
+                        <DropdownMenuItem
+                          disabled={downloadFile.isPending}
+                          onSelect={() => handleDownload(item)}
+                        >
+                          <Download />
+                          Unduh PDF
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem asChild>
+                          <a href={item.external_url} target="_blank" rel="noopener noreferrer">
+                            <ExternalLink />
+                            Buka tautan
+                          </a>
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setFormError('')
+                          setFormState({ mode: 'edit', item })
+                        }}
+                      >
+                        <Pencil />
+                        Ubah
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={remove.isPending}
+                        onSelect={() => handleDelete(item)}
+                      >
+                        <Trash2 />
+                        Hapus
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </article>
+            )
+          })}
+        </div>
       </section>
 
       {formState && (

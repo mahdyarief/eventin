@@ -200,21 +200,6 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="grid gap-4 px-5 pb-6">
-      <div className="grid grid-cols-3 gap-3 rounded-xl border bg-muted/30 p-3 text-sm">
-        <div>
-          <span className="text-muted-foreground">Terdaftar</span>
-          <p className="text-xl font-semibold tabular-nums">{event.registered}</p>
-        </div>
-        <div>
-          <span className="text-muted-foreground">Hadir</span>
-          <p className="text-xl font-semibold tabular-nums">{event.checked_in}</p>
-        </div>
-        <div>
-          <span className="text-muted-foreground">Sisa kuota</span>
-          <p className="text-xl font-semibold tabular-nums">{remaining}</p>
-        </div>
-      </div>
-
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[14rem] flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

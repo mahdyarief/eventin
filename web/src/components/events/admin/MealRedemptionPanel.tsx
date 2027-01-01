@@ -3,6 +3,7 @@ import { CheckCircle2, CircleAlert, RefreshCw, ScanLine } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
 import { LoadingState } from '@/components/block/common/loading-state'
+import { ReportStat } from '@/components/events/admin/ReportStats'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -47,7 +48,7 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       {summary && !summary.enabled && (
         <p className="rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
           Penukaran konsumsi belum diaktifkan untuk acara ini. Aktifkan melalui menu{' '}
@@ -57,33 +58,22 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
 
       {summary && (
         <dl className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border bg-card p-4 shadow-xs">
-            <dt className="text-xs text-muted-foreground">Sudah diambil</dt>
-            <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
-              {summary.redeemed_portions.toLocaleString('id-ID')} porsi
-            </dd>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.redeemed_recipients.toLocaleString('id-ID')} penerima
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-4 shadow-xs">
-            <dt className="text-xs text-muted-foreground">Tersisa</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
-              {summary.remaining_portions.toLocaleString('id-ID')} porsi
-            </dd>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.remaining_recipients.toLocaleString('id-ID')} penerima
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-4 shadow-xs">
-            <dt className="text-xs text-muted-foreground">Total jatah aktif</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">
-              {summary.total_entitled_portions.toLocaleString('id-ID')} porsi
-            </dd>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {summary.total_entitled_recipients.toLocaleString('id-ID')} penerima aktif
-            </p>
-          </div>
+          <ReportStat
+            label="Sudah diambil"
+            value={`${summary.redeemed_portions.toLocaleString('id-ID')} porsi`}
+            note={`${summary.redeemed_recipients.toLocaleString('id-ID')} penerima`}
+            tone="text-success"
+          />
+          <ReportStat
+            label="Tersisa"
+            value={`${summary.remaining_portions.toLocaleString('id-ID')} porsi`}
+            note={`${summary.remaining_recipients.toLocaleString('id-ID')} penerima`}
+          />
+          <ReportStat
+            label="Total jatah aktif"
+            value={`${summary.total_entitled_portions.toLocaleString('id-ID')} porsi`}
+            note={`${summary.total_entitled_recipients.toLocaleString('id-ID')} penerima aktif`}
+          />
         </dl>
       )}
 

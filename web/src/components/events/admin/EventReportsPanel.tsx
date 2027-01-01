@@ -2,16 +2,17 @@ import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 
 import { LoadingState } from '@/components/block/common/loading-state'
-import { formatConversionRate, shouldShowConversion } from '@/components/events/admin/event-metrics'
+import {
+  formatConversionRate,
+  formatPercent,
+  shouldShowConversion,
+} from '@/components/events/admin/event-metrics'
 import { ReportBarChart, type ReportBarDatum } from '@/components/events/admin/ReportBarChart'
+import { ReportShareBar, ReportStat } from '@/components/events/admin/ReportStats'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventReport, ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
-
-function formatPercent(value: number) {
-  return `${value.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}%`
-}
 
 function formatDayLabel(isoDate: string) {
   const parts = isoDate.split('-')
@@ -65,7 +66,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
     : null
 
   return (
-    <div className="grid gap-5 px-5 py-5">
+    <div className="grid grid-cols-1 gap-5 px-5 py-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-xs text-muted-foreground">
           Zona waktu laporan: <span className="font-medium text-foreground">{event.timezone}</span>
@@ -96,140 +97,92 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
       {report && (
         <>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Terdaftar aktif</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {report.registered.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                dari {report.capacity.toLocaleString('id-ID')} kuota
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Hadir</dt>
-              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
-                {report.checked_in.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                {formatPercent(report.attendance_rate)}
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Tidak hadir</dt>
-              <dd className="mt-1 text-2xl font-semibold text-warning tabular-nums">
-                {report.no_show.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                {formatPercent(report.no_show_rate)}
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Keterisian</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {report.capacity > 0
+            <ReportStat
+              label="Terdaftar aktif"
+              value={report.registered.toLocaleString('id-ID')}
+              note={`dari ${report.capacity.toLocaleString('id-ID')} kuota`}
+            />
+            <ReportStat
+              label="Hadir"
+              value={report.checked_in.toLocaleString('id-ID')}
+              note={formatPercent(report.attendance_rate)}
+              tone="text-success"
+            />
+            <ReportStat
+              label="Tidak hadir"
+              value={report.no_show.toLocaleString('id-ID')}
+              note={formatPercent(report.no_show_rate)}
+              tone="text-warning"
+            />
+            <ReportStat
+              label="Keterisian"
+              value={
+                report.capacity > 0
                   ? formatPercent(Math.round((report.registered / report.capacity) * 1000) / 10)
-                  : '0%'}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">dari kapasitas acara</p>
-            </div>
+                  : '0%'
+              }
+              note="dari kapasitas acara"
+            />
           </dl>
 
-          <section className="rounded-xl border bg-card p-4 shadow-xs">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-medium">Perbandingan hadir & tidak hadir</span>
-              <span className="text-muted-foreground tabular-nums">
-                Hadir {formatPercent(report.attendance_rate)} · Tidak hadir{' '}
-                {formatPercent(report.no_show_rate)}
-              </span>
-            </div>
-            <div className="flex h-3 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${report.attendance_rate}%` }}
-                aria-label={`Hadir ${formatPercent(report.attendance_rate)}`}
-              />
-              <div
-                className="h-full bg-warning transition-all"
-                style={{ width: `${report.no_show_rate}%` }}
-                aria-label={`Tidak hadir ${formatPercent(report.no_show_rate)}`}
-              />
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Persentase dihitung dari peserta terdaftar yang sudah disetujui dan tidak dibatalkan.
-            </p>
-          </section>
+          <ReportShareBar
+            title="Perbandingan hadir & tidak hadir"
+            note="Persentase dihitung dari peserta terdaftar yang sudah disetujui dan tidak dibatalkan."
+            parts={[
+              { label: 'Hadir', rate: report.attendance_rate, className: 'bg-primary' },
+              { label: 'Tidak hadir', rate: report.no_show_rate, className: 'bg-warning' },
+            ]}
+          />
 
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Kunjungan halaman</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                {report.page_views.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">agregat harian publik</p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Konversi pendaftar</dt>
-              <dd className="mt-1 text-2xl font-semibold text-sky-700 tabular-nums dark:text-sky-400">
-                {formatConversionRate(report.page_views, report.registered, report.conversion_rate)}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {shouldShowConversion(report.page_views, report.registered)
+            <ReportStat
+              label="Kunjungan halaman"
+              value={report.page_views.toLocaleString('id-ID')}
+              note="agregat harian publik"
+            />
+            <ReportStat
+              label="Konversi pendaftar"
+              value={formatConversionRate(
+                report.page_views,
+                report.registered,
+                report.conversion_rate,
+              )}
+              note={
+                shouldShowConversion(report.page_views, report.registered)
                   ? 'pendaftar aktif / kunjungan'
-                  : 'data kunjungan belum cukup'}
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Jamaah baru</dt>
-              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
-                {report.new_attendees.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                {formatPercent(report.new_attendee_rate)}
-              </p>
-            </div>
-            <div className="rounded-xl border bg-card p-3.5 shadow-xs">
-              <dt className="text-xs text-muted-foreground">Jamaah kembali</dt>
-              <dd className="mt-1 text-2xl font-semibold text-indigo-700 tabular-nums dark:text-indigo-400">
-                {report.returning_attendees.toLocaleString('id-ID')}
-              </dd>
-              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                {formatPercent(report.returning_attendee_rate)}
-              </p>
-            </div>
+                  : 'data kunjungan belum cukup'
+              }
+            />
+            <ReportStat
+              label="Jamaah baru"
+              value={report.new_attendees.toLocaleString('id-ID')}
+              note={formatPercent(report.new_attendee_rate)}
+            />
+            <ReportStat
+              label="Jamaah kembali"
+              value={report.returning_attendees.toLocaleString('id-ID')}
+              note={formatPercent(report.returning_attendee_rate)}
+            />
           </dl>
 
-          <section className="rounded-xl border bg-card p-4 shadow-xs">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-medium">Komposisi jamaah baru & kembali</span>
-              <span className="text-muted-foreground tabular-nums">
-                Baru {formatPercent(report.new_attendee_rate)} · Kembali{' '}
-                {formatPercent(report.returning_attendee_rate)}
-              </span>
-            </div>
-            <div className="flex h-3 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${report.new_attendee_rate}%` }}
-                aria-label={`Jamaah baru ${formatPercent(report.new_attendee_rate)}`}
-              />
-              <div
-                className="h-full bg-indigo-600 transition-all"
-                style={{ width: `${report.returning_attendee_rate}%` }}
-                aria-label={`Jamaah kembali ${formatPercent(report.returning_attendee_rate)}`}
-              />
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Dihitung berdasarkan identitas email unik pada pendaftar aktif. Jamaah kembali adalah
-              email yang pernah terdaftar aktif pada acara sebelumnya.
-            </p>
-          </section>
+          <ReportShareBar
+            title="Komposisi jamaah baru & kembali"
+            note="Dihitung berdasarkan identitas email unik pada pendaftar aktif. Jamaah kembali adalah email yang pernah terdaftar aktif pada acara sebelumnya."
+            parts={[
+              { label: 'Jamaah baru', rate: report.new_attendee_rate, className: 'bg-primary' },
+              {
+                label: 'Jamaah kembali',
+                rate: report.returning_attendee_rate,
+                className: 'bg-info',
+              },
+            ]}
+          />
 
           <ReportBarChart
             title="Registrasi harian"
             description={`Jumlah pendaftar aktif per tanggal (${report.timezone}).`}
             data={buildDailyData(report)}
             emptyMessage="Belum ada data registrasi harian untuk acara ini."
-            barClassName="fill-primary"
           />
 
           <ReportBarChart
@@ -237,7 +190,6 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             description={`Jumlah peserta check-in per jam sesuai zona waktu ${report.timezone}.`}
             data={buildHourlyData(report)}
             emptyMessage="Belum ada data check-in untuk acara ini."
-            barClassName="fill-sky-600 dark:fill-sky-500"
           />
         </>
       )}

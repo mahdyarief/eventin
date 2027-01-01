@@ -166,11 +166,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
           {MATRIX_STATUS_ORDER.map((status) => {
             const meta = MATRIX_STATUS_META[status]
             return (
-              <Badge
-                key={status}
-                variant="outline"
-                className={`gap-1 text-[11px] ${meta.cellClass}`}
-              >
+              <Badge key={status} variant="outline" className={`gap-1 ${meta.cellClass}`}>
                 <StatusIcon status={status} />
                 {meta.label}
               </Badge>
@@ -230,7 +226,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
                       <span className="font-medium">
                         {row.progress.attended_count}/{row.progress.total_sessions}
                       </span>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {row.progress.attendance_percent === null
                           ? '-'
                           : `${row.progress.attendance_percent}%`}
@@ -252,7 +248,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
                             type="button"
                             variant="outline"
                             size="sm"
-                            className={`h-7 gap-1 px-2 text-[11px] font-medium ${meta.cellClass}`}
+                            className={`h-7 gap-1 px-2 text-xs font-medium ${meta.cellClass}`}
                             onClick={() =>
                               setSelectedCell({ row, column: col, label: `P${idx + 1}`, cell })
                             }

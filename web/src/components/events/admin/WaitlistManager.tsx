@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import EmptyState from '@/components/block/common/empty-state'
 import { LoadingState } from '@/components/block/common/loading-state'
+import { Badge, type BadgeProps } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -26,12 +27,12 @@ const STATUS_LABELS: Record<WaitlistStatus, string> = {
   cancelled: 'Dibatalkan',
 }
 
-const STATUS_CLASSES: Record<WaitlistStatus, string> = {
-  waiting: 'bg-muted text-foreground',
-  offered: 'bg-warning-soft text-warning',
-  claimed: 'bg-success-soft text-success',
-  expired: 'bg-destructive-soft text-destructive',
-  cancelled: 'bg-muted text-muted-foreground',
+const STATUS_VARIANTS: Record<WaitlistStatus, BadgeProps['variant']> = {
+  waiting: 'secondary',
+  offered: 'warning',
+  claimed: 'success',
+  expired: 'destructive',
+  cancelled: 'secondary',
 }
 
 function formatDateTime(value: string | null | undefined, timezone: string) {
@@ -126,11 +127,9 @@ export function WaitlistManager({ event }: { event: ManagedEvent }) {
                   {entry.area && <div className="capitalize">{entry.area}</div>}
                 </TableCell>
                 <TableCell>
-                  <span
-                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASSES[entry.status]}`}
-                  >
+                  <Badge variant={STATUS_VARIANTS[entry.status]} appearance="light">
                     {STATUS_LABELS[entry.status]}
-                  </span>
+                  </Badge>
                 </TableCell>
                 <TableCell className="text-xs text-muted-foreground tabular-nums">
                   {formatDateTime(entry.offer_expires_at, event.timezone)}

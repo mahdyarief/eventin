@@ -32,7 +32,7 @@ export function LegalPage({
         </p>
         <p className="mt-6 text-sm opacity-80">Terakhir diperbarui {updated}</p>
       </header>
-      <article className="mx-auto mt-10 max-w-3xl space-y-9 leading-relaxed text-pretty">
+      <article className="mx-auto mt-10 max-w-prose space-y-9 leading-relaxed text-pretty">
         {sections.map((section, index) => (
           <section key={section.heading} aria-labelledby={'legal-' + index}>
             <h2 id={'legal-' + index} className="text-xl font-extrabold tracking-tight">

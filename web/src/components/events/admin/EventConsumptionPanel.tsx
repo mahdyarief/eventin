@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { FilterButtons } from '@/components/block/common/filter-buttons'
 import { LoadingState } from '@/components/block/common/loading-state'
 import { MealRedemptionPanel } from '@/components/events/admin/MealRedemptionPanel'
+import { ReportStat } from '@/components/events/admin/ReportStats'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -141,7 +142,7 @@ export function EventConsumptionPanel({ event }: { event: ManagedEvent }) {
     : null
 
   return (
-    <div className="grid gap-5 px-5 pb-6">
+    <div className="grid grid-cols-1 gap-5 px-5 pb-6">
       <FilterButtons
         label="Menu konsumsi"
         active={tab}
@@ -201,40 +202,27 @@ export function EventConsumptionPanel({ event }: { event: ManagedEvent }) {
           {summary && (
             <>
               <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border bg-card p-4 shadow-xs">
-                  <dt className="text-xs text-muted-foreground">Total porsi aktif</dt>
-                  <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
-                    {summary.total_portions.toLocaleString('id-ID')}
-                  </dd>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Dari {summary.active_registrations.toLocaleString('id-ID')} peserta aktif
-                  </p>
-                </div>
-                <div className="rounded-xl border bg-card p-4 shadow-xs">
-                  <dt className="text-xs text-muted-foreground">Penerima konsumsi</dt>
-                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                    {summary.active_recipients.toLocaleString('id-ID')}
-                  </dd>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {summary.family_registrations.toLocaleString('id-ID')} dari pendaftaran keluarga
-                  </p>
-                </div>
-                <div className="rounded-xl border bg-card p-4 shadow-xs">
-                  <dt className="text-xs text-muted-foreground">Porsi dibatalkan</dt>
-                  <dd className="mt-1 text-2xl font-semibold text-muted-foreground tabular-nums">
-                    {summary.cancelled_portions.toLocaleString('id-ID')}
-                  </dd>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {summary.cancelled_registrations.toLocaleString('id-ID')} pendaftaran batal
-                  </p>
-                </div>
-                <div className="rounded-xl border bg-card p-4 shadow-xs">
-                  <dt className="text-xs text-muted-foreground">Menunggu persetujuan</dt>
-                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
-                    {summary.pending_registrations.toLocaleString('id-ID')}
-                  </dd>
-                  <p className="mt-1 text-xs text-muted-foreground">Belum masuk hitungan aktif</p>
-                </div>
+                <ReportStat
+                  label="Total porsi aktif"
+                  value={summary.total_portions.toLocaleString('id-ID')}
+                  note={`Dari ${summary.active_registrations.toLocaleString('id-ID')} peserta aktif`}
+                  tone="text-success"
+                />
+                <ReportStat
+                  label="Penerima konsumsi"
+                  value={summary.active_recipients.toLocaleString('id-ID')}
+                  note={`${summary.family_registrations.toLocaleString('id-ID')} dari pendaftaran keluarga`}
+                />
+                <ReportStat
+                  label="Porsi dibatalkan"
+                  value={summary.cancelled_portions.toLocaleString('id-ID')}
+                  note={`${summary.cancelled_registrations.toLocaleString('id-ID')} pendaftaran batal`}
+                />
+                <ReportStat
+                  label="Menunggu persetujuan"
+                  value={summary.pending_registrations.toLocaleString('id-ID')}
+                  note="Belum masuk hitungan aktif"
+                />
               </dl>
 
               <SessionConsumptionTable sessions={summary.by_session} />

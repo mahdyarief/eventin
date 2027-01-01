@@ -83,7 +83,7 @@ export default function NavMain({ title, items }: NavMainProps) {
 
   return (
     <SidebarGroup className="py-1.5">
-      <SidebarGroupLabel className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+      <SidebarGroupLabel className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
         {title}
       </SidebarGroupLabel>
       <SidebarMenu>{items.map((item) => renderSidebarMenu(item))}</SidebarMenu>
