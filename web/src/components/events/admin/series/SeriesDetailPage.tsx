@@ -130,14 +130,7 @@ export function SeriesDetailPage({
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <CardTitle className="text-xl leading-snug">{series.title}</CardTitle>
-              <Badge
-                variant="outline"
-                className={
-                  visibility.isPublic
-                    ? 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300'
-                    : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300'
-                }
-              >
+              <Badge variant={visibility.isPublic ? 'success' : 'warning'} appearance="outline">
                 {visibility.label}
               </Badge>
             </div>

@@ -104,11 +104,15 @@ export default function OfflineCheckInPanel({
           <strong className="font-semibold">Antrean Offline</strong>
           {summary.pending > 0 && <Badge variant="secondary">Menunggu: {summary.pending}</Badge>}
           {summary.conflict > 0 && (
-            <Badge className="bg-amber-100 text-amber-950 hover:bg-amber-100 dark:bg-amber-900/60 dark:text-amber-100">
+            <Badge variant="warning" appearance="light">
               Konflik: {summary.conflict}
             </Badge>
           )}
-          {summary.failed > 0 && <Badge variant="destructive">Gagal: {summary.failed}</Badge>}
+          {summary.failed > 0 && (
+            <Badge variant="destructive" appearance="light">
+              Gagal: {summary.failed}
+            </Badge>
+          )}
           {summary.synced > 0 && <Badge variant="outline">Tersinkron: {summary.synced}</Badge>}
         </div>
         <div className="flex flex-wrap items-center gap-2">

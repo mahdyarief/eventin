@@ -198,7 +198,9 @@ export default function ScanLogsPanel({ event }: { event: ManagedEvent }) {
               <li key={item.id} className="grid gap-1 rounded-lg border p-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={meta.variant}>{meta.label}</Badge>
+                    <Badge variant={meta.variant} appearance="light">
+                      {meta.label}
+                    </Badge>
                     <span className="font-semibold">
                       {item.attendee_name || 'Tiket tidak dikenal'}
                     </span>

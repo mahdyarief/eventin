@@ -299,10 +299,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
             {paused ? 'Dijeda' : `Setiap ${intervalMs / 1000} detik`}
           </span>
           {isStale && (
-            <Badge
-              variant="outline"
-              className="border-amber-500/50 bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200"
-            >
+            <Badge variant="warning" appearance="outline">
               <AlertTriangle className="size-3" />
               Data kedaluwarsa
             </Badge>

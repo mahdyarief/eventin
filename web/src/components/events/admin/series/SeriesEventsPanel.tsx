@@ -310,7 +310,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                         {formatEventStatus(status)}
                       </Badge>
                       {isCompleted ? (
-                        <Badge className="bg-teal-700 text-[11px] text-white hover:bg-teal-700">
+                        <Badge variant="success" appearance="light">
                           Selesai
                         </Badge>
                       ) : null}

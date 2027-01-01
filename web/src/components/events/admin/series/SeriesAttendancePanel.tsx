@@ -187,7 +187,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
                     </td>
                     <td className="px-3 py-2.5 whitespace-nowrap">
                       {row.eligible ? (
-                        <Badge className="whitespace-nowrap bg-teal-700 text-white hover:bg-teal-700">
+                        <Badge variant="success" appearance="light">
                           Lulus
                         </Badge>
                       ) : (

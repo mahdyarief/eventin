@@ -25,8 +25,19 @@
   /* Skeleton pulse stays neutral: palettes override --accent, which the
      Skeleton used to inherit. */
   --skeleton: oklch(0.97 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: #c2261f;
   --destructive-foreground: oklch(0.985 0 0);
+  --destructive-soft: #ffe2dd;
+  /* Status: the plain token is text on its -soft pair, or a fill under -foreground. */
+  --success: #1c6b45;
+  --success-soft: #dcefe3;
+  --success-foreground: #ffffff;
+  --warning: #7d4a00;
+  --warning-soft: #f7e6d6;
+  --warning-foreground: #ffffff;
+  --info: #185e87;
+  --info-soft: #dcecf9;
+  --info-foreground: #ffffff;
   --border: oklch(0.922 0 0);
   --input: oklch(0.65 0 0);
   --ring: oklch(0.708 0 0);
@@ -84,6 +95,16 @@
   --skeleton: oklch(0.371 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.205 0 0);
+  --destructive-soft: #580001;
+  --success: #92ceaa;
+  --success-soft: #00351e;
+  --success-foreground: #00351e;
+  --warning: #e5b380;
+  --warning-soft: #402400;
+  --warning-foreground: #402400;
+  --info: #90c5ec;
+  --info-soft: #002f49;
+  --info-foreground: #002f49;
   --border: oklch(1 0 0 / 10%);
   --input: oklch(0.56 0 0);
   --ring: oklch(0.556 0 0);
@@ -120,6 +141,16 @@
   --color-gold: var(--gold);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);

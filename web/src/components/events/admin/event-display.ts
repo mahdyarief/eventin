@@ -17,13 +17,8 @@ export const EVENT_STATUS_LABELS: Record<ManagedEvent['status'], string> = {
 
 export function eventStatusBadgeProps(status: ManagedEvent['status']): {
   variant: 'secondary' | 'destructive' | 'success'
-  className?: string
 } {
-  if (status === 'published')
-    return {
-      variant: 'success',
-      className: 'bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-200',
-    }
+  if (status === 'published') return { variant: 'success' }
   if (status === 'cancelled') return { variant: 'destructive' }
   return { variant: 'secondary' }
 }

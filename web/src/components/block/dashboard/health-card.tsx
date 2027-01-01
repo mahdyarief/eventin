@@ -15,7 +15,7 @@ export default function HealthCard() {
     return (
       <div className="flex items-center justify-between gap-4 text-sm">
         <span className="text-muted-foreground">Database-backed API</span>
-        <Badge variant={data?.status === 'ok' ? 'success' : 'destructive'}>
+        <Badge variant={data?.status === 'ok' ? 'success' : 'destructive'} appearance="light">
           {data?.status ?? 'unknown'}
         </Badge>
       </div>

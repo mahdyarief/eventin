@@ -159,12 +159,8 @@ export function SeriesPage() {
                         {item.title}
                       </Link>
                       <Badge
-                        variant="outline"
-                        className={
-                          item.is_public
-                            ? 'border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-300'
-                            : 'text-muted-foreground'
-                        }
+                        variant={item.is_public ? 'success' : 'secondary'}
+                        appearance={item.is_public ? 'outline' : 'light'}
                       >
                         {item.is_public ? 'Publik' : 'Tersembunyi'}
                       </Badge>
