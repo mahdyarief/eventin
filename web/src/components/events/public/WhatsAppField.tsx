@@ -1,11 +1,11 @@
+import { Input } from '@/components/ui/input'
 interface WhatsAppFieldProps {
   required: boolean
-  inputClassName: string
   inputProps: React.InputHTMLAttributes<HTMLInputElement>
 }
 
 /** The registrant's WhatsApp number; mandatory only when the event requires it. */
-export function WhatsAppField({ required, inputClassName, inputProps }: WhatsAppFieldProps) {
+export function WhatsAppField({ required, inputProps }: WhatsAppFieldProps) {
   return (
     <label className="block text-sm font-bold">
       Nomor WhatsApp{' '}
@@ -14,8 +14,9 @@ export function WhatsAppField({ required, inputClassName, inputProps }: WhatsApp
       ) : (
         <span className="font-normal text-muted-foreground">(opsional)</span>
       )}
-      <input
-        className={inputClassName}
+      <Input
+        variant="xl"
+        className="mt-1.5 bg-card font-normal"
         type="tel"
         {...inputProps}
         autoComplete="tel"

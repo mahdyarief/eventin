@@ -3,6 +3,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import { useEventDraft } from '@/hooks/use-event-draft'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -11,8 +12,8 @@ import { queries } from '@/lib/api/queries'
 import { formatDraftTime } from '@/lib/event-draft-storage'
 import type { EventFormSnapshot } from '@/lib/event-editor'
 
-import EventForm, { type EventSaveIntent } from './EventForm'
 import { EventDraftStatus } from './EventDraftStatus'
+import EventForm, { type EventSaveIntent } from './EventForm'
 
 export function EventCreatePage() {
   const profile = useQuery(queries.auth.profile())
@@ -34,7 +35,7 @@ export function EventCreatePage() {
           {axiosErrorMessage(profile.error)}
         </p>
       )}
-      {!profile.error && !userId && <p role="status">Memuat akun…</p>}
+      {!profile.error && !userId && <LoadingState label="Memuat akun…" />}
       {/* Keyed by account so a different user never sees, or overwrites, another's draft. */}
       {userId && <EventCreateEditor key={userId} userId={userId} />}
     </div>

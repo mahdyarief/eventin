@@ -13,6 +13,8 @@ import { Link } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import {
   EventMaterialFormDialog,
@@ -228,18 +230,14 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
         </CardHeader>
 
         <CardContent className="space-y-4 p-5">
-          {materialsQuery.isLoading ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Memuat materi seri…</p>
-          ) : null}
+          {materialsQuery.isLoading ? <LoadingState label="Memuat materi seri…" /> : null}
           {materialsQuery.isError ? (
             <p className="py-6 text-center text-sm text-destructive">
               {axiosErrorMessage(materialsQuery.error)}
             </p>
           ) : null}
           {!materialsQuery.isLoading && !materialsQuery.isError && groups.length === 0 ? (
-            <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-              Belum ada pertemuan terhubung di seri ini.
-            </p>
+            <EmptyState framed title="Belum ada pertemuan terhubung di seri ini" />
           ) : null}
 
           {filteredGroups.map((group) => {
@@ -278,10 +276,14 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                 </div>
 
                 {group.filteredItems.length === 0 ? (
-                  <p className="rounded-md border border-dashed px-3 py-4 text-center text-xs text-muted-foreground">
-                    Belum ada materi
-                    {typeFilter !== 'all' || policyFilter !== 'all' ? ' sesuai filter.' : '.'}
-                  </p>
+                  <EmptyState
+                    framed
+                    title={
+                      typeFilter !== 'all' || policyFilter !== 'all'
+                        ? 'Belum ada materi sesuai filter'
+                        : 'Belum ada materi'
+                    }
+                  />
                 ) : (
                   <div className="space-y-2">
                     {group.filteredItems.map((item) => {

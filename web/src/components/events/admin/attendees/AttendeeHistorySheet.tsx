@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { CalendarDays } from 'lucide-react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import {
   Sheet,
@@ -64,7 +65,7 @@ export function AttendeeHistorySheet({ email, onClose }: AttendeeHistorySheetPro
         </SheetHeader>
 
         <div className="grid gap-4 p-5">
-          {history.isPending && <p role="status">Memuat riwayat acara…</p>}
+          {history.isPending && <LoadingState label="Memuat riwayat acara…" />}
           {history.error && (
             <p
               role="alert"

@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -178,16 +180,14 @@ export default function ScanLogsPanel({ event }: { event: ManagedEvent }) {
         </Button>
       </div>
 
-      {logs.isPending && <p className="text-sm text-muted-foreground">Memuat riwayat scan…</p>}
+      {logs.isPending && <LoadingState label="Memuat riwayat scan…" />}
       {logs.error && (
         <p role="alert" className="text-sm text-destructive">
           {axiosErrorMessage(logs.error)}
         </p>
       )}
       {!logs.isPending && !logs.error && items.length === 0 && (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Belum ada riwayat scan yang cocok.
-        </p>
+        <EmptyState framed title="Belum ada riwayat scan yang cocok" />
       )}
 
       {items.length > 0 && (

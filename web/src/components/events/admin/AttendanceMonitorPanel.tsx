@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Pause, Play, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -365,11 +366,7 @@ export function AttendanceMonitorPanel({ event }: { event: ManagedEvent }) {
         </p>
       )}
 
-      {!query.error && query.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat monitor kehadiran…
-        </p>
-      )}
+      {!query.error && query.isPending && <LoadingState label="Memuat monitor kehadiran…" />}
 
       {monitor && (
         <>

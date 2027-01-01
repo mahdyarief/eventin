@@ -3,6 +3,7 @@ import { CheckCircle2, RotateCcw } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -205,7 +206,7 @@ function WhatsAppTemplateEditorBody({ initial, scope, eventId, onSaved }: Editor
 
 export function DefaultWhatsAppTemplateEditor() {
   const query = useQuery(whatsappTemplateQueries.default())
-  if (query.isPending) return <p className="text-sm text-muted-foreground">Memuat templat…</p>
+  if (query.isPending) return <LoadingState label="Memuat templat…" />
   if (query.isError)
     return (
       <p role="alert" className="text-sm text-destructive">
@@ -230,11 +231,7 @@ export function EventWhatsAppTemplateEditor({
 }) {
   const query = useQuery(whatsappTemplateQueries.event(eventId))
   if (query.isPending) {
-    return (
-      <p role="status" className="px-5 pb-6 text-sm text-muted-foreground">
-        Memuat templat WhatsApp…
-      </p>
-    )
+    return <LoadingState label="Memuat templat WhatsApp…" className="px-5 pb-6" />
   }
   if (query.isError) {
     return (

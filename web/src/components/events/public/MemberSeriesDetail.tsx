@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -99,11 +100,7 @@ export function MemberSeriesDetail({
   }
 
   if (detail.isPending) {
-    return (
-      <p role="status" className="py-8 text-center text-sm text-muted-foreground">
-        Memuat progres kajian berseri…
-      </p>
-    )
+    return <LoadingState label="Memuat progres kajian berseri…" />
   }
 
   if (detail.isError || !detail.data) {

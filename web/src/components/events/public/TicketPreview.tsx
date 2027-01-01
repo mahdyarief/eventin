@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 
@@ -33,7 +34,7 @@ export function TicketPreview({
   onRequest: () => void
 }) {
   const preview = useQuery(publicEventQueries.preview(event.slug, token))
-  if (preview.isPending) return <p role="status">Memuat tiket…</p>
+  if (preview.isPending) return <LoadingState label="Memuat tiket…" />
   if (preview.data)
     return (
       <TicketView

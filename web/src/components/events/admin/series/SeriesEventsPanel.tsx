@@ -14,6 +14,8 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -274,11 +276,14 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
         ) : null}
 
         {visibleIds.length === 0 ? (
-          <p className="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            {onlyPendingClose
-              ? 'Tidak ada pertemuan yang sudah mulai dan belum ditandai selesai.'
-              : 'Belum ada acara yang dihubungkan ke seri ini.'}
-          </p>
+          <EmptyState
+            framed
+            title={
+              onlyPendingClose
+                ? 'Tidak ada pertemuan yang sudah mulai dan belum ditandai selesai'
+                : 'Belum ada acara yang dihubungkan ke seri ini'
+            }
+          />
         ) : (
           <div className="space-y-2">
             {visibleIds.map((eventId) => {
@@ -393,9 +398,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
 
         <div className="space-y-2 border-t pt-4">
           <p className="text-sm font-medium">Tambahkan acara ke seri</p>
-          {pickerLoading ? (
-            <p className="text-xs text-muted-foreground">Memuat daftar acara…</p>
-          ) : null}
+          {pickerLoading ? <LoadingState label="Memuat daftar acara…" rows={1} /> : null}
           {!pickerLoading && pickerError ? (
             <p className="text-xs text-destructive">
               Gagal memuat daftar acara atau kepemilikan seri.

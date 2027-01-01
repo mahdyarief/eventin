@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { CheckCircle2, CircleAlert, RefreshCw, ScanLine } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -194,9 +195,7 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
         )}
 
         {listQuery.isPending && !listQuery.data && (
-          <p role="status" className="mt-3 text-sm text-muted-foreground">
-            Memuat riwayat penukaran…
-          </p>
+          <LoadingState label="Memuat riwayat penukaran…" className="mt-3" />
         )}
 
         {listQuery.data && items.length === 0 && (

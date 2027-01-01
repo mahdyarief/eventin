@@ -3,6 +3,8 @@ import { CheckCircle2, Plus, ScanLine, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -112,16 +114,14 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
       </div>
 
       <section className="grid gap-3">
-        {staff.isPending && <p className="text-sm text-muted-foreground">Memuat panitia…</p>}
+        {staff.isPending && <LoadingState label="Memuat panitia…" />}
         {staff.error && (
           <p className="text-sm text-destructive" role="alert">
             {axiosErrorMessage(staff.error)}
           </p>
         )}
         {!staff.isPending && !staff.error && staffList.length === 0 && (
-          <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-            Belum ada panitia yang ditetapkan.
-          </p>
+          <EmptyState framed title="Belum ada panitia yang ditetapkan" />
         )}
         {staffList.length > 0 && (
           <ul className="grid gap-2">

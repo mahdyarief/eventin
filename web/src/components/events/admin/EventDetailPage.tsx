@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, BarChart3, FileText, ScanLine, Users, UsersRound } from 'lucide-react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import type { EventDetailTab } from '@/components/events/admin/event-display'
 import { EventDetailHeader } from '@/components/events/admin/EventDetailHeader'
 import {
@@ -62,9 +63,7 @@ export function EventDetailPage({
   if (profile.isPending || list.isPending) {
     return (
       <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 py-3 md:px-5 md:py-6">
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat detail acara…
-        </p>
+        <LoadingState label="Memuat detail acara…" />
       </div>
     )
   }

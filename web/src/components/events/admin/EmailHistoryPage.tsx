@@ -4,7 +4,9 @@ import { ChevronLeft, ChevronRight, RefreshCw, RotateCw, Search } from 'lucide-r
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
 import { FilterButtons } from '@/components/block/common/filter-buttons'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -88,11 +90,7 @@ export function EmailHistoryPage() {
   }
 
   if (profile.isPending || eventsQuery.isPending) {
-    return (
-      <p role="status" className="p-5 text-sm text-muted-foreground">
-        Memuat riwayat pengiriman email…
-      </p>
-    )
+    return <LoadingState label="Memuat riwayat pengiriman email…" className="p-5" />
   }
 
   if (!allowed) {
@@ -229,11 +227,7 @@ export function EmailHistoryPage() {
         )}
       </section>
 
-      {historyQuery.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat data pengiriman email…
-        </p>
-      )}
+      {historyQuery.isPending && <LoadingState label="Memuat data pengiriman email…" />}
       {historyQuery.isError && (
         <p
           role="alert"
@@ -243,11 +237,14 @@ export function EmailHistoryPage() {
         </p>
       )}
       {!historyQuery.isPending && !historyQuery.isError && items.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {hasFilters
-            ? 'Tidak ada riwayat pengiriman yang cocok dengan filter.'
-            : 'Belum ada riwayat pengiriman email.'}
-        </p>
+        <EmptyState
+          framed
+          title={
+            hasFilters
+              ? 'Tidak ada riwayat pengiriman yang cocok dengan filter'
+              : 'Belum ada riwayat pengiriman email'
+          }
+        />
       )}
 
       {items.length > 0 && (

@@ -3,7 +3,9 @@ import { Link } from '@tanstack/react-router'
 import { CalendarDays, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
+import EmptyState from '@/components/block/common/empty-state'
 import { FilterButtons } from '@/components/block/common/filter-buttons'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { EventCard } from '@/components/events/admin/EventCard'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import {
@@ -80,19 +82,18 @@ export function Dashboard() {
           {axiosErrorMessage(error)}
         </p>
       )}
-      {!error && list.isPending && <p role="status">Memuat acara…</p>}
+      {!error && list.isPending && <LoadingState label="Memuat acara…" />}
       {!error && list.data?.length === 0 && (
-        <section className="grid justify-items-center gap-3 rounded-xl border border-dashed p-10 text-center">
-          <CalendarDays className="mb-1 size-10 text-muted-foreground" />
-          <h2 className="text-lg font-medium">
-            {canCreate ? 'Belum ada acara' : 'Belum ada penugasan'}
-          </h2>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {canCreate
+        <EmptyState
+          framed
+          icon={CalendarDays}
+          title={canCreate ? 'Belum ada acara' : 'Belum ada penugasan'}
+          description={
+            canCreate
               ? 'Buat acara pertama untuk membuka pendaftaran peserta.'
-              : 'Minta pengelola menambahkan email akun Anda ke panitia acara.'}
-          </p>
-        </section>
+              : 'Minta pengelola menambahkan email akun Anda ke panitia acara.'
+          }
+        />
       )}
       {!error && list.data && list.data.length > 0 && (
         <FilterButtons
@@ -107,12 +108,12 @@ export function Dashboard() {
         />
       )}
       {!error && filteredEvents?.length === 0 && Boolean(list.data?.length) && (
-        <p
-          role="status"
-          className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground"
-        >
-          {filter === 'archived' ? 'Belum ada acara yang diarsipkan.' : 'Tidak ada acara aktif.'}
-        </p>
+        <EmptyState
+          framed
+          title={
+            filter === 'archived' ? 'Belum ada acara yang diarsipkan' : 'Tidak ada acara aktif'
+          }
+        />
       )}
       <div className="grid min-w-0 gap-4">
         {filteredEvents?.map((event) => (

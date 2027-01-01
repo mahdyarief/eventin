@@ -3,6 +3,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -156,14 +158,10 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
           </div>
         ) : null}
 
-        {attendanceQuery.isLoading ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Memuat rekap…</p>
-        ) : null}
+        {attendanceQuery.isLoading ? <LoadingState label="Memuat rekap…" /> : null}
 
         {!attendanceQuery.isLoading && rows.length === 0 ? (
-          <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-            Belum ada peserta terdaftar pada pertemuan seri ini.
-          </p>
+          <EmptyState framed title="Belum ada peserta terdaftar pada pertemuan seri ini" />
         ) : null}
 
         {!attendanceQuery.isLoading && rows.length > 0 ? (

@@ -1,6 +1,7 @@
 import React, { type ChangeEvent } from 'react'
 import { NumericFormat, PatternFormat } from 'react-number-format'
 
+import { inputVariants } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
 
 export interface NumberInputProps {
@@ -49,19 +50,12 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     },
     ref,
   ) => {
-    const baseClassName = cn(
-      'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background',
-      'file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground',
-      'placeholder:text-muted-foreground',
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-      'disabled:cursor-not-allowed disabled:opacity-50',
-      'md:text-sm font-mono',
-      className,
-    )
+    const baseClassName = cn(inputVariants({ variant: 'lg' }), className)
 
     if (type === 'pattern' && format) {
       return (
         <PatternFormat
+          data-slot="input"
           getInputRef={ref}
           id={id}
           name={name}
@@ -80,6 +74,7 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
     return (
       <NumericFormat
+        data-slot="input"
         getInputRef={ref}
         id={id}
         name={name}
@@ -104,46 +99,3 @@ const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 NumberInput.displayName = 'NumberInput'
 
 export { NumberInput }
-
-/*
-Using NumberInput:
-## Basic
-  <NumberInput
-    value={currency}
-    onValueChange={setCurrency}
-    prefix="$"
-    placeholder="Enter amount"
-    decimalScale={2}
-    thousandSeparator={true}
-  />
-
-## Percentage
-  <NumberInput
-    value={percentage}
-    onValueChange={setPercentage}
-    suffix="%"
-    placeholder="Enter percentage"
-    decimalScale={2}
-    thousandSeparator={false}
-  />
-
-## Phone Number
-  <NumberInput
-    type="pattern"
-    format="(###) ###-####"
-    mask="_"
-    value={phone}
-    onValueChange={setPhone}
-    placeholder="(555) 123-4567"
-  />
-
-## Credit Card
-  <NumberInput
-    type="pattern"
-    format="#### #### #### ####"
-    mask="_"
-    value={creditCard}
-    onValueChange={setCreditCard}
-    placeholder="1234 5678 9012 3456"
-  />
-*/

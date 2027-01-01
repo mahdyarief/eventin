@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -84,16 +86,14 @@ export default function CheckInAuditPanel({ event }: { event: ManagedEvent }) {
 
       <p className="text-sm text-muted-foreground">Total catatan audit: {total}</p>
 
-      {audit.isPending && <p className="text-sm text-muted-foreground">Memuat audit…</p>}
+      {audit.isPending && <LoadingState label="Memuat audit…" />}
       {audit.error && (
         <p role="alert" className="text-sm text-destructive">
           {axiosErrorMessage(audit.error)}
         </p>
       )}
       {!audit.isPending && !audit.error && items.length === 0 && (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Belum ada catatan koreksi, check-out, atau masuk kembali.
-        </p>
+        <EmptyState framed title="Belum ada catatan koreksi, check-out, atau masuk kembali" />
       )}
 
       {items.length > 0 && (

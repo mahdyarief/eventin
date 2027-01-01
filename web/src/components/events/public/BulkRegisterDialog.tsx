@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -321,7 +322,6 @@ export function BulkRegisterDialog({
                 members={familyMembers}
                 maxAdditional={10}
                 enableAreaQuota={anySelectedAreaQuota}
-                inputClassName="mt-1.5 block w-full rounded-xl border border-input bg-card px-3.5 py-2.5 text-sm font-normal outline-none focus:border-primary"
                 onChange={setFamilyMembers}
               />
             )}
@@ -397,9 +397,10 @@ export function BulkRegisterDialog({
                           checked &&
                           !event &&
                           !queryBySlug.get(meeting.slug)?.isError && (
-                            <p className="mt-3 border-t border-border pt-2.5 text-xs text-muted-foreground">
-                              Memuat detail pertemuan…
-                            </p>
+                            <LoadingState
+                              label="Memuat detail pertemuan…"
+                              className="mt-3 pt-2.5"
+                            />
                           )}
                       </li>
                     )

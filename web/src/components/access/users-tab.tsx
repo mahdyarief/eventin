@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search } from 'lucide-
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -135,11 +137,7 @@ export function UsersTab({
         </Select>
       </div>
 
-      {usersQuery.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat pengguna…
-        </p>
-      )}
+      {usersQuery.isPending && <LoadingState label="Memuat pengguna…" />}
       {usersQuery.isError && (
         <p
           role="alert"
@@ -149,9 +147,7 @@ export function UsersTab({
         </p>
       )}
       {usersQuery.isSuccess && users.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Tidak ada pengguna yang cocok dengan filter.
-        </p>
+        <EmptyState framed title="Tidak ada pengguna yang cocok dengan filter" />
       )}
 
       <div className="grid gap-2">

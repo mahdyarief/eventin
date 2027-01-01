@@ -320,7 +320,7 @@ Sistem ini nyaris datar. Permukaan dipisahkan oleh `border` dan nada latar.
 | `rounded-3xl` | 24px | Hero dan banner publik saja |
 | `rounded-full` | penuh | Chip filter publik, progres, avatar, titik status |
 
-Elemen anak tidak boleh lebih bulat daripada wadahnya. Garis tepi 1px; garis putus-putus hanya untuk keadaan kosong dan area unggah.
+Elemen anak tidak boleh lebih bulat daripada wadahnya. Garis tepi 1px; garis putus-putus hanya untuk area unggah.
 
 ## Components
 
@@ -358,7 +358,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 ### Inputs / Fields
 
 - **Formulir admin:** `useAppForm` dengan `TextField`, `SelectField`, `NumberField`, atau `PasswordField`. `useTextForm` untuk input teks dengan validasi HTML.
-- **Ukuran:** 36px (`md`) di toolbar dan 40px (`lg`) di formulir. Formulir publik memakai `Input variant="xl"` setinggi 48px dengan teks 16px agar iOS tidak memperbesar halaman [Usulan; isian publik sekarang memakai kelas mentah].
+- **Ukuran:** 36px (`md`) di toolbar dan 40px (`lg`) di formulir. Formulir publik memakai `Input variant="xl"` dan `SelectTrigger size="xl"` setinggi 48px dengan teks 16px agar iOS tidak memperbesar halaman [Berlaku].
 - **Label:** selalu terlihat di atas isian. Placeholder hanya contoh.
 - **Wajib dan opsional:** tandai `*` untuk wajib atau tulis `(opsional)`.
 - **Galat:** `aria-invalid`, pesan `FieldError` di bawah isian, dan nilai tetap tersimpan.
@@ -400,8 +400,8 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 | --- | --- |
 | Hasil aksi singkat | `toast.success` atau `toast.error` |
 | Galat pemuatan | `role="alert"`, penyebab, dan tombol `Coba lagi` |
-| Memuat daftar | `Skeleton` seukuran isi; `role="status"` untuk pembaca layar |
-| Kosong | `EmptyState` dengan judul, penjelasan, dan satu aksi |
+| Memuat daftar | `LoadingState` dengan label untuk pembaca layar [Berlaku]; `Skeleton` seukuran isi bila bentuknya khusus |
+| Kosong | `EmptyState` dengan judul, penjelasan, dan satu aksi; `framed` bila berada di dalam panel [Berlaku] |
 | Peringatan yang perlu tetap terlihat | Blok `rounded-lg border` di dalam halaman, bukan toast |
 
 ### Icons

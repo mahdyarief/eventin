@@ -5,6 +5,7 @@ import { AuditTab } from '@/components/access/audit-tab'
 import { RolesTab } from '@/components/access/roles-tab'
 import { useAccessActor } from '@/components/access/use-access-actor'
 import { UsersTab } from '@/components/access/users-tab'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export const Route = createFileRoute('/(app)/system/access/')({ component: AccessPage })
@@ -15,11 +16,7 @@ function AccessPage() {
   const [auditTarget, setAuditTarget] = useState<string>()
 
   if (isPending) {
-    return (
-      <p role="status" className="p-5 text-sm text-muted-foreground">
-        Memuat hak akses…
-      </p>
-    )
+    return <LoadingState label="Memuat hak akses…" className="p-5" />
   }
   if (!actor.can('users.view')) {
     return (

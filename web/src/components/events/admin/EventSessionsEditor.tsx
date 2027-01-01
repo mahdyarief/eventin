@@ -3,6 +3,8 @@ import { ArrowDown, ArrowUp, MoreHorizontal, Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -101,11 +103,7 @@ export function EventSessionsEditor({
   const sessionsQuery = useQuery(adminEventQueries.sessions(event.id))
 
   if (sessionsQuery.isPending) {
-    return (
-      <p role="status" className="px-5 py-6 text-sm text-muted-foreground">
-        Memuat rundown sesi…
-      </p>
-    )
+    return <LoadingState label="Memuat rundown sesi…" className="px-5" />
   }
 
   if (sessionsQuery.error) {
@@ -240,9 +238,11 @@ function SessionsForm({
       </div>
 
       {items.length === 0 && (
-        <div className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Belum ada sesi rundown. Tambahkan sesi untuk menampilkan susunan acara di halaman publik.
-        </div>
+        <EmptyState
+          framed
+          title="Belum ada sesi rundown"
+          description="Tambahkan sesi untuk menampilkan susunan acara di halaman publik."
+        />
       )}
 
       <div className="grid gap-4">

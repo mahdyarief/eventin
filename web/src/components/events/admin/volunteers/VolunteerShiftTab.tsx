@@ -3,6 +3,8 @@ import { CalendarClock, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 
+import EmptyState from '@/components/block/common/empty-state'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -209,9 +211,11 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
   return (
     <div className="flex flex-col gap-5">
       {volunteers.length === 0 && !volunteersQuery.isPending && (
-        <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-          Tambahkan relawan terlebih dahulu pada tab Daftar Relawan sebelum membuat jadwal giliran.
-        </p>
+        <EmptyState
+          framed
+          title="Belum ada relawan"
+          description="Tambahkan relawan pada tab Daftar Relawan sebelum membuat jadwal giliran."
+        />
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -357,14 +361,10 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
         </p>
       )}
       {!shiftsQuery.error && shiftsQuery.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat jadwal giliran…
-        </p>
+        <LoadingState label="Memuat jadwal giliran…" />
       )}
       {!shiftsQuery.error && !shiftsQuery.isPending && shifts.length === 0 && (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Belum ada jadwal giliran untuk acara ini.
-        </p>
+        <EmptyState framed title="Belum ada jadwal giliran untuk acara ini" />
       )}
 
       {shifts.length > 0 && (

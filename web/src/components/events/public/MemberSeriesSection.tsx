@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -42,11 +43,7 @@ export function MemberSeriesSection({
 
   function renderContent() {
     if (list.isPending) {
-      return (
-        <p role="status" className="py-6 text-center text-sm text-muted-foreground">
-          Memuat kajian berseri…
-        </p>
-      )
+      return <LoadingState label="Memuat kajian berseri…" />
     }
 
     if (list.isError) {

@@ -3,6 +3,7 @@ import { Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { EventExportMenu } from '@/components/events/admin/EventExportActions'
 import {
   AlertDialog,
@@ -301,11 +302,7 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
           {axiosErrorMessage(list.error)}
         </p>
       )}
-      {!list.error && list.isPending && (
-        <p role="status" className="text-sm text-muted-foreground">
-          Memuat peserta…
-        </p>
-      )}
+      {!list.error && list.isPending && <LoadingState label="Memuat peserta…" />}
       {!list.error && list.data && (
         <AttendeeTable
           attendees={list.data}

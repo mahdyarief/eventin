@@ -23,7 +23,7 @@
   --accent-foreground: oklch(0.205 0 0);
   /* Skeleton pulse stays neutral: palettes override --accent, which the
      Skeleton used to inherit. */
-  --skeleton: oklch(0.97 0 0);
+  --skeleton: oklch(0.92 0 0);
   --destructive: #c2261f;
   --destructive-foreground: oklch(0.985 0 0);
   --destructive-soft: #ffe2dd;

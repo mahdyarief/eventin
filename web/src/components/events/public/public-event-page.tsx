@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocation } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
@@ -27,9 +28,6 @@ import { usePublicUser } from './use-public-user'
 import { WaitlistClaimView } from './WaitlistClaimView'
 import { WaitlistJoinForm } from './WaitlistJoinForm'
 import { WhatsAppField } from './WhatsAppField'
-
-const field =
-  'mt-1.5 block w-full rounded-xl border border-input bg-card px-3.5 py-3 text-base font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20'
 
 export function PublicEventPage({ slug }: { slug: string }) {
   const profile = useOrganizer()
@@ -314,8 +312,9 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           {!recovering && (
             <label className="block text-sm font-bold">
               Nama lengkap
-              <input
-                className={field}
+              <Input
+                variant="xl"
+                className="mt-1.5 bg-card font-normal"
                 {...attendee.field('name')}
                 autoComplete="name"
                 required
@@ -326,8 +325,9 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           )}
           <label className="block text-sm font-bold">
             Email
-            <input
-              className={field}
+            <Input
+              variant="xl"
+              className="mt-1.5 bg-card font-normal"
               type="email"
               {...attendee.field('email')}
               autoComplete="email"
@@ -338,7 +338,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           {!recovering && (
             <WhatsAppField
               required={Boolean(event.require_phone)}
-              inputClassName={field}
               inputProps={attendee.field('phone')}
             />
           )}
@@ -348,7 +347,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               required={Boolean(event.is_private)}
               code={inviteCode}
               token={inviteToken}
-              inputClassName={field}
               onCodeChange={setInviteCode}
             />
           )}
@@ -367,7 +365,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
               <FamilyMembersField
                 members={extraMembers}
                 maxAdditional={maxAdditionalMembers}
-                inputClassName={field}
                 enableAreaQuota={Boolean(event.enable_area_quota)}
                 defaultArea={area}
                 ikhwanFull={
@@ -406,7 +403,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           event={event}
           defaultName={user?.name ?? ''}
           defaultEmail={user?.email ?? ''}
-          inputClassName={field}
           accentColor={accentColor}
         />
       )

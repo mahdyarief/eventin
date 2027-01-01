@@ -4,6 +4,7 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/block/common/loading-state'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -21,8 +22,8 @@ import { seriesQueries } from '@/lib/api/queries/series'
 
 import { getSeriesVisibilityMeta, SERIES_DETAIL_TABS, type SeriesDetailTab } from './series-display'
 import { SeriesAttendancePanel } from './SeriesAttendancePanel'
-import { SeriesEventsPanel } from './SeriesEventsPanel'
 import { SeriesDeleteDialog } from './SeriesDeleteDialog'
+import { SeriesEventsPanel } from './SeriesEventsPanel'
 import { SeriesFormDialog } from './SeriesFormDialog'
 import { SeriesMaterialsPanel } from './SeriesMaterialsPanel'
 import { SeriesMatrixPanel } from './SeriesMatrixPanel'
@@ -75,8 +76,8 @@ export function SeriesDetailPage({
   if (detailQuery.isLoading) {
     return (
       <Card>
-        <CardContent className="py-14 text-center text-sm text-muted-foreground">
-          Memuat detail seri kajian...
+        <CardContent className="p-5">
+          <LoadingState label="Memuat detail seri kajian…" />
         </CardContent>
       </Card>
     )

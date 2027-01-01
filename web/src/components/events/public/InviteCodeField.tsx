@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Check, Lock } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries } from '@/lib/api/queries/public-events'
 
@@ -10,7 +11,6 @@ interface InviteCodeFieldProps {
   required: boolean
   code: string
   token: string
-  inputClassName: string
   onCodeChange: (value: string) => void
 }
 
@@ -19,7 +19,6 @@ export function InviteCodeField({
   required,
   code,
   token,
-  inputClassName,
   onCodeChange,
 }: InviteCodeFieldProps) {
   const preview = useMutation(publicEventQueries.previewInvite(slug))
@@ -42,8 +41,9 @@ export function InviteCodeField({
           {!required && <span className="font-normal text-muted-foreground">(opsional)</span>}
         </span>
         <div className="mt-1.5 flex gap-2">
-          <input
-            className={inputClassName + ' mt-0 font-mono uppercase'}
+          <Input
+            variant="xl"
+            className="bg-card font-mono font-normal uppercase"
             value={code}
             required={required}
             maxLength={32}

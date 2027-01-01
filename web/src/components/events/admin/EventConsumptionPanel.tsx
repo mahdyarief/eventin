@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
 import { FilterButtons } from '@/components/block/common/filter-buttons'
+import { LoadingState } from '@/components/block/common/loading-state'
 import { MealRedemptionPanel } from '@/components/events/admin/MealRedemptionPanel'
 import { Button } from '@/components/ui/button'
 import {
@@ -188,11 +189,7 @@ export function EventConsumptionPanel({ event }: { event: ManagedEvent }) {
             </p>
           )}
 
-          {query.isPending && !summary && (
-            <p role="status" className="text-sm text-muted-foreground">
-              Memuat rekap konsumsi…
-            </p>
-          )}
+          {query.isPending && !summary && <LoadingState label="Memuat rekap konsumsi…" />}
 
           {summary && !summary.enabled && (
             <p className="rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">

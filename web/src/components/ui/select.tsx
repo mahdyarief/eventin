@@ -55,6 +55,7 @@ const selectTriggerVariants = cva(
         sm: 'h-8 px-2.5 text-xs gap-1 rounded-md',
         md: 'h-9 px-3 text-sm gap-1 rounded-md',
         lg: 'h-10 px-4 text-sm gap-1.5 rounded-md',
+        xl: 'h-12 px-4 text-base gap-1.5 rounded-lg',
       },
     },
     defaultVariants: {

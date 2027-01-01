@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { Input } from '@/components/ui/input'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
@@ -15,7 +16,6 @@ interface WaitlistJoinFormProps {
   event: PublicEvent
   defaultName?: string
   defaultEmail?: string
-  inputClassName: string
   accentColor: string
 }
 
@@ -23,7 +23,6 @@ export function WaitlistJoinForm({
   event,
   defaultName = '',
   defaultEmail = '',
-  inputClassName,
   accentColor,
 }: WaitlistJoinFormProps) {
   const [sessionId, setSessionId] = useState('')
@@ -66,8 +65,9 @@ export function WaitlistJoinForm({
       </p>
       <label className="block text-sm font-bold">
         Nama lengkap
-        <input
-          className={inputClassName}
+        <Input
+          variant="xl"
+          className="mt-1.5 bg-card font-normal"
           {...form.field('name')}
           autoComplete="name"
           required
@@ -77,8 +77,9 @@ export function WaitlistJoinForm({
       </label>
       <label className="block text-sm font-bold">
         Email
-        <input
-          className={inputClassName}
+        <Input
+          variant="xl"
+          className="mt-1.5 bg-card font-normal"
           type="email"
           {...form.field('email')}
           autoComplete="email"
@@ -86,11 +87,7 @@ export function WaitlistJoinForm({
           maxLength={254}
         />
       </label>
-      <WhatsAppField
-        required={Boolean(event.require_phone)}
-        inputClassName={inputClassName}
-        inputProps={form.field('phone')}
-      />
+      <WhatsAppField required={Boolean(event.require_phone)} inputProps={form.field('phone')} />
       <SessionAreaSelector
         event={event}
         sessionId={sessionId}
