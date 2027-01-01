@@ -3,6 +3,7 @@ import { RefreshCw, RotateCw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { FilterButtons } from '@/components/block/common/filter-buttons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -40,21 +41,12 @@ export function EmailQueuePanel({ eventId }: { eventId?: string }) {
   return (
     <div className="grid min-w-0 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter status antrean">
-          {EMAIL_JOB_STATUS_OPTIONS.map(([value, label]) => (
-            <Button
-              key={label}
-              type="button"
-              role="tab"
-              aria-selected={status === value}
-              variant={status === value ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setStatus(value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <FilterButtons
+          label="Filter status antrean"
+          active={status}
+          onSelect={setStatus}
+          items={EMAIL_JOB_STATUS_OPTIONS}
+        />
         <Button
           type="button"
           variant="outline"

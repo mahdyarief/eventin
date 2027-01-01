@@ -248,7 +248,7 @@ export default function CheckInKiosk({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-6 py-8">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center gap-6 px-6 py-8">
         <form onSubmit={handleFormSubmit} className="sr-only">
           <input
             ref={inputRef}
@@ -346,7 +346,7 @@ export default function CheckInKiosk({
             </Button>
           </div>
         )}
-      </main>
+      </div>
     </div>
   )
 }

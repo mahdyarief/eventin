@@ -9,10 +9,12 @@ import {
   RemoveFormatting,
   Underline,
 } from 'lucide-react'
-import { useEffect, useRef, type ClipboardEvent } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { safeUrlInput, sanitizeRichHtml } from '@/lib/safe-html'
+import { sanitizeRichHtml } from '@/lib/safe-html'
+
+import { RichTextLinkDialog } from './RichTextLinkDialog'
 
 interface RichTextEditorProps {
   value: string
@@ -33,6 +35,9 @@ const toolbarActions = [
 
 export function RichTextEditor({ value, onChange, maxLength = 20000 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
+  const linkRangeRef = useRef<Range | null>(null)
+  const pendingLinkRef = useRef('')
+  const [linkOpen, setLinkOpen] = useState(false)
 
   useEffect(() => {
     const el = editorRef.current
@@ -52,15 +57,24 @@ export function RichTextEditor({ value, onChange, maxLength = 20000 }: RichTextE
     emitChange()
   }
 
-  function applyLink() {
-    const raw = window.prompt('Masukkan tautan (https://, http://, atau mailto:)')
-    if (!raw) return
-    const safe = safeUrlInput(raw)
-    if (!safe) {
-      window.alert('Tautan harus diawali dengan https://, http://, atau mailto:.')
-      return
+  function openLinkDialog() {
+    const selection = window.getSelection()
+    const inEditor = editorRef.current?.contains(selection?.anchorNode ?? null)
+    linkRangeRef.current = inEditor && selection?.rangeCount ? selection.getRangeAt(0) : null
+    setLinkOpen(true)
+  }
+
+  function restoreSelection() {
+    editorRef.current?.focus()
+    const range = linkRangeRef.current
+    if (range) {
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
     }
-    applyCommand('createLink', safe)
+    const url = pendingLinkRef.current
+    pendingLinkRef.current = ''
+    if (url) applyCommand('createLink', url)
   }
 
   function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
@@ -107,7 +121,7 @@ export function RichTextEditor({ value, onChange, maxLength = 20000 }: RichTextE
             className="size-8"
             title="Tambah tautan"
             aria-label="Tambah tautan"
-            onClick={applyLink}
+            onClick={openLinkDialog}
           >
             <Link2 className="size-4" />
           </Button>
@@ -128,6 +142,14 @@ export function RichTextEditor({ value, onChange, maxLength = 20000 }: RichTextE
       <p className="text-xs text-muted-foreground">
         Format teks dibersihkan otomatis di server agar aman ditampilkan di halaman publik.
       </p>
+      <RichTextLinkDialog
+        open={linkOpen}
+        onOpenChange={setLinkOpen}
+        onSubmit={(url) => {
+          pendingLinkRef.current = url
+        }}
+        onClosed={restoreSelection}
+      />
     </div>
   )
 }

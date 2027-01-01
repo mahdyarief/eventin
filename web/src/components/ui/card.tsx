@@ -161,9 +161,13 @@ function CardToolbar({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   )
 }
 
-function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+function CardTitle({
+  as: Heading = 'h3',
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLHeadingElement> & { as?: 'h1' | 'h2' | 'h3' }) {
   return (
-    <h3
+    <Heading
       data-slot="card-title"
       className={cn('text-base leading-none font-semibold tracking-tight', className)}
       {...props}

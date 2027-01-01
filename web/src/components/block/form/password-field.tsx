@@ -1,6 +1,7 @@
 import { IconEye, IconEyeOff } from '@tabler/icons-react'
 import { useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Input, InputWrapper } from '@/components/ui/input'
 import { useFieldContext } from '@/hooks/form-context'
@@ -35,14 +36,16 @@ export default function PasswordField({ label, placeholder, asterisk }: Password
           placeholder={placeholder}
           variant="lg"
         />
-        <button
+        <Button
           type="button"
-          className="text-muted-foreground hover:text-foreground"
+          variant="dim"
+          size="icon"
+          className="-me-2 size-8"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
         >
           {visible ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
-        </button>
+        </Button>
       </InputWrapper>
       {isInvalid && <FieldError errors={errors} />}
     </Field>

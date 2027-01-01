@@ -7,6 +7,7 @@ import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-e
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
 
 import { DynamicFormFields } from './DynamicFormFields'
+import { PublicAction } from './public-action'
 import { SessionAreaSelector } from './SessionAreaSelector'
 import { WhatsAppField } from './WhatsAppField'
 
@@ -14,7 +15,6 @@ interface WaitlistJoinFormProps {
   event: PublicEvent
   defaultName?: string
   defaultEmail?: string
-  primaryClassName: string
   inputClassName: string
   accentColor: string
 }
@@ -23,7 +23,6 @@ export function WaitlistJoinForm({
   event,
   defaultName = '',
   defaultEmail = '',
-  primaryClassName,
   inputClassName,
   accentColor,
 }: WaitlistJoinFormProps) {
@@ -110,14 +109,13 @@ export function WaitlistJoinForm({
           {axiosErrorMessage(join.error)}
         </p>
       )}
-      <button
+      <PublicAction
         type="submit"
-        className={primaryClassName}
         style={{ backgroundColor: accentColor }}
         disabled={join.isPending}
       >
         {join.isPending ? 'Memproses…' : 'Masuk daftar tunggu'}
-      </button>
+      </PublicAction>
     </form>
   )
 }

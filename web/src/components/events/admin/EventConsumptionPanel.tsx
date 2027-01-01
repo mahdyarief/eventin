@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
+import { FilterButtons } from '@/components/block/common/filter-buttons'
 import { MealRedemptionPanel } from '@/components/events/admin/MealRedemptionPanel'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -29,7 +30,7 @@ function sessionLabel(session: ConsumptionSessionStat) {
 function SessionConsumptionTable({ sessions }: { sessions: ConsumptionSessionStat[] }) {
   return (
     <section className="rounded-xl border bg-card p-4 shadow-xs">
-      <h3 className="text-sm font-semibold">Rekap per sesi</h3>
+      <h2 className="text-sm font-semibold">Rekap per sesi</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Kebutuhan porsi konsumsi aktif dan batal untuk setiap sesi.
       </p>
@@ -76,7 +77,7 @@ function SessionConsumptionTable({ sessions }: { sessions: ConsumptionSessionSta
 function AreaConsumptionTable({ areas }: { areas: ConsumptionAreaStat[] }) {
   return (
     <section className="rounded-xl border bg-card p-4 shadow-xs">
-      <h3 className="text-sm font-semibold">Rekap per area</h3>
+      <h2 className="text-sm font-semibold">Rekap per area</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Distribusi kebutuhan konsumsi untuk area ikhwan, akhwat, atau umum.
       </p>
@@ -136,28 +137,15 @@ export function EventConsumptionPanel({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="grid gap-5 px-5 pb-6">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Menu konsumsi">
-        <Button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'summary'}
-          variant={tab === 'summary' ? 'primary' : 'outline'}
-          size="sm"
-          onClick={() => setTab('summary')}
-        >
-          Rekap Jatah
-        </Button>
-        <Button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'redeem'}
-          variant={tab === 'redeem' ? 'primary' : 'outline'}
-          size="sm"
-          onClick={() => setTab('redeem')}
-        >
-          Penukaran QR
-        </Button>
-      </div>
+      <FilterButtons
+        label="Menu konsumsi"
+        active={tab}
+        onSelect={setTab}
+        items={[
+          ['summary', 'Rekap Jatah'],
+          ['redeem', 'Penukaran QR'],
+        ]}
+      />
 
       {tab === 'redeem' && <MealRedemptionPanel event={event} />}
 

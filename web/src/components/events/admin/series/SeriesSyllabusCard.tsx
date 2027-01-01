@@ -53,7 +53,9 @@ export function SeriesSyllabusCard({ series, serverSyllabus }: SeriesSyllabusCar
     <Card>
       <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
         <div className="space-y-1">
-          <CardTitle className="text-base">Silabus seri</CardTitle>
+          <CardTitle as="h2" className="text-base">
+            Silabus seri
+          </CardTitle>
           <CardDescription>
             Teks pengantar publik untuk seri ini. Maksimal 10.000 karakter.
           </CardDescription>

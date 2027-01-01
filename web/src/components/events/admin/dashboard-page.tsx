@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { CalendarDays, Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
+import { FilterButtons } from '@/components/block/common/filter-buttons'
 import { EventCard } from '@/components/events/admin/EventCard'
 import { EventDuplicateDialog } from '@/components/events/admin/EventDuplicateDialog'
 import {
@@ -43,7 +44,7 @@ export function Dashboard() {
     : null
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6">
+    <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Acara saya</h1>
@@ -94,26 +95,16 @@ export function Dashboard() {
         </section>
       )}
       {!error && list.data && list.data.length > 0 && (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter status acara">
-          {(
-            [
-              ['active', 'Aktif'],
-              ['archived', `Arsip (${archivedCount})`],
-              ['all', 'Semua'],
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={value}
-              role="tab"
-              aria-selected={filter === value}
-              variant={filter === value ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => setFilter(value)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <FilterButtons
+          label="Filter status acara"
+          active={filter}
+          onSelect={setFilter}
+          items={[
+            ['active', 'Aktif'],
+            ['archived', `Arsip (${archivedCount})`],
+            ['all', 'Semua'],
+          ]}
+        />
       )}
       {!error && filteredEvents?.length === 0 && Boolean(list.data?.length) && (
         <p
@@ -143,6 +134,6 @@ export function Dashboard() {
           onClose={() => setLifecycle(undefined)}
         />
       )}
-    </main>
+    </div>
   )
 }

@@ -23,6 +23,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useBadgePrint } from '@/hooks/use-badge-print'
 import { useDebounce } from '@/hooks/use-debounce'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -38,8 +45,8 @@ import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { attendeeQueries } from '@/lib/api/queries/attendees'
 import { whatsappTemplateQueries } from '@/lib/api/queries/whatsapp'
 
-import { AttendeeBulkBar } from './AttendeeBulkBar'
 import { attendeeFilterOptions, confirmCopy, type ConfirmState } from './attendee-manager-copy'
+import { AttendeeBulkBar } from './AttendeeBulkBar'
 import { AttendeeForm } from './AttendeeForm'
 import { AttendeeImportPanel } from './AttendeeImportPanel'
 import { AttendeeTable } from './AttendeeTable'
@@ -217,18 +224,18 @@ export default function AttendeeManager({ event }: { event: ManagedEvent }) {
             className="pl-9"
           />
         </div>
-        <select
-          aria-label="Filter status peserta"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as AttendeeStatusFilter)}
-          className="h-10 rounded-md border bg-background px-3 text-sm"
-        >
-          {attendeeFilterOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <Select value={status} onValueChange={(value) => setStatus(value as AttendeeStatusFilter)}>
+          <SelectTrigger aria-label="Filter status peserta" className="w-auto min-w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {attendeeFilterOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <EventExportMenu
           event={event}
           label="Ekspor"

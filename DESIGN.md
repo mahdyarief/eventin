@@ -296,7 +296,7 @@ Irama jarak [Berlaku]: `gap-2` antar kontrol, `gap-3` atau `gap-4` di dalam kelo
 
 - Mulai dari 390px. Tidak boleh ada gulir horizontal pada halaman; hanya tabel yang boleh menggulir di wadahnya.
 - Satu `<main>` per halaman. `SidebarInset` sudah merender `<main>`, jadi halaman admin memakai `<div>` atau `<section>`.
-- Urutan heading tidak melompat: `h1`, `h2`, `h3`. `CardTitle` merender `h3`, sehingga bagian di atasnya memerlukan `h2`.
+- Urutan heading tidak melompat: `h1`, `h2`, `h3`. `CardTitle` merender `h3`; isi `as="h2"` bila kartu berada langsung di bawah `h1`.
 - Hindari kartu berbatas di dalam kartu berbatas. Gunakan pemisah, `bg-muted`, atau jarak.
 
 ## Elevation & Depth
@@ -392,7 +392,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 - Sidebar dikelompokkan menurut tugas. Judul halaman, breadcrumb, dan menu memakai istilah yang sama.
 - Tab utama memakai `Tabs`. Jika tab dapat melewati lebar layar, bungkus `TabsList` dengan `TabsScroller`; tepi yang masih menyembunyikan tab memudar [Berlaku].
-- Filter memakai tombol dengan `aria-pressed`; `role="tab"` hanya untuk tab yang mempunyai panel.
+- Filter dan pilihan satu dari beberapa memakai `FilterButtons` (`aria-pressed`); `role="tab"` hanya untuk tab yang mempunyai panel.
 
 ### Feedback
 

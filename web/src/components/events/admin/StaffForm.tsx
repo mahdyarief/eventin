@@ -104,7 +104,7 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
   return (
     <div className="grid gap-5 px-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Daftar panitia saat ini ({staffList.length})</h3>
+        <h2 className="font-semibold">Daftar panitia saat ini ({staffList.length})</h2>
         <Button type="button" size="sm" onClick={openAdd}>
           <Plus />
           Tambah panitia

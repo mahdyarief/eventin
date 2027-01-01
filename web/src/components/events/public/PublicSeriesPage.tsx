@@ -115,7 +115,7 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
           {series.syllabus && (
             <Card>
               <CardHeader>
-                <CardTitle>Silabus</CardTitle>
+                <CardTitle as="h2">Silabus</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm leading-relaxed whitespace-pre-line text-foreground">

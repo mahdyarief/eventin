@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 
+import { PublicAction, PublicTextAction } from './public-action'
 import { TicketView } from './ticket-view'
 
 export function RequestError({ error }: { error: unknown }) {
@@ -24,15 +25,11 @@ export function TicketPreview({
   event,
   token,
   code,
-  primaryClassName,
-  secondaryClassName,
   onRequest,
 }: {
   event: PublicEvent
   token: string
   code: string
-  primaryClassName: string
-  secondaryClassName: string
   onRequest: () => void
 }) {
   const preview = useQuery(publicEventQueries.preview(event.slug, token))
@@ -59,12 +56,8 @@ export function TicketPreview({
   return (
     <>
       <RequestError error={preview.error} />
-      <button className={primaryClassName} onClick={() => void preview.refetch()}>
-        Coba lagi
-      </button>
-      <button className={secondaryClassName} onClick={onRequest}>
-        Pulihkan tiket
-      </button>
+      <PublicAction onClick={() => void preview.refetch()}>Coba lagi</PublicAction>
+      <PublicTextAction onClick={onRequest}>Pulihkan tiket</PublicTextAction>
     </>
   )
 }

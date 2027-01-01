@@ -2,6 +2,7 @@ import { IconCheck, IconTrash, IconX } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries, type RSVPStatus } from '@/lib/api/queries/public-events'
 
@@ -82,34 +83,28 @@ export function TicketRSVPActions({
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <button
+        <Button
           type="button"
           disabled={busy}
           onClick={() => submitRsvp('attending')}
           aria-pressed={status === 'attending'}
-          className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
-            status === 'attending'
-              ? 'border-primary bg-primary text-primary-foreground'
-              : 'border-input bg-card text-foreground hover:border-primary'
-          }`}
+          variant={status === 'attending' ? 'primary' : 'outline'}
+          className="h-11 rounded-lg font-bold"
         >
           <IconCheck size={16} aria-hidden />
           Hadir
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={busy}
           onClick={() => submitRsvp('not_attending')}
           aria-pressed={status === 'not_attending'}
-          className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
-            status === 'not_attending'
-              ? 'border-destructive bg-destructive text-destructive-foreground'
-              : 'border-input bg-card text-foreground hover:border-destructive'
-          }`}
+          variant={status === 'not_attending' ? 'destructive' : 'outline'}
+          className="h-11 rounded-lg font-bold"
         >
           <IconX size={16} aria-hidden />
           Tidak hadir
-        </button>
+        </Button>
       </div>
 
       {feedback && (
@@ -124,15 +119,16 @@ export function TicketRSVPActions({
       )}
 
       {!confirmOpen ? (
-        <button
+        <Button
           type="button"
           disabled={busy}
           onClick={() => setConfirmOpen(true)}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-destructive/30 bg-card px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive-soft disabled:opacity-60"
+          variant="outline"
+          className="h-11 w-full rounded-lg font-bold text-destructive"
         >
           <IconTrash size={15} aria-hidden />
           Batalkan tiket ini
-        </button>
+        </Button>
       ) : (
         <div className="space-y-2.5 rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-xs text-destructive">
           <p className="font-bold">Batalkan tiket ini?</p>
@@ -141,22 +137,24 @@ export function TicketRSVPActions({
             berhenti berlaku dan 1 tempat akan dikembalikan ke kuota sesi &amp; area terkait.
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <button
+            <Button
               type="button"
               disabled={busy}
               onClick={submitCancel}
-              className="cursor-pointer rounded-lg bg-destructive px-3 py-2 font-bold text-destructive-foreground hover:opacity-95 disabled:opacity-60"
+              variant="destructive"
+              className="h-11 rounded-lg font-bold"
             >
               {cancel.isPending ? 'Membatalkan…' : 'Ya, batalkan'}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={busy}
               onClick={() => setConfirmOpen(false)}
-              className="cursor-pointer rounded-lg border border-input bg-card px-3 py-2 font-bold text-foreground hover:bg-muted/50 disabled:opacity-60"
+              variant="outline"
+              className="h-11 rounded-lg font-bold"
             >
               Kembali
-            </button>
+            </Button>
           </div>
         </div>
       )}

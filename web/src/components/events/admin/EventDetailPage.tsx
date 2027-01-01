@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, BarChart3, FileText, ScanLine, Users, UsersRound } from 'lucide-react'
 
+import type { EventDetailTab } from '@/components/events/admin/event-display'
 import { EventDetailHeader } from '@/components/events/admin/EventDetailHeader'
 import {
   EventAttendeesTab,
@@ -10,7 +11,6 @@ import {
   EventSummaryTab,
   EventTeamTab,
 } from '@/components/events/admin/EventDetailTabs'
-import type { EventDetailTab } from '@/components/events/admin/event-display'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsScroller, TabsTrigger } from '@/components/ui/tabs'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -40,7 +40,7 @@ export function EventDetailPage({
 
   if (error) {
     return (
-      <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 py-3 md:px-5 md:py-6">
+      <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 py-3 md:px-5 md:py-6">
         <p
           role="alert"
           className="rounded-lg border border-destructive p-4 text-sm text-destructive"
@@ -55,23 +55,23 @@ export function EventDetailPage({
             </Link>
           </Button>
         </div>
-      </main>
+      </div>
     )
   }
 
   if (profile.isPending || list.isPending) {
     return (
-      <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 py-3 md:px-5 md:py-6">
+      <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 py-3 md:px-5 md:py-6">
         <p role="status" className="text-sm text-muted-foreground">
           Memuat detail acara…
         </p>
-      </main>
+      </div>
     )
   }
 
   if (!event) {
     return (
-      <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 py-3 md:px-5 md:py-6">
+      <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-4 py-3 md:px-5 md:py-6">
         <div className="grid justify-items-start gap-3 rounded-xl border border-dashed p-8">
           <h1 className="text-lg font-semibold">Acara tidak ditemukan</h1>
           <p className="text-sm text-muted-foreground">
@@ -84,7 +84,7 @@ export function EventDetailPage({
             </Link>
           </Button>
         </div>
-      </main>
+      </div>
     )
   }
 
@@ -94,7 +94,7 @@ export function EventDetailPage({
   const activeTab: EventDetailTab = tab && allowedTabs.includes(tab) ? tab : fallbackTab
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 py-3 md:px-5 md:py-6">
+    <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 py-3 md:px-5 md:py-6">
       <EventDetailHeader event={event} onOpenCheckIn={() => onTabChange('checkin')} />
 
       <Tabs
@@ -163,6 +163,6 @@ export function EventDetailPage({
           </TabsContent>
         )}
       </Tabs>
-    </main>
+    </div>
   )
 }

@@ -9,6 +9,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { downloadBlob } from '@/components/events/admin/download-blob'
+import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventMaterial } from '@/lib/api/models/material'
 import { materialQueries } from '@/lib/api/queries/materials'
@@ -93,25 +94,22 @@ export function TicketMaterialsSection({
               )}
             </div>
             {item.has_file ? (
-              <button
+              <Button
                 type="button"
                 disabled={download.isPending}
                 onClick={() => handleDownload(item)}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-95 disabled:opacity-60"
+                className="h-11 shrink-0"
               >
                 <IconDownload size={14} aria-hidden />
                 PDF
-              </button>
+              </Button>
             ) : (
-              <a
-                href={item.external_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/50"
-              >
-                <IconExternalLink size={14} aria-hidden />
-                Buka
-              </a>
+              <Button asChild variant="outline" className="h-11 shrink-0">
+                <a href={item.external_url} target="_blank" rel="noopener noreferrer">
+                  <IconExternalLink size={14} aria-hidden />
+                  Buka
+                </a>
+              </Button>
             )}
           </li>
         ))}

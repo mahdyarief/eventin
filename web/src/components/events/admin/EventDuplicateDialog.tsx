@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { FilterButtons } from '@/components/block/common/filter-buttons'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -161,36 +162,19 @@ export function EventDuplicateDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <div className="flex gap-2" role="tablist" aria-label="Mode duplikasi acara">
-          <Button
-            type="button"
-            role="tab"
-            size="sm"
-            aria-selected={mode === 'single'}
-            variant={mode === 'single' ? 'primary' : 'outline'}
-            disabled={pending}
-            onClick={() => {
-              setMode('single')
-              setValidation('')
-            }}
-          >
-            Duplikasi sekali
-          </Button>
-          <Button
-            type="button"
-            role="tab"
-            size="sm"
-            aria-selected={mode === 'recurring'}
-            variant={mode === 'recurring' ? 'primary' : 'outline'}
-            disabled={pending}
-            onClick={() => {
-              setMode('recurring')
-              setValidation('')
-            }}
-          >
-            Jadwal berulang
-          </Button>
-        </div>
+        <FilterButtons
+          label="Mode duplikasi acara"
+          active={mode}
+          disabled={pending}
+          onSelect={(next) => {
+            setMode(next)
+            setValidation('')
+          }}
+          items={[
+            ['single', 'Duplikasi sekali'],
+            ['recurring', 'Jadwal berulang'],
+          ]}
+        />
 
         {mode === 'single' && (
           <form onSubmit={singleForm.onSubmit} className="grid gap-4">

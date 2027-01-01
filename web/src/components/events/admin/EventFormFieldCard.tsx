@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, MoreHorizontal, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import {
   FORM_FIELD_TYPE_LABELS,
   OPTION_FIELD_TYPES,
@@ -148,10 +150,9 @@ export function EventFormFieldCard({
           </Select>
         </label>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={item.required}
-            onChange={(e) => onChange({ required: e.target.checked })}
+            onCheckedChange={(checked) => onChange({ required: checked === true })}
           />
           Wajib diisi
         </label>
@@ -179,8 +180,7 @@ export function EventFormFieldCard({
       {needsOptions && (
         <label className="grid gap-1 text-xs font-medium">
           Pilihan (satu per baris)
-          <textarea
-            className="min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+          <Textarea
             value={item.optionsText}
             placeholder={'Ikhwan\nAkhwat'}
             onChange={(e) => onChange({ optionsText: e.target.value })}

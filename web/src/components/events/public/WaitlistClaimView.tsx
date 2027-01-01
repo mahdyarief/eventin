@@ -3,23 +3,16 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 
+import { PublicAction, PublicTextAction } from './public-action'
 import { TicketView } from './ticket-view'
 
 interface WaitlistClaimViewProps {
   event: PublicEvent
   token: string
-  primaryClassName: string
-  secondaryClassName: string
   onBack: () => void
 }
 
-export function WaitlistClaimView({
-  event,
-  token,
-  primaryClassName,
-  secondaryClassName,
-  onBack,
-}: WaitlistClaimViewProps) {
+export function WaitlistClaimView({ event, token, onBack }: WaitlistClaimViewProps) {
   const preview = useQuery(publicEventQueries.previewWaitlistOffer(event.slug, token))
   const claim = useMutation(publicEventQueries.claimWaitlistOffer(event.slug))
 
@@ -40,9 +33,9 @@ export function WaitlistClaimView({
         <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">
           {axiosErrorMessage(preview.error)}
         </p>
-        <button type="button" className={secondaryClassName} onClick={onBack}>
+        <PublicTextAction type="button" onClick={onBack}>
           Kembali ke acara
-        </button>
+        </PublicTextAction>
       </>
     )
   }
@@ -91,17 +84,12 @@ export function WaitlistClaimView({
           {axiosErrorMessage(claim.error)}
         </p>
       )}
-      <button
-        type="button"
-        className={primaryClassName}
-        disabled={claim.isPending}
-        onClick={() => claim.mutate(token)}
-      >
+      <PublicAction type="button" disabled={claim.isPending} onClick={() => claim.mutate(token)}>
         {claim.isPending ? 'Menerbitkan tiket…' : 'Konfirmasi & klaim tiket'}
-      </button>
-      <button type="button" className={secondaryClassName} onClick={onBack}>
+      </PublicAction>
+      <PublicTextAction type="button" onClick={onBack}>
         Batal
-      </button>
+      </PublicTextAction>
     </div>
   )
 }
