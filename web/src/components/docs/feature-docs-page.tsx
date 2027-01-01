@@ -1,11 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import {
-  IconArrowUpRight,
-  IconBook,
-  IconMapPin,
-  IconSearch,
-  IconShieldLock,
-} from '@tabler/icons-react'
+import { ArrowUpRight, Book, MapPin, Search, ShieldCheck } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import EmptyState from '@/components/block/common/empty-state'
@@ -129,7 +123,7 @@ export function FeatureDocsPage() {
 
         {categories.length === 0 ? (
           <EmptyState
-            icon={IconBook}
+            icon={Book}
             title="Fitur tidak ditemukan"
             description="Ubah kata kunci atau pilih kategori lain."
           />
@@ -162,7 +156,7 @@ export function FeatureDocsPage() {
 function SearchInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <InputWrapper className="h-10 w-full min-w-0">
-      <IconSearch />
+      <Search />
       <Input
         type="search"
         aria-label="Cari fitur"
@@ -199,12 +193,12 @@ function FeatureCard({ feature }: { feature: FeatureDoc }) {
         <p className="text-muted-foreground">{feature.summary}</p>
         {feature.location && (
           <p className="flex items-start gap-1.5">
-            <IconMapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
             <LocationLink feature={feature} />
           </p>
         )}
         <p className="flex items-start gap-1.5">
-          <IconShieldLock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span>{feature.access}</span>
         </p>
       </CardContent>
@@ -218,7 +212,7 @@ const LINK_CLASS =
 function LocationLink({ feature }: { feature: FeatureDoc }) {
   const { location, href, external } = feature
   if (!href) return <span className="min-w-0">{location}</span>
-  const arrow = <IconArrowUpRight className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+  const arrow = <ArrowUpRight className="mt-0.5 size-3.5 shrink-0" aria-hidden />
   if (external) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>

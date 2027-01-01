@@ -1,15 +1,15 @@
-import { IconCheck } from '@tabler/icons-react'
+import type { LucideIcon } from 'lucide-react'
 
 export type NavSubItem = {
   title: string
   url: string
-  icon?: typeof IconCheck
+  icon?: LucideIcon
 }
 
 export type NavMainItem = {
   title: string
   url: string
-  icon: typeof IconCheck
+  icon: LucideIcon
   isActive?: boolean
   items: NavSubItem[]
 }

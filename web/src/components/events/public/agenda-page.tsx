@@ -1,4 +1,4 @@
-import { IconCalendarEvent, IconInfoCircle } from '@tabler/icons-react'
+import { CalendarDays, Info } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
@@ -111,7 +111,7 @@ function AgendaSkeleton() {
 function AllFullNotice() {
   return (
     <p className="mb-5 flex gap-2 rounded-xl border border-brass/30 bg-card p-4 text-sm text-foreground">
-      <IconInfoCircle aria-hidden size={18} className="mt-0.5 shrink-0 text-brass" />
+      <Info aria-hidden size={18} className="mt-0.5 shrink-0 text-brass" />
       Semua acara mendatang sedang penuh atau ditutup. Buka detail acara untuk melihat daftar tunggu
       atau jadwal pendaftaran.
     </p>
@@ -134,7 +134,7 @@ function AgendaEmpty({ kind, onReset }: { kind: keyof typeof emptyCopy; onReset?
     <Empty className="border bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <IconCalendarEvent aria-hidden />
+          <CalendarDays aria-hidden />
         </EmptyMedia>
         <EmptyTitle>{emptyCopy[kind].title}</EmptyTitle>
         <EmptyDescription>{emptyCopy[kind].description}</EmptyDescription>

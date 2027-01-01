@@ -1,9 +1,6 @@
-import { IconTicket } from '@tabler/icons-react'
+import { Ticket } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import React from 'react'
-
-import type { Models } from '@/lib/api/models'
-import type { UserInfo } from '@/types/menu'
 
 import {
   Sidebar,
@@ -16,7 +13,9 @@ import {
   SidebarRail,
 } from '@/components/ui/sidebar'
 import { getSidebarMenu } from '@/data/sidebar-menu'
+import type { Models } from '@/lib/api/models'
 import { useOrganizer } from '@/lib/api/queries/organizer'
+import type { UserInfo } from '@/types/menu'
 
 import NavMain from './nav-main'
 import NavUser from './nav-user'
@@ -50,7 +49,7 @@ export default function AppSidebar({ user, userError, onRetryUser, ...props }: A
             <SidebarMenuButton size="lg" asChild>
               <Link to="/dashboard">
                 <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                  <IconTicket className="size-5" />
+                  <Ticket className="size-5" />
                 </div>
                 <div className="flex flex-col gap-1 leading-none">
                   <span className="truncate font-medium">{profile.app_name}</span>

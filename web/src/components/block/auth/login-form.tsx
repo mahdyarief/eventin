@@ -1,8 +1,9 @@
-import { IconBrandGoogle, IconInfoCircle, IconTicket } from '@tabler/icons-react'
+import { Info, Ticket } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import { GoogleIcon } from '@/components/block/auth/google-icon'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -166,7 +167,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
       <FieldGroup>
         <div className="flex flex-col items-center gap-2 text-center">
           <div className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-lg">
-            <IconTicket className="size-6" />
+            <Ticket className="size-6" />
           </div>
           <h1 className="text-xl font-bold">{admin ? 'Masuk admin' : memberTitle}</h1>
           <FieldDescription className="text-center wrap-anywhere">
@@ -186,7 +187,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
             role="status"
             className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3.5 py-3 text-sm text-muted-foreground"
           >
-            <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
+            <Info className="mt-0.5 size-4 shrink-0" />
             <p className="leading-relaxed">{notice}</p>
           </div>
         )}
@@ -201,7 +202,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
             role="note"
             className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/60 px-3.5 py-3 text-sm text-muted-foreground"
           >
-            <IconInfoCircle className="mt-0.5 size-4 shrink-0" />
+            <Info className="mt-0.5 size-4 shrink-0" />
             <div className="space-y-1 leading-relaxed">
               <p className="font-medium text-foreground">Layanan verifikasi email belum aktif</p>
               <p>
@@ -221,7 +222,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
               disabled={isLoading || isGoogleLoading}
               onClick={handleGoogleSignIn}
             >
-              <IconBrandGoogle className="size-4" />
+              <GoogleIcon className="size-4" />
               {isGoogleLoading ? 'Menghubungkan ke Google…' : 'Lanjutkan dengan Google'}
             </Button>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">

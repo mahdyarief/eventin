@@ -1,4 +1,4 @@
-import { IconPlus, IconSearch } from '@tabler/icons-react'
+import { Plus, Search } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useQueryState } from 'nuqs'
 import { useEffect, useMemo, useState } from 'react'
@@ -50,7 +50,7 @@ export default function SpeakerTable() {
       toolbar={
         <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
           <InputWrapper className="w-full sm:w-72">
-            <IconSearch />
+            <Search />
             <Input
               placeholder="Cari pemateri…"
               value={search ?? ''}
@@ -59,7 +59,7 @@ export default function SpeakerTable() {
           </InputWrapper>
 
           <Button size="sm" onClick={() => setOpenAdd(true)}>
-            <IconPlus />
+            <Plus />
             <span>Tambah pemateri</span>
           </Button>
         </div>
@@ -71,7 +71,7 @@ export default function SpeakerTable() {
           description="Ubah kata kunci pencarian atau tambahkan pemateri pertama."
           action={
             <Button onClick={() => setOpenAdd(true)}>
-              <IconPlus />
+              <Plus />
               <span>Tambah pemateri</span>
             </Button>
           }

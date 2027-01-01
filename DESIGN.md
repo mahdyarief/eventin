@@ -406,7 +406,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 ### Icons
 
-[Usulan] Standar tunggal adalah Lucide, sesuai `components.json`, dengan stroke 2. Ukuran 16px di kontrol, 14px di metadata, dan 40px di keadaan kosong. Tabler masih dipakai luas, jadi migrasi dilakukan saat file disentuh. Jangan mencampur dua set dalam satu file.
+[Berlaku] Set ikon tunggal adalah Lucide, sesuai `components.json`, dengan stroke 2. Ukuran 16px di kontrol, 14px di metadata, dan 40px di keadaan kosong. Logo Google di halaman masuk adalah SVG sendiri karena Lucide tidak menyediakan logo merek.
 
 ### Motion
 

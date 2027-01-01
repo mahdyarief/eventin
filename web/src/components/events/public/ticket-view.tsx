@@ -1,4 +1,4 @@
-import { IconCircleCheck, IconCircleX, IconDownload, IconFileTypePdf } from '@tabler/icons-react'
+import { CircleCheck, CircleX, Download, FileText } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
@@ -31,7 +31,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
   if (cancelled) {
     return (
       <div className="space-y-3 text-center">
-        <IconCircleX size={40} className="mx-auto text-destructive" aria-hidden />
+        <CircleX size={40} className="mx-auto text-destructive" aria-hidden />
         <h2 className="text-2xl font-extrabold text-destructive" role="status">
           Tiket dibatalkan
         </h2>
@@ -65,7 +65,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
   }
   return (
     <div className="space-y-4 text-center">
-      <IconCircleCheck size={40} className="mx-auto text-primary" aria-hidden />
+      <CircleCheck size={40} className="mx-auto text-primary" aria-hidden />
       <h2 className="text-2xl font-extrabold" role="status">
         Tiket Anda
       </h2>
@@ -115,7 +115,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
         disabled={!ready}
         style={{ backgroundColor: accentColor }}
       >
-        <IconDownload size={19} aria-hidden />
+        <Download size={19} aria-hidden />
         Simpan tiket
       </PublicAction>
       {ticket.token && (
@@ -125,7 +125,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           onClick={handleDownloadPdf}
           disabled={downloadPdf.isPending}
         >
-          <IconFileTypePdf size={19} aria-hidden />
+          <FileText size={19} aria-hidden />
           {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF tiket'}
         </PublicAction>
       )}

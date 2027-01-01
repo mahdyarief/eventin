@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from 'react'
 
-import { IconDeviceFloppy, IconLoader2 } from '@tabler/icons-react'
+import { LoaderCircle, Save } from 'lucide-react'
 import { useSelector } from '@tanstack/react-form'
 
 import { Button } from '@/components/ui/button'
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 
 interface SubmitButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label: string
-  icon?: typeof IconDeviceFloppy
+  icon?: typeof Save
   className?: string
 }
 
@@ -29,7 +29,7 @@ export default function SubmitButton({
       disabled={isSubmitting}
       {...props}
     >
-      {isSubmitting ? <IconLoader2 className="size-4 animate-spin" /> : null}
+      {isSubmitting ? <LoaderCircle className="size-4 animate-spin" /> : null}
       {Icon ? <Icon className="size-4" /> : null}
       {label}
     </Button>

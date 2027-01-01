@@ -1,4 +1,4 @@
-import { IconPlus, IconTrash } from '@tabler/icons-react'
+import { Plus, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
@@ -133,7 +133,7 @@ export function EventCustomizationFields({
             onClick={addLink}
             disabled={extraLinks.length >= EVENT_CUSTOM_LIMITS.extraLinks}
           >
-            <IconPlus size={16} aria-hidden />
+            <Plus size={16} aria-hidden />
             Tambah tautan
           </Button>
         </div>
@@ -172,7 +172,7 @@ export function EventCustomizationFields({
                   aria-label={`Hapus tautan ${index + 1}`}
                   onClick={() => removeLink(index)}
                 >
-                  <IconTrash size={16} aria-hidden />
+                  <Trash2 size={16} aria-hidden />
                 </Button>
               </div>
             ))}

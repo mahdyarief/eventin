@@ -1,4 +1,4 @@
-import { IconArrowRight, IconCheck, IconLink } from '@tabler/icons-react'
+import { ArrowRight, Check, Link2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -39,7 +39,7 @@ function SeriesCard({ group }: { group: StorefrontSeriesGroup }) {
             className="group/title wrap-anywhere underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-xl hover:text-primary hover:underline focus-visible:text-primary focus-visible:after:ring-[3px] focus-visible:after:ring-ring/60 focus-visible:after:ring-inset"
           >
             {group.title}
-            <IconArrowRight
+            <ArrowRight
               aria-hidden
               size={18}
               className="ms-1.5 inline-block align-[-0.15em] transition-transform group-hover/title:translate-x-0.5"
@@ -82,7 +82,7 @@ function CopySeriesLink({ slug }: { slug: string }) {
       className="relative z-10 min-h-11"
       onClick={() => void copy()}
     >
-      {label === 'Tautan disalin' ? <IconCheck aria-hidden /> : <IconLink aria-hidden />}
+      {label === 'Tautan disalin' ? <Check aria-hidden /> : <Link2 aria-hidden />}
       <span aria-live="polite">{label}</span>
     </Button>
   )

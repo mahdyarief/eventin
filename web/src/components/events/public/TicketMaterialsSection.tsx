@@ -1,10 +1,4 @@
-import {
-  IconDownload,
-  IconExternalLink,
-  IconFileTypePdf,
-  IconLock,
-  IconVideo,
-} from '@tabler/icons-react'
+import { Download, ExternalLink, FileText, Lock, Video } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -32,7 +26,7 @@ export function TicketMaterialsSection({
     return (
       <section className="rounded-xl border border-border bg-muted/50 p-3.5 text-left text-xs text-muted-foreground">
         <p className="flex items-center gap-2 font-semibold text-foreground">
-          <IconLock size={16} aria-hidden />
+          <Lock size={16} aria-hidden />
           Materi kajian
         </p>
         <p className="mt-1">
@@ -81,9 +75,9 @@ export function TicketMaterialsSection({
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground wrap-anywhere">
                 {item.material_type === 'pdf' ? (
-                  <IconFileTypePdf size={16} className="shrink-0 text-primary" aria-hidden />
+                  <FileText size={16} className="shrink-0 text-primary" aria-hidden />
                 ) : (
-                  <IconVideo size={16} className="shrink-0 text-primary" aria-hidden />
+                  <Video size={16} className="shrink-0 text-primary" aria-hidden />
                 )}
                 {item.title}
               </p>
@@ -100,13 +94,13 @@ export function TicketMaterialsSection({
                 onClick={() => handleDownload(item)}
                 className="h-11 shrink-0"
               >
-                <IconDownload size={14} aria-hidden />
+                <Download size={14} aria-hidden />
                 PDF
               </Button>
             ) : (
               <Button asChild variant="outline" className="h-11 shrink-0">
                 <a href={item.external_url} target="_blank" rel="noopener noreferrer">
-                  <IconExternalLink size={14} aria-hidden />
+                  <ExternalLink size={14} aria-hidden />
                   Buka
                 </a>
               </Button>

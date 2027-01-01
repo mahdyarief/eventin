@@ -1,12 +1,4 @@
-import {
-  IconArrowLeft,
-  IconCertificate,
-  IconCheck,
-  IconDownload,
-  IconFileTypePdf,
-  IconLock,
-  IconVideo,
-} from '@tabler/icons-react'
+import { ArrowLeft, Award, Check, Download, FileText, Lock, Video } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -160,7 +152,7 @@ export function MemberSeriesDetail({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button type="button" variant="outline" size="sm" onClick={onBack}>
-          <IconArrowLeft size={16} aria-hidden />
+          <ArrowLeft size={16} aria-hidden />
           Semua seri
         </Button>
         {data.slug && (
@@ -198,7 +190,7 @@ export function MemberSeriesDetail({
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 p-4">
               <div className="space-y-1">
                 <p className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-                  <IconCertificate size={17} aria-hidden />
+                  <Award size={17} aria-hidden />
                   Sertifikat #{certificate.certificate_number}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -221,7 +213,7 @@ export function MemberSeriesDetail({
                 disabled={downloadCert.isPending}
                 onClick={() => handleDownloadCert(certificate)}
               >
-                <IconDownload size={15} aria-hidden />
+                <Download size={15} aria-hidden />
                 {downloadCert.isPending ? 'Mengunduh…' : 'Unduh PDF'}
               </Button>
             </div>
@@ -277,7 +269,7 @@ export function MemberSeriesDetail({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 font-semibold text-foreground wrap-anywhere">
-                      <IconCheck size={15} className="shrink-0 text-primary" aria-hidden />
+                      <Check size={15} className="shrink-0 text-primary" aria-hidden />
                       {material.title}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -397,9 +389,9 @@ function MaterialRow({
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 font-semibold text-foreground wrap-anywhere">
           {material.material_type === 'pdf' ? (
-            <IconFileTypePdf size={16} className="shrink-0 text-primary" aria-hidden />
+            <FileText size={16} className="shrink-0 text-primary" aria-hidden />
           ) : (
-            <IconVideo size={16} className="shrink-0 text-primary" aria-hidden />
+            <Video size={16} className="shrink-0 text-primary" aria-hidden />
           )}
           {material.title}
         </p>
@@ -419,7 +411,7 @@ function MaterialRow({
         </Button>
       ) : (
         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-          <IconLock size={14} aria-hidden />
+          <Lock size={14} aria-hidden />
           Terkunci
         </span>
       )}

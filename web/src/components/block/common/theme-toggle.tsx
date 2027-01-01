@@ -1,4 +1,4 @@
-import { IconDeviceDesktop, IconMoon, IconSun } from '@tabler/icons-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useEffect, useState } from 'react'
 
@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 const OPTIONS = [
-  { value: 'light', label: 'Terang', icon: IconSun },
-  { value: 'dark', label: 'Gelap', icon: IconMoon },
-  { value: 'system', label: 'Ikuti sistem', icon: IconDeviceDesktop },
+  { value: 'light', label: 'Terang', icon: Sun },
+  { value: 'dark', label: 'Gelap', icon: Moon },
+  { value: 'system', label: 'Ikuti sistem', icon: Monitor },
 ] as const
 
 /** Light / dark / system switcher for the app header. */
@@ -25,7 +25,7 @@ export default function ThemeToggle() {
   useEffect(() => setMounted(true), [])
 
   const active = OPTIONS.find((option) => option.value === theme)
-  const ActiveIcon = mounted ? (active?.icon ?? IconSun) : IconSun
+  const ActiveIcon = mounted ? (active?.icon ?? Sun) : Sun
 
   return (
     <DropdownMenu>

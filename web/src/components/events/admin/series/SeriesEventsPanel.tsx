@@ -1,16 +1,16 @@
 import {
-  IconArrowDown,
-  IconArrowUp,
-  IconCalendarRepeat,
-  IconCheck,
-  IconExternalLink,
-  IconPlus,
-  IconRotate2,
-  IconTrash,
-} from '@tabler/icons-react'
+  ArrowDown,
+  ArrowUp,
+  CalendarSync,
+  Check,
+  ExternalLink,
+  MoreHorizontal,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { MoreHorizontal } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -244,7 +244,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
             disabled={!detailLoaded || (series.events?.length ?? 0) === 0}
             onClick={() => setRecurrenceOpen(true)}
           >
-            <IconCalendarRepeat className="mr-1.5 size-4" />
+            <CalendarSync className="mr-1.5 size-4" />
             Buat berulang
           </Button>
           <Button
@@ -330,7 +330,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                         disabled={completionMut.isPending}
                         onClick={() => handleToggleCompletion(linked, true)}
                       >
-                        <IconCheck className="mr-1 size-3.5" />
+                        <Check className="mr-1 size-3.5" />
                         Tandai selesai
                       </Button>
                     ) : null}
@@ -350,7 +350,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                         <DropdownMenuGroup>
                           <DropdownMenuItem asChild>
                             <Link to="/events/$eventId" params={{ eventId }}>
-                              <IconExternalLink className="size-4" />
+                              <ExternalLink className="size-4" />
                               Buka detail acara
                             </Link>
                           </DropdownMenuItem>
@@ -359,26 +359,26 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                               disabled={completionMut.isPending}
                               onSelect={() => handleToggleCompletion(linked, false)}
                             >
-                              <IconRotate2 className="size-4" />
+                              <RotateCcw className="size-4" />
                               Buka kembali selesai
                             </DropdownMenuItem>
                           ) : null}
                           <DropdownMenuItem disabled={idx <= 0} onSelect={() => move(idx, -1)}>
-                            <IconArrowUp className="size-4" />
+                            <ArrowUp className="size-4" />
                             Naikkan urutan
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             disabled={idx === selectedIds.length - 1}
                             onSelect={() => move(idx, 1)}
                           >
-                            <IconArrowDown className="size-4" />
+                            <ArrowDown className="size-4" />
                             Turunkan urutan
                           </DropdownMenuItem>
                         </DropdownMenuGroup>
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
                           <DropdownMenuItem variant="destructive" onSelect={() => remove(eventId)}>
-                            <IconTrash className="size-4" />
+                            <Trash2 className="size-4" />
                             Lepas acara
                           </DropdownMenuItem>
                         </DropdownMenuGroup>
@@ -431,7 +431,7 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
                       disabled={ownedByOther}
                       onClick={() => add(ev.id)}
                     >
-                      <IconPlus className="mr-1 size-3.5" />
+                      <Plus className="mr-1 size-3.5" />
                       {ownedByOther ? 'Terpakai' : 'Tambah'}
                     </Button>
                   </div>

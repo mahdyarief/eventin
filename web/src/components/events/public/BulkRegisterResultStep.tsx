@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconCheck, IconClock, IconEdit, IconRefresh } from '@tabler/icons-react'
+import { Check, Clock, Pencil, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
 import { Badge } from '@/components/ui/badge'
@@ -46,11 +46,11 @@ function resultBadge(status: BulkResultStatus) {
 function ResultIcon({ status }: { status: BulkResultStatus }) {
   switch (status) {
     case 'ticket':
-      return <IconCheck size={18} className="shrink-0 text-primary" aria-hidden />
+      return <Check size={18} className="shrink-0 text-primary" aria-hidden />
     case 'pending_approval':
-      return <IconClock size={18} className="shrink-0 text-warning" aria-hidden />
+      return <Clock size={18} className="shrink-0 text-warning" aria-hidden />
     default:
-      return <IconAlertTriangle size={18} className="shrink-0 text-destructive" aria-hidden />
+      return <TriangleAlert size={18} className="shrink-0 text-destructive" aria-hidden />
   }
 }
 
@@ -135,7 +135,7 @@ export function BulkRegisterResultStep({
                       size="sm"
                       onClick={() => onEditRow(slug)}
                     >
-                      <IconEdit size={15} aria-hidden />
+                      <Pencil size={15} aria-hidden />
                       Koreksi & pilih ulang
                     </Button>
                   )}
@@ -145,7 +145,7 @@ export function BulkRegisterResultStep({
               {item.status === 'failed' && !submitting && (
                 <div className="flex flex-wrap gap-2">
                   <Button type="button" variant="outline" size="sm" onClick={() => onEditRow(slug)}>
-                    <IconEdit size={15} aria-hidden />
+                    <Pencil size={15} aria-hidden />
                     Koreksi data
                   </Button>
                   <Button
@@ -154,7 +154,7 @@ export function BulkRegisterResultStep({
                     size="sm"
                     onClick={() => onRetryOne(slug)}
                   >
-                    <IconRefresh size={15} aria-hidden />
+                    <RefreshCw size={15} aria-hidden />
                     Coba lagi
                   </Button>
                 </div>
@@ -185,7 +185,7 @@ export function BulkRegisterResultStep({
                       disabled={!reconciled}
                       onClick={() => onRetryOne(slug)}
                     >
-                      <IconRefresh size={15} aria-hidden />
+                      <RefreshCw size={15} aria-hidden />
                       Coba lagi (aman idempoten)
                     </Button>
                   </div>
@@ -209,7 +209,7 @@ export function BulkRegisterResultStep({
       <div className="flex flex-wrap justify-end gap-2 pt-2">
         {hasRetryable && !submitting && (
           <Button type="button" variant="outline" onClick={onRetryFailed}>
-            <IconRefresh size={16} aria-hidden />
+            <RefreshCw size={16} aria-hidden />
             Ulangi yang gagal pasti
           </Button>
         )}

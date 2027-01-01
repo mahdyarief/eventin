@@ -1,4 +1,4 @@
-import { IconSearch } from '@tabler/icons-react'
+import { Search } from 'lucide-react'
 import type { Ref } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -31,7 +31,7 @@ export function StorefrontToolbar({
   return (
     <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
       <InputWrapper variant="lg" className="sm:max-w-sm lg:w-72 lg:shrink-0">
-        <IconSearch aria-hidden />
+        <Search aria-hidden />
         <Input
           ref={inputRef}
           type="search"

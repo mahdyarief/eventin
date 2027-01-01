@@ -1,4 +1,4 @@
-import { IconArrowRight, IconCalendarEvent } from '@tabler/icons-react'
+import { ArrowRight, CalendarDays } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -171,7 +171,7 @@ function SeriesSummaryCard({
 
         {activePerson.next_meeting && (
           <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <IconCalendarEvent size={15} className="mt-0.5 shrink-0" aria-hidden />
+            <CalendarDays size={15} className="mt-0.5 shrink-0" aria-hidden />
             <span>
               Berikutnya: P{activePerson.next_meeting.position} · {activePerson.next_meeting.title}{' '}
               ({formatEventSchedule(activePerson.next_meeting)})
@@ -182,7 +182,7 @@ function SeriesSummaryCard({
         <div className="flex flex-wrap gap-2 pt-1">
           <Button type="button" size="sm" onClick={() => onOpenDetail(activePerson.person_ref)}>
             Lihat progres & materi
-            <IconArrowRight size={15} aria-hidden />
+            <ArrowRight size={15} aria-hidden />
           </Button>
           {activePerson.next_meeting?.slug && (
             <Button asChild variant="outline" size="sm">

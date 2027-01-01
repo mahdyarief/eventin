@@ -1,4 +1,4 @@
-import { IconClock } from '@tabler/icons-react'
+import { Clock } from 'lucide-react'
 
 import { PublicTextAction } from './public-action'
 
@@ -13,7 +13,7 @@ export function PendingApprovalView({ eventTitle, names, onBack }: PendingApprov
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning-soft p-4 text-foreground">
-        <IconClock size={22} className="mt-0.5 shrink-0 text-warning" aria-hidden />
+        <Clock size={22} className="mt-0.5 shrink-0 text-warning" aria-hidden />
         <div className="space-y-1">
           <h2 className="text-lg font-extrabold">Menunggu persetujuan panitia</h2>
           <p className="text-sm text-warning">

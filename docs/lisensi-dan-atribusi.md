@@ -31,14 +31,13 @@ Seluruh dependensi langsung Go menggunakan lisensi permisif (`MIT`, `BSD-3-Claus
 
 ## Dependensi utama web (`web/package.json`)
 
-Seluruh dependensi langsung web di bawah ini diverifikasi langsung menggunakan `pnpm licenses list --json` pada pohon dependensi terpasang (total 367 entri paket/lisensi: `MIT`: 320, `Apache-2.0`: 18, `ISC`: 13, `BSD-2-Clause`: 6, `BSD-3-Clause`: 3, `MPL-2.0`: 2, `Python-2.0`: 1, `CC-BY-4.0`: 1, `Unlicense`: 1, `BlueOak-1.0.0`: 1, `0BSD`: 1). Tidak ditemukan lisensi copyleft kuat (`GPL`/`AGPL`) pada dependensi langsung maupun transitif.
+Seluruh dependensi langsung web di bawah ini diverifikasi langsung menggunakan `pnpm licenses list --json` pada pohon dependensi terpasang (total 367 entri paket/lisensi: `MIT`: 318, `Apache-2.0`: 18, `Apache-2.0 OR MIT`: 2, `ISC`: 13, `BSD-2-Clause`: 6, `BSD-3-Clause`: 3, `MPL-2.0`: 2, `Python-2.0`: 1, `CC-BY-4.0`: 1, `Unlicense`: 1, `BlueOak-1.0.0`: 1, `0BSD`: 1). Tidak ditemukan lisensi copyleft kuat (`GPL`/`AGPL`) pada dependensi langsung maupun transitif.
 
 ### Dependensi runtime (`dependencies`)
 
 | Paket | Rentang versi | Versi terpasang | Lisensi (SPDX) | Catatan |
 | --- | --- | --- | --- | --- |
 | `@t3-oss/env-core` | `^0.13.11` | `0.13.11` | `MIT` | Validasi env |
-| `@tabler/icons-react` | `^3.49.0` | `3.49.0` | `MIT` | Ikon |
 | `@tailwindcss/vite` | `^4.1.18` | `4.3.3` | `MIT` | Integrasi Tailwind Vite |
 | `@tanstack/react-devtools` | `0.10.13` | `0.10.13` | `MIT` | Devtools |
 | `@tanstack/react-form` | `^1.33.5` | `1.33.5` | `MIT` | Manajemen form |
@@ -94,7 +93,7 @@ Catatan dependensi transitif non-MIT/ISC/BSD/Apache: `lightningcss` dan `lightni
 | Aset | Lokasi / sumber | Lisensi / atribusi |
 | --- | --- | --- |
 | `mosque.webp` | `web/public/mosque.webp` | Ilustrasi buatan AI (sebagaimana dicatat di [README.md](../README.md)). Dapat diganti dengan foto penyelenggara masing-masing instalasi. |
-| Font `Nunito Sans` | Google Fonts (`web/src/styles.css`) | `OFL-1.1` (SIL Open Font License 1.1). Diimpor via CDN Google Fonts pada runtime. Untuk instalasi luring/air-gapped, pertimbangkan self-hosting file `.woff2` beserta berkas lisensi OFL-1.1. |
+| Font `Nunito Sans` v19 (subset latin dan latin-ext) | `web/src/assets/fonts/` | `OFL-1.1` (SIL Open Font License 1.1). Disajikan dari aplikasi. Teks lisensi: `OFL.txt` di folder yang sama. |
 | Font `DejaVu Sans` 2.37 (subset Arab) | `server/internal/lib/ticketpdf/DejaVuSans-Arabic.ttf` | `Bitstream-Vera` (permisif; perubahan DejaVu domain publik). Disematkan pada PDF tiket, badge dan sertifikat yang memuat teks Arab. Teks lisensi: `DejaVuSans-Arabic.LICENSE.txt` di folder yang sama. |
 | Template awal | `gofi` dan `vine` oleh `masb0ymas` | `MIT` — tercantum pada [LICENSE](../LICENSE). |
 

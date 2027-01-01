@@ -1,15 +1,15 @@
 import {
-  IconDownload,
-  IconExternalLink,
-  IconFileText,
-  IconPencil,
-  IconPlus,
-  IconTrash,
-  IconVideo,
-} from '@tabler/icons-react'
+  Download,
+  ExternalLink,
+  FileText,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Trash2,
+  Video,
+} from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { MoreHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -272,7 +272,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                       })
                     }}
                   >
-                    <IconPlus className="mr-1 size-3.5" />
+                    <Plus className="mr-1 size-3.5" />
                     Tambah materi
                   </Button>
                 </div>
@@ -295,9 +295,9 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               {item.material_type === 'pdf' ? (
-                                <IconFileText className="size-4 shrink-0 text-primary" />
+                                <FileText className="size-4 shrink-0 text-primary" />
                               ) : (
-                                <IconVideo className="size-4 shrink-0 text-primary" />
+                                <Video className="size-4 shrink-0 text-primary" />
                               )}
                               <span className="text-sm font-medium wrap-anywhere">
                                 {item.title}
@@ -348,7 +348,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                                 <DropdownMenuGroup>
                                   {item.has_file ? (
                                     <DropdownMenuItem onSelect={() => handleDownload(item)}>
-                                      <IconDownload className="size-4" />
+                                      <Download className="size-4" />
                                       Unduh PDF
                                     </DropdownMenuItem>
                                   ) : (
@@ -358,7 +358,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                       >
-                                        <IconExternalLink className="size-4" />
+                                        <ExternalLink className="size-4" />
                                         Buka tautan
                                       </a>
                                     </DropdownMenuItem>
@@ -374,7 +374,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                                       })
                                     }}
                                   >
-                                    <IconPencil className="size-4" />
+                                    <Pencil className="size-4" />
                                     Ubah
                                   </DropdownMenuItem>
                                 </DropdownMenuGroup>
@@ -384,7 +384,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
                                     variant="destructive"
                                     onSelect={() => setDeleteTarget(item)}
                                   >
-                                    <IconTrash className="size-4" />
+                                    <Trash2 className="size-4" />
                                     Hapus
                                   </DropdownMenuItem>
                                 </DropdownMenuGroup>

@@ -1,4 +1,4 @@
-import { IconArrowDown } from '@tabler/icons-react'
+import { ArrowDown } from 'lucide-react'
 
 import {
   Select,
@@ -11,7 +11,7 @@ import {
 interface Option {
   label: string
   value: string
-  icon?: typeof IconArrowDown
+  icon?: typeof ArrowDown
 }
 
 interface SelectInputProps {

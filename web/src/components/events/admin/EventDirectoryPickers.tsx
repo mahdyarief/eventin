@@ -1,4 +1,4 @@
-import { IconExternalLink } from '@tabler/icons-react'
+import { ExternalLink } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import type { InputHTMLAttributes } from 'react'
 
@@ -119,7 +119,7 @@ export function LocationDirectoryPicker({ locationId, inputProps, onSelect }: Lo
           className="inline-flex w-fit items-center gap-1 text-xs font-normal text-primary underline-offset-4 hover:underline"
         >
           <span>Pratinjau Google Maps</span>
-          <IconExternalLink className="size-3.5" aria-hidden />
+          <ExternalLink className="size-3.5" aria-hidden />
         </a>
       )}
     </div>

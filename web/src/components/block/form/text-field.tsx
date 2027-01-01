@@ -1,7 +1,7 @@
 import type { VariantProps } from 'class-variance-authority'
 import type { ChangeEvent } from 'react'
 
-import { IconCheck } from '@tabler/icons-react'
+import type { LucideIcon } from 'lucide-react'
 import { useSelector } from '@tanstack/react-form'
 
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
@@ -13,7 +13,7 @@ type InputProps = React.ComponentProps<'input'> & VariantProps<typeof inputVaria
 type TextFieldProps = InputProps & {
   label?: string
   onChange?: (value: string) => void
-  icon?: typeof IconCheck
+  icon?: LucideIcon
   asterisk?: boolean
 }
 

@@ -1,14 +1,6 @@
-import {
-  IconAward,
-  IconExternalLink,
-  IconPencil,
-  IconPlus,
-  IconSearch,
-  IconTrash,
-} from '@tabler/icons-react'
+import { Award, ExternalLink, MoreHorizontal, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -83,7 +75,7 @@ export function SeriesPage() {
           </p>
         </div>
         <Button className="shrink-0" onClick={openCreate}>
-          <IconPlus className="mr-1.5 size-4" />
+          <Plus className="mr-1.5 size-4" />
           Seri baru
         </Button>
       </div>
@@ -97,7 +89,7 @@ export function SeriesPage() {
             <CardDescription className="tabular-nums">{total} seri kajian</CardDescription>
           </div>
           <div className="relative w-full sm:w-72">
-            <IconSearch className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
             <Input
               className="pl-8"
               placeholder="Cari judul atau slug seri…"
@@ -126,7 +118,7 @@ export function SeriesPage() {
 
           {!listQuery.isLoading && !listQuery.isError && items.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed py-14 text-center">
-              <IconAward className="mb-3 size-10 text-muted-foreground" />
+              <Award className="mb-3 size-10 text-muted-foreground" />
               <p className="text-sm font-medium">
                 {search.trim() ? 'Tidak ada seri yang cocok.' : 'Belum ada seri kajian.'}
               </p>
@@ -200,12 +192,12 @@ export function SeriesPage() {
                               params={{ seriesId: item.id }}
                               search={{ tab: 'meetings' }}
                             >
-                              <IconExternalLink className="size-4" />
+                              <ExternalLink className="size-4" />
                               Buka detail
                             </Link>
                           </DropdownMenuItem>
                           <DropdownMenuItem onSelect={() => openEdit(item)}>
-                            <IconPencil className="size-4" />
+                            <Pencil className="size-4" />
                             Edit metadata
                           </DropdownMenuItem>
                         </DropdownMenuGroup>
@@ -215,7 +207,7 @@ export function SeriesPage() {
                             variant="destructive"
                             onSelect={() => setDeleting(item)}
                           >
-                            <IconTrash className="size-4" />
+                            <Trash2 className="size-4" />
                             Hapus seri
                           </DropdownMenuItem>
                         </DropdownMenuGroup>

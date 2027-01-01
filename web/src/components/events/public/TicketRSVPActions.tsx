@@ -1,4 +1,4 @@
-import { IconCheck, IconTrash, IconX } from '@tabler/icons-react'
+import { Check, Trash2, X } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -91,7 +91,7 @@ export function TicketRSVPActions({
           variant={status === 'attending' ? 'primary' : 'outline'}
           className="h-11 rounded-lg font-bold"
         >
-          <IconCheck size={16} aria-hidden />
+          <Check size={16} aria-hidden />
           Hadir
         </Button>
         <Button
@@ -102,7 +102,7 @@ export function TicketRSVPActions({
           variant={status === 'not_attending' ? 'destructive' : 'outline'}
           className="h-11 rounded-lg font-bold"
         >
-          <IconX size={16} aria-hidden />
+          <X size={16} aria-hidden />
           Tidak hadir
         </Button>
       </div>
@@ -126,7 +126,7 @@ export function TicketRSVPActions({
           variant="outline"
           className="h-11 w-full rounded-lg font-bold text-destructive"
         >
-          <IconTrash size={15} aria-hidden />
+          <Trash2 size={15} aria-hidden />
           Batalkan tiket ini
         </Button>
       ) : (
