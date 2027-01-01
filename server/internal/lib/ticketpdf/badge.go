@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	qrcode "github.com/skip2/go-qrcode"
 
@@ -202,7 +203,7 @@ func drawCutGuides(buf *bytes.Buffer, x, y, w, h float64) {
 }
 
 func badgeNameStyle(name string) (float64, int) {
-	n := len(sanitizeText(name))
+	n := utf8.RuneCountInString(sanitizeText(name))
 	switch {
 	case n <= 16:
 		return 20.0, 16
@@ -236,14 +237,7 @@ func writeCenteredInBox(buf *bytes.Buffer, font string, size, r, g, b, boxX, box
 	if clean == "" {
 		return
 	}
-	factor := 0.52
-	if font == "F3" {
-		factor = 0.60
-	}
-	if font == "F2" {
-		factor = 0.55
-	}
-	estWidth := float64(len(clean)) * size * factor
+	estWidth := estimateTextWidth(font, clean, size)
 	x := boxX + (boxW-estWidth)/2
 	minX := boxX + badgePadX
 	if x < minX {
@@ -253,9 +247,9 @@ func writeCenteredInBox(buf *bytes.Buffer, font string, size, r, g, b, boxX, box
 }
 
 func truncateText(input string, maxLen int) string {
-	clean := sanitizeText(input)
+	clean := []rune(sanitizeText(input))
 	if maxLen <= 3 || len(clean) <= maxLen {
-		return clean
+		return string(clean)
 	}
-	return strings.TrimSpace(clean[:maxLen-3]) + "..."
+	return strings.TrimSpace(string(clean[:maxLen-3])) + "..."
 }

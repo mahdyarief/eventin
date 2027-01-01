@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -247,20 +248,20 @@ func drawVectorQR(buf *bytes.Buffer, bitmap [][]bool, x, y, size float64) {
 }
 
 func writeText(buf *bytes.Buffer, font string, size, r, g, b, x, y float64, text string) {
-	fmt.Fprintf(buf, "%.3f %.3f %.3f rg BT /%s %.1f Tf %.2f %.2f Td (%s) Tj ET\n", r, g, b, font, size, x, y, escapePDF(text))
+	fmt.Fprintf(buf, "%.3f %.3f %.3f rg BT %.2f %.2f Td", r, g, b, x, y)
+	for _, run := range splitRuns(sanitizeText(text)) {
+		if run.arabic {
+			fmt.Fprintf(buf, " /%s %.1f Tf <%s> Tj", arabicFont, size, arabicHex(visualArabic(run.text)))
+			continue
+		}
+		fmt.Fprintf(buf, " /%s %.1f Tf (%s) Tj", font, size, escapePDF(run.text))
+	}
+	buf.WriteString(" ET\n")
 }
 
 func writeCenteredText(buf *bytes.Buffer, font string, size, r, g, b, centerX, y float64, text string) {
 	clean := sanitizeText(text)
-	// Helvetica/Courier average advance width approximation keeps centering clean without font metrics tables.
-	factor := 0.52
-	if font == "F3" {
-		factor = 0.60
-	}
-	if font == "F2" {
-		factor = 0.55
-	}
-	estWidth := float64(len(clean)) * size * factor
+	estWidth := estimateTextWidth(font, clean, size)
 	x := centerX - estWidth/2
 	if x < cardLeft+16 {
 		x = cardLeft + 16
@@ -306,17 +307,32 @@ func assemblePDFWithSize(pageStreams [][]byte, width, height float64) []byte {
 	writeObj(4, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
 	writeObj(5, "<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>")
 
+	fonts := "/F1 3 0 R /F2 4 0 R /F3 5 0 R"
+	arabicFontID := 6 + pageCount*2
+	usesArabic := slices.ContainsFunc(pageStreams, func(stream []byte) bool {
+		return bytes.Contains(stream, []byte("/"+arabicFont+" "))
+	})
+	if usesArabic {
+		fonts += fmt.Sprintf(" /%s %d 0 R", arabicFont, arabicFontID)
+	}
+
 	for i, stream := range pageStreams {
 		pageObjID := 6 + i*2
 		contentObjID := pageObjID + 1
 		writeObj(pageObjID, fmt.Sprintf(
-			"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents %d 0 R >>",
-			width, height, contentObjID,
+			"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << %s >> >> /Contents %d 0 R >>",
+			width, height, fonts, contentObjID,
 		))
 		offsets = append(offsets, out.Len())
 		fmt.Fprintf(&out, "%d 0 obj\n<< /Length %d >>\nstream\n", contentObjID, len(stream))
 		out.Write(stream)
 		out.WriteString("endstream\nendobj\n")
+	}
+
+	if usesArabic {
+		for i, body := range arabicFontObjects(arabicFontID) {
+			writeObj(arabicFontID+i, body)
+		}
 	}
 
 	xrefOffset := out.Len()
