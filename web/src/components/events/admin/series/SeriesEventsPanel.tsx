@@ -230,7 +230,9 @@ export function SeriesEventsPanel({ series }: SeriesEventsPanelProps) {
     <Card className="min-w-0 overflow-hidden">
       <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 space-y-1">
-          <CardTitle className="text-base">Pertemuan terhubung</CardTitle>
+          <CardTitle as="h2" className="text-base">
+            Pertemuan terhubung
+          </CardTitle>
           <CardDescription>
             Urutkan pertemuan (P1…Pn), tandai selesai setelah acara mulai, atau buat draf berulang.
           </CardDescription>

@@ -1,6 +1,7 @@
 import { HandHeart, Mail, MessageCircle, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 
+import { FilterButtons } from '@/components/block/common/filter-buttons'
 import { AttendanceMonitorPanel } from '@/components/events/admin/AttendanceMonitorPanel'
 import AttendeeManager from '@/components/events/admin/attendees/AttendeeManager'
 import CheckIn from '@/components/events/admin/CheckIn'
@@ -17,39 +18,8 @@ import StaffForm from '@/components/events/admin/StaffForm'
 import { VolunteerManager } from '@/components/events/admin/volunteers/VolunteerManager'
 import { WaitlistManager } from '@/components/events/admin/WaitlistManager'
 import { EventWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
-import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsScroller, TabsTrigger } from '@/components/ui/tabs'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
-
-function SubTabBar<T extends string>({
-  items,
-  active,
-  onSelect,
-  label,
-}: {
-  items: ReadonlyArray<readonly [T, string]>
-  active: T
-  onSelect: (value: T) => void
-  label: string
-}) {
-  return (
-    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={label}>
-      {items.map(([value, title]) => (
-        <Button
-          key={value}
-          type="button"
-          role="tab"
-          aria-selected={active === value}
-          variant={active === value ? 'primary' : 'outline'}
-          size="sm"
-          onClick={() => onSelect(value)}
-        >
-          {title}
-        </Button>
-      ))}
-    </div>
-  )
-}
 
 const noop = () => {}
 
@@ -86,7 +56,7 @@ export function EventAttendeesTab({ event }: { event: ManagedEvent }) {
 
   return (
     <div className="grid gap-4">
-      <SubTabBar
+      <FilterButtons
         label="Bagian peserta"
         active={sub}
         onSelect={setSub}
@@ -206,11 +176,13 @@ export function EventTeamTab({ event }: { event: ManagedEvent }) {
       </TabsContent>
       <TabsContent value="whatsapp">
         <div className="overflow-hidden rounded-xl border bg-card pt-5">
+          <h2 className="sr-only">Templat WhatsApp</h2>
           <EventWhatsAppTemplateEditor eventId={event.id} />
         </div>
       </TabsContent>
       <TabsContent value="email">
         <div className="overflow-hidden rounded-xl border bg-card pt-5">
+          <h2 className="sr-only">Email acara</h2>
           <EventEmailTemplateEditor eventId={event.id} />
         </div>
       </TabsContent>

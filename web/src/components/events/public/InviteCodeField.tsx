@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { IconCheck, IconLock } from '@tabler/icons-react'
 
+import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { publicEventQueries } from '@/lib/api/queries/public-events'
 
@@ -52,14 +53,15 @@ export function InviteCodeField({
               preview.reset()
             }}
           />
-          <button
+          <Button
             type="button"
             disabled={!code.trim() || preview.isPending}
             onClick={() => preview.mutate({ code: code.trim() })}
-            className="shrink-0 cursor-pointer rounded-xl border border-input px-3.5 text-sm font-bold text-primary hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+            variant="outline"
+            className="h-auto shrink-0 rounded-xl px-3.5 font-bold text-primary"
           >
             {preview.isPending ? 'Cek…' : 'Cek'}
-          </button>
+          </Button>
         </div>
       </label>
       {preview.data && (

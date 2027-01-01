@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, RefreshCw, RotateCw, Search } from 'lucide-r
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { FilterButtons } from '@/components/block/common/filter-buttons'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,7 +21,6 @@ import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { emailQueries } from '@/lib/api/queries/email'
 import { PERMISSIONS } from '@/lib/constants/permissions'
-import { hasPermission } from '@/lib/permissions'
 import {
   EMAIL_JOB_KIND_OPTIONS,
   EMAIL_JOB_STATUS_LABELS,
@@ -29,6 +29,7 @@ import {
   formatEmailJobKind,
   formatEmailJobTime,
 } from '@/lib/email-job-labels'
+import { hasPermission } from '@/lib/permissions'
 
 const PAGE_SIZE = 20
 const ALL_VALUE = '__all__'
@@ -96,7 +97,7 @@ export function EmailHistoryPage() {
 
   if (!allowed) {
     return (
-      <main className="mx-auto grid max-w-xl justify-items-start gap-3 p-5">
+      <div className="mx-auto grid max-w-xl justify-items-start gap-3 p-5">
         <p role="alert" className="text-sm text-destructive">
           Hanya administrator utama atau pengelola acara yang dapat melihat riwayat pengiriman
           email.
@@ -104,7 +105,7 @@ export function EmailHistoryPage() {
         <Link className="text-sm underline" to="/dashboard">
           Kembali ke acara saya
         </Link>
-      </main>
+      </div>
     )
   }
 
@@ -118,7 +119,7 @@ export function EmailHistoryPage() {
   const hasNext = offset + PAGE_SIZE < total
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6">
+    <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
@@ -141,24 +142,15 @@ export function EmailHistoryPage() {
       </header>
 
       <section className="grid gap-3 rounded-2xl border bg-card p-4 shadow-xs">
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter status email">
-          {EMAIL_JOB_STATUS_OPTIONS.map(([value, label]) => (
-            <Button
-              key={label}
-              type="button"
-              role="tab"
-              aria-selected={status === value}
-              variant={status === value ? 'primary' : 'outline'}
-              size="sm"
-              onClick={() => {
-                setStatus(value)
-                setOffset(0)
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
+        <FilterButtons
+          label="Filter status email"
+          active={status}
+          onSelect={(value) => {
+            setStatus(value)
+            setOffset(0)
+          }}
+          items={EMAIL_JOB_STATUS_OPTIONS}
+        />
 
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)]">
           <label className="grid gap-1 text-xs font-medium text-muted-foreground">
@@ -304,7 +296,7 @@ export function EmailHistoryPage() {
           </div>
         </footer>
       )}
-    </main>
+    </div>
   )
 }
 

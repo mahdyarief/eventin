@@ -152,7 +152,7 @@ export function EventExportActions({
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3">
       <div>
-        <h3 className="text-sm font-medium">{title}</h3>
+        <h2 className="text-sm font-medium">{title}</h2>
         <p className="text-xs text-muted-foreground">
           Unduh daftar peserta, tiket massal, QR code, atau cetak tanda nama.
         </p>

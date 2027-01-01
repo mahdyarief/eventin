@@ -19,7 +19,7 @@ export function EventCreatePage() {
   const userId = profile.data?.data?.id
 
   return (
-    <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 py-3 md:px-5 md:py-6">
+    <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-5 py-3 md:px-5 md:py-6">
       <Button asChild variant="ghost" size="sm" className="w-fit">
         <Link to="/dashboard">
           <ArrowLeft />
@@ -37,7 +37,7 @@ export function EventCreatePage() {
       {!profile.error && !userId && <p role="status">Memuat akun…</p>}
       {/* Keyed by account so a different user never sees, or overwrites, another's draft. */}
       {userId && <EventCreateEditor key={userId} userId={userId} />}
-    </main>
+    </div>
   )
 }
 

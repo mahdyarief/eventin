@@ -182,7 +182,9 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
       <Card>
         <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 lg:flex-row lg:items-center">
           <div className="space-y-1">
-            <CardTitle className="text-base">Materi per pertemuan</CardTitle>
+            <CardTitle as="h2" className="text-base">
+              Materi per pertemuan
+            </CardTitle>
             <CardDescription>
               Kelola PDF dan rekaman serta atur kebijakan akses (`Publik`, `Hadir`, `Susulan`).
             </CardDescription>

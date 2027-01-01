@@ -89,7 +89,9 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
     <Card>
       <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 lg:flex-row lg:items-center">
         <div className="space-y-1">
-          <CardTitle className="text-base">Matriks kehadiran peserta</CardTitle>
+          <CardTitle as="h2" className="text-base">
+            Matriks kehadiran peserta
+          </CardTitle>
           <CardDescription>
             Satu baris per identitas peserta. Klik sel P1…Pn untuk melihat bukti check-in dan tautan
             pengelolaan acara.

@@ -23,6 +23,7 @@ import { seriesQueries } from '@/lib/api/queries/series'
 import { getSeriesVisibilityMeta, SERIES_DETAIL_TABS, type SeriesDetailTab } from './series-display'
 import { SeriesAttendancePanel } from './SeriesAttendancePanel'
 import { SeriesEventsPanel } from './SeriesEventsPanel'
+import { SeriesDeleteDialog } from './SeriesDeleteDialog'
 import { SeriesFormDialog } from './SeriesFormDialog'
 import { SeriesMaterialsPanel } from './SeriesMaterialsPanel'
 import { SeriesMatrixPanel } from './SeriesMatrixPanel'
@@ -40,6 +41,7 @@ export function SeriesDetailPage({
 }: SeriesDetailPageProps) {
   const navigate = useNavigate()
   const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const detailQuery = useQuery(seriesQueries.detail(seriesId))
   const deleteMut = useMutation(seriesQueries.delete())
@@ -61,16 +63,8 @@ export function SeriesDetailPage({
     }
   }
 
-  const handleDelete = () => {
-    if (!series) return
-    if (
-      !window.confirm(
-        `Hapus seri "${series.title}"? Seri yang memiliki riwayat selesai, check-in, atau sertifikat akan ditolak server.`,
-      )
-    ) {
-      return
-    }
-    deleteMut.mutate(series.id, {
+  const handleDelete = (id: string) => {
+    deleteMut.mutate(id, {
       onSuccess: () => {
         toast.success('Seri kajian dihapus.')
         void navigate({ to: '/series' })
@@ -129,7 +123,9 @@ export function SeriesDetailPage({
         <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <CardTitle className="text-xl leading-snug">{series.title}</CardTitle>
+              <CardTitle as="h1" className="text-xl leading-snug">
+                {series.title}
+              </CardTitle>
               <Badge variant={visibility.isPublic ? 'success' : 'warning'} appearance="outline">
                 {visibility.label}
               </Badge>
@@ -172,7 +168,7 @@ export function SeriesDetailPage({
                   <DropdownMenuItem
                     variant="destructive"
                     disabled={deleteMut.isPending}
-                    onSelect={handleDelete}
+                    onSelect={() => setDeleteOpen(true)}
                   >
                     <IconTrash className="size-4" />
                     Hapus seri
@@ -231,6 +227,14 @@ export function SeriesDetailPage({
           <SeriesAttendancePanel series={series} />
         </TabsContent>
       </Tabs>
+
+      {deleteOpen && (
+        <SeriesDeleteDialog
+          title={series.title}
+          onClose={() => setDeleteOpen(false)}
+          onConfirm={() => handleDelete(series.id)}
+        />
+      )}
 
       {editOpen ? (
         <SeriesFormDialog open={editOpen} series={series} onClose={() => setEditOpen(false)} />

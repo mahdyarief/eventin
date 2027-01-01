@@ -1,5 +1,7 @@
 import { IconClock } from '@tabler/icons-react'
 
+import { PublicTextAction } from './public-action'
+
 interface PendingApprovalViewProps {
   eventTitle: string
   names: string[]
@@ -30,13 +32,9 @@ export function PendingApprovalView({ eventTitle, names, onBack }: PendingApprov
           </ul>
         </div>
       )}
-      <button
-        type="button"
-        onClick={onBack}
-        className="block w-full cursor-pointer py-2 text-center text-sm font-bold text-primary underline-offset-4 hover:underline"
-      >
+      <PublicTextAction type="button" onClick={onBack}>
         Kembali ke halaman acara
-      </button>
+      </PublicTextAction>
     </div>
   )
 }

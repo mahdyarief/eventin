@@ -26,7 +26,9 @@ export default function SectionCard({ title, description, toolbar, children }: S
         )}
       >
         <CardHeading className="min-w-0 flex-1">
-          <CardTitle className="text-xl leading-relaxed tracking-normal">{title}</CardTitle>
+          <CardTitle as="h2" className="text-xl leading-relaxed tracking-normal">
+            {title}
+          </CardTitle>
           <CardDescription
             className={cn('text-sm text-muted-foreground', !description && 'sr-only')}
           >

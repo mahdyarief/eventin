@@ -65,10 +65,10 @@ export function AttendeeImportPanel({
     <section className="grid gap-3 rounded-xl border bg-muted/20 p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="grid gap-1">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <h2 className="flex items-center gap-2 text-sm font-semibold">
             <FileSpreadsheet className="size-4" />
             Impor peserta dari CSV atau Excel (.xlsx)
-          </h3>
+          </h2>
           <p className="text-xs text-muted-foreground">
             Kolom wajib: <code>nama</code>/<code>name</code> dan <code>email</code>. Kolom opsional:{' '}
             <code>whatsapp</code>/<code>phone</code>. Maksimal 2.000 baris (5 MB).

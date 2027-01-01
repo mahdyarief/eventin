@@ -28,6 +28,7 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventSeries } from '@/lib/api/models/series'
 import { seriesQueries } from '@/lib/api/queries/series'
 
+import { SeriesDeleteDialog } from './SeriesDeleteDialog'
 import { SeriesFormDialog } from './SeriesFormDialog'
 
 const PAGE_SIZE = 20
@@ -38,6 +39,7 @@ export function SeriesPage() {
   const [offset, setOffset] = useState(0)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<EventSeries | null>(null)
+  const [deleting, setDeleting] = useState<EventSeries | null>(null)
 
   const listQuery = useQuery(
     seriesQueries.list({
@@ -63,15 +65,8 @@ export function SeriesPage() {
     setDialogOpen(true)
   }
 
-  const handleDelete = (series: EventSeries) => {
-    if (
-      !window.confirm(
-        `Hapus seri "${series.title}"? Seri yang memiliki riwayat selesai, check-in, atau sertifikat akan ditolak server.`,
-      )
-    ) {
-      return
-    }
-    deleteMut.mutate(series.id, {
+  const handleDelete = (id: string) => {
+    deleteMut.mutate(id, {
       onSuccess: () => toast.success('Seri kajian dihapus.'),
       onError: (err) => toast.error(axiosErrorMessage(err)),
     })
@@ -96,7 +91,9 @@ export function SeriesPage() {
       <Card>
         <CardHeader className="flex flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center">
           <div>
-            <CardTitle className="text-base">Daftar seri</CardTitle>
+            <CardTitle as="h2" className="text-base">
+              Daftar seri
+            </CardTitle>
             <CardDescription className="tabular-nums">{total} seri kajian</CardDescription>
           </div>
           <div className="relative w-full sm:w-72">
@@ -216,7 +213,7 @@ export function SeriesPage() {
                         <DropdownMenuGroup>
                           <DropdownMenuItem
                             variant="destructive"
-                            onSelect={() => handleDelete(item)}
+                            onSelect={() => setDeleting(item)}
                           >
                             <IconTrash className="size-4" />
                             Hapus seri
@@ -257,6 +254,14 @@ export function SeriesPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      {deleting && (
+        <SeriesDeleteDialog
+          title={deleting.title}
+          onClose={() => setDeleting(null)}
+          onConfirm={() => handleDelete(deleting.id)}
+        />
+      )}
 
       {dialogOpen ? (
         <SeriesFormDialog

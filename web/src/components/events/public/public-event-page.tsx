@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useTextForm } from '@/hooks/use-text-form'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
-import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
 import { resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
+import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
 
 import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState } from './event-time'
@@ -18,6 +18,7 @@ import { FamilyMembersField, type FamilyMemberDraft } from './FamilyMembersField
 import { FamilyTicketsView } from './FamilyTicketsView'
 import { InviteCodeField } from './InviteCodeField'
 import { PendingApprovalView } from './PendingApprovalView'
+import { PublicAction, PublicTextAction } from './public-action'
 import { LoadState, PublicShell } from './public-shell'
 import { SessionAreaSelector } from './SessionAreaSelector'
 import { TicketView } from './ticket-view'
@@ -27,10 +28,6 @@ import { WaitlistClaimView } from './WaitlistClaimView'
 import { WaitlistJoinForm } from './WaitlistJoinForm'
 import { WhatsAppField } from './WhatsAppField'
 
-const primary =
-  'inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60'
-const secondary =
-  'block w-full cursor-pointer py-2 text-center text-sm font-bold text-primary underline-offset-4 hover:underline disabled:opacity-60'
 const field =
   'mt-1.5 block w-full rounded-xl border border-input bg-card px-3.5 py-3 text-base font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20'
 
@@ -260,21 +257,13 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         event={event}
         token={token}
         code={fragment.get('code') ?? ''}
-        primaryClassName={primary}
-        secondaryClassName={secondary}
         onRequest={() => setMode('request')}
       />
     )
 
   if (mode === 'waitlist' && waitlistToken)
     return (
-      <WaitlistClaimView
-        event={event}
-        token={waitlistToken}
-        primaryClassName={primary}
-        secondaryClassName={secondary}
-        onBack={() => setMode('register')}
-      />
+      <WaitlistClaimView event={event} token={waitlistToken} onBack={() => setMode('register')} />
     )
   if (mode === 'confirm' && recovery)
     return (
@@ -282,20 +271,15 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         <h2 className="text-2xl font-extrabold">Ganti tiket?</h2>
         <p>Setelah dikonfirmasi, QR dan kode masuk lama akan kedaluwarsa.</p>
         <RequestError error={replacement.error} />
-        <button
-          className={primary}
-          onClick={() => replacement.mutate(recovery)}
-          disabled={replacement.isPending}
-        >
+        <PublicAction onClick={() => replacement.mutate(recovery)} disabled={replacement.isPending}>
           {replacement.isPending ? 'Menyiapkan tiket…' : 'Terbitkan tiket baru'}
-        </button>
-        <button
-          className={secondary}
+        </PublicAction>
+        <PublicTextAction
           disabled={replacement.isPending}
           onClick={() => setMode(replacement.isError ? 'request' : 'register')}
         >
           {replacement.isError ? 'Minta tautan baru' : 'Batal'}
-        </button>
+        </PublicTextAction>
       </>
     )
 
@@ -408,13 +392,12 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           <RequestError
             error={recovering ? request.error : (familyRegistration.error ?? registration.error)}
           />
-          <button
-            className={primary}
+          <PublicAction
             style={{ backgroundColor: accentColor }}
             disabled={busy || (!recovering && seatShortage > 0)}
           >
             {busy ? 'Memproses…' : submitLabel}
-          </button>
+          </PublicAction>
         </form>
       )
     if (full && !recovering)
@@ -423,7 +406,6 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
           event={event}
           defaultName={user?.name ?? ''}
           defaultEmail={user?.email ?? ''}
-          primaryClassName={primary}
           inputClassName={field}
           accentColor={accentColor}
         />
@@ -442,9 +424,8 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         {recovering ? 'Pulihkan tiket' : registrationTitle}
       </h2>
       {renderRegistration()}
-      <button
+      <PublicTextAction
         type="button"
-        className={secondary}
         disabled={busy}
         onClick={() => {
           setMode(recovering ? 'register' : 'request')
@@ -454,7 +435,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         }}
       >
         {recovering ? 'Kembali ke acara' : 'Sudah mendaftar? Pulihkan tiket'}
-      </button>
+      </PublicTextAction>
     </>
   )
 }

@@ -31,7 +31,7 @@ function AccessPage() {
 
   const canAudit = actor.can('audit.view')
   return (
-    <main className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6">
+    <div className="mx-auto grid w-full max-w-6xl min-w-0 gap-6 py-3 md:px-5 md:py-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Pengguna & Hak Akses</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -63,6 +63,6 @@ function AccessPage() {
           </TabsContent>
         )}
       </Tabs>
-    </main>
+    </div>
   )
 }

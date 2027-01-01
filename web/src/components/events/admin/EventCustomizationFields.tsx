@@ -3,6 +3,7 @@ import { IconPlus, IconTrash } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 import { FieldError } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import type { EventLink } from '@/lib/api/models/admin-event'
 import {
   DEFAULT_EVENT_CTA_TEXT,
@@ -12,6 +13,7 @@ import {
   isValidHexColor,
   themeColorError,
 } from '@/lib/event-customization'
+import { cn } from '@/lib/utils'
 
 interface EventCustomizationFieldsProps {
   themeColor: string
@@ -58,17 +60,19 @@ export function EventCustomizationFields({
         <span className="text-sm font-medium">Warna aksen halaman (opsional)</span>
         <div className="flex flex-wrap items-center gap-2">
           {THEME_COLOR_PRESETS.map((preset) => (
-            <button
+            <Button
               key={preset.value}
               type="button"
               title={preset.name}
               aria-label={`Pilih warna ${preset.name}`}
               onClick={() => onThemeColorChange(preset.value)}
-              className="size-7 cursor-pointer rounded-full border-2 transition-transform hover:scale-105"
-              style={{
-                backgroundColor: preset.value,
-                borderColor: themeColor.toLowerCase() === preset.value ? '#0f172a' : 'transparent',
-              }}
+              aria-pressed={themeColor.toLowerCase() === preset.value}
+              className={cn(
+                'size-7 rounded-full border border-border p-0',
+                themeColor.toLowerCase() === preset.value &&
+                  'ring-2 ring-foreground ring-offset-2 ring-offset-background',
+              )}
+              style={{ backgroundColor: preset.value }}
             />
           ))}
           <input
@@ -178,13 +182,13 @@ export function EventCustomizationFields({
 
       <label>
         Informasi khusus pemegang tiket (opsional)
-        <textarea
+        <Textarea
           value={ticketHolderInfo}
           onChange={(e) => onTicketHolderInfoChange(e.target.value)}
           maxLength={EVENT_CUSTOM_LIMITS.ticketHolderInfo}
           rows={4}
           placeholder="Contoh: Petunjuk parkir khusus, kode Wi-Fi, atau tautan grup peserta."
-          className="min-h-24 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-24"
         />
         <span className="text-xs font-normal text-muted-foreground">
           Hanya ditampilkan pada tiket atau akun pemegang tiket terverifikasi, bukan di halaman

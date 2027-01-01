@@ -52,7 +52,7 @@ export function Settings() {
       </div>
     )
   return (
-    <main className="mx-auto grid w-full min-w-0 max-w-5xl gap-6 py-3 md:px-5 md:py-6">
+    <div className="mx-auto grid w-full min-w-0 max-w-5xl gap-6 py-3 md:px-5 md:py-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Pengaturan</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -93,7 +93,7 @@ export function Settings() {
         </header>
         <EmailQueuePanel />
       </section>
-    </main>
+    </div>
   )
 }
 

@@ -1,13 +1,16 @@
 import { IconCircleCheck, IconCircleX, IconDownload, IconFileTypePdf } from '@tabler/icons-react'
 import { useMutation } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+
 import { downloadBlob } from '@/components/events/admin/download-blob'
 import { WhatsAppShareButton } from '@/components/events/WhatsAppShareButton'
-import { publicEventQueries, type Ticket } from '@/lib/api/queries/public-events'
 import { useOrganizer } from '@/lib/api/queries/organizer'
+import { publicEventQueries, type Ticket } from '@/lib/api/queries/public-events'
 import { resolveThemeColor } from '@/lib/event-customization'
-import { buildTicketShareUrl } from '@/lib/whatsapp'
 import { formatEventSchedule } from '@/lib/event-date'
+import { buildTicketShareUrl } from '@/lib/whatsapp'
+
+import { PublicAction } from './public-action'
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
 import { TicketMaterialsSection } from './TicketMaterialsSection'
@@ -106,26 +109,25 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           onCancelled={() => setCancelled(true)}
         />
       )}
-      <button
+      <PublicAction
         type="button"
         onClick={download}
         disabled={!ready}
         style={{ backgroundColor: accentColor }}
-        className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 font-bold text-white hover:opacity-95 disabled:opacity-60"
       >
         <IconDownload size={19} aria-hidden />
         Simpan tiket
-      </button>
+      </PublicAction>
       {ticket.token && (
-        <button
+        <PublicAction
+          variant="outline"
           type="button"
           onClick={handleDownloadPdf}
           disabled={downloadPdf.isPending}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 font-bold text-foreground hover:bg-muted/50 disabled:opacity-60"
         >
           <IconFileTypePdf size={19} aria-hidden />
           {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF tiket'}
-        </button>
+        </PublicAction>
       )}
       <WhatsAppShareButton
         template={ticket.event.whatsapp_template}

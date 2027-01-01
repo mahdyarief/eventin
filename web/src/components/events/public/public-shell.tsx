@@ -2,6 +2,7 @@ import { IconArrowRight, IconArrowLeft, IconTicket, IconRefresh } from '@tabler/
 import { Link } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 
 import { usePublicUser } from './use-public-user'
@@ -86,14 +87,15 @@ export function LoadState({
           : 'Acara gagal dimuat. Periksa koneksi internet Anda.'}
       </p>
       {!missing && (
-        <button
+        <Button
           type="button"
-          className="inline-flex cursor-pointer items-center gap-2 min-h-11 font-bold text-primary hover:underline focus-visible:underline"
+          variant="ghost"
+          className="min-h-11 font-bold text-primary"
           onClick={retry}
         >
           <IconRefresh size={18} aria-hidden />
           Coba lagi
-        </button>
+        </Button>
       )}
     </div>
   )

@@ -123,7 +123,7 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
       </div>
 
       <section className="grid gap-3">
-        <h3 className="text-sm font-semibold">Daftar materi ({list.data?.length ?? 0})</h3>
+        <h2 className="text-sm font-semibold">Daftar materi ({list.data?.length ?? 0})</h2>
         {list.isPending && <p className="text-sm text-muted-foreground">Memuat materi…</p>}
         {list.error && (
           <p role="alert" className="text-sm text-destructive">
@@ -149,7 +149,7 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
                   ) : (
                     <Video className="size-4 shrink-0 text-primary" />
                   )}
-                  <h4 className="font-medium wrap-anywhere">{item.title}</h4>
+                  <h3 className="font-medium wrap-anywhere">{item.title}</h3>
                   <Badge variant="outline" className={policyMeta.badgeClass}>
                     {policyMeta.shortLabel}
                   </Badge>

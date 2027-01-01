@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 
 import EmptyState from '@/components/block/common/empty-state'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input, InputWrapper } from '@/components/ui/input'
 import {
@@ -19,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { cn } from '@/lib/utils'
 import {
   FEATURE_CATEGORIES,
   FEATURE_STATUSES,
@@ -27,6 +27,7 @@ import {
   type FeatureStatus,
 } from '@/data/feature-docs'
 import { ALL_CATEGORIES, countByStatus, filterFeatureCategories } from '@/lib/feature-docs-filter'
+import { cn } from '@/lib/utils'
 
 const STATUS_VARIANT: Record<FeatureStatus, 'success' | 'warning' | 'info'> = {
   Tersedia: 'success',
@@ -57,7 +58,7 @@ export function FeatureDocsPage() {
   const counts = useMemo(() => countByStatus(FEATURE_CATEGORIES), [])
 
   return (
-    <main className="mx-auto w-full max-w-7xl min-w-0 py-3 md:px-5 md:py-6 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-6">
+    <div className="mx-auto w-full max-w-7xl min-w-0 py-3 md:px-5 md:py-6 lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-6">
       <aside
         aria-label="Navigasi dokumentasi"
         className="hidden min-w-0 lg:sticky lg:top-20 lg:grid lg:gap-3 lg:self-start"
@@ -67,19 +68,21 @@ export function FeatureDocsPage() {
           {categoryOptions.map((option) => {
             const active = option.id === categoryId
             return (
-              <button
+              <Button
                 key={option.id}
+                variant="ghost"
+                size="sm"
                 type="button"
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setCategoryId(option.id)}
                 className={cn(
-                  'flex min-w-0 items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-start text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                  'min-w-0 justify-between gap-2 text-sm font-normal',
                   active ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground',
                 )}
               >
                 <span className="truncate">{option.title}</span>
                 <span className="text-xs tabular-nums">{option.count}</span>
-              </button>
+              </Button>
             )
           })}
         </nav>
@@ -152,7 +155,7 @@ export function FeatureDocsPage() {
           ))
         )}
       </div>
-    </main>
+    </div>
   )
 }
 

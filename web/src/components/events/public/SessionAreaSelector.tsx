@@ -1,3 +1,4 @@
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import {
   Select,
   SelectContent,
@@ -99,7 +100,13 @@ export function SessionAreaSelector({
           <legend className="text-sm font-bold">
             Jenis kelamin <span className="text-destructive">*</span>
           </legend>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <RadioGroup
+            name="registration-area"
+            value={area}
+            required
+            onValueChange={(value) => onAreaChange(value as typeof area)}
+            className="grid gap-2 sm:grid-cols-2"
+          >
             {(
               [
                 {
@@ -128,16 +135,7 @@ export function SessionAreaSelector({
                   } ${disabled ? 'cursor-not-allowed opacity-55' : ''}`}
                 >
                   <span className="flex items-center gap-2 font-bold">
-                    <input
-                      type="radio"
-                      name="registration-area"
-                      value={opt.value}
-                      required
-                      disabled={disabled}
-                      checked={selected}
-                      onChange={() => onAreaChange(opt.value)}
-                      className="accent-primary"
-                    />
+                    <RadioGroupItem value={opt.value} disabled={disabled} />
                     {opt.label}
                   </span>
                   <span className="pl-6 text-xs text-muted-foreground">
@@ -149,7 +147,7 @@ export function SessionAreaSelector({
                 </label>
               )
             })}
-          </div>
+          </RadioGroup>
         </fieldset>
       )}
     </div>

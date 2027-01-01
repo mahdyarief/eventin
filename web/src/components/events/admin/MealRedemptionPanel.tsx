@@ -163,7 +163,7 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
       <section className="rounded-xl border bg-card p-4 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold">Riwayat penukaran terbaru</h3>
+            <h2 className="text-sm font-semibold">Riwayat penukaran terbaru</h2>
             <p className="mt-0.5 text-xs text-muted-foreground">
               Menampilkan {items.length} dari {listQuery.data?.total ?? 0} penukaran.
             </p>
