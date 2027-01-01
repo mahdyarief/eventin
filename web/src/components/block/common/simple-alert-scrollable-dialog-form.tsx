@@ -34,8 +34,8 @@ export default function SimpleAlertScrollableDialogForm({
   description,
   onSubmit,
   children,
-  cancelText = 'Cancel',
-  confirmText = 'Save',
+  cancelText = 'Batal',
+  confirmText = 'Simpan',
   loading = false,
   disabled = false,
   size = 'xl',
@@ -81,7 +81,7 @@ export default function SimpleAlertScrollableDialogForm({
             </Button>
             <Button type="submit" variant="primary" disabled={loading || disabled}>
               {loading && <IconLoader2 className="animate-spin" />}
-              {loading ? 'Loading...' : confirmText}
+              {loading ? 'Menyimpan…' : confirmText}
             </Button>
           </AlertDialogFooter>
         </form>

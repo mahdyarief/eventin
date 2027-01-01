@@ -63,7 +63,7 @@ export function SeriesSyllabusCard({ series, serverSyllabus }: SeriesSyllabusCar
           onClick={handleSaveSyllabus}
           disabled={updateSeriesMut.isPending || !syllabusDirty}
         >
-          {updateSeriesMut.isPending ? 'Menyimpan...' : 'Simpan silabus'}
+          {updateSeriesMut.isPending ? 'Menyimpan…' : 'Simpan silabus'}
         </Button>
       </CardHeader>
       <CardContent className="space-y-2 p-5">
@@ -76,7 +76,7 @@ export function SeriesSyllabusCard({ series, serverSyllabus }: SeriesSyllabusCar
           maxLength={10000}
           value={syllabus}
           onChange={(e) => setSyllabus(e.target.value)}
-          placeholder="Tulis pengantar materi, tujuan pembelajaran, atau ringkasan pokok bahasan seri kajian ini..."
+          placeholder="Tulis pengantar materi, tujuan pembelajaran, atau ringkasan pokok bahasan seri kajian ini…"
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">
           {syllabus.length.toLocaleString('id-ID')} / 10.000 karakter

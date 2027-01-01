@@ -227,7 +227,7 @@ export function SeriesMaterialsPanel({ series }: SeriesMaterialsPanelProps) {
 
         <CardContent className="space-y-4 p-5">
           {materialsQuery.isLoading ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Memuat materi seri...</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">Memuat materi seri…</p>
           ) : null}
           {materialsQuery.isError ? (
             <p className="py-6 text-center text-sm text-destructive">

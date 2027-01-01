@@ -52,7 +52,7 @@ export default function LocationTable() {
           <InputWrapper className="w-full sm:w-72">
             <IconSearch />
             <Input
-              placeholder="Cari lokasi..."
+              placeholder="Cari lokasi…"
               value={search ?? ''}
               onChange={(e) => void setSearch(e.target.value || null)}
             />
@@ -60,7 +60,7 @@ export default function LocationTable() {
 
           <Button size="sm" onClick={() => setOpenAdd(true)}>
             <IconPlus />
-            <span>Tambah Lokasi</span>
+            <span>Tambah lokasi</span>
           </Button>
         </div>
       }
@@ -72,7 +72,7 @@ export default function LocationTable() {
           action={
             <Button onClick={() => setOpenAdd(true)}>
               <IconPlus />
-              <span>Tambah Lokasi</span>
+              <span>Tambah lokasi</span>
             </Button>
           }
         />

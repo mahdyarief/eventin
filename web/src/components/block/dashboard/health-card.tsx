@@ -10,7 +10,7 @@ export default function HealthCard() {
   const { data, isLoading, isError, error } = useQuery(queries.health.get())
 
   function renderHealth() {
-    if (isLoading) return <p className="text-sm text-muted-foreground">Checking...</p>
+    if (isLoading) return <p className="text-sm text-muted-foreground">Memeriksa…</p>
     if (isError) return <p className="text-sm text-destructive">{axiosErrorMessage(error)}</p>
     return (
       <div className="flex items-center justify-between gap-4 text-sm">

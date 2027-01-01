@@ -30,8 +30,8 @@ export default function SimpleAlertDialog({
   onOpenChange,
   onConfirm,
   onCancel,
-  cancelText = 'Cancel',
-  confirmText = 'Proceed',
+  cancelText = 'Batal',
+  confirmText = 'Lanjutkan',
   variant = 'destructive',
 }: SimpleAlertDialogProps) {
   const direction = Direction.useDirection()

@@ -55,7 +55,7 @@ function AbstractForm({
       }}
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? 'Ubah Lokasi' : 'Tambah Lokasi'}
+      title={isEdit ? 'Ubah lokasi' : 'Tambah lokasi'}
       confirmText={isEdit ? 'Perbarui' : 'Simpan'}
       loading={mutation.isPending}
       size="md"

@@ -3,8 +3,8 @@ import z from 'zod'
 import { requiredString } from '@/lib/validation'
 
 export const SignInSchema = z.object({
-  email: requiredString('email').email('email must be a valid email address'),
-  password: requiredString('password'),
+  email: requiredString('Email').email('Masukkan alamat email yang valid'),
+  password: requiredString('Kata sandi'),
 })
 
 export type SignInDto = z.infer<typeof SignInSchema>

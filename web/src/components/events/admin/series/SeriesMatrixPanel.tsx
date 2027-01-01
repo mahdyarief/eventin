@@ -100,7 +100,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
             <IconSearch className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
             <Input
               className="h-8 pl-8 text-xs"
-              placeholder="Cari nama / email..."
+              placeholder="Cari nama / email…"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
@@ -167,7 +167,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
         </div>
 
         {matrixQuery.isLoading ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Memuat matriks...</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">Memuat matriks…</p>
         ) : null}
         {matrixQuery.isError ? (
           <p className="py-8 text-center text-sm text-destructive">

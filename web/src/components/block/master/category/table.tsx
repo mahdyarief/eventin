@@ -45,14 +45,14 @@ export default function CategoryTable() {
 
   return (
     <SectionCard
-      title="All categories"
-      description="Reusable labels that group records across the application."
+      title="Semua kategori"
+      description="Label bersama untuk mengelompokkan data di aplikasi."
       toolbar={
         <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
           <InputWrapper className="w-full sm:w-72">
             <IconSearch />
             <Input
-              placeholder="Search categories..."
+              placeholder="Cari kategori…"
               value={search ?? ''}
               onChange={(e) => void setSearch(e.target.value || null)}
             />
@@ -60,19 +60,19 @@ export default function CategoryTable() {
 
           <Button size="sm" onClick={() => setOpenAdd(true)}>
             <IconPlus />
-            <span>Add Category</span>
+            <span>Tambah kategori</span>
           </Button>
         </div>
       }
     >
       {!loading && categories.length === 0 ? (
         <EmptyState
-          title="No categories found"
-          description="Adjust the search, or add the first category."
+          title="Belum ada kategori"
+          description="Ubah kata kunci pencarian atau tambahkan kategori pertama."
           action={
             <Button onClick={() => setOpenAdd(true)}>
               <IconPlus />
-              <span>Add Category</span>
+              <span>Tambah kategori</span>
             </Button>
           }
         />

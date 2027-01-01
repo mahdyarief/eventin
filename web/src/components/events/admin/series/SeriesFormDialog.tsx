@@ -214,7 +214,7 @@ export function SeriesFormDialog({ open, series, onClose, onSaved }: SeriesFormD
               Batal
             </Button>
             <Button type="submit" disabled={pending}>
-              {pending ? 'Menyimpan...' : 'Simpan'}
+              {pending ? 'Menyimpan…' : 'Simpan'}
             </Button>
           </DialogFooter>
         </form>

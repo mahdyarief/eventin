@@ -101,7 +101,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
           }
         >
           <IconAward className="mr-1.5 size-4" />
-          {issueMut.isPending ? 'Menerbitkan...' : 'Terbitkan sertifikat'}
+          {issueMut.isPending ? 'Menerbitkan…' : 'Terbitkan sertifikat'}
         </Button>
       </CardHeader>
       <CardContent className="space-y-4 p-5">
@@ -147,7 +147,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
         ) : null}
 
         {attendanceQuery.isLoading ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Memuat rekap...</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">Memuat rekap…</p>
         ) : null}
 
         {!attendanceQuery.isLoading && rows.length === 0 ? (
@@ -205,7 +205,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
                           onClick={() => void handleDownloadPdf(row)}
                         >
                           <IconDownload className="mr-1 size-3.5" />
-                          {downloadingId === row.certificate_id ? 'Mengunduh...' : 'PDF'}
+                          {downloadingId === row.certificate_id ? 'Mengunduh…' : 'PDF'}
                         </Button>
                       ) : (
                         <span className="text-xs text-muted-foreground">

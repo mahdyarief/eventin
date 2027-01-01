@@ -32,7 +32,7 @@ export default function RowColumnAction({
       {onEdit && (
         <Button mode="link" underline="solid" className="dark:text-neutral-300" onClick={onEdit}>
           <IconEdit className="text-primary size-4 dark:text-neutral-300" />
-          <span>Edit</span>
+          <span>Ubah</span>
         </Button>
       )}
 
@@ -43,7 +43,7 @@ export default function RowColumnAction({
           <DropdownMenuTrigger asChild>
             <Button mode="link" underline="solid" className="dark:text-neutral-300">
               <MoreHorizontal className="text-primary size-4 dark:text-neutral-300" />
-              <span>More</span>
+              <span>Lainnya</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="min-w-40" align="end">
@@ -51,7 +51,7 @@ export default function RowColumnAction({
               {onShow && (
                 <DropdownMenuItem onClick={onShow}>
                   <IconEye />
-                  Show
+                  Lihat
                 </DropdownMenuItem>
               )}
 
@@ -60,7 +60,7 @@ export default function RowColumnAction({
               {onDelete && (
                 <DropdownMenuItem variant="destructive" onClick={onDelete}>
                   <IconTrash />
-                  Delete
+                  Hapus
                 </DropdownMenuItem>
               )}
             </DropdownMenuGroup>

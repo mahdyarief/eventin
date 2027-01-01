@@ -51,7 +51,7 @@ export function EventCard({
             )}
             {event.require_approval && (
               <Badge shape="circle" size="sm" variant="outline">
-                Perlu approval
+                Perlu persetujuan
               </Badge>
             )}
           </div>

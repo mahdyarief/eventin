@@ -9,16 +9,17 @@ import type { ApiErrorResponse } from '@/types/api'
  * listed.
  */
 export function axiosErrorMessage(error: unknown): string {
-  if (!isAxiosError(error)) return error instanceof Error ? error.message : 'An error occurred'
+  if (!isAxiosError(error))
+    return error instanceof Error ? error.message : 'Terjadi kesalahan. Coba lagi.'
 
   const body = error.response?.data as ApiErrorResponse | undefined
   const fieldMessages = (body?.errors ?? []).map((item) => item.message).filter(Boolean)
 
   if (fieldMessages.length > 0) {
-    return `${body?.message || 'Validation failed'}:\n${fieldMessages.join('\n')}`
+    return `${body?.message || 'Data belum valid'}:\n${fieldMessages.join('\n')}`
   }
 
-  return body?.message || error.message || 'An error unknown occurred'
+  return body?.message || error.message || 'Terjadi kesalahan. Coba lagi.'
 }
 
 /** Narrow an unknown error to an axios error without importing the class value. */

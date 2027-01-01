@@ -46,7 +46,7 @@ export default function SelectField<TData>({
     if (loading)
       return (
         <SelectItem disabled value="-">
-          Loading...
+          Memuat…
         </SelectItem>
       )
     if (options.length > 0)
@@ -58,7 +58,7 @@ export default function SelectField<TData>({
       ))
     return (
       <SelectItem disabled value="-">
-        No options available
+        Tidak ada pilihan
       </SelectItem>
     )
   }
@@ -83,7 +83,7 @@ export default function SelectField<TData>({
           className={cn('h-10 min-w-30', className)}
           disabled={disabled}
         >
-          <SelectValue placeholder={loading ? 'Loading...' : placeholder} />
+          <SelectValue placeholder={loading ? 'Memuat…' : placeholder} />
         </SelectTrigger>
         <SelectContent position="popper">{renderOptions()}</SelectContent>
       </Select>

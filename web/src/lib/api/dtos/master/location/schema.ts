@@ -4,7 +4,7 @@ import { isSafeGoogleMapsUrl, MAX_MAPS_URL_LENGTH } from '@/lib/maps-url'
 import { requiredString } from '@/lib/validation'
 
 export const LocationFormSchema = z.object({
-  name: requiredString('Nama lokasi').max(250),
+  name: requiredString('Nama lokasi').max(250, 'Nama lokasi maksimal 250 karakter'),
   address: z.string().trim().max(500, 'Alamat maksimal 500 karakter'),
   default_gate: z.string().trim().max(150, 'Gerbang bawaan maksimal 150 karakter'),
   maps_url: z

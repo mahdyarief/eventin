@@ -11,9 +11,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 const OPTIONS = [
-  { value: 'light', label: 'Light', icon: IconSun },
-  { value: 'dark', label: 'Dark', icon: IconMoon },
-  { value: 'system', label: 'System', icon: IconDeviceDesktop },
+  { value: 'light', label: 'Terang', icon: IconSun },
+  { value: 'dark', label: 'Gelap', icon: IconMoon },
+  { value: 'system', label: 'Ikuti sistem', icon: IconDeviceDesktop },
 ] as const
 
 /** Light / dark / system switcher for the app header. */
@@ -30,7 +30,7 @@ export default function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Change theme">
+        <Button variant="ghost" size="icon" aria-label="Ubah tema">
           <ActiveIcon />
         </Button>
       </DropdownMenuTrigger>
@@ -39,7 +39,7 @@ export default function ThemeToggle() {
           <DropdownMenuItem key={value} onClick={() => setTheme(value)}>
             <Icon />
             <span>{label}</span>
-            {mounted && theme === value && <span className="ml-auto text-xs">Active</span>}
+            {mounted && theme === value && <span className="ml-auto text-xs">Aktif</span>}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
