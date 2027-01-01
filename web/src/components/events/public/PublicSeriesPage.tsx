@@ -1,12 +1,4 @@
-import {
-  IconCalendarEvent,
-  IconCertificate,
-  IconFileTypePdf,
-  IconLock,
-  IconMapPin,
-  IconMicrophone,
-  IconVideo,
-} from '@tabler/icons-react'
+import { Award, CalendarDays, FileText, Lock, MapPin, Mic, Video } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -99,12 +91,12 @@ export function PublicSeriesPage({ slug }: { slug: string }) {
 
             <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-accent">
               <span className="inline-flex items-center gap-1.5">
-                <IconCalendarEvent size={17} aria-hidden />
+                <CalendarDays size={17} aria-hidden />
                 {series.meetings.length} pertemuan
               </span>
               <Separator orientation="vertical" className="hidden h-4 bg-white/25 sm:block" />
               <span className="inline-flex items-center gap-1.5">
-                <IconCertificate size={17} aria-hidden />
+                <Award size={17} aria-hidden />
                 {series.certificate_enabled
                   ? `Syarat sertifikat: hadir minimal ${series.threshold_percent}%`
                   : 'Sertifikat tidak diaktifkan'}
@@ -193,18 +185,18 @@ function MeetingCard({
           <h3 className="text-xl font-extrabold tracking-tight wrap-anywhere">{meeting.title}</h3>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <IconCalendarEvent size={16} aria-hidden />
+              <CalendarDays size={16} aria-hidden />
               {formatEventSchedule(meeting)}
             </span>
             {meeting.speaker && (
               <span className="inline-flex items-center gap-1.5">
-                <IconMicrophone size={16} aria-hidden />
+                <Mic size={16} aria-hidden />
                 {meeting.speaker}
               </span>
             )}
             {meeting.location && (
               <span className="inline-flex items-center gap-1.5">
-                <IconMapPin size={16} aria-hidden />
+                <MapPin size={16} aria-hidden />
                 {meeting.location}
               </span>
             )}
@@ -228,11 +220,11 @@ function MeetingCard({
       <div className="mt-4 space-y-2 border-t border-border pt-4">
         <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-muted-foreground">
           <span className="inline-flex items-center gap-1">
-            <IconFileTypePdf size={15} aria-hidden />
+            <FileText size={15} aria-hidden />
             {pdfCount} PDF
           </span>
           <span className="inline-flex items-center gap-1">
-            <IconVideo size={15} aria-hidden />
+            <Video size={15} aria-hidden />
             {recordingCount} rekaman
           </span>
         </div>
@@ -264,7 +256,7 @@ function MeetingCard({
                     Buka
                   </Button>
                 ) : (
-                  <IconLock size={15} className="shrink-0 text-muted-foreground" aria-hidden />
+                  <Lock size={15} className="shrink-0 text-muted-foreground" aria-hidden />
                 )}
               </li>
             ))}

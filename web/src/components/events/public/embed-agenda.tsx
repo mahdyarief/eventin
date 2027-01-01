@@ -1,4 +1,4 @@
-import { IconArrowUpRight, IconCalendarEvent } from '@tabler/icons-react'
+import { ArrowUpRight, CalendarDays } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 
 import { LoadState } from '@/components/events/public/public-shell'
@@ -52,7 +52,7 @@ export function EmbedAgenda() {
         rel="noopener noreferrer"
         className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline focus-visible:underline"
       >
-        Lihat semua acara <IconArrowUpRight aria-hidden size={16} />
+        Lihat semua acara <ArrowUpRight aria-hidden size={16} />
       </a>
     </div>
   )
@@ -88,7 +88,7 @@ function EmbedEmpty() {
     <Empty className="border bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <IconCalendarEvent aria-hidden />
+          <CalendarDays aria-hidden />
         </EmptyMedia>
         <EmptyTitle>Belum ada pendaftaran terbuka</EmptyTitle>
         <EmptyDescription>Acara yang segera dibuka akan tampil di sini.</EmptyDescription>

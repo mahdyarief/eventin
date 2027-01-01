@@ -1,4 +1,4 @@
-import { IconEye, IconEyeOff } from '@tabler/icons-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -44,7 +44,7 @@ export default function PasswordField({ label, placeholder, asterisk }: Password
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
         >
-          {visible ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
+          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </Button>
       </InputWrapper>
       {isInvalid && <FieldError errors={errors} />}

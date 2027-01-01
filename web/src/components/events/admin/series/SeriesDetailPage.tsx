@@ -1,7 +1,6 @@
-import { IconArrowLeft, IconCopy, IconPencil, IconRefresh, IconTrash } from '@tabler/icons-react'
+import { ArrowLeft, Copy, MoreHorizontal, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -113,7 +112,7 @@ export function SeriesDetailPage({
       <div className="flex items-center gap-2">
         <Button size="sm" variant="ghost" asChild>
           <Link to="/series">
-            <IconArrowLeft className="mr-1 size-4" />
+            <ArrowLeft className="mr-1 size-4" />
             Daftar seri
           </Link>
         </Button>
@@ -140,7 +139,7 @@ export function SeriesDetailPage({
 
           <div className="flex shrink-0 items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
-              <IconPencil className="mr-1.5 size-3.5" />
+              <Pencil className="mr-1.5 size-3.5" />
               Edit
             </Button>
             <DropdownMenu>
@@ -155,11 +154,11 @@ export function SeriesDetailPage({
                     disabled={!visibility.isPublic}
                     onSelect={() => void handleCopyPublicLink()}
                   >
-                    <IconCopy className="size-4" />
+                    <Copy className="size-4" />
                     Salin tautan publik
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void detailQuery.refetch()}>
-                    <IconRefresh className="size-4" />
+                    <RefreshCw className="size-4" />
                     Segarkan data
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -170,7 +169,7 @@ export function SeriesDetailPage({
                     disabled={deleteMut.isPending}
                     onSelect={() => setDeleteOpen(true)}
                   >
-                    <IconTrash className="size-4" />
+                    <Trash2 className="size-4" />
                     Hapus seri
                   </DropdownMenuItem>
                 </DropdownMenuGroup>

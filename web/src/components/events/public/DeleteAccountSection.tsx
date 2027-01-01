@@ -1,4 +1,4 @@
-import { IconTrash } from '@tabler/icons-react'
+import { Trash2 } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -60,7 +60,7 @@ export function DeleteAccountSection({ email }: { email: string }) {
         className="mt-4 h-auto rounded-xl px-4 py-2.5 text-sm font-bold"
         onClick={() => setOpen(true)}
       >
-        <IconTrash size={18} aria-hidden />
+        <Trash2 size={18} aria-hidden />
         Hapus akun saya
       </Button>
       <AlertDialog open={open} onOpenChange={onOpenChange}>

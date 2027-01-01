@@ -1,9 +1,9 @@
-import { IconArrowDown, IconArrowRight } from '@tabler/icons-react'
+import { ArrowDown, ArrowRight } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
-import { formatEventSchedule } from '@/lib/event-date'
 import { Button } from '@/components/ui/button'
 import { contactLink } from '@/lib/contact-link'
+import { formatEventSchedule } from '@/lib/event-date'
 import type { StorefrontItem } from '@/lib/storefront'
 
 export function StorefrontHero({
@@ -54,11 +54,11 @@ export function StorefrontHero({
             {nextOpen ? (
               <Link to="/e/$slug" params={{ slug: nextOpen.event.slug }}>
                 <span className="min-w-0 wrap-anywhere">Daftar: {nextOpen.event.title}</span>
-                <IconArrowRight aria-hidden />
+                <ArrowRight aria-hidden />
               </Link>
             ) : (
               <a href="#agenda-heading">
-                Lihat agenda <IconArrowDown aria-hidden />
+                Lihat agenda <ArrowDown aria-hidden />
               </a>
             )}
           </Button>

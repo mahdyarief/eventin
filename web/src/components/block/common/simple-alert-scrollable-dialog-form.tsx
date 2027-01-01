@@ -1,4 +1,4 @@
-import { IconLoader2 } from '@tabler/icons-react'
+import { LoaderCircle } from 'lucide-react'
 import React, { useMemo } from 'react'
 
 import {
@@ -80,7 +80,7 @@ export default function SimpleAlertScrollableDialogForm({
               {cancelText}
             </Button>
             <Button type="submit" variant="primary" disabled={loading || disabled}>
-              {loading && <IconLoader2 className="animate-spin" />}
+              {loading && <LoaderCircle className="animate-spin" />}
               {loading ? 'Menyimpan…' : confirmText}
             </Button>
           </AlertDialogFooter>

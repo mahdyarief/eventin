@@ -1,4 +1,4 @@
-import { IconArrowRight, IconArrowLeft, IconTicket, IconRefresh } from '@tabler/icons-react'
+import { ArrowLeft, ArrowRight, RefreshCw, Ticket } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 
@@ -34,7 +34,7 @@ export function PublicShell({
             className="inline-flex min-w-0 items-center gap-2 rounded-lg wrap-anywhere text-2xl font-black tracking-[-0.055em] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             <span className="grid size-9 place-items-center rounded-xl bg-primary-deep text-primary-foreground">
-              <IconTicket aria-hidden className="-rotate-12" size={24} />
+              <Ticket aria-hidden className="-rotate-12" size={24} />
             </span>
             {profile.app_name}
           </Link>
@@ -43,7 +43,7 @@ export function PublicShell({
               to={admin ? '/dashboard' : memberPath}
               className="inline-flex shrink-0 items-center gap-2 rounded-full border bg-card px-4 py-2.5 text-sm font-bold hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
             >
-              {admin ? 'Panel panitia' : memberLabel} <IconArrowRight size={17} aria-hidden />
+              {admin ? 'Panel panitia' : memberLabel} <ArrowRight size={17} aria-hidden />
             </Link>
           )}
         </header>
@@ -53,7 +53,7 @@ export function PublicShell({
               to="/"
               className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline focus-visible:underline"
             >
-              <IconArrowLeft aria-hidden size={17} />
+              <ArrowLeft aria-hidden size={17} />
               Semua acara
             </Link>
           )}
@@ -93,7 +93,7 @@ export function LoadState({
           className="min-h-11 font-bold text-primary"
           onClick={retry}
         >
-          <IconRefresh size={18} aria-hidden />
+          <RefreshCw size={18} aria-hidden />
           Coba lagi
         </Button>
       )}

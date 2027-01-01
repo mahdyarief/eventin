@@ -1,14 +1,13 @@
-import { IconExternalLink } from '@tabler/icons-react'
+import { ExternalLink } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import React, { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import type { Models } from '@/lib/api/models'
-import type { AppColumnDef, BaseColumnProps } from '@/types/column'
-
 import { toastAxiosError } from '@/lib/api/axios-error'
+import type { Models } from '@/lib/api/models'
 import { queries } from '@/lib/api/queries'
 import { isSafeGoogleMapsUrl } from '@/lib/maps-url'
+import type { AppColumnDef, BaseColumnProps } from '@/types/column'
 
 import CellItem from '../../common/cell-item'
 import RowColumnAction from '../../common/row-column-action'
@@ -56,7 +55,7 @@ export function LocationColumn({ loading }: BaseColumnProps) {
                   className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
                 >
                   <span>Buka peta</span>
-                  <IconExternalLink className="size-3.5" aria-hidden />
+                  <ExternalLink className="size-3.5" aria-hidden />
                 </a>
               ) : (
                 <span className="text-muted-foreground">—</span>

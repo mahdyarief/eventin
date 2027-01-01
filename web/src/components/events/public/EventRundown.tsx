@@ -1,4 +1,4 @@
-import { IconClock, IconMapPin, IconMicrophone } from '@tabler/icons-react'
+import { Clock, MapPin, Mic } from 'lucide-react'
 
 import type { EventSession } from '@/lib/api/models/admin-event'
 import { formatGregorianDate, sessionHijriDate, type EventSchedule } from '@/lib/event-date'
@@ -62,7 +62,7 @@ export function EventRundown({
               </span>
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-primary">
-                  <IconClock size={16} aria-hidden />
+                  <Clock size={16} aria-hidden />
                   <span>{timeRange}</span>
                   {showDate && (
                     <span className="font-normal text-muted-foreground">
@@ -78,13 +78,13 @@ export function EventRundown({
                   <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     {session.speaker && (
                       <span className="inline-flex items-center gap-1.5 wrap-anywhere">
-                        <IconMicrophone size={15} aria-hidden />
+                        <Mic size={15} aria-hidden />
                         {session.speaker}
                       </span>
                     )}
                     {session.location && (
                       <span className="inline-flex items-center gap-1.5 wrap-anywhere">
-                        <IconMapPin size={15} aria-hidden />
+                        <MapPin size={15} aria-hidden />
                         {session.location}
                       </span>
                     )}

@@ -1,6 +1,5 @@
-import { IconCircleCheck, IconDownload, IconFileTypePdf } from '@tabler/icons-react'
+import { CircleCheck, Download, FileText, MessageCircle, MoreHorizontal } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
-import { MessageCircle, MoreHorizontal } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { downloadBlob } from '@/components/events/admin/download-blob'
@@ -19,13 +18,13 @@ import {
   type Ticket,
 } from '@/lib/api/queries/public-events'
 import { resolveThemeColor } from '@/lib/event-customization'
+import { formatEventSchedule } from '@/lib/event-date'
 import {
   buildTicketShareUrl,
   buildWhatsAppShareUrl,
   DEFAULT_WHATSAPP_TEMPLATE,
   renderWhatsAppTemplate,
 } from '@/lib/whatsapp'
-import { formatEventSchedule } from '@/lib/event-date'
 
 import { saveTicket } from './save-ticket'
 import { TicketHolderInfoBox } from './TicketHolderInfoBox'
@@ -117,7 +116,7 @@ function FamilyTicketCard({
           style={{ backgroundColor: accentColor }}
           className="h-10 flex-1 rounded-xl font-bold text-white hover:opacity-95"
         >
-          <IconDownload size={17} aria-hidden />
+          <Download size={17} aria-hidden />
           Simpan tiket
         </Button>
         <DropdownMenu>
@@ -136,7 +135,7 @@ function FamilyTicketCard({
             <DropdownMenuGroup>
               {ticket.token && (
                 <DropdownMenuItem onSelect={handleDownloadPdf} disabled={downloadPdf.isPending}>
-                  <IconFileTypePdf size={16} aria-hidden />
+                  <FileText size={16} aria-hidden />
                   {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF'}
                 </DropdownMenuItem>
               )}
@@ -180,7 +179,7 @@ export function FamilyTicketsView({ batch }: { batch: FamilyTicketBatch }) {
   return (
     <div className="space-y-4">
       <div className="space-y-2 text-center">
-        <IconCircleCheck size={40} className="mx-auto text-primary" aria-hidden />
+        <CircleCheck size={40} className="mx-auto text-primary" aria-hidden />
         <h2 className="text-2xl font-extrabold" role="status">
           {batch.tickets.length} tiket keluarga diterbitkan
         </h2>

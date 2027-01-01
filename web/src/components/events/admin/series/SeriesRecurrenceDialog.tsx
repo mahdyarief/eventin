@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconCalendarRepeat, IconCheck } from '@tabler/icons-react'
+import { CalendarSync, Check, TriangleAlert } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
@@ -131,7 +131,7 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <IconCalendarRepeat className="size-5 text-primary" />
+            <CalendarSync className="size-5 text-primary" />
             Buat pertemuan berulang
           </DialogTitle>
           <DialogDescription>
@@ -227,12 +227,12 @@ export function SeriesRecurrenceDialog({ open, series, onClose }: SeriesRecurren
               <p className="text-sm font-medium">Pratinjau {preview.items.length} draf baru</p>
               {hasConflict ? (
                 <Badge variant="destructive" appearance="light" className="gap-1">
-                  <IconAlertTriangle className="size-3.5" />
+                  <TriangleAlert className="size-3.5" />
                   Ada konflik
                 </Badge>
               ) : (
                 <Badge variant="success" appearance="light" className="gap-1">
-                  <IconCheck className="size-3.5" />
+                  <Check className="size-3.5" />
                   Siap dibuat
                 </Badge>
               )}

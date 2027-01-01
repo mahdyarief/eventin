@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconAward, IconDownload } from '@tabler/icons-react'
+import { Award, Download, TriangleAlert } from 'lucide-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -102,14 +102,14 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
             summary.eligible_count === 0
           }
         >
-          <IconAward className="mr-1.5 size-4" />
+          <Award className="mr-1.5 size-4" />
           {issueMut.isPending ? 'Menerbitkan…' : 'Terbitkan sertifikat'}
         </Button>
       </CardHeader>
       <CardContent className="space-y-4 p-5">
         {unfinishedCount > 0 ? (
           <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
-            <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" />
             <p>
               Jadwal belum final: masih ada{' '}
               <strong className="tabular-nums">{unfinishedCount}</strong> pertemuan yang belum
@@ -206,7 +206,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
                           disabled={downloadingId === row.certificate_id}
                           onClick={() => void handleDownloadPdf(row)}
                         >
-                          <IconDownload className="mr-1 size-3.5" />
+                          <Download className="mr-1 size-3.5" />
                           {downloadingId === row.certificate_id ? 'Mengunduh…' : 'PDF'}
                         </Button>
                       ) : (

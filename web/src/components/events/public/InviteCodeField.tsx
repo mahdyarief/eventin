@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { IconCheck, IconLock } from '@tabler/icons-react'
+import { Check, Lock } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
@@ -27,7 +27,7 @@ export function InviteCodeField({
   if (token) {
     return (
       <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-accent px-3.5 py-2.5 text-sm text-primary">
-        <IconCheck size={18} aria-hidden />
+        <Check size={18} aria-hidden />
         <span>Tautan undangan terdeteksi dan siap digunakan saat mendaftar.</span>
       </div>
     )
@@ -37,7 +37,7 @@ export function InviteCodeField({
     <div className="space-y-1.5">
       <label className="block text-sm font-bold">
         <span className="inline-flex items-center gap-1.5">
-          <IconLock size={15} aria-hidden />
+          <Lock size={15} aria-hidden />
           Kode undangan{' '}
           {!required && <span className="font-normal text-muted-foreground">(opsional)</span>}
         </span>

@@ -1,26 +1,25 @@
 import {
-  IconAward,
-  IconBook,
-  IconCategory,
-  IconCalendarEvent,
-  IconMail,
-  IconMapPin,
-  IconMicrophone,
-  IconShieldLock,
-  IconSettings,
-  IconUsers,
-  IconWorld,
-} from '@tabler/icons-react'
-
-import type { NavGroup, NavMainItem, SidebarMenuData } from '@/types/menu'
+  Award,
+  Book,
+  CalendarDays,
+  Globe,
+  LayoutGrid,
+  Mail,
+  MapPin,
+  Mic,
+  Settings,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
 
 import { PERMISSIONS } from '@/lib/constants/permissions'
 import { hasPermission, type UserAccess } from '@/lib/permissions'
+import type { NavGroup, NavMainItem, SidebarMenuData } from '@/types/menu'
 
 const NAV_DASHBOARD: NavMainItem = {
   title: 'Acara saya',
   url: '/dashboard',
-  icon: IconCalendarEvent,
+  icon: CalendarDays,
   isActive: true,
   items: [],
 }
@@ -28,70 +27,70 @@ const NAV_DASHBOARD: NavMainItem = {
 const NAV_ATTENDEES: NavMainItem = {
   title: 'Direktori jamaah',
   url: '/attendees',
-  icon: IconUsers,
+  icon: Users,
   items: [],
 }
 
 const NAV_EMAIL_HISTORY: NavMainItem = {
   title: 'Riwayat pengiriman',
   url: '/email-history',
-  icon: IconMail,
+  icon: Mail,
   items: [],
 }
 
 const NAV_PUBLIC: NavMainItem = {
   title: 'Halaman publik',
   url: '/',
-  icon: IconWorld,
+  icon: Globe,
   items: [],
 }
 
 const NAV_CATEGORIES: NavMainItem = {
   title: 'Kategori',
   url: '/master/categories',
-  icon: IconCategory,
+  icon: LayoutGrid,
   items: [],
 }
 
 const NAV_SPEAKERS: NavMainItem = {
   title: 'Pemateri',
   url: '/master/speakers',
-  icon: IconMicrophone,
+  icon: Mic,
   items: [],
 }
 
 const NAV_SERIES: NavMainItem = {
   title: 'Kajian berseri',
   url: '/series',
-  icon: IconAward,
+  icon: Award,
   items: [],
 }
 
 const NAV_LOCATIONS: NavMainItem = {
   title: 'Lokasi',
   url: '/master/locations',
-  icon: IconMapPin,
+  icon: MapPin,
   items: [],
 }
 
 const NAV_SETTINGS: NavMainItem = {
   title: 'Pengaturan',
   url: '/settings',
-  icon: IconSettings,
+  icon: Settings,
   items: [],
 }
 
 const NAV_ACCESS: NavMainItem = {
   title: 'Pengguna & Hak Akses',
   url: '/system/access',
-  icon: IconShieldLock,
+  icon: ShieldCheck,
   items: [],
 }
 
 const NAV_DOCS: NavMainItem = {
   title: 'Dokumentasi',
   url: '/system/docs',
-  icon: IconBook,
+  icon: Book,
   items: [],
 }
 

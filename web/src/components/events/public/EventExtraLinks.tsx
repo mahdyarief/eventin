@@ -1,4 +1,4 @@
-import { IconExternalLink, IconStack2 } from '@tabler/icons-react'
+import { ExternalLink, Layers } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
 import type { PublicEvent } from '@/lib/api/queries/public-events'
@@ -28,7 +28,7 @@ export function EventExtraLinks({
               style={{ color: accentColor }}
             >
               <span className="wrap-anywhere">{link.label}</span>
-              <IconExternalLink size={15} className="shrink-0" aria-hidden />
+              <ExternalLink size={15} className="shrink-0" aria-hidden />
             </a>
           </li>
         ))}
@@ -45,7 +45,7 @@ export function EventSeriesLink({ series }: { series?: PublicEvent['series'] }) 
       params={{ slug: series.slug }}
       className="mt-6 inline-flex items-center gap-2 font-semibold text-primary underline-offset-4 hover:underline sm:mx-2"
     >
-      <IconStack2 size={18} className="shrink-0" aria-hidden />
+      <Layers size={18} className="shrink-0" aria-hidden />
       <span className="wrap-anywhere">
         Bagian dari seri {series.title} · pertemuan #{series.position}
       </span>

@@ -1,4 +1,4 @@
-import { IconPlus, IconTrash } from '@tabler/icons-react'
+import { Plus, Trash2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -120,7 +120,7 @@ export function FamilyMembersField({
           disabled={!canAdd}
           className="shrink-0 border-primary bg-card text-xs font-bold text-primary hover:bg-accent hover:text-primary"
         >
-          <IconPlus size={15} aria-hidden />
+          <Plus size={15} aria-hidden />
           Tambah
         </Button>
       </div>
@@ -164,7 +164,7 @@ export function FamilyMembersField({
                   onClick={() => removeMember(index)}
                   className="mb-1 size-11 shrink-0 rounded-xl border-border bg-card text-destructive hover:bg-destructive-soft hover:text-destructive"
                 >
-                  <IconTrash size={17} aria-hidden />
+                  <Trash2 size={17} aria-hidden />
                 </Button>
               </div>
               {enableAreaQuota && (

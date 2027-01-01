@@ -1,4 +1,4 @@
-import { IconArrowRight, IconLogout, IconQrcode } from '@tabler/icons-react'
+import { ArrowRight, LogOut, QrCode } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -86,7 +86,7 @@ export function MemberPage() {
           onClick={logout}
           disabled={leaving}
         >
-          <IconLogout size={18} aria-hidden />
+          <LogOut size={18} aria-hidden />
           Keluar
         </Button>
       }
@@ -106,7 +106,7 @@ export function MemberPage() {
           )}
           <Button asChild variant="outline" className={outlineButtonClass}>
             <Link to="/">
-              Jelajahi acara <IconArrowRight size={18} aria-hidden />
+              Jelajahi acara <ArrowRight size={18} aria-hidden />
             </Link>
           </Button>
         </div>
@@ -204,7 +204,7 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
         className={outlineButtonClass}
         onClick={() => setConfirm(true)}
       >
-        <IconQrcode size={18} aria-hidden />
+        <QrCode size={18} aria-hidden />
         Ganti tiket QR
       </Button>
     )

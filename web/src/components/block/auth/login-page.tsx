@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { IconArrowLeft } from '@tabler/icons-react'
+import { ArrowLeft } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import ThemeToggle from '@/components/block/common/theme-toggle'
 import { useOrganizer } from '@/lib/api/queries/organizer'
@@ -22,7 +22,7 @@ export default function LoginPage({ admin = false }: { admin?: boolean }) {
       <section className="relative flex items-center justify-center px-6 py-24">
         <div className="absolute inset-x-6 top-6 flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2 text-sm font-medium">
-            <IconArrowLeft size={18} />
+            <ArrowLeft size={18} />
             Agenda acara
           </Link>
           <ThemeToggle />

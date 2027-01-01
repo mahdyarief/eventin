@@ -1,4 +1,4 @@
-import { IconAlertTriangle, IconArrowLeft, IconRefresh } from '@tabler/icons-react'
+import { ArrowLeft, RefreshCw, TriangleAlert } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
 import EmptyState from '@/components/block/common/empty-state'
@@ -20,18 +20,18 @@ export default function ErrorPage({ error, onRetry }: ErrorPageProps) {
   return (
     <div className="flex min-h-svh items-center justify-center p-6">
       <EmptyState
-        icon={IconAlertTriangle}
+        icon={TriangleAlert}
         title="Terjadi kesalahan"
         description={description}
         action={
           <div className="flex gap-2">
             <Button onClick={onRetry}>
-              <IconRefresh />
+              <RefreshCw />
               <span>Coba lagi</span>
             </Button>
             <Button variant="outline" asChild>
               <Link to="/dashboard">
-                <IconArrowLeft />
+                <ArrowLeft />
                 <span>Kembali ke Acara saya</span>
               </Link>
             </Button>

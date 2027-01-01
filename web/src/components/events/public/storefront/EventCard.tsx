@@ -1,4 +1,4 @@
-import { IconArrowRight, IconClock, IconMapPin, IconMicrophone } from '@tabler/icons-react'
+import { ArrowRight, Clock, MapPin, Mic } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
 import { registrationState } from '@/components/events/public/event-time'
@@ -41,18 +41,18 @@ export function EventMeta({ event }: { event: PublicEvent }) {
   return (
     <ul className="grid gap-1.5 text-sm text-muted-foreground">
       <li className="flex gap-2">
-        <IconClock size={16} className="mt-0.5 shrink-0" aria-hidden />
+        <Clock size={16} className="mt-0.5 shrink-0" aria-hidden />
         <EventDate event={event} strong />
       </li>
       {event.speaker && (
         <li className="flex gap-2 wrap-anywhere">
-          <IconMicrophone size={16} className="mt-0.5 shrink-0" aria-hidden />
+          <Mic size={16} className="mt-0.5 shrink-0" aria-hidden />
           {event.speaker}
         </li>
       )}
       {event.location && (
         <li className="flex gap-2 wrap-anywhere">
-          <IconMapPin size={16} className="mt-0.5 shrink-0" aria-hidden />
+          <MapPin size={16} className="mt-0.5 shrink-0" aria-hidden />
           {event.location}
         </li>
       )}
@@ -119,7 +119,7 @@ export function EventTitleLink({
     >
       {event.title}
       {stretched && (
-        <IconArrowRight
+        <ArrowRight
           aria-hidden
           size={18}
           className="ms-1.5 inline-block align-[-0.15em] transition-transform group-hover/title:translate-x-0.5"

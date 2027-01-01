@@ -1,12 +1,4 @@
-import {
-  IconBuildingCommunity,
-  IconCalendarEvent,
-  IconDoorEnter,
-  IconExternalLink,
-  IconMapPin,
-  IconMicrophone,
-  IconUsers,
-} from '@tabler/icons-react'
+import { Building2, CalendarDays, DoorOpen, ExternalLink, MapPin, Mic, Users } from 'lucide-react'
 
 import type { PublicEvent } from '@/lib/api/queries/public-events'
 import { formatEventSchedule } from '@/lib/event-date'
@@ -28,12 +20,12 @@ export function EventFacts({ event }: { event: PublicEvent }) {
       ? event.location_maps_url
       : ''
   const facts = [
-    { Icon: IconCalendarEvent, label: 'Waktu', value: formatEventSchedule(event) },
-    { Icon: IconMapPin, label: 'Lokasi', value: event.location, link: mapsUrl },
-    { Icon: IconDoorEnter, label: 'Pintu masuk', value: event.gate },
-    { Icon: IconMicrophone, label: 'Pemateri', value: event.speaker },
-    { Icon: IconUsers, label: 'Kuota peserta', value: genderQuota(event) },
-    { Icon: IconBuildingCommunity, label: 'Penyelenggara', value: event.organizer_name },
+    { Icon: CalendarDays, label: 'Waktu', value: formatEventSchedule(event) },
+    { Icon: MapPin, label: 'Lokasi', value: event.location, link: mapsUrl },
+    { Icon: DoorOpen, label: 'Pintu masuk', value: event.gate },
+    { Icon: Mic, label: 'Pemateri', value: event.speaker },
+    { Icon: Users, label: 'Kuota peserta', value: genderQuota(event) },
+    { Icon: Building2, label: 'Penyelenggara', value: event.organizer_name },
   ]
   return (
     <dl className="mt-6 grid gap-4 text-foreground sm:px-2">
@@ -54,7 +46,7 @@ export function EventFacts({ event }: { event: PublicEvent }) {
                     className="mt-1 flex w-fit items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
                   >
                     <span>Buka di Google Maps</span>
-                    <IconExternalLink size={15} aria-hidden />
+                    <ExternalLink size={15} aria-hidden />
                   </a>
                 )}
               </dd>

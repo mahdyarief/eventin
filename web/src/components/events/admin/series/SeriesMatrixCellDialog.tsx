@@ -1,4 +1,4 @@
-import { IconExternalLink } from '@tabler/icons-react'
+import { ExternalLink } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
 import { Badge } from '@/components/ui/badge'
@@ -94,7 +94,7 @@ export function SeriesMatrixCellDialog({ selected, onClose }: SeriesMatrixCellDi
           </Button>
           <Button asChild>
             <Link to="/events/$eventId" params={{ eventId: column.event_id }}>
-              <IconExternalLink className="mr-1.5 size-4" />
+              <ExternalLink className="mr-1.5 size-4" />
               Kelola acara
             </Link>
           </Button>

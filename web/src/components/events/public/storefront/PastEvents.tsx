@@ -1,4 +1,4 @@
-import { IconChevronDown } from '@tabler/icons-react'
+import { ChevronDown } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -15,7 +15,7 @@ export function PastEvents({ items }: { items: StorefrontItem[] }) {
           <CollapsibleTrigger asChild>
             <Button variant="ghost" size="lg" className="group min-h-11 px-0 text-lg font-bold">
               Sudah berlalu ({items.length})
-              <IconChevronDown
+              <ChevronDown
                 aria-hidden
                 className="transition-transform group-data-[state=open]:rotate-180"
               />

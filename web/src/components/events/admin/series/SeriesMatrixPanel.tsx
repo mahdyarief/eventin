@@ -1,15 +1,15 @@
 import {
-  IconAlertTriangle,
-  IconBan,
-  IconCheck,
-  IconChevronDown,
-  IconClock,
-  IconFileText,
-  IconPlayerPlay,
-  IconSearch,
-  IconUserOff,
-  IconX,
-} from '@tabler/icons-react'
+  Ban,
+  Check,
+  ChevronDown,
+  Clock,
+  FileText,
+  Play,
+  Search,
+  TriangleAlert,
+  UserX,
+  X,
+} from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -37,19 +37,19 @@ const PAGE_SIZE = 25
 function StatusIcon({ status }: { status: SeriesMatrixCellStatus }) {
   switch (status) {
     case 'attended':
-      return <IconCheck className="size-3.5 shrink-0" />
+      return <Check className="size-3.5 shrink-0" />
     case 'missed':
-      return <IconX className="size-3.5 shrink-0" />
+      return <X className="size-3.5 shrink-0" />
     case 'upcoming':
-      return <IconClock className="size-3.5 shrink-0" />
+      return <Clock className="size-3.5 shrink-0" />
     case 'ongoing':
-      return <IconPlayerPlay className="size-3.5 shrink-0" />
+      return <Play className="size-3.5 shrink-0" />
     case 'cancelled_registration':
-      return <IconUserOff className="size-3.5 shrink-0" />
+      return <UserX className="size-3.5 shrink-0" />
     case 'cancelled_event':
-      return <IconBan className="size-3.5 shrink-0" />
+      return <Ban className="size-3.5 shrink-0" />
     case 'draft':
-      return <IconFileText className="size-3.5 shrink-0" />
+      return <FileText className="size-3.5 shrink-0" />
   }
 }
 
@@ -99,7 +99,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
           <div className="relative min-w-[180px] flex-1 lg:flex-none">
-            <IconSearch className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
             <Input
               className="h-8 pl-8 text-xs"
               placeholder="Cari nama / email…"
@@ -210,10 +210,13 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
                         <div className="flex items-center gap-1.5">
                           <span className="truncate font-medium">{row.name || '-'}</span>
                           {row.identity_conflict ? (
-                            <IconAlertTriangle
-                              className="size-4 shrink-0 text-warning"
-                              title="Konflik identitas duplikat"
-                            />
+                            <span title="Konflik identitas duplikat" className="shrink-0">
+                              <TriangleAlert
+                                role="img"
+                                aria-label="Konflik identitas duplikat"
+                                className="size-4 text-warning"
+                              />
+                            </span>
                           ) : null}
                         </div>
                         <p className="truncate text-xs text-muted-foreground">{row.email}</p>
@@ -277,7 +280,7 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
                         <Badge variant="outline" className="tabular-nums">
                           {row.progress.attended_count}/{row.progress.total_sessions}
                         </Badge>
-                        <IconChevronDown className="size-4 text-muted-foreground" />
+                        <ChevronDown className="size-4 text-muted-foreground" />
                       </div>
                     </Button>
                   </CollapsibleTrigger>
