@@ -63,7 +63,7 @@ export function SessionAreaSelector({
       {hasSessionQuotaOrChoice && (
         <div className="space-y-1.5">
           <label htmlFor="public-session-select" className="block text-sm font-bold">
-            Pilihan sesi <span className="font-normal text-[#526c66]">(opsional)</span>
+            Pilihan sesi <span className="font-normal text-muted-foreground">(opsional)</span>
           </label>
           <Select
             value={sessionId || ALL_SESSIONS_VALUE}
@@ -72,11 +72,11 @@ export function SessionAreaSelector({
             <SelectTrigger
               id="public-session-select"
               size="lg"
-              className="h-12 w-full rounded-xl border-input bg-white px-3.5 text-base font-normal text-[#163a35] focus-visible:border-[#086451] focus-visible:ring-[#086451]/20"
+              className="h-12 w-full rounded-xl border-input bg-card px-3.5 text-base font-normal text-foreground focus-visible:border-primary focus-visible:ring-primary/20"
             >
               <SelectValue placeholder="Seluruh sesi acara" />
             </SelectTrigger>
-            <SelectContent className="rounded-xl border-input bg-white text-[#163a35]">
+            <SelectContent className="rounded-xl border-input bg-card text-foreground">
               <SelectItem value={ALL_SESSIONS_VALUE}>Seluruh sesi acara</SelectItem>
               {sessions.map((session) => {
                 const full =
@@ -97,7 +97,7 @@ export function SessionAreaSelector({
       {showArea && (
         <fieldset className="space-y-2">
           <legend className="text-sm font-bold">
-            Jenis kelamin <span className="text-[#982e10]">*</span>
+            Jenis kelamin <span className="text-destructive">*</span>
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {(
@@ -123,8 +123,8 @@ export function SessionAreaSelector({
                   key={opt.value}
                   className={`flex cursor-pointer flex-col gap-0.5 rounded-xl border px-3.5 py-2.5 text-sm transition ${
                     selected
-                      ? 'border-[#086451] bg-[#edf6f3] text-[#083c33]'
-                      : 'border-input bg-white text-[#215247]'
+                      ? 'border-primary bg-accent text-foreground'
+                      : 'border-input bg-card text-foreground'
                   } ${disabled ? 'cursor-not-allowed opacity-55' : ''}`}
                 >
                   <span className="flex items-center gap-2 font-bold">
@@ -136,13 +136,15 @@ export function SessionAreaSelector({
                       disabled={disabled}
                       checked={selected}
                       onChange={() => onAreaChange(opt.value)}
-                      className="accent-[#086451]"
+                      className="accent-primary"
                     />
                     {opt.label}
                   </span>
-                  <span className="pl-6 text-xs text-[#526c66]">{areaQuotaText(opt.info)}</span>
+                  <span className="pl-6 text-xs text-muted-foreground">
+                    {areaQuotaText(opt.info)}
+                  </span>
                   {opt.gate && (
-                    <span className="pl-6 text-xs text-[#526c66]">Gerbang: {opt.gate}</span>
+                    <span className="pl-6 text-xs text-muted-foreground">Gerbang: {opt.gate}</span>
                   )}
                 </label>
               )

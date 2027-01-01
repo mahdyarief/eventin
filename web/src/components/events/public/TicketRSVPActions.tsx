@@ -59,9 +59,9 @@ export function TicketRSVPActions({
 
   if (checkedAt) {
     return (
-      <div className="rounded-xl border border-[#dbe5df] bg-[#f6faf8] p-3 text-left text-xs text-[#215247]">
+      <div className="rounded-xl border border-border bg-muted/50 p-3 text-left text-xs text-foreground">
         <p className="font-bold">Tiket sudah check-in</p>
-        <p className="mt-0.5 text-[#526c66]">
+        <p className="mt-0.5 text-muted-foreground">
           Tiket yang sudah digunakan tidak dapat dibatalkan mandiri atau diubah RSVP-nya.
         </p>
       </div>
@@ -71,12 +71,12 @@ export function TicketRSVPActions({
   const error = rsvp.error ?? cancel.error
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#dbe5df] bg-[#f6faf8] p-4 text-left">
+    <div className="space-y-3 rounded-xl border border-border bg-muted/50 p-4 text-left">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-bold tracking-wide text-[#526c66] uppercase">
+        <span className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
           Konfirmasi Kehadiran (RSVP)
         </span>
-        <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-[#163a35] ring-1 ring-[#dbe5df]">
+        <span className="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-foreground ring-1 ring-border">
           {rsvpLabel[status]}
         </span>
       </div>
@@ -89,8 +89,8 @@ export function TicketRSVPActions({
           aria-pressed={status === 'attending'}
           className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
             status === 'attending'
-              ? 'border-[#086451] bg-[#086451] text-white'
-              : 'border-input bg-white text-[#163a35] hover:border-[#086451]'
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-input bg-card text-foreground hover:border-primary'
           }`}
         >
           <IconCheck size={16} aria-hidden />
@@ -103,8 +103,8 @@ export function TicketRSVPActions({
           aria-pressed={status === 'not_attending'}
           className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-bold transition disabled:opacity-60 ${
             status === 'not_attending'
-              ? 'border-[#982e10] bg-[#982e10] text-white'
-              : 'border-input bg-white text-[#163a35] hover:border-[#982e10]'
+              ? 'border-destructive bg-destructive text-destructive-foreground'
+              : 'border-input bg-card text-foreground hover:border-destructive'
           }`}
         >
           <IconX size={16} aria-hidden />
@@ -113,12 +113,12 @@ export function TicketRSVPActions({
       </div>
 
       {feedback && (
-        <p role="status" className="text-xs font-medium text-[#086451]">
+        <p role="status" className="text-xs font-medium text-primary">
           {feedback}
         </p>
       )}
       {error && (
-        <p role="alert" className="rounded-lg bg-[#fff0ea] p-2.5 text-xs text-[#982e10]">
+        <p role="alert" className="rounded-lg bg-destructive-soft p-2.5 text-xs text-destructive">
           {axiosErrorMessage(error)}
         </p>
       )}
@@ -128,13 +128,13 @@ export function TicketRSVPActions({
           type="button"
           disabled={busy}
           onClick={() => setConfirmOpen(true)}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#e5c7bf] bg-white px-3 py-2 text-xs font-bold text-[#982e10] hover:bg-[#fff0ea] disabled:opacity-60"
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-destructive/30 bg-card px-3 py-2 text-xs font-bold text-destructive hover:bg-destructive-soft disabled:opacity-60"
         >
           <IconTrash size={15} aria-hidden />
           Batalkan tiket ini
         </button>
       ) : (
-        <div className="space-y-2.5 rounded-lg border border-[#e5c7bf] bg-[#fff5f2] p-3 text-xs text-[#6d2410]">
+        <div className="space-y-2.5 rounded-lg border border-destructive/30 bg-destructive-soft p-3 text-xs text-destructive">
           <p className="font-bold">Batalkan tiket ini?</p>
           <p>
             Hanya tiket peserta ini yang akan dibatalkan (bukan seluruh keluarga). QR ini akan
@@ -145,7 +145,7 @@ export function TicketRSVPActions({
               type="button"
               disabled={busy}
               onClick={submitCancel}
-              className="cursor-pointer rounded-lg bg-[#982e10] px-3 py-2 font-bold text-white hover:opacity-95 disabled:opacity-60"
+              className="cursor-pointer rounded-lg bg-destructive px-3 py-2 font-bold text-destructive-foreground hover:opacity-95 disabled:opacity-60"
             >
               {cancel.isPending ? 'Membatalkan…' : 'Ya, batalkan'}
             </button>
@@ -153,7 +153,7 @@ export function TicketRSVPActions({
               type="button"
               disabled={busy}
               onClick={() => setConfirmOpen(false)}
-              className="cursor-pointer rounded-lg border border-input bg-white px-3 py-2 font-bold text-[#163a35] hover:bg-[#f6faf8] disabled:opacity-60"
+              className="cursor-pointer rounded-lg border border-input bg-card px-3 py-2 font-bold text-foreground hover:bg-muted/50 disabled:opacity-60"
             >
               Kembali
             </button>

@@ -28,11 +28,11 @@ import { WaitlistJoinForm } from './WaitlistJoinForm'
 import { WhatsAppField } from './WhatsAppField'
 
 const primary =
-  'inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#086451] px-4 py-3 font-bold text-white hover:bg-[#065343] disabled:cursor-wait disabled:opacity-60'
+  'inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-bold text-primary-foreground hover:bg-primary/90 disabled:cursor-wait disabled:opacity-60'
 const secondary =
-  'block w-full cursor-pointer py-2 text-center text-sm font-bold text-[#086451] underline-offset-4 hover:underline disabled:opacity-60'
+  'block w-full cursor-pointer py-2 text-center text-sm font-bold text-primary underline-offset-4 hover:underline disabled:opacity-60'
 const field =
-  'mt-1.5 block w-full rounded-xl border border-input bg-white px-3.5 py-3 text-base font-normal outline-none focus:border-[#086451] focus:ring-2 focus:ring-[#086451]/20'
+  'mt-1.5 block w-full rounded-xl border border-input bg-card px-3.5 py-3 text-base font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20'
 
 export function PublicEventPage({ slug }: { slug: string }) {
   const profile = useOrganizer()
@@ -55,13 +55,13 @@ export function PublicEventPage({ slug }: { slug: string }) {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
           <section>
-            <div className="relative isolate flex min-h-52 items-end overflow-hidden rounded-3xl bg-[#073b36] p-6 sm:min-h-72 sm:p-9">
+            <div className="relative isolate flex min-h-52 items-end overflow-hidden rounded-3xl bg-primary-deep p-6 sm:min-h-72 sm:p-9">
               <img
                 src={event.banner_url || '/mosque.webp'}
                 alt=""
                 className="absolute inset-0 -z-20 size-full object-cover"
               />
-              <div className="absolute inset-0 -z-10 bg-linear-to-t from-[#032924]/95 to-[#032924]/15" />
+              <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary-deep/95 to-primary-deep/15" />
               <div>
                 <h1 className="text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere text-white sm:text-4xl">
                   {event.title}
@@ -82,7 +82,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
           <section
             key={hash}
             aria-label="Tiket acara"
-            className="min-w-0 space-y-4 rounded-3xl border border-[#dbe5df] bg-white p-5 shadow-[0_8px_30px_#0b342709] sm:p-8"
+            className="min-w-0 space-y-4 rounded-3xl border border-border bg-card p-5 shadow-[0_8px_30px_#0b342709] sm:p-8"
           >
             <TicketPanel event={event} fragment={new URLSearchParams(hash.replace(/^#/, ''))} />
           </section>
@@ -223,12 +223,14 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
   if (cancelled)
     return (
       <>
-        <h2 className="text-2xl font-extrabold tracking-tight text-[#982e10]">Acara dibatalkan</h2>
-        <p className="text-sm text-[#526c66]">
+        <h2 className="text-2xl font-extrabold tracking-tight text-destructive">
+          Acara dibatalkan
+        </h2>
+        <p className="text-sm text-muted-foreground">
           Pendaftaran dan check-in untuk acara ini telah dihentikan.
         </p>
         {event.cancel_reason && (
-          <p className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10] wrap-anywhere">
+          <p className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive wrap-anywhere">
             {event.cancel_reason}
           </p>
         )}
@@ -316,7 +318,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
     if (recovering || open)
       return (
         <form onSubmit={attendee.onSubmit} className="space-y-4">
-          <p className="text-sm text-[#506860]">
+          <p className="text-sm text-muted-foreground">
             {recovering
               ? 'Masukkan email yang digunakan saat mendaftar.'
               : remainingSeats.toLocaleString('id-ID') +
@@ -427,7 +429,7 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
         />
       )
     return (
-      <p className="text-sm text-[#526c66]">
+      <p className="text-sm text-muted-foreground">
         {state === 'Segera dibuka'
           ? 'Pendaftaran dibuka pada ' + opensAt + '.'
           : 'Pendaftaran untuk acara ini sudah ditutup.'}

@@ -14,7 +14,7 @@ import type { EventFormField } from '@/lib/api/models/event-form'
 import { isFormFieldVisible, numberLimits, type FormAnswers } from '@/lib/form-rules'
 
 const inputClass =
-  'mt-1.5 h-auto rounded-xl border-input bg-white px-3.5 py-3 text-base font-normal text-[#163a35] focus-visible:border-[#086451] focus-visible:ring-[#086451]/20'
+  'mt-1.5 h-auto rounded-xl border-input bg-card px-3.5 py-3 text-base font-normal text-foreground focus-visible:border-primary focus-visible:ring-primary/20'
 
 export function DynamicFormFields({
   fields,
@@ -56,7 +56,7 @@ function DynamicFieldItem({
   const stringVal = typeof value === 'string' ? value : ''
   const arrayVal = Array.isArray(value) ? value : []
   const labelSuffix = field.required ? null : (
-    <span className="font-normal text-[#526c66]"> (opsional)</span>
+    <span className="font-normal text-muted-foreground"> (opsional)</span>
   )
   const fieldId = `dyn-${field.field_key}`
 
@@ -228,7 +228,7 @@ function DynamicFieldItem({
       </Label>
       {renderControl()}
       {field.help_text && (
-        <p className="mt-1 text-xs font-normal text-[#526c66]">{field.help_text}</p>
+        <p className="mt-1 text-xs font-normal text-muted-foreground">{field.help_text}</p>
       )}
     </div>
   )

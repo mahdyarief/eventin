@@ -16,7 +16,7 @@ export function EventExtraLinks({
   const accentColor = resolveThemeColor(themeColor)
   return (
     <section className="mt-6 space-y-2.5 sm:px-2" aria-label="Informasi tambahan">
-      <h2 className="text-sm font-bold text-[#526c66]">Informasi tambahan</h2>
+      <h2 className="text-sm font-bold text-muted-foreground">Informasi tambahan</h2>
       <ul className="grid gap-2">
         {safeLinks.map((link, index) => (
           <li key={`${link.url}-${index}`}>

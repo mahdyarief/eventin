@@ -34,10 +34,10 @@ export function WaitlistClaimView({
   if (preview.error) {
     return (
       <>
-        <h2 className="text-2xl font-extrabold tracking-tight text-[#982e10]">
+        <h2 className="text-2xl font-extrabold tracking-tight text-destructive">
           Penawaran tidak tersedia
         </h2>
-        <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">
+        <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">
           {axiosErrorMessage(preview.error)}
         </p>
         <button type="button" className={secondaryClassName} onClick={onBack}>
@@ -59,7 +59,7 @@ export function WaitlistClaimView({
   return (
     <div className="space-y-4">
       <h2 className="text-2xl font-extrabold tracking-tight">Klaim tiket daftar tunggu</h2>
-      <p className="text-sm text-[#506860]">
+      <p className="text-sm text-muted-foreground">
         Assalamu’alaikum <strong>{offer.name}</strong>. Satu tempat tersedia untuk Anda.
         {deadline && (
           <>
@@ -68,26 +68,26 @@ export function WaitlistClaimView({
           </>
         )}
       </p>
-      <dl className="grid gap-2 rounded-xl bg-[#f5faf8] p-4 text-sm text-[#215247]">
+      <dl className="grid gap-2 rounded-xl bg-muted/50 p-4 text-sm text-foreground">
         <div>
-          <dt className="text-xs text-[#526c66]">Email</dt>
+          <dt className="text-xs text-muted-foreground">Email</dt>
           <dd className="font-semibold wrap-anywhere">{offer.email}</dd>
         </div>
         {offer.session_title && (
           <div>
-            <dt className="text-xs text-[#526c66]">Sesi</dt>
+            <dt className="text-xs text-muted-foreground">Sesi</dt>
             <dd className="font-semibold">{offer.session_title}</dd>
           </div>
         )}
         {offer.area && (
           <div>
-            <dt className="text-xs text-[#526c66]">Area</dt>
+            <dt className="text-xs text-muted-foreground">Area</dt>
             <dd className="font-semibold capitalize">{offer.area}</dd>
           </div>
         )}
       </dl>
       {claim.error && (
-        <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">
+        <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">
           {axiosErrorMessage(claim.error)}
         </p>
       )}

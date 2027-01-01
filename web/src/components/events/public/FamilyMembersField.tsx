@@ -38,7 +38,7 @@ function AreaToggle({
     <div
       role="group"
       aria-label={`Area anggota #${memberNumber}`}
-      className="mt-1.5 inline-flex overflow-hidden rounded-lg border border-input bg-white p-0.5 text-xs font-bold"
+      className="mt-1.5 inline-flex overflow-hidden rounded-lg border border-input bg-card p-0.5 text-xs font-bold"
     >
       {(
         [
@@ -57,7 +57,7 @@ function AreaToggle({
             aria-pressed={active}
             onClick={() => onSelect(opt.value)}
             className={`h-7 rounded-md px-2.5 text-xs font-bold ${
-              active ? 'bg-[#086451] text-white hover:bg-[#086451]/90' : 'text-[#215247]'
+              active ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'text-foreground'
             }`}
           >
             {opt.label}
@@ -104,11 +104,11 @@ export function FamilyMembersField({
   const totalRequested = 1 + members.length
 
   return (
-    <div className="space-y-3 rounded-2xl border border-[#dbe5df] bg-[#f7faf8] p-4">
+    <div className="space-y-3 rounded-2xl border border-border bg-muted/50 p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-sm font-bold text-[#163a35]">Anggota keluarga tambahan</p>
-          <p className="text-xs text-[#526c66]">
+          <p className="text-sm font-bold text-foreground">Anggota keluarga tambahan</p>
+          <p className="text-xs text-muted-foreground">
             Setiap anggota mendapat QR dan kode masuk terpisah.
           </p>
         </div>
@@ -118,7 +118,7 @@ export function FamilyMembersField({
           size="sm"
           onClick={addMember}
           disabled={!canAdd}
-          className="shrink-0 border-[#086451] bg-white text-xs font-bold text-[#086451] hover:bg-[#edf6f3] hover:text-[#086451]"
+          className="shrink-0 border-primary bg-card text-xs font-bold text-primary hover:bg-accent hover:text-primary"
         >
           <IconPlus size={15} aria-hidden />
           Tambah
@@ -128,7 +128,7 @@ export function FamilyMembersField({
       {seatShortage > 0 && (
         <p
           role="alert"
-          className="rounded-lg bg-[#fff0ea] p-2.5 text-xs font-medium text-[#982e10]"
+          className="rounded-lg bg-destructive-soft p-2.5 text-xs font-medium text-destructive"
         >
           {remainingSeats != null && remainingSeats < totalRequested
             ? `Kursi tersisa hanya ${remainingSeats} (kurang ${seatShortage} kursi untuk ${totalRequested} peserta). Hapus ${seatShortage} anggota tambahan sebelum mengirim.`
@@ -162,7 +162,7 @@ export function FamilyMembersField({
                   size="icon"
                   aria-label={`Hapus anggota #${index + 2}`}
                   onClick={() => removeMember(index)}
-                  className="mb-1 size-11 shrink-0 rounded-xl border-[#dbe5df] bg-white text-[#982e10] hover:bg-[#fff0ea] hover:text-[#982e10]"
+                  className="mb-1 size-11 shrink-0 rounded-xl border-border bg-card text-destructive hover:bg-destructive-soft hover:text-destructive"
                 >
                   <IconTrash size={17} aria-hidden />
                 </Button>
