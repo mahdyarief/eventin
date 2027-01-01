@@ -192,8 +192,8 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
                       className={cn(
                         'relative flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2',
                         selected
-                          ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-600/20 dark:border-teal-400 dark:bg-teal-950/35'
-                          : 'border-border bg-card hover:border-teal-300 hover:bg-muted/40 dark:hover:border-teal-700',
+                          ? 'border-primary bg-success-soft ring-1 ring-primary/20'
+                          : 'border-border bg-card hover:border-primary/50 hover:bg-muted/40',
                       )}
                     >
                       <input
@@ -208,7 +208,7 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
                         className={cn(
                           'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border',
                           selected
-                            ? 'border-teal-200 bg-teal-600 text-white dark:border-teal-700 dark:bg-teal-500'
+                            ? 'border-primary bg-primary text-primary-foreground'
                             : 'border-border bg-muted/60 text-muted-foreground',
                         )}
                       >
@@ -220,7 +220,7 @@ export default function StaffForm({ eventId, onDone }: { eventId: string; onDone
                           {selected ? (
                             <CheckCircle2
                               aria-hidden="true"
-                              className="size-4 shrink-0 text-teal-600 dark:text-teal-400"
+                              className="size-4 shrink-0 text-primary"
                             />
                           ) : (
                             <span

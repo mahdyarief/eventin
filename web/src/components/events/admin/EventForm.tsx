@@ -178,7 +178,7 @@ export default function EventForm({ event, draft, onSnapshotChange, onSaved }: E
                 />
               </div>
               {current && !hasRegistrations && slug !== current.slug && (
-                <span className="text-xs font-normal text-amber-700 dark:text-amber-300">
+                <span className="text-xs font-normal text-warning">
                   Mengubah alamat akan memutus tautan lama.
                 </span>
               )}

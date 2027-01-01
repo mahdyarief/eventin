@@ -305,8 +305,8 @@ export default function CheckIn({ event }: { event: ManagedEvent }) {
                   <div
                     className={
                       accepted
-                        ? 'rounded-xl bg-emerald-50 p-4 text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-100'
-                        : 'rounded-xl bg-amber-50 p-4 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100'
+                        ? 'rounded-xl bg-success-soft p-4 text-foreground'
+                        : 'rounded-xl bg-warning-soft p-4 text-foreground'
                     }
                   >
                     <div className="flex items-center gap-2 text-base font-semibold">

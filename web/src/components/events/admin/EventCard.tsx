@@ -96,9 +96,7 @@ export function EventCard({
           <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
             <div
               className={
-                state.isFull
-                  ? 'h-full rounded-full bg-amber-500'
-                  : 'h-full rounded-full bg-teal-600'
+                state.isFull ? 'h-full rounded-full bg-warning' : 'h-full rounded-full bg-primary'
               }
               style={{ width: `${state.fillPercent}%` }}
             />
@@ -149,7 +147,7 @@ export function EventCard({
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {state.canCheckIn && (
-            <Button asChild size="sm" className="bg-teal-800 text-white hover:bg-teal-900">
+            <Button asChild size="sm">
               <Link
                 to="/events/$eventId"
                 params={{ eventId: event.id }}

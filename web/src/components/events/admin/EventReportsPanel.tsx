@@ -110,7 +110,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
               <dt className="text-xs text-muted-foreground">Hadir</dt>
-              <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
+              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
                 {report.checked_in.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
@@ -119,7 +119,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
               <dt className="text-xs text-muted-foreground">Tidak hadir</dt>
-              <dd className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums dark:text-amber-400">
+              <dd className="mt-1 text-2xl font-semibold text-warning tabular-nums">
                 {report.no_show.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
@@ -147,12 +147,12 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             </div>
             <div className="flex h-3 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full bg-teal-600 transition-all"
+                className="h-full bg-primary transition-all"
                 style={{ width: `${report.attendance_rate}%` }}
                 aria-label={`Hadir ${formatPercent(report.attendance_rate)}`}
               />
               <div
-                className="h-full bg-amber-500 transition-all"
+                className="h-full bg-warning transition-all"
                 style={{ width: `${report.no_show_rate}%` }}
                 aria-label={`Tidak hadir ${formatPercent(report.no_show_rate)}`}
               />
@@ -183,7 +183,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             </div>
             <div className="rounded-xl border bg-card p-3.5 shadow-xs">
               <dt className="text-xs text-muted-foreground">Jamaah baru</dt>
-              <dd className="mt-1 text-2xl font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
+              <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
                 {report.new_attendees.toLocaleString('id-ID')}
               </dd>
               <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
@@ -211,7 +211,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             </div>
             <div className="flex h-3 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full bg-emerald-600 transition-all"
+                className="h-full bg-primary transition-all"
                 style={{ width: `${report.new_attendee_rate}%` }}
                 aria-label={`Jamaah baru ${formatPercent(report.new_attendee_rate)}`}
               />
@@ -232,7 +232,7 @@ export function EventReportsPanel({ event }: { event: ManagedEvent }) {
             description={`Jumlah pendaftar aktif per tanggal (${report.timezone}).`}
             data={buildDailyData(report)}
             emptyMessage="Belum ada data registrasi harian untuk acara ini."
-            barClassName="fill-teal-600 dark:fill-teal-500"
+            barClassName="fill-primary"
           />
 
           <ReportBarChart

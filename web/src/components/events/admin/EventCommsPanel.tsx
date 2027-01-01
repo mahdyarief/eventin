@@ -72,7 +72,7 @@ export function EventCommsPanel({ eventId }: { eventId: string }) {
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="grid gap-0.5">
             <h3 className="flex items-center gap-2 text-base font-semibold">
-              <BellRing className="size-4 text-teal-700" />
+              <BellRing className="size-4 text-primary" />
               Status Pengingat Otomatis
             </h3>
             <p className="text-xs text-muted-foreground">
@@ -145,7 +145,7 @@ export function EventCommsPanel({ eventId }: { eventId: string }) {
       <form onSubmit={handleAnnouncementSubmit} className="grid gap-3 rounded-xl border p-4">
         <header className="grid gap-0.5">
           <h3 className="flex items-center gap-2 text-base font-semibold">
-            <Megaphone className="size-4 text-teal-700" />
+            <Megaphone className="size-4 text-primary" />
             Pengumuman Perubahan Acara
           </h3>
           <p className="text-xs text-muted-foreground">

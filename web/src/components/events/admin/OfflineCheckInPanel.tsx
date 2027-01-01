@@ -147,7 +147,7 @@ export default function OfflineCheckInPanel({
             <article
               key={item.id}
               role="alert"
-              className="grid gap-1.5 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-100"
+              className="grid gap-1.5 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm text-foreground"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-1.5 font-semibold">
@@ -208,9 +208,7 @@ export default function OfflineCheckInPanel({
                   {formatTime(item.queuedAt, timezone)}
                   {item.gate ? ` · Gerbang: ${item.gate}` : ''} · ID {item.id.slice(0, 8)}
                 </span>
-                {item.errorMessage && (
-                  <span className="text-amber-700 dark:text-amber-300">{item.errorMessage}</span>
-                )}
+                {item.errorMessage && <span className="text-warning">{item.errorMessage}</span>}
               </div>
               <Button
                 type="button"
@@ -271,7 +269,7 @@ export default function OfflineCheckInPanel({
           {synced.map((item) => (
             <li
               key={item.id}
-              className="flex items-center justify-between gap-2 rounded-md bg-emerald-50/60 px-3 py-1.5 text-xs text-emerald-950 dark:bg-emerald-950/30 dark:text-emerald-100"
+              className="flex items-center justify-between gap-2 rounded-md bg-success-soft px-3 py-1.5 text-xs text-foreground"
             >
               <span className="inline-flex items-center gap-1.5 truncate">
                 <CheckCircle2 className="size-3.5 shrink-0" />

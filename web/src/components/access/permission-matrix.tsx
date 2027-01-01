@@ -178,11 +178,7 @@ export function PermissionMatrix({
               Berlaku untuk {role.user_count} pengguna paling lambat 30 detik.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <DiffList
-            title="Ditambahkan"
-            perms={added}
-            className="text-green-700 dark:text-green-500"
-          />
+          <DiffList title="Ditambahkan" perms={added} className="text-success" />
           <DiffList title="Dicabut" perms={removed} className="text-destructive" />
           <AlertDialogFooter>
             <AlertDialogCancel disabled={mutation.isPending}>Batal</AlertDialogCancel>

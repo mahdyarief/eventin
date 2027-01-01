@@ -9,10 +9,10 @@ import type { AttendeeImportRowStatus, AttendeeImportSummary } from '@/lib/api/m
 import { attendeeQueries } from '@/lib/api/queries/attendees'
 
 const statusBadge: Record<AttendeeImportRowStatus, { label: string; className: string }> = {
-  valid: { label: 'Siap impor', className: 'bg-emerald-500/15 text-emerald-700' },
-  imported: { label: 'Diimpor', className: 'bg-emerald-500/15 text-emerald-700' },
-  duplicate_file: { label: 'Duplikat file', className: 'bg-amber-500/15 text-amber-800' },
-  duplicate_existing: { label: 'Sudah terdaftar', className: 'bg-amber-500/15 text-amber-800' },
+  valid: { label: 'Siap impor', className: 'bg-success-soft text-success' },
+  imported: { label: 'Diimpor', className: 'bg-success-soft text-success' },
+  duplicate_file: { label: 'Duplikat file', className: 'bg-warning-soft text-warning' },
+  duplicate_existing: { label: 'Sudah terdaftar', className: 'bg-warning-soft text-warning' },
   invalid: { label: 'Tidak valid', className: 'bg-destructive/15 text-destructive' },
   over_quota: { label: 'Melebihi kuota', className: 'bg-destructive/15 text-destructive' },
 }

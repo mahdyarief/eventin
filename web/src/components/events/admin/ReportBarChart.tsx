@@ -29,7 +29,7 @@ export function ReportBarChart({
   description,
   data,
   emptyMessage,
-  barClassName = 'fill-teal-600 dark:fill-teal-500',
+  barClassName = 'fill-primary',
 }: ReportBarChartProps) {
   const maxValue = Math.max(...data.map((item) => item.value), 1)
   const plotHeight = CHART_HEIGHT - TOP_PADDING - BOTTOM_PADDING

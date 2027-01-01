@@ -50,7 +50,7 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
         <dl className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border bg-card p-4 shadow-xs">
             <dt className="text-xs text-muted-foreground">Sudah diambil</dt>
-            <dd className="mt-1 text-2xl font-semibold text-teal-700 tabular-nums dark:text-teal-400">
+            <dd className="mt-1 text-2xl font-semibold text-success tabular-nums">
               {summary.redeemed_portions.toLocaleString('id-ID')} porsi
             </dd>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -84,8 +84,8 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
           <div
             className={
               accepted
-                ? 'rounded-xl bg-emerald-50 p-4 text-emerald-950'
-                : 'rounded-xl bg-amber-50 p-4 text-amber-950'
+                ? 'rounded-xl bg-success-soft p-4 text-foreground'
+                : 'rounded-xl bg-warning-soft p-4 text-foreground'
             }
           >
             <div className="flex items-center gap-2 text-base font-semibold">

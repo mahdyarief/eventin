@@ -106,7 +106,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
       </CardHeader>
       <CardContent className="space-y-4 p-5">
         {unfinishedCount > 0 ? (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-300/70 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+          <div className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">
             <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
             <p>
               Jadwal belum final: masih ada{' '}
@@ -133,7 +133,7 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
             </div>
             <div className="rounded-lg border border-border bg-muted/20 p-3.5">
               <p className="text-xs font-medium text-muted-foreground">Memenuhi syarat</p>
-              <p className="mt-1 text-xl font-semibold tracking-tight text-teal-700 tabular-nums">
+              <p className="mt-1 text-xl font-semibold tracking-tight text-success tabular-nums">
                 {summary.eligible_count}
               </p>
             </div>

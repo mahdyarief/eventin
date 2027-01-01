@@ -114,11 +114,7 @@ export function EventDetailHeader({
               </Button>
             )}
             {state.canCheckIn && (
-              <Button
-                size="sm"
-                className="bg-teal-800 text-white hover:bg-teal-900"
-                onClick={onOpenCheckIn}
-              >
+              <Button size="sm" onClick={onOpenCheckIn}>
                 <ScanLine />
                 Check-in
               </Button>
@@ -149,9 +145,7 @@ export function EventDetailHeader({
           <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted">
             <div
               className={
-                state.isFull
-                  ? 'h-full rounded-full bg-amber-500'
-                  : 'h-full rounded-full bg-teal-600'
+                state.isFull ? 'h-full rounded-full bg-warning' : 'h-full rounded-full bg-primary'
               }
               style={{ width: `${state.fillPercent}%` }}
             />

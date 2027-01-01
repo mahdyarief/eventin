@@ -138,7 +138,7 @@ export function SeriesDetailPage({
               {series.description || `Slug: ${series.slug}`}
             </CardDescription>
             {!visibility.isPublic ? (
-              <p className="text-xs text-amber-700 dark:text-amber-300">{visibility.reasonText}</p>
+              <p className="text-xs text-warning">{visibility.reasonText}</p>
             ) : null}
           </div>
 

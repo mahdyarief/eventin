@@ -245,7 +245,7 @@ Badge status memakai `appearance="light"`. `success` sama dengan `primary` supay
 
 ### Named Rules
 
-**The One Green Rule.** [Berlaku untuk kode baru] Aksi utama memakai `bg-primary`. `teal-*`, `emerald-*`, dan `#086451` tidak dipakai untuk antarmuka baru. Uji: tidak ada dua hijau berbeda pada tombol di satu layar.
+**The One Green Rule.** [Berlaku di admin, berlaku untuk kode baru di publik] Aksi utama memakai `bg-primary`. `teal-*`, `emerald-*`, dan `#086451` tidak dipakai untuk antarmuka baru. Uji: tidak ada dua hijau berbeda pada tombol di satu layar.
 
 **The Token Only Rule.** [Berlaku untuk kode baru] Tidak ada hex atau warna palet Tailwind di `className`. Pengecualian: `bg-white` di belakang QR, overlay foto, dan warna tema acara dari data.
 
@@ -453,7 +453,7 @@ Jalankan dari akar repo. Setiap PR yang menurunkan angka ini memperbarui angka d
 git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 302
 
 # Utilitas warna palet Tailwind
-git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 227
+git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 37
 
 # Dialog bawaan browser
 git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 4

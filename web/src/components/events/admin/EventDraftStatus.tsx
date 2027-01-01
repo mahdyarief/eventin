@@ -46,11 +46,7 @@ export function EventDraftStatus({
         <p
           role="status"
           aria-live="polite"
-          className={
-            status === 'error'
-              ? 'text-sm text-destructive'
-              : 'text-sm text-amber-700 dark:text-amber-300'
-          }
+          className={status === 'error' ? 'text-sm text-destructive' : 'text-sm text-warning'}
         >
           <span className="font-medium">Ada perubahan belum disimpan</span> ·{' '}
           {dirtyStatusText(status, savedAt)}

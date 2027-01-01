@@ -145,9 +145,9 @@ export function EventMaterialsPanel({ event }: { event: ManagedEvent }) {
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {item.material_type === 'pdf' ? (
-                    <FileText className="size-4 shrink-0 text-teal-700" />
+                    <FileText className="size-4 shrink-0 text-primary" />
                   ) : (
-                    <Video className="size-4 shrink-0 text-teal-700" />
+                    <Video className="size-4 shrink-0 text-primary" />
                   )}
                   <h4 className="font-medium wrap-anywhere">{item.title}</h4>
                   <Badge variant="outline" className={policyMeta.badgeClass}>

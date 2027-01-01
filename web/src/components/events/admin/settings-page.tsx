@@ -178,10 +178,7 @@ function OrganizerForm({ current }: { current: Organizer }) {
           </div>
         </fieldset>
         {save.isSuccess && (
-          <p
-            role="status"
-            className="mt-4 flex items-center gap-2 text-sm text-teal-800 dark:text-teal-300"
-          >
+          <p role="status" className="mt-4 flex items-center gap-2 text-sm text-success">
             <CheckCircle2 size={17} />
             Pengaturan berhasil disimpan.
           </p>
@@ -200,7 +197,7 @@ function OrganizerForm({ current }: { current: Organizer }) {
       <aside className="min-w-0">
         <h2 className="mb-3 text-sm font-semibold">Pratinjau</h2>
         <div className="overflow-hidden rounded-2xl border bg-card wrap-anywhere">
-          <div className="flex items-center gap-3 bg-teal-950 p-5 text-lg font-semibold text-white">
+          <div className="light-scope flex items-center gap-3 bg-primary-deep p-5 text-lg font-semibold text-primary-foreground">
             <Ticket className="size-6 shrink-0" />
             {form.app_name.trim() || 'Nama aplikasi'}
           </div>
