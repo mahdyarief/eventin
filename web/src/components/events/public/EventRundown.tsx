@@ -37,11 +37,11 @@ export function EventRundown({
 
   return (
     <section aria-labelledby="rundown-heading" className="mt-8 sm:px-2">
-      <h2 id="rundown-heading" className="text-xl font-extrabold tracking-tight text-[#073b36]">
+      <h2 id="rundown-heading" className="text-xl font-extrabold tracking-tight text-foreground">
         Rundown &amp; sesi
       </h2>
       {!showDate && firstHijriDate && (
-        <p className="mt-1 text-sm text-[#526c66]">
+        <p className="mt-1 text-sm text-muted-foreground">
           {formatGregorianDate(sessions[0].starts_at, timezone)} · {firstHijriDate}
         </p>
       )}
@@ -52,30 +52,30 @@ export function EventRundown({
           return (
             <li
               key={session.id}
-              className="grid grid-cols-[auto_1fr] gap-3 rounded-2xl border border-[#dbe5df] bg-white p-4"
+              className="grid grid-cols-[auto_1fr] gap-3 rounded-2xl border border-border bg-card p-4"
             >
               <span
                 aria-hidden
-                className="flex size-7 items-center justify-center rounded-full bg-[#e6f3ef] text-xs font-extrabold text-[#086451]"
+                className="flex size-7 items-center justify-center rounded-full bg-accent text-xs font-extrabold text-primary"
               >
                 {index + 1}
               </span>
               <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-[#086451]">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-semibold text-primary">
                   <IconClock size={16} aria-hidden />
                   <span>{timeRange}</span>
                   {showDate && (
-                    <span className="font-normal text-[#526c66]">
+                    <span className="font-normal text-muted-foreground">
                       · {formatGregorianDate(session.starts_at, timezone)}
                       {sessionHijri && ` (${sessionHijri})`}
                     </span>
                   )}
                 </p>
-                <h3 className="mt-1 text-base font-bold text-[#0f2924] wrap-anywhere">
+                <h3 className="mt-1 text-base font-bold text-foreground wrap-anywhere">
                   {session.title}
                 </h3>
                 {(session.speaker || session.location) && (
-                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#526c66]">
+                  <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     {session.speaker && (
                       <span className="inline-flex items-center gap-1.5 wrap-anywhere">
                         <IconMicrophone size={15} aria-hidden />

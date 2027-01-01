@@ -1,6 +1,6 @@
 import { contrastRatio, hexToLinear, relativeLuminance } from './color-contrast.ts'
 
-export const DEFAULT_EVENT_THEME_COLOR = '#086451'
+export const DEFAULT_EVENT_THEME_COLOR = '#1c6b45'
 export const DEFAULT_EVENT_CTA_TEXT = 'Daftar dan dapatkan tiket'
 
 export const EVENT_CUSTOM_LIMITS = {
@@ -12,7 +12,7 @@ export const EVENT_CUSTOM_LIMITS = {
 } as const
 
 export const THEME_COLOR_PRESETS = [
-  { name: 'Hijau zamrud', value: '#086451' },
+  { name: 'Hijau zamrud', value: '#1c6b45' },
   { name: 'Biru laut', value: '#0f5f73' },
   { name: 'Indigo', value: '#3730a3' },
   { name: 'Merah marun', value: '#881337' },

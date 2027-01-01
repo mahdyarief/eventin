@@ -28,12 +28,12 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
   if (cancelled) {
     return (
       <div className="space-y-3 text-center">
-        <IconCircleX size={40} className="mx-auto text-[#982e10]" aria-hidden />
-        <h2 className="text-2xl font-extrabold text-[#982e10]" role="status">
+        <IconCircleX size={40} className="mx-auto text-destructive" aria-hidden />
+        <h2 className="text-2xl font-extrabold text-destructive" role="status">
           Tiket dibatalkan
         </h2>
         {ticket.name && <p className="font-semibold wrap-anywhere">{ticket.name}</p>}
-        <p className="text-sm text-[#526c66]">
+        <p className="text-sm text-muted-foreground">
           Tiket ini sudah tidak berlaku dan 1 tempat telah dikembalikan ke kuota sesi &amp; area
           terkait.
         </p>
@@ -62,12 +62,12 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
   }
   return (
     <div className="space-y-4 text-center">
-      <IconCircleCheck size={40} className="mx-auto text-[#08705c]" aria-hidden />
+      <IconCircleCheck size={40} className="mx-auto text-primary" aria-hidden />
       <h2 className="text-2xl font-extrabold" role="status">
         Tiket Anda
       </h2>
       {ticket.name && <p className="font-semibold wrap-anywhere">{ticket.name}</p>}
-      <p className="text-sm text-[#526c66]">Tunjukkan QR ini kepada petugas saat masuk.</p>
+      <p className="text-sm text-muted-foreground">Tunjukkan QR ini kepada petugas saat masuk.</p>
       <img
         ref={image}
         src={ticket.qr}
@@ -77,9 +77,9 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
         className="mx-auto aspect-square w-full max-w-64"
       />
       {ticket.code && (
-        <p className="text-sm text-[#526c66]">
+        <p className="text-sm text-muted-foreground">
           Kode masuk
-          <span className="mt-1 block font-mono text-xl font-bold tracking-wider wrap-anywhere text-[#163a35]">
+          <span className="mt-1 block font-mono text-xl font-bold tracking-wider wrap-anywhere text-foreground">
             {ticket.code}
           </span>
         </p>
@@ -121,7 +121,7 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
           type="button"
           onClick={handleDownloadPdf}
           disabled={downloadPdf.isPending}
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#c6d6cf] bg-white px-4 py-3 font-bold text-[#163a35] hover:bg-[#f2f6f4] disabled:opacity-60"
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-3 font-bold text-foreground hover:bg-muted/50 disabled:opacity-60"
         >
           <IconFileTypePdf size={19} aria-hidden />
           {downloadPdf.isPending ? 'Menyiapkan PDF…' : 'Unduh PDF tiket'}
@@ -144,17 +144,17 @@ export function TicketView({ ticket }: { ticket: Ticket }) {
         }}
       />
       {error && (
-        <p role="alert" className="text-sm text-[#982e10]">
+        <p role="alert" className="text-sm text-destructive">
           Tiket gagal diunduh. Simpan tangkapan layar kode masuk.
         </p>
       )}
       {pdfError && (
-        <p role="alert" className="text-sm text-[#982e10]">
+        <p role="alert" className="text-sm text-destructive">
           PDF tiket gagal dibuat. Coba lagi atau gunakan tombol Simpan tiket.
         </p>
       )}
       {ticket.email_sent !== undefined && (
-        <p className="text-sm text-[#526c66]">
+        <p className="text-sm text-muted-foreground">
           {ticket.email_sent
             ? 'Salinan tiket masuk antrean email. Simpan tiket PNG sebelum menutup halaman ini.'
             : 'Email gagal masuk antrean. Simpan tiket PNG sebelum menutup halaman ini.'}

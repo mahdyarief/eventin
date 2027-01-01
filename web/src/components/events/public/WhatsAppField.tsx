@@ -10,9 +10,9 @@ export function WhatsAppField({ required, inputClassName, inputProps }: WhatsApp
     <label className="block text-sm font-bold">
       Nomor WhatsApp{' '}
       {required ? (
-        <span className="text-[#982e10]">*</span>
+        <span className="text-destructive">*</span>
       ) : (
-        <span className="font-normal text-[#526c66]">(opsional)</span>
+        <span className="font-normal text-muted-foreground">(opsional)</span>
       )}
       <input
         className={inputClassName}

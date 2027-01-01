@@ -450,10 +450,10 @@ Jalankan dari akar repo. Setiap PR yang menurunkan angka ini memperbarui angka d
 
 ```sh
 # Hex mentah di className
-git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 302
+git grep -ohE '\[#[0-9a-fA-F]{3,6}\]' -- 'web/src/*.tsx' | wc -l            # dasar: 125
 
 # Utilitas warna palet Tailwind
-git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 37
+git grep -ohE '\b(bg|text|border|ring|from|to|via|fill|stroke|divide|outline)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]+' -- 'web/src/*.tsx' | wc -l   # dasar: 32
 
 # Dialog bawaan browser
 git grep -nE 'window\.(confirm|alert|prompt)' -- 'web/src/*.tsx' | wc -l     # dasar: 4

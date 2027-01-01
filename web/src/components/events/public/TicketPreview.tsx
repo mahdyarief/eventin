@@ -14,7 +14,7 @@ export function RequestError({ error }: { error: unknown }) {
       : 'Permintaan gagal. Periksa koneksi dan coba lagi.'
   const message = status === 429 ? 'Terlalu banyak permintaan. Coba lagi sebentar.' : fallback
   return (
-    <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">
+    <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">
       {message}
     </p>
   )

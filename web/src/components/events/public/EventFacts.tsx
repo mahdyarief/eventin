@@ -36,13 +36,13 @@ export function EventFacts({ event }: { event: PublicEvent }) {
     { Icon: IconBuildingCommunity, label: 'Penyelenggara', value: event.organizer_name },
   ]
   return (
-    <dl className="mt-6 grid gap-4 text-[#215247] sm:px-2">
+    <dl className="mt-6 grid gap-4 text-foreground sm:px-2">
       {facts.map(
         ({ Icon, label, value, link }) =>
           value && (
             <div key={label} className="grid grid-cols-[auto_1fr] gap-x-3">
               <Icon size={21} className="row-span-2 mt-0.5" aria-hidden />
-              <dt className="text-sm text-[#526c66]">{label}</dt>
+              <dt className="text-sm text-muted-foreground">{label}</dt>
               {/* dir="auto" per line keeps Arabic honorifics and names in their own direction. */}
               <dd className="font-bold wrap-anywhere" dir="auto">
                 {value}
@@ -51,7 +51,7 @@ export function EventFacts({ event }: { event: PublicEvent }) {
                     href={link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-1 flex w-fit items-center gap-1 text-sm font-semibold text-[#086451] underline-offset-4 hover:underline"
+                    className="mt-1 flex w-fit items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
                   >
                     <span>Buka di Google Maps</span>
                     <IconExternalLink size={15} aria-hidden />

@@ -48,7 +48,7 @@ export function WaitlistJoinForm({
   if (join.data) {
     const entry = join.data
     return (
-      <div role="status" className="space-y-3 rounded-xl bg-[#eef7f4] p-4 text-sm text-[#184d41]">
+      <div role="status" className="space-y-3 rounded-xl bg-accent p-4 text-sm text-foreground">
         <p className="font-bold">Anda sudah masuk daftar tunggu!</p>
         <p>
           Posisi antrean Anda saat ini: <strong>#{entry.position ?? '-'}</strong>. Jika ada peserta
@@ -61,7 +61,7 @@ export function WaitlistJoinForm({
 
   return (
     <form onSubmit={form.onSubmit} className="space-y-4">
-      <p className="text-sm text-[#506860]">
+      <p className="text-sm text-muted-foreground">
         Kuota saat ini penuh. Masuk daftar tunggu otomatis — kami akan menawarkan tempat kosong
         sesuai urutan antrean dengan batas waktu klaim {event.waitlist_offer_hours ?? 24} jam.
       </p>
@@ -106,7 +106,7 @@ export function WaitlistJoinForm({
         onChange={(key, value) => setAnswers((prev) => ({ ...prev, [key]: value }))}
       />
       {join.error && (
-        <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-sm text-[#982e10]">
+        <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">
           {axiosErrorMessage(join.error)}
         </p>
       )}

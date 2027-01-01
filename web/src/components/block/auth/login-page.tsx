@@ -11,10 +11,10 @@ export default function LoginPage({ admin = false }: { admin?: boolean }) {
   return (
     <main className="grid min-h-svh bg-background lg:grid-cols-2">
       <title>{(admin ? 'Masuk admin · ' : 'Masuk member · ') + profile.app_name}</title>
-      <aside className="relative hidden overflow-hidden bg-[#073b36] lg:block">
+      <aside className="light-scope relative hidden overflow-hidden bg-primary-deep lg:block">
         <img className="absolute inset-0 size-full object-cover" src="/mosque.webp" alt="" />
-        <div className="absolute inset-0 flex items-end bg-linear-to-t from-[#062f2c]/90 to-transparent p-12">
-          <p className="text-4xl font-bold tracking-tight text-white wrap-anywhere">
+        <div className="absolute inset-0 flex items-end bg-linear-to-t from-primary-deep/90 to-transparent p-12">
+          <p className="text-4xl font-bold tracking-tight text-primary-foreground wrap-anywhere">
             {profile.name || profile.app_name}
           </p>
         </div>

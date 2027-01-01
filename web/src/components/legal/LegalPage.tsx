@@ -38,7 +38,7 @@ export function LegalPage({
             <h2 id={'legal-' + index} className="text-xl font-extrabold tracking-tight">
               {index + 1}. {section.heading}
             </h2>
-            <div className="mt-3 space-y-3 text-[#3d5a54] [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">
+            <div className="mt-3 space-y-3 text-muted-foreground [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">
               {section.body}
             </div>
           </section>

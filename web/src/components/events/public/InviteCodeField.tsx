@@ -25,7 +25,7 @@ export function InviteCodeField({
 
   if (token) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-[#b7dfd4] bg-[#eef8f5] px-3.5 py-2.5 text-sm text-[#086451]">
+      <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-accent px-3.5 py-2.5 text-sm text-primary">
         <IconCheck size={18} aria-hidden />
         <span>Tautan undangan terdeteksi dan siap digunakan saat mendaftar.</span>
       </div>
@@ -38,7 +38,7 @@ export function InviteCodeField({
         <span className="inline-flex items-center gap-1.5">
           <IconLock size={15} aria-hidden />
           Kode undangan{' '}
-          {!required && <span className="font-normal text-[#526c66]">(opsional)</span>}
+          {!required && <span className="font-normal text-muted-foreground">(opsional)</span>}
         </span>
         <div className="mt-1.5 flex gap-2">
           <input
@@ -56,20 +56,20 @@ export function InviteCodeField({
             type="button"
             disabled={!code.trim() || preview.isPending}
             onClick={() => preview.mutate({ code: code.trim() })}
-            className="shrink-0 cursor-pointer rounded-xl border border-input px-3.5 text-sm font-bold text-[#086451] hover:bg-[#eef8f5] disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 cursor-pointer rounded-xl border border-input px-3.5 text-sm font-bold text-primary hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
           >
             {preview.isPending ? 'Cek…' : 'Cek'}
           </button>
         </div>
       </label>
       {preview.data && (
-        <p className="text-xs font-medium text-[#086451]">
+        <p className="text-xs font-medium text-primary">
           Undangan valid{preview.data.label ? ` (${preview.data.label})` : ''} · Sisa kuota:{' '}
           {preview.data.remaining_uses}
         </p>
       )}
       {preview.error && (
-        <p role="alert" className="text-xs font-medium text-[#982e10]">
+        <p role="alert" className="text-xs font-medium text-destructive">
           {axiosErrorMessage(preview.error)}
         </p>
       )}
