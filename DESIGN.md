@@ -191,7 +191,7 @@ Serambi adalah tempat jamaah datang, membaca pengumuman, lalu masuk. Halaman pub
 **Key Characteristics:**
 
 - Satu hijau untuk aksi utama: `primary`.
-- Satu keluarga huruf: Nunito Sans. Hierarki dibentuk ukuran dan ketebalan.
+- Satu keluarga huruf: Nunito Sans, disajikan dari `web/src/assets/fonts`, bukan dari Google Fonts. Hierarki dibentuk ukuran dan ketebalan.
 - Status selalu memakai teks; warna hanya memperkuat.
 - Kedalaman berasal dari garis tepi dan perbedaan nada, bukan bayangan besar.
 
@@ -412,7 +412,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 - Gerak hanya menjelaskan perubahan state. Warna dan bayangan memakai transisi bawaan; dialog 200ms.
 - `animate-spin` untuk proses, `animate-pulse` untuk skeleton. Hindari animasi dekoratif.
-- [Usulan] Di `prefers-reduced-motion`, hilangkan zoom dan slide, pertahankan perubahan opasitas singkat serta indikator proses.
+- [Berlaku] Di `prefers-reduced-motion`, `styles.css` menghilangkan zoom, slide, dan perubahan ukuran. Perubahan opasitas singkat serta indikator proses tetap berjalan.
 
 ### Teks antarmuka
 

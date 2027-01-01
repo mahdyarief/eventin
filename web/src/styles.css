@@ -1,7 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap');
-
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import './fonts.css';
 
 /* .light-scope (PublicShell) keeps the light palette even when <html> is .dark. */
 @custom-variant dark (&:is(.dark *):not(.light-scope, .light-scope *));
@@ -226,5 +225,25 @@
     & [role='tablist'] {
       min-height: 3.25rem;
     }
+  }
+}
+
+/* Tanpa zoom, geser, dan ubah ukuran. Opasitas, warna, dan indikator proses tetap bergerak. */
+@media (prefers-reduced-motion: reduce) {
+  [class*='animate-in'],
+  [class*='animate-out'] {
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+  }
+
+  *,
+  ::before,
+  ::after {
+    transition-property:
+      color, background-color, border-color, outline-color, fill, stroke, opacity, box-shadow !important;
   }
 }
