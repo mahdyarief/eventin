@@ -267,7 +267,7 @@ export function AttendeeTable({
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full min-w-[48rem] border-collapse text-left text-sm">
-        <thead className="border-b bg-muted/40 text-xs font-medium text-muted-foreground uppercase">
+        <thead className="border-b bg-muted text-xs font-medium text-muted-foreground uppercase">
           <tr>
             <th className="w-10 px-4 py-3">
               <Checkbox
@@ -282,7 +282,9 @@ export function AttendeeTable({
             <th className="px-4 py-3 whitespace-nowrap">Status</th>
             <th className="px-4 py-3 whitespace-nowrap">RSVP</th>
             <th className="px-4 py-3 whitespace-nowrap">Check-in</th>
-            <th className="w-16 px-4 py-3 text-right whitespace-nowrap">Aksi</th>
+            <th className="sticky right-0 w-16 bg-muted shadow-[-1px_0_0_var(--border)] px-4 py-3 text-right whitespace-nowrap">
+              Aksi
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y">
@@ -367,7 +369,7 @@ export function AttendeeTable({
                   )}
                   {attendee.gate && <div>Gerbang: {attendee.gate}</div>}
                 </td>
-                <td className="px-4 py-3 text-right whitespace-nowrap">
+                <td className="sticky right-0 bg-card shadow-[-1px_0_0_var(--border)] px-4 py-3 text-right whitespace-nowrap">
                   <AttendeeActionsMenu
                     attendee={attendee}
                     event={event}

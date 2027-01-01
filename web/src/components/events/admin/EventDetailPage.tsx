@@ -12,7 +12,7 @@ import {
 } from '@/components/events/admin/EventDetailTabs'
 import type { EventDetailTab } from '@/components/events/admin/event-display'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsScroller, TabsTrigger } from '@/components/ui/tabs'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
@@ -106,7 +106,7 @@ export function EventDetailPage({
         }}
         className="min-w-0 gap-4"
       >
-        <div className="overflow-x-auto pb-1">
+        <TabsScroller>
           <TabsList>
             {isManager && (
               <TabsTrigger value="summary">
@@ -137,7 +137,7 @@ export function EventDetailPage({
               </TabsTrigger>
             )}
           </TabsList>
-        </div>
+        </TabsScroller>
 
         {isManager && (
           <TabsContent value="summary">

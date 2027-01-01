@@ -186,7 +186,7 @@ Serambi adalah tempat jamaah datang, membaca pengumuman, lalu masuk. Halaman pub
 | --- | --- | --- | --- |
 | Publik: `/`, `/e/*`, `/s/*`, `/member`, halaman legal, embed | Membaca agenda, mendaftar, menunjukkan QR | Selalu terang lewat `.light-scope` | Longgar, target sentuh minimal 44px |
 | Admin: `/dashboard`, `/events/*`, `/series/*`, `/master/*`, `/settings`, `/system/*` | Mengelola acara dan peserta | Terang, gelap, sistem; bawaan gelap | Padat, kontrol 32–36px |
-| Operasional lapangan: tab Check-in dan Mode Kios | Memindai tiket di pintu, sering di bawah matahari | Mengikuti admin | Target sentuh 44px [Usulan] |
+| Operasional lapangan: tab Check-in dan Mode Kios | Memindai tiket di pintu, sering di bawah matahari | Mengikuti admin | Target sentuh 44px [Berlaku]: bungkus layar dengan `field-controls` |
 
 **Key Characteristics:**
 
@@ -379,7 +379,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 - **Data induk:** `ReactTable` dari `block/common/react-table`.
 - **Tabel lain:** wadah `overflow-x-auto rounded-xl border`; kepala `bg-muted/40 text-xs text-muted-foreground`; sel `px-4 py-3`; pemisah `divide-y`. [Usulan] Ekstrak menjadi komponen `ui/table`.
-- Kolom aksi harus terlihat tanpa menggulir pada 1280px, atau dibuat lengket di kanan [Usulan].
+- Kolom aksi harus terlihat tanpa menggulir pada 1280px, atau dibuat lengket di kanan seperti `AttendeeTable` [Berlaku].
 
 ### Dialogs
 
@@ -391,7 +391,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 ### Navigation
 
 - Sidebar dikelompokkan menurut tugas. Judul halaman, breadcrumb, dan menu memakai istilah yang sama.
-- Tab utama memakai `Tabs`. Jika tab melewati lebar layar, berikan petunjuk visual bahwa daftar dapat digulir [Usulan].
+- Tab utama memakai `Tabs`. Jika tab dapat melewati lebar layar, bungkus `TabsList` dengan `TabsScroller`; tepi yang masih menyembunyikan tab memudar [Berlaku].
 - Filter memakai tombol dengan `aria-pressed`; `role="tab"` hanya untuk tab yang mempunyai panel.
 
 ### Feedback

@@ -21,7 +21,7 @@ export default function SectionCard({ title, description, toolbar, children }: S
     <Card className="w-full">
       <CardHeader
         className={cn(
-          'flex flex-col items-stretch gap-3 lg:flex-row lg:items-center',
+          'flex flex-col items-stretch gap-3 py-4 lg:flex-row lg:items-center lg:py-2',
           description ? 'min-h-22' : 'min-h-15',
         )}
       >

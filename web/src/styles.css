@@ -209,3 +209,22 @@
   --sidebar-primary-foreground: 151 62% 15%;
   --sidebar-ring: 148 39% 54%;
 }
+
+/* Petugas lapangan mengetuk sambil berdiri, jadi kontrol di dalamnya minimal 44px di layar sentuh.
+   Isian memakai 16px agar Safari iOS tidak memperbesar halaman. */
+@utility field-controls {
+  @media (width < 48rem), (pointer: coarse) {
+    & :is(button, [data-slot='input'], [data-slot='select-trigger']) {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+
+    & [data-slot='input'] {
+      font-size: 1rem;
+    }
+
+    & [role='tablist'] {
+      min-height: 3.25rem;
+    }
+  }
+}

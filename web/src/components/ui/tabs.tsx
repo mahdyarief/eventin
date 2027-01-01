@@ -1,4 +1,5 @@
 import { Tabs as TabsPrimitive } from 'radix-ui'
+import { useEffect, useRef, useState } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -22,6 +23,47 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
       )}
       {...props}
     />
+  )
+}
+
+const EDGE_FADE = '2.5rem'
+
+/** Scrolls a wide TabsList sideways and fades each edge that still hides tabs. */
+function TabsScroller({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [hidden, setHidden] = useState({ left: false, right: false })
+
+  useEffect(() => {
+    const scroller = ref.current
+    if (!scroller) return
+    const update = () => {
+      const left = scroller.scrollLeft > 1
+      const right = scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1
+      setHidden((prev) => (prev.left === left && prev.right === right ? prev : { left, right }))
+    }
+    const observer = new ResizeObserver(update)
+    observer.observe(scroller)
+    for (const child of scroller.children) observer.observe(child)
+    scroller.addEventListener('scroll', update, { passive: true })
+    return () => {
+      observer.disconnect()
+      scroller.removeEventListener('scroll', update)
+    }
+  }, [])
+
+  const start = hidden.left ? EDGE_FADE : '0px'
+  const end = hidden.right ? EDGE_FADE : '0px'
+  return (
+    <div
+      ref={ref}
+      data-slot="tabs-scroller"
+      className="overflow-x-auto pb-1"
+      style={{
+        maskImage: `linear-gradient(to right, transparent, #000 ${start}, #000 calc(100% - ${end}), transparent)`,
+      }}
+    >
+      {children}
+    </div>
   )
 }
 
@@ -54,4 +96,4 @@ function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPr
   )
 }
 
-export { Tabs, TabsContent, TabsList, TabsTrigger }
+export { Tabs, TabsContent, TabsList, TabsScroller, TabsTrigger }
