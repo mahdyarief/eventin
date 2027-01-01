@@ -6,6 +6,14 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventSeries, SeriesAttendanceRow } from '@/lib/api/models/series'
 import { seriesQueries } from '@/lib/api/queries/series'
@@ -159,67 +167,65 @@ export function SeriesAttendancePanel({ series }: SeriesAttendancePanelProps) {
         ) : null}
 
         {!attendanceQuery.isLoading && rows.length > 0 ? (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full min-w-[640px] table-fixed text-sm">
-              <thead className="border-b border-border bg-muted/40 text-left text-xs tracking-wide text-muted-foreground uppercase">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">Peserta</th>
-                  <th className="w-[104px] px-3 py-2.5 text-right font-medium">Kehadiran</th>
-                  <th className="w-[112px] px-3 py-2.5 text-right font-medium">Persentase</th>
-                  <th className="w-[144px] px-3 py-2.5 font-medium">Status</th>
-                  <th className="w-[132px] px-4 py-2.5 text-right font-medium">Sertifikat</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((row) => (
-                  <tr key={attendanceRowKey(row)} className="hover:bg-muted/20">
-                    <td className="px-4 py-2.5">
-                      <div className="truncate font-medium" title={row.name || undefined}>
-                        {row.name || '-'}
-                      </div>
-                      <div className="truncate text-xs text-muted-foreground" title={row.email}>
-                        {row.email}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
-                      {row.attended_count} / {row.total_sessions}
-                    </td>
-                    <td className="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">
-                      {row.attendance_percent}%
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      {row.eligible ? (
-                        <Badge variant="success" appearance="light">
-                          Lulus
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="whitespace-nowrap">
-                          Belum memenuhi
-                        </Badge>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                      {row.certificate_id ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={downloadingId === row.certificate_id}
-                          onClick={() => void handleDownloadPdf(row)}
-                        >
-                          <Download className="mr-1 size-3.5" />
-                          {downloadingId === row.certificate_id ? 'Mengunduh…' : 'PDF'}
-                        </Button>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          {row.eligible ? 'Siap diterbitkan' : '-'}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="min-w-[640px] table-fixed">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Peserta</TableHead>
+                <TableHead className="w-[104px] text-right">Kehadiran</TableHead>
+                <TableHead className="w-[112px] text-right">Persentase</TableHead>
+                <TableHead className="w-[144px]">Status</TableHead>
+                <TableHead className="w-[132px] text-right">Sertifikat</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={attendanceRowKey(row)} className="hover:bg-muted/20">
+                  <TableCell>
+                    <div className="truncate font-medium" title={row.name || undefined}>
+                      {row.name || '-'}
+                    </div>
+                    <div className="truncate text-xs text-muted-foreground" title={row.email}>
+                      {row.email}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap tabular-nums">
+                    {row.attended_count} / {row.total_sessions}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap tabular-nums">
+                    {row.attendance_percent}%
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">
+                    {row.eligible ? (
+                      <Badge variant="success" appearance="light">
+                        Lulus
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="whitespace-nowrap">
+                        Belum memenuhi
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right whitespace-nowrap">
+                    {row.certificate_id ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={downloadingId === row.certificate_id}
+                        onClick={() => void handleDownloadPdf(row)}
+                      >
+                        <Download className="mr-1 size-3.5" />
+                        {downloadingId === row.certificate_id ? 'Mengunduh…' : 'PDF'}
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {row.eligible ? 'Siap diterbitkan' : '-'}
+                      </span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         ) : null}
       </CardContent>
     </Card>

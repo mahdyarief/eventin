@@ -5,6 +5,14 @@ import { useState } from 'react'
 import { FilterButtons } from '@/components/block/common/filter-buttons'
 import { MealRedemptionPanel } from '@/components/events/admin/MealRedemptionPanel'
 import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type {
   ConsumptionAreaStat,
@@ -29,7 +37,7 @@ function sessionLabel(session: ConsumptionSessionStat) {
 
 function SessionConsumptionTable({ sessions }: { sessions: ConsumptionSessionStat[] }) {
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-xs">
+    <section>
       <h2 className="text-sm font-semibold">Rekap per sesi</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Kebutuhan porsi konsumsi aktif dan batal untuk setiap sesi.
@@ -37,38 +45,36 @@ function SessionConsumptionTable({ sessions }: { sessions: ConsumptionSessionSta
       {sessions.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada data sesi atau pendaftar.</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">Sesi</th>
-                <th className="px-2 py-2 text-right font-medium">Peserta aktif</th>
-                <th className="px-2 py-2 text-right font-medium">Penerima</th>
-                <th className="px-2 py-2 text-right font-medium">Porsi aktif</th>
-                <th className="py-2 pl-2 text-right font-medium">Porsi batal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {sessions.map((session) => (
-                <tr key={session.session_id ?? 'unassigned'}>
-                  <td className="py-2.5 pr-3 font-medium">{sessionLabel(session)}</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {session.active_registrations.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {session.active_recipients.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-medium text-success tabular-nums">
-                    {session.total_portions.toLocaleString('id-ID')}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right text-muted-foreground tabular-nums">
-                    {session.cancelled_portions.toLocaleString('id-ID')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table containerClassName="mt-3" className="min-w-[30rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Sesi</TableHead>
+              <TableHead className="text-right">Peserta aktif</TableHead>
+              <TableHead className="text-right">Penerima</TableHead>
+              <TableHead className="text-right">Porsi aktif</TableHead>
+              <TableHead className="text-right">Porsi batal</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sessions.map((session) => (
+              <TableRow key={session.session_id ?? 'unassigned'}>
+                <TableCell className="min-w-48 font-medium">{sessionLabel(session)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {session.active_registrations.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {session.active_recipients.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right font-medium text-success tabular-nums">
+                  {session.total_portions.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground tabular-nums">
+                  {session.cancelled_portions.toLocaleString('id-ID')}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </section>
   )
@@ -76,7 +82,7 @@ function SessionConsumptionTable({ sessions }: { sessions: ConsumptionSessionSta
 
 function AreaConsumptionTable({ areas }: { areas: ConsumptionAreaStat[] }) {
   return (
-    <section className="rounded-xl border bg-card p-4 shadow-xs">
+    <section>
       <h2 className="text-sm font-semibold">Rekap per area</h2>
       <p className="mt-0.5 text-xs text-muted-foreground">
         Distribusi kebutuhan konsumsi untuk area ikhwan, akhwat, atau umum.
@@ -84,38 +90,36 @@ function AreaConsumptionTable({ areas }: { areas: ConsumptionAreaStat[] }) {
       {areas.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Belum ada data pendaftar.</p>
       ) : (
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b text-xs text-muted-foreground">
-                <th className="py-2 pr-3 font-medium">Area</th>
-                <th className="px-2 py-2 text-right font-medium">Peserta aktif</th>
-                <th className="px-2 py-2 text-right font-medium">Penerima</th>
-                <th className="px-2 py-2 text-right font-medium">Porsi aktif</th>
-                <th className="py-2 pl-2 text-right font-medium">Porsi batal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {areas.map((item) => (
-                <tr key={item.area || 'unassigned'}>
-                  <td className="py-2.5 pr-3 font-medium">{areaLabel(item.area)}</td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {item.active_registrations.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right tabular-nums">
-                    {item.active_recipients.toLocaleString('id-ID')}
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-medium text-success tabular-nums">
-                    {item.total_portions.toLocaleString('id-ID')}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right text-muted-foreground tabular-nums">
-                    {item.cancelled_portions.toLocaleString('id-ID')}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table containerClassName="mt-3" className="min-w-[30rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Area</TableHead>
+              <TableHead className="text-right">Peserta aktif</TableHead>
+              <TableHead className="text-right">Penerima</TableHead>
+              <TableHead className="text-right">Porsi aktif</TableHead>
+              <TableHead className="text-right">Porsi batal</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {areas.map((item) => (
+              <TableRow key={item.area || 'unassigned'}>
+                <TableCell className="font-medium">{areaLabel(item.area)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {item.active_registrations.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {item.active_recipients.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right font-medium text-success tabular-nums">
+                  {item.total_portions.toLocaleString('id-ID')}
+                </TableCell>
+                <TableCell className="text-right text-muted-foreground tabular-nums">
+                  {item.cancelled_portions.toLocaleString('id-ID')}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </section>
   )

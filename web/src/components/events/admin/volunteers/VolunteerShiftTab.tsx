@@ -20,6 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
@@ -360,72 +368,72 @@ export function VolunteerShiftTab({ event }: { event: ManagedEvent }) {
       )}
 
       {shifts.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5">Waktu</th>
-                <th className="px-3 py-2.5">Relawan</th>
-                <th className="px-3 py-2.5">Tugas & Pos</th>
-                <th className="px-3 py-2.5 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {shifts.map((shift) => {
-                const { datePart, timeRange } = formatShiftRange(
-                  shift.starts_at,
-                  shift.ends_at,
-                  event.timezone,
-                )
-                return (
-                  <tr key={shift.id}>
-                    <td className="px-3 py-2.5 text-xs tabular-nums">
-                      <div className="font-medium">{datePart}</div>
-                      <div className="text-muted-foreground">{timeRange}</div>
-                    </td>
-                    <td className="px-3 py-2.5 text-xs">
-                      <div className="font-medium wrap-anywhere">{shift.volunteer_name}</div>
-                      <div className="text-muted-foreground">{shift.volunteer_role}</div>
-                    </td>
-                    <td className="px-3 py-2.5 text-xs">
-                      <div className="font-medium wrap-anywhere">{shift.task}</div>
-                      <div className="text-muted-foreground wrap-anywhere">
-                        {[shift.location, shift.session_title].filter(Boolean).join(' · ')}
+        <Table className="min-w-[34rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Waktu</TableHead>
+              <TableHead>Relawan</TableHead>
+              <TableHead>Tugas & Pos</TableHead>
+              <TableHead sticky className="text-right">
+                Aksi
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {shifts.map((shift) => {
+              const { datePart, timeRange } = formatShiftRange(
+                shift.starts_at,
+                shift.ends_at,
+                event.timezone,
+              )
+              return (
+                <TableRow key={shift.id}>
+                  <TableCell className="text-xs tabular-nums">
+                    <div className="font-medium">{datePart}</div>
+                    <div className="text-muted-foreground">{timeRange}</div>
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <div className="font-medium wrap-anywhere">{shift.volunteer_name}</div>
+                    <div className="text-muted-foreground">{shift.volunteer_role}</div>
+                  </TableCell>
+                  <TableCell className="text-xs">
+                    <div className="font-medium wrap-anywhere">{shift.task}</div>
+                    <div className="text-muted-foreground wrap-anywhere">
+                      {[shift.location, shift.session_title].filter(Boolean).join(' · ')}
+                    </div>
+                    {shift.notes && (
+                      <div className="mt-0.5 text-muted-foreground wrap-anywhere">
+                        {shift.notes}
                       </div>
-                      {shift.notes && (
-                        <div className="mt-0.5 text-muted-foreground wrap-anywhere">
-                          {shift.notes}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Ubah jadwal ${shift.task}`}
-                          onClick={() => startEdit(shift)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          aria-label={`Hapus jadwal ${shift.task}`}
-                          disabled={remove.isPending}
-                          onClick={() => handleDelete(shift)}
-                        >
-                          <Trash2 />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                    )}
+                  </TableCell>
+                  <TableCell sticky className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Ubah jadwal ${shift.task}`}
+                        onClick={() => startEdit(shift)}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        aria-label={`Hapus jadwal ${shift.task}`}
+                        disabled={remove.isPending}
+                        onClick={() => handleDelete(shift)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       )}
     </div>
   )

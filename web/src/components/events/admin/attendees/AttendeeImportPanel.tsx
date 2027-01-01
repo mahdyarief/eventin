@@ -4,6 +4,14 @@ import { type ChangeEvent, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { AttendeeImportRowStatus, AttendeeImportSummary } from '@/lib/api/models/attendee'
 import { attendeeQueries } from '@/lib/api/queries/attendees'
@@ -127,39 +135,37 @@ export function AttendeeImportPanel({
             {committed && skippedCount > 0 && ` ${skippedCount} baris dilewati.`}
           </p>
 
-          <div className="max-h-64 overflow-auto rounded-lg border bg-background">
-            <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 border-b bg-muted/80 text-muted-foreground backdrop-blur">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Baris</th>
-                  <th className="px-3 py-2 font-medium">Nama</th>
-                  <th className="px-3 py-2 font-medium">Email</th>
-                  <th className="px-3 py-2 font-medium">Status</th>
-                  <th className="px-3 py-2 font-medium">Keterangan</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {summary.rows.map((row) => {
-                  const badge = statusBadge[row.status]
-                  return (
-                    <tr key={`${row.row}-${row.email}`}>
-                      <td className="px-3 py-2 tabular-nums text-muted-foreground">{row.row}</td>
-                      <td className="px-3 py-2">{row.name || '—'}</td>
-                      <td className="px-3 py-2">{row.email || '—'}</td>
-                      <td className="px-3 py-2">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${badge.className}`}
-                        >
-                          {badge.label}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">{row.reason || '—'}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Table containerClassName="max-h-64 overflow-auto bg-background" className="text-xs">
+            <TableHeader className="sticky top-0">
+              <TableRow>
+                <TableHead>Baris</TableHead>
+                <TableHead>Nama</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Keterangan</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {summary.rows.map((row) => {
+                const badge = statusBadge[row.status]
+                return (
+                  <TableRow key={`${row.row}-${row.email}`}>
+                    <TableCell className="tabular-nums text-muted-foreground">{row.row}</TableCell>
+                    <TableCell>{row.name || '—'}</TableCell>
+                    <TableCell>{row.email || '—'}</TableCell>
+                    <TableCell>
+                      <span
+                        className={`inline-flex rounded-full px-2 py-0.5 font-medium whitespace-nowrap ${badge.className}`}
+                      >
+                        {badge.label}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{row.reason || '—'}</TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
 
           <div className="flex flex-wrap items-center justify-end gap-2">
             <Button variant="outline" size="sm" onClick={onClose}>

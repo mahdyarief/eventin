@@ -4,6 +4,14 @@ import { lazy, Suspense, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent, MealRedemptionRequest } from '@/lib/api/models/admin-event'
@@ -160,7 +168,7 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
         </Button>
       </form>
 
-      <section className="rounded-xl border bg-card p-4 shadow-xs">
+      <section>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold">Riwayat penukaran terbaru</h2>
@@ -198,47 +206,45 @@ export function MealRedemptionPanel({ event }: { event: ManagedEvent }) {
         )}
 
         {items.length > 0 && (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[30rem] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b text-xs text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">Peserta</th>
-                  <th className="px-2 py-2 text-right font-medium">Porsi</th>
-                  <th className="px-2 py-2 font-medium">Metode</th>
-                  <th className="px-2 py-2 font-medium">Petugas</th>
-                  <th className="py-2 pl-2 text-right font-medium">Waktu</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td className="py-2.5 pr-3 font-medium">
-                      {item.attendee_name}
-                      {item.session_title && (
-                        <span className="block text-xs font-normal text-muted-foreground">
-                          {item.session_title}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-2 py-2.5 text-right tabular-nums">{item.portions}</td>
-                    <td className="px-2 py-2.5 text-xs">
-                      {METHOD_LABELS[item.method] ?? item.method}
-                    </td>
-                    <td className="px-2 py-2.5 text-xs text-muted-foreground">
-                      {item.redeemed_by_email || '—'}
-                    </td>
-                    <td className="py-2.5 pl-2 text-right text-xs text-muted-foreground tabular-nums">
-                      {new Date(item.redeemed_at).toLocaleString('id-ID', {
-                        timeZone: event.timezone,
-                        dateStyle: 'short',
-                        timeStyle: 'medium',
-                      })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table containerClassName="mt-3" className="min-w-[30rem]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Peserta</TableHead>
+                <TableHead className="text-right">Porsi</TableHead>
+                <TableHead>Metode</TableHead>
+                <TableHead>Petugas</TableHead>
+                <TableHead className="text-right">Waktu</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {items.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="font-medium">
+                    {item.attendee_name}
+                    {item.session_title && (
+                      <span className="block text-xs font-normal text-muted-foreground">
+                        {item.session_title}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{item.portions}</TableCell>
+                  <TableCell className="text-xs">
+                    {METHOD_LABELS[item.method] ?? item.method}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {item.redeemed_by_email || '—'}
+                  </TableCell>
+                  <TableCell className="text-right text-xs text-muted-foreground tabular-nums">
+                    {new Date(item.redeemed_at).toLocaleString('id-ID', {
+                      timeZone: event.timezone,
+                      dateStyle: 'short',
+                      timeStyle: 'medium',
+                    })}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         )}
       </section>
     </div>

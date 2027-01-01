@@ -3,6 +3,14 @@ import { Forward, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import type { WaitlistStatus } from '@/lib/api/models/waitlist'
@@ -94,49 +102,47 @@ export function WaitlistManager({ event }: { event: ManagedEvent }) {
       )}
 
       {entries.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5">Antrean</th>
-                <th className="px-3 py-2.5">Nama & Kontak</th>
-                <th className="px-3 py-2.5">Sesi / Area</th>
-                <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5">Batas klaim</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {entries.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="px-3 py-2.5 font-medium tabular-nums">
-                    {entry.status === 'waiting' && entry.position ? `#${entry.position}` : '—'}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <div className="font-medium wrap-anywhere">{entry.name}</div>
-                    <div className="text-xs text-muted-foreground wrap-anywhere">{entry.email}</div>
-                    {entry.phone && (
-                      <div className="text-xs text-muted-foreground">{entry.phone}</div>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                    <div>{entry.session_title || 'Semua sesi'}</div>
-                    {entry.area && <div className="capitalize">{entry.area}</div>}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASSES[entry.status]}`}
-                    >
-                      {STATUS_LABELS[entry.status]}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2.5 text-xs text-muted-foreground tabular-nums">
-                    {formatDateTime(entry.offer_expires_at, event.timezone)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table className="min-w-[34rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Antrean</TableHead>
+              <TableHead>Nama & Kontak</TableHead>
+              <TableHead>Sesi / Area</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Batas klaim</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {entries.map((entry) => (
+              <TableRow key={entry.id}>
+                <TableCell className="font-medium tabular-nums">
+                  {entry.status === 'waiting' && entry.position ? `#${entry.position}` : '—'}
+                </TableCell>
+                <TableCell>
+                  <div className="font-medium wrap-anywhere">{entry.name}</div>
+                  <div className="text-xs text-muted-foreground wrap-anywhere">{entry.email}</div>
+                  {entry.phone && (
+                    <div className="text-xs text-muted-foreground">{entry.phone}</div>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">
+                  <div>{entry.session_title || 'Semua sesi'}</div>
+                  {entry.area && <div className="capitalize">{entry.area}</div>}
+                </TableCell>
+                <TableCell>
+                  <span
+                    className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_CLASSES[entry.status]}`}
+                  >
+                    {STATUS_LABELS[entry.status]}
+                  </span>
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground tabular-nums">
+                  {formatDateTime(entry.offer_expires_at, event.timezone)}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       )}
     </div>
   )

@@ -20,6 +20,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { Textarea } from '@/components/ui/textarea'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
@@ -290,72 +298,72 @@ export function VolunteerListTab({ event }: { event: ManagedEvent }) {
       )}
 
       {volunteers.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2.5">Nama & Kontak</th>
-                <th className="px-3 py-2.5">Peran</th>
-                <th className="px-3 py-2.5">Giliran</th>
-                <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {volunteers.map((item) => {
-                const meta = statusMeta[item.status]
-                return (
-                  <tr key={item.id}>
-                    <td className="px-3 py-2.5">
-                      <div className="font-medium wrap-anywhere">{item.name}</div>
-                      {(item.phone || item.email) && (
-                        <div className="text-xs text-muted-foreground wrap-anywhere">
-                          {[item.phone, item.email].filter(Boolean).join(' · ')}
-                        </div>
-                      )}
-                      {item.notes && (
-                        <div className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
-                          {item.notes}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-xs">{item.role}</td>
-                    <td className="px-3 py-2.5 text-xs tabular-nums">{item.shift_count}</td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${meta.cls}`}
-                      >
-                        {meta.label}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Ubah ${item.name}`}
-                          onClick={() => startEdit(item)}
-                        >
-                          <Pencil />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive"
-                          aria-label={`Hapus ${item.name}`}
-                          disabled={remove.isPending}
-                          onClick={() => handleDelete(item)}
-                        >
-                          <Trash2 />
-                        </Button>
+        <Table className="min-w-[34rem]">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Nama & Kontak</TableHead>
+              <TableHead>Peran</TableHead>
+              <TableHead>Giliran</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead sticky className="text-right">
+                Aksi
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {volunteers.map((item) => {
+              const meta = statusMeta[item.status]
+              return (
+                <TableRow key={item.id}>
+                  <TableCell>
+                    <div className="font-medium wrap-anywhere">{item.name}</div>
+                    {(item.phone || item.email) && (
+                      <div className="text-xs text-muted-foreground wrap-anywhere">
+                        {[item.phone, item.email].filter(Boolean).join(' · ')}
                       </div>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                    )}
+                    {item.notes && (
+                      <div className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+                        {item.notes}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-xs">{item.role}</TableCell>
+                  <TableCell className="text-xs tabular-nums">{item.shift_count}</TableCell>
+                  <TableCell>
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${meta.cls}`}
+                    >
+                      {meta.label}
+                    </span>
+                  </TableCell>
+                  <TableCell sticky className="text-right">
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Ubah ${item.name}`}
+                        onClick={() => startEdit(item)}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        aria-label={`Hapus ${item.name}`}
+                        disabled={remove.isPending}
+                        onClick={() => handleDelete(item)}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
       )}
     </div>
   )

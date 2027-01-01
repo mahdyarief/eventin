@@ -378,8 +378,8 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 ### Tables
 
 - **Data induk:** `ReactTable` dari `block/common/react-table`.
-- **Tabel lain:** wadah `overflow-x-auto rounded-xl border`; kepala `bg-muted/40 text-xs text-muted-foreground`; sel `px-4 py-3`; pemisah `divide-y`. [Usulan] Ekstrak menjadi komponen `ui/table`.
-- Kolom aksi harus terlihat tanpa menggulir pada 1280px, atau dibuat lengket di kanan seperti `AttendeeTable` [Berlaku].
+- **Tabel lain:** [Berlaku] `ui/table` (`Table`, `TableHeader`, `TableRow`, `TableHead`, `TableBody`, `TableCell`). Padding, kepala, dan pemisah sudah diatur di sana. Isi `min-w-*` bila kolomnya banyak agar tabel bergulir, bukan menyempit.
+- Kolom aksi harus terlihat tanpa menggulir pada 1280px, atau dibuat lengket dengan prop `sticky` pada `TableHead` dan `TableCell` [Berlaku].
 
 ### Dialogs
 

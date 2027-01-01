@@ -25,6 +25,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { EventSeries, SeriesMatrixCellStatus } from '@/lib/api/models/series'
 import { seriesQueries } from '@/lib/api/queries/series'
@@ -184,85 +192,83 @@ export function SeriesMatrixPanel({ series }: SeriesMatrixPanelProps) {
 
         {!matrixQuery.isLoading && !matrixQuery.isError && rows.length > 0 ? (
           <>
-            <div className="hidden overflow-x-auto rounded-lg border border-border md:block">
-              <table className="w-full border-collapse text-sm">
-                <thead className="bg-muted/50 text-xs text-muted-foreground">
-                  <tr className="border-b border-border">
-                    <th className="sticky left-0 z-20 min-w-[220px] bg-muted/95 px-3 py-2.5 text-left font-medium backdrop-blur-sm">
-                      Peserta
-                    </th>
-                    <th className="min-w-[92px] px-2.5 py-2.5 text-right font-medium">Hadir</th>
-                    {columns.map((col, idx) => (
-                      <th
-                        key={col.event_id}
-                        className="min-w-[92px] px-2 py-2.5 text-center font-medium"
-                        title={col.title}
-                      >
-                        P{idx + 1}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {rows.map((row) => (
-                    <tr key={row.person_ref} className="hover:bg-muted/20">
-                      <td className="sticky left-0 z-10 bg-background px-3 py-2.5 align-middle">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate font-medium">{row.name || '-'}</span>
-                          {row.identity_conflict ? (
-                            <span title="Konflik identitas duplikat" className="shrink-0">
-                              <TriangleAlert
-                                role="img"
-                                aria-label="Konflik identitas duplikat"
-                                className="size-4 text-warning"
-                              />
-                            </span>
-                          ) : null}
-                        </div>
-                        <p className="truncate text-xs text-muted-foreground">{row.email}</p>
-                      </td>
-                      <td className="px-2.5 py-2.5 text-right whitespace-nowrap tabular-nums">
-                        <span className="font-medium">
-                          {row.progress.attended_count}/{row.progress.total_sessions}
-                        </span>
-                        <p className="text-[11px] text-muted-foreground">
-                          {row.progress.attendance_percent === null
-                            ? '-'
-                            : `${row.progress.attendance_percent}%`}
-                        </p>
-                      </td>
-                      {columns.map((col, idx) => {
-                        const cell = row.cells[col.event_id]
-                        if (!cell) {
-                          return (
-                            <td key={col.event_id} className="px-2 py-2.5 text-center text-xs">
-                              -
-                            </td>
-                          )
-                        }
-                        const meta = MATRIX_STATUS_META[cell.status]
-                        return (
-                          <td key={col.event_id} className="px-1.5 py-2 text-center">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className={`h-7 gap-1 px-2 text-[11px] font-medium ${meta.cellClass}`}
-                              onClick={() =>
-                                setSelectedCell({ row, column: col, label: `P${idx + 1}`, cell })
-                              }
-                            >
-                              <StatusIcon status={cell.status} />
-                              {meta.shortLabel}
-                            </Button>
-                          </td>
-                        )
-                      })}
-                    </tr>
+            <Table containerClassName="hidden md:block">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="sticky left-0 z-20 min-w-[220px] bg-muted/95 px-3 backdrop-blur-sm">
+                    Peserta
+                  </TableHead>
+                  <TableHead className="min-w-[92px] px-2.5 text-right">Hadir</TableHead>
+                  {columns.map((col, idx) => (
+                    <TableHead
+                      key={col.event_id}
+                      className="min-w-[92px] px-2 text-center"
+                      title={col.title}
+                    >
+                      P{idx + 1}
+                    </TableHead>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={row.person_ref} className="hover:bg-muted/20">
+                    <TableCell className="sticky left-0 z-10 bg-background px-3 align-middle">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate font-medium">{row.name || '-'}</span>
+                        {row.identity_conflict ? (
+                          <span title="Konflik identitas duplikat" className="shrink-0">
+                            <TriangleAlert
+                              role="img"
+                              aria-label="Konflik identitas duplikat"
+                              className="size-4 text-warning"
+                            />
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">{row.email}</p>
+                    </TableCell>
+                    <TableCell className="px-2.5 text-right whitespace-nowrap tabular-nums">
+                      <span className="font-medium">
+                        {row.progress.attended_count}/{row.progress.total_sessions}
+                      </span>
+                      <p className="text-[11px] text-muted-foreground">
+                        {row.progress.attendance_percent === null
+                          ? '-'
+                          : `${row.progress.attendance_percent}%`}
+                      </p>
+                    </TableCell>
+                    {columns.map((col, idx) => {
+                      const cell = row.cells[col.event_id]
+                      if (!cell) {
+                        return (
+                          <TableCell key={col.event_id} className="px-2 text-center text-xs">
+                            -
+                          </TableCell>
+                        )
+                      }
+                      const meta = MATRIX_STATUS_META[cell.status]
+                      return (
+                        <TableCell key={col.event_id} className="px-1.5 text-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className={`h-7 gap-1 px-2 text-[11px] font-medium ${meta.cellClass}`}
+                            onClick={() =>
+                              setSelectedCell({ row, column: col, label: `P${idx + 1}`, cell })
+                            }
+                          >
+                            <StatusIcon status={cell.status} />
+                            {meta.shortLabel}
+                          </Button>
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
 
             <div className="space-y-2 md:hidden">
               {rows.map((row) => (

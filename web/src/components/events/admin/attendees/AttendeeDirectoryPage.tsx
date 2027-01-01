@@ -12,6 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useDebounce } from '@/hooks/use-debounce'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
@@ -149,53 +157,55 @@ export function AttendeeDirectoryPage() {
           )}
 
           {!error && items.length > 0 && (
-            <div className="overflow-x-auto rounded-xl border bg-card">
-              <table className="w-full min-w-[46rem] border-collapse text-left text-sm">
-                <thead className="border-b bg-muted/40 text-xs font-medium text-muted-foreground uppercase">
-                  <tr>
-                    <th className="px-4 py-3">Jamaah</th>
-                    <th className="px-4 py-3">WhatsApp</th>
-                    <th className="px-4 py-3 text-right">Acara</th>
-                    <th className="px-4 py-3 text-right">Hadir</th>
-                    <th className="px-4 py-3 text-right">Dicabut</th>
-                    <th className="px-4 py-3">Terakhir daftar</th>
-                    <th className="px-4 py-3 text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {items.map((person) => (
-                    <tr key={person.email} className="hover:bg-muted/20">
-                      <td className="px-4 py-3">
-                        <div className="font-medium wrap-anywhere">{person.name}</div>
-                        <div className="text-xs text-muted-foreground wrap-anywhere">
-                          {person.email}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 tabular-nums">{person.phone || '—'}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {person.total_registrations}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">
-                        {person.checked_in_count}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums">{person.revoked_count}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground tabular-nums">
-                        {formatDate(person.last_registered_at)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedEmail(person.email)}
-                        >
-                          Riwayat
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table className="min-w-[46rem]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Jamaah</TableHead>
+                  <TableHead>WhatsApp</TableHead>
+                  <TableHead className="text-right">Acara</TableHead>
+                  <TableHead className="text-right">Hadir</TableHead>
+                  <TableHead className="text-right">Dicabut</TableHead>
+                  <TableHead>Terakhir daftar</TableHead>
+                  <TableHead sticky className="text-right">
+                    Aksi
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {items.map((person) => (
+                  <TableRow key={person.email} className="hover:bg-muted/20">
+                    <TableCell>
+                      <div className="font-medium wrap-anywhere">{person.name}</div>
+                      <div className="text-xs text-muted-foreground wrap-anywhere">
+                        {person.email}
+                      </div>
+                    </TableCell>
+                    <TableCell className="tabular-nums">{person.phone || '—'}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {person.total_registrations}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {person.checked_in_count}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {person.revoked_count}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground tabular-nums">
+                      {formatDate(person.last_registered_at)}
+                    </TableCell>
+                    <TableCell sticky className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSelectedEmail(person.email)}
+                      >
+                        Riwayat
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
 
           {!error && total > 0 && (
