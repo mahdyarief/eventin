@@ -251,7 +251,7 @@ Badge status memakai `appearance="light"`. `success` sama dengan `primary` supay
 
 **The Full Ink Rule.** [Berlaku] Jangan menurunkan opasitas `muted-foreground` untuk teks. Nilai penuhnya sudah mendekati ambang, jadi pudar sedikit saja membuatnya gagal.
 
-**The Event Color Rule.** Warna tema acara berasal dari penyelenggara lewat `resolveThemeColor()` dan hanya mewarnai tombol serta tautan acara. [Usulan] Warna kustom ditolak bila kontrasnya terhadap putih di bawah 4,5:1.
+**The Event Color Rule.** Warna tema acara berasal dari penyelenggara lewat `resolveThemeColor()` dan hanya mewarnai tombol serta tautan acara. [Berlaku] Server dan formulir menolak warna yang kontrasnya terhadap putih di bawah 4,5:1. Acara lama dengan warna seperti itu tampil dengan warna bawaan sampai penyelenggara menggantinya.
 
 ## Typography
 

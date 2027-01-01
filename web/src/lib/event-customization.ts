@@ -1,3 +1,5 @@
+import { contrastRatio, hexToLinear, relativeLuminance } from './color-contrast.ts'
+
 export const DEFAULT_EVENT_THEME_COLOR = '#086451'
 export const DEFAULT_EVENT_CTA_TEXT = 'Daftar dan dapatkan tiket'
 
@@ -24,9 +26,24 @@ export function isValidHexColor(value: string): boolean {
   return HEX_COLOR_RE.test(value.trim())
 }
 
+// Mirrors minThemeContrast in server/internal/lib/eventcustom; the server has the final say.
+const MIN_THEME_CONTRAST = 4.5
+const WHITE_LUMINANCE = 1
+
+/** Why the color cannot be used, or '' when it is empty or white button text stays readable on it. */
+export function themeColorError(value: string): string {
+  const color = value.trim()
+  if (!color) return ''
+  if (!isValidHexColor(color)) return 'Warna tema harus berupa kode hex 6 digit, misalnya #086451.'
+  const ratio = contrastRatio(relativeLuminance(hexToLinear(color)), WHITE_LUMINANCE)
+  if (ratio >= MIN_THEME_CONTRAST) return ''
+  return 'Warna tema terlalu terang, sehingga teks putih pada tombol sulit dibaca. Pilih warna yang lebih gelap.'
+}
+
+/** Events saved before the contrast rule may hold an unreadable color; they fall back to the default. */
 export function resolveThemeColor(value?: string): string {
   const trimmed = value?.trim() ?? ''
-  return isValidHexColor(trimmed) ? trimmed.toLowerCase() : DEFAULT_EVENT_THEME_COLOR
+  return trimmed && !themeColorError(trimmed) ? trimmed.toLowerCase() : DEFAULT_EVENT_THEME_COLOR
 }
 
 export function resolveCtaText(value?: string): string {

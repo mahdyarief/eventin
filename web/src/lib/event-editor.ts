@@ -1,5 +1,5 @@
 import type { EventDraft, EventLink, EventStatus, ManagedEvent } from '@/lib/api/models/admin-event'
-import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, isValidHexColor } from '@/lib/event-customization'
+import { EVENT_CUSTOM_LIMITS, isSafeHttpsUrl, themeColorError } from '@/lib/event-customization'
 import { mergeKnown } from '@/lib/event-draft-storage'
 
 export interface TimezoneOption {
@@ -178,10 +178,9 @@ function isIntInRange(value: number, min: number, max: number) {
 
 /** First client-side rule the extras break, or '' when they pass. The server still validates. */
 function extrasError(extras: EventExtras): string {
-  const color = extras.themeColor.trim()
+  const colorError = themeColorError(extras.themeColor)
   if (extras.descriptionHtml.length > 20000) return 'Deskripsi acara maksimal 20.000 karakter.'
-  if (color && !isValidHexColor(color))
-    return 'Warna tema harus berupa kode hex 6 digit, misalnya #086451.'
+  if (colorError) return colorError
   if (extras.extraLinks.length > EVENT_CUSTOM_LIMITS.extraLinks)
     return `Tautan informasi tambahan maksimal ${EVENT_CUSTOM_LIMITS.extraLinks} item.`
   if (extras.extraLinks.some((link) => !link.label.trim() || !isSafeHttpsUrl(link.url)))
