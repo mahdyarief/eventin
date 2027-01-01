@@ -49,6 +49,10 @@ func TestValidateTemplate(t *testing.T) {
 		t.Fatal("expected unknown placeholder to fail")
 	}
 
+	if _, err := ValidateTemplate("Halo {nama}"); err == nil {
+		t.Fatal("expected single-brace placeholder to fail")
+	}
+
 	tooLong := strings.Repeat("a", MaxTemplateRunes+1)
 	if _, err := ValidateTemplate(tooLong); err == nil {
 		t.Fatal("expected oversized template to fail")

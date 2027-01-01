@@ -7,6 +7,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"eventin/internal/lib/placeholder"
 )
 
 const MaxTemplateRunes = 2000
@@ -64,7 +66,6 @@ type TemplateData struct {
 
 var (
 	placeholderPattern = regexp.MustCompile(`\{\{\s*([a-zA-Z0-9_]+)\s*\}\}`)
-	anyBracePattern    = regexp.MustCompile(`\{\{([^}]*)\}\}`)
 	multiBlankLines    = regexp.MustCompile(`\n{3,}`)
 )
 
@@ -89,12 +90,8 @@ func ValidateTemplate(raw string) (string, error) {
 	if utf8.RuneCountInString(body) > MaxTemplateRunes {
 		return "", fmt.Errorf("templat pesan WhatsApp maksimal %d karakter", MaxTemplateRunes)
 	}
-	allowed := allowedKeyMap()
-	for _, match := range anyBracePattern.FindAllStringSubmatch(body, -1) {
-		token := strings.TrimSpace(match[1])
-		if !allowed[token] {
-			return "", fmt.Errorf("placeholder {{%s}} tidak dikenali", token)
-		}
+	if err := placeholder.Validate(body, allowedKeyMap()); err != nil {
+		return "", err
 	}
 	return body, nil
 }

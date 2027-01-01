@@ -125,13 +125,13 @@ VALUES
     (
     '01970000-0000-7000-8000-000000000951',
     NULL,
-    'Assalamu''alaikum {nama}. Tiket Anda untuk {acara} ({tanggal}) siap digunakan. Kode manual: {kode}. Tautan tiket: {link_tiket}',
+    'Assalamu''alaikum {{name}}. Tiket Anda untuk {{event}} ({{time}}) siap digunakan. HTM: {{price}}. Kode manual: {{code}}. Tautan tiket: {{ticket_url}}',
     '01970000-0000-7000-8000-000000000051'
     ),
     (
     '01970000-0000-7000-8000-000000000952',
     '01970000-0000-7000-8000-000000000301',
-    'Ahlan wa sahlan {nama}! Jangan lupa hadir 20 menit lebih awal di {lokasi} melalui {gerbang}. Tiket QR & info konsumsi: {link_tiket}',
+    'Ahlan wa sahlan {{name}}! Jangan lupa hadir 20 menit lebih awal di {{location}} melalui {{gate}}. HTM: {{price}}. Tiket QR & info konsumsi: {{ticket_url}}',
     '01970000-0000-7000-8000-000000000052'
     )
 ON CONFLICT DO NOTHING;
@@ -141,15 +141,15 @@ VALUES
     (
     '01970000-0000-7000-8000-000000000961',
     NULL,
-    'Tiket Acara: {acara}',
-    '<p>Assalamu''alaikum {nama},</p><p>Terima kasih telah mendaftar pada <strong>{acara}</strong>. Simpan kode manual <code>{kode}</code> atau buka tiket QR Anda di {link_tiket}.</p>',
+    'Tiket Acara: {{event}}',
+    '<p>Assalamu''alaikum {{name}},</p><p>Terima kasih telah mendaftar pada <strong>{{event}}</strong>. HTM: {{price}}. Simpan kode manual <code>{{code}}</code> atau buka tiket QR Anda di {{ticket_url}}.</p>',
     '01970000-0000-7000-8000-000000000051'
     ),
     (
     '01970000-0000-7000-8000-000000000962',
     '01970000-0000-7000-8000-000000000301',
-    'Tiket Keluarga & Informasi Gerbang: {acara}',
-    '<p>Assalamu''alaikum {nama},</p><p>Pendaftaran Anda di <strong>{acara}</strong> telah terkonfirmasi. Masuk melalui <strong>{gerbang}</strong> dan tunjukkan QR saat check-in serta pengambilan konsumsi.</p>',
+    'Tiket Keluarga & Informasi Gerbang: {{event}}',
+    '<p>Assalamu''alaikum {{name}},</p><p>Pendaftaran Anda di <strong>{{event}}</strong> telah terkonfirmasi. HTM: {{price}}. Masuk melalui <strong>{{gate}}</strong> dan tunjukkan QR saat check-in serta pengambilan konsumsi.</p>',
     '01970000-0000-7000-8000-000000000052'
     )
 ON CONFLICT DO NOTHING;

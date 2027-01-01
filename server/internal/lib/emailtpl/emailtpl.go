@@ -10,6 +10,8 @@ import (
 	"unicode/utf8"
 
 	xhtml "golang.org/x/net/html"
+
+	"eventin/internal/lib/placeholder"
 )
 
 const (
@@ -98,7 +100,6 @@ var (
 		"form": true, "input": true, "button": true, "meta": true, "link": true,
 	}
 	placeholderPattern = regexp.MustCompile(`\{\{\s*([a-zA-Z0-9_]+)\s*\}\}`)
-	anyBracePattern    = regexp.MustCompile(`\{\{([^}]*)\}\}`)
 	stripTagsPattern   = regexp.MustCompile(`<[^>]*>`)
 	multiBlankLines    = regexp.MustCompile(`\n{3,}`)
 )
@@ -259,16 +260,6 @@ func closeEmailTag(buf *bytes.Buffer, open *[]string, tag string) {
 	}
 }
 
-func validatePlaceholders(input string, allowed map[string]bool) error {
-	for _, match := range anyBracePattern.FindAllStringSubmatch(input, -1) {
-		token := strings.TrimSpace(match[1])
-		if !allowed[token] {
-			return fmt.Errorf("placeholder {{%s}} tidak dikenali", token)
-		}
-	}
-	return nil
-}
-
 // ValidateTemplate validates subject and HTML body, strips unsafe markup,
 // rejects unknown placeholders, and prevents header injection in subjects.
 func ValidateTemplate(subject, bodyHTML string) (string, string, error) {
@@ -289,10 +280,10 @@ func ValidateTemplate(subject, bodyHTML string) (string, string, error) {
 		return "", "", fmt.Errorf("isi email maksimal %d karakter", MaxBodyRunes)
 	}
 	allowed := allowedKeys()
-	if err := validatePlaceholders(cleanSubject, allowed); err != nil {
+	if err := placeholder.Validate(cleanSubject, allowed); err != nil {
 		return "", "", err
 	}
-	if err := validatePlaceholders(bodyHTML, allowed); err != nil {
+	if err := placeholder.Validate(bodyHTML, allowed); err != nil {
 		return "", "", err
 	}
 	cleanBody := SanitizeHTML(bodyHTML)
