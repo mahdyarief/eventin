@@ -42,9 +42,9 @@ export function BulkRegisterMeetingFields({
   if (!hasControls) return null
 
   return (
-    <div className="mt-3 space-y-3 border-t border-[#e5ede9] pt-3">
+    <div className="mt-3 space-y-3 border-t border-border pt-3">
       {needsFamilyWarning && (
-        <p role="alert" className="rounded-lg bg-amber-50 p-2.5 text-xs text-amber-900">
+        <p role="alert" className="rounded-lg bg-warning-soft p-2.5 text-xs text-warning">
           Pertemuan ini tidak mendukung pendaftaran keluarga. Hapus centang pertemuan ini atau
           gunakan mode individu.
         </p>
@@ -89,7 +89,7 @@ export function BulkRegisterMeetingFields({
             </SelectContent>
           </Select>
           {familyMode && (
-            <p className="text-xs text-[#526c66]">
+            <p className="text-xs text-muted-foreground">
               Area anggota tambahan mengikuti pilihan pada daftar anggota keluarga.
             </p>
           )}

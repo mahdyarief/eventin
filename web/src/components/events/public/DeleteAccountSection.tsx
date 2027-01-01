@@ -44,9 +44,9 @@ export function DeleteAccountSection({ email }: { email: string }) {
   }
 
   return (
-    <section className="mt-12 rounded-2xl border border-[#ecd5cb] bg-[#fdf7f4] p-5 sm:p-7">
+    <section className="mt-12 rounded-2xl border border-destructive/30 bg-destructive-soft p-5 sm:p-7">
       <h2 className="text-xl font-extrabold tracking-tight">Hapus akun &amp; anonimisasi data</h2>
-      <p className="mt-2 max-w-2xl text-sm text-[#526c66]">
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
         Nama, email, nomor WhatsApp dan jawaban formulir pada pendaftaran Anda diganti menjadi
         anonim, lalu akun ditutup. Catatan kehadiran tetap dihitung tanpa identitas Anda. Tindakan
         ini tidak dapat dibatalkan.{' '}

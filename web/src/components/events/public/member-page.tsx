@@ -17,7 +17,7 @@ import { TicketView } from './ticket-view'
 import { usePublicUser } from './use-public-user'
 
 const outlineButtonClass =
-  'h-auto rounded-xl border-[#ccd9d3] bg-white px-4 py-2.5 text-sm font-bold text-[#163a35] hover:bg-[#edf5f1]'
+  'h-auto rounded-xl border-border bg-card px-4 py-2.5 text-sm font-bold text-foreground hover:bg-accent'
 
 export function MemberPage() {
   const user = usePublicUser()
@@ -92,11 +92,11 @@ export function MemberPage() {
       }
     >
       <title>{'Tiket saya · ' + organizer.app_name}</title>
-      <section className="flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-[#103f38] p-6 text-white md:p-9">
+      <section className="flex flex-wrap items-center justify-between gap-5 rounded-3xl bg-primary-deep p-6 text-white md:p-9">
         <div className="min-w-0 wrap-anywhere">
           <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Tiket saya</h1>
           <p className="mt-4 font-bold">{user?.name}</p>
-          <p className="text-sm text-[#d3e7de]">{user?.email}</p>
+          <p className="text-sm text-accent">{user?.email}</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           {user?.can_manage && (
@@ -158,25 +158,25 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
     })
 
   function renderTicketStatus() {
-    if (revoked) return <p className="font-bold text-[#982e10]">Tiket dicabut</p>
-    if (attendance) return <p className="font-bold text-[#086451]">Hadir · {attendance}</p>
+    if (revoked) return <p className="font-bold text-destructive">Tiket dicabut</p>
+    if (attendance) return <p className="font-bold text-primary">Hadir · {attendance}</p>
     if (replacement.data) return <TicketView ticket={replacement.data} />
     if (confirm)
       return (
-        <div className="space-y-3 rounded-xl bg-[#f9f6eb] p-4">
+        <div className="space-y-3 rounded-xl bg-muted/50 p-4">
           <p className="text-sm">
             Ganti tiket untuk acara ini? QR dan kode masuk lama langsung kedaluwarsa setelah tiket
             baru terbit.
           </p>
           {replacement.isError && (
-            <p role="alert" className="text-sm text-[#982e10]">
+            <p role="alert" className="text-sm text-destructive">
               Penggantian gagal. Periksa koneksi dan pastikan tiket masih aktif.
             </p>
           )}
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              className="h-auto rounded-xl bg-[#086451] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#086451]/90"
+              className="h-auto rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
               disabled={replacement.isPending}
               onClick={() => replacement.mutate()}
             >
@@ -210,15 +210,15 @@ function TicketCard({ ticket }: { ticket: MemberTicket }) {
     )
   }
   return (
-    <li className="min-w-0 space-y-4 rounded-2xl border border-[#dbe5df] bg-white p-5 wrap-anywhere sm:p-7">
+    <li className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-5 wrap-anywhere sm:p-7">
       <div>
-        <p className="text-sm font-bold text-[#086451]">{formatEventSchedule(event)}</p>
+        <p className="text-sm font-bold text-primary">{formatEventSchedule(event)}</p>
         <h3 className="mt-2 text-xl font-extrabold tracking-tight">
           <Link to="/e/$slug" params={{ slug: event.slug }} className="hover:underline">
             {event.title}
           </Link>
         </h3>
-        <p className="mt-1 text-sm text-[#526c66]">
+        <p className="mt-1 text-sm text-muted-foreground">
           {[event.location, event.gate].filter(Boolean).join(' · ')}
         </p>
         <p className="mt-3 font-bold">{ticket.name}</p>

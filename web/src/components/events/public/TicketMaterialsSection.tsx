@@ -29,8 +29,8 @@ export function TicketMaterialsSection({
 
   if (!isCheckedIn) {
     return (
-      <section className="rounded-xl border border-[#d6e2dc] bg-[#f7faf8] p-3.5 text-left text-xs text-[#526c66]">
-        <p className="flex items-center gap-2 font-semibold text-[#163a35]">
+      <section className="rounded-xl border border-border bg-muted/50 p-3.5 text-left text-xs text-muted-foreground">
+        <p className="flex items-center gap-2 font-semibold text-foreground">
           <IconLock size={16} aria-hidden />
           Materi kajian
         </p>
@@ -51,14 +51,17 @@ export function TicketMaterialsSection({
 
   if (list.isPending) {
     return (
-      <p role="status" className="text-left text-xs text-[#526c66]">
+      <p role="status" className="text-left text-xs text-muted-foreground">
         Memuat materi kajian…
       </p>
     )
   }
   if (list.error) {
     return (
-      <p role="alert" className="rounded-lg bg-[#fff0ea] p-3 text-left text-xs text-[#982e10]">
+      <p
+        role="alert"
+        className="rounded-lg bg-destructive-soft p-3 text-left text-xs text-destructive"
+      >
         {axiosErrorMessage(list.error)}
       </p>
     )
@@ -66,25 +69,27 @@ export function TicketMaterialsSection({
   if (!list.data || list.data.length === 0) return null
 
   return (
-    <section className="space-y-2.5 rounded-xl border border-[#c6d6cf] bg-[#f7faf8] p-4 text-left">
-      <h3 className="text-sm font-bold text-[#163a35]">Materi kajian</h3>
+    <section className="space-y-2.5 rounded-xl border border-border bg-muted/50 p-4 text-left">
+      <h3 className="text-sm font-bold text-foreground">Materi kajian</h3>
       <ul className="space-y-2">
         {list.data.map((item) => (
           <li
             key={item.id}
-            className="flex items-center justify-between gap-3 rounded-lg border border-[#dce6e1] bg-white p-3"
+            className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3"
           >
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-[#163a35] wrap-anywhere">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground wrap-anywhere">
                 {item.material_type === 'pdf' ? (
-                  <IconFileTypePdf size={16} className="shrink-0 text-[#08705c]" aria-hidden />
+                  <IconFileTypePdf size={16} className="shrink-0 text-primary" aria-hidden />
                 ) : (
-                  <IconVideo size={16} className="shrink-0 text-[#08705c]" aria-hidden />
+                  <IconVideo size={16} className="shrink-0 text-primary" aria-hidden />
                 )}
                 {item.title}
               </p>
               {item.description && (
-                <p className="mt-0.5 text-xs text-[#526c66] wrap-anywhere">{item.description}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground wrap-anywhere">
+                  {item.description}
+                </p>
               )}
             </div>
             {item.has_file ? (
@@ -92,7 +97,7 @@ export function TicketMaterialsSection({
                 type="button"
                 disabled={download.isPending}
                 onClick={() => handleDownload(item)}
-                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-[#08705c] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-60"
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-95 disabled:opacity-60"
               >
                 <IconDownload size={14} aria-hidden />
                 PDF
@@ -102,7 +107,7 @@ export function TicketMaterialsSection({
                 href={item.external_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#c6d6cf] bg-white px-3 py-1.5 text-xs font-semibold text-[#163a35] hover:bg-[#f2f6f4]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/50"
               >
                 <IconExternalLink size={14} aria-hidden />
                 Buka
@@ -112,7 +117,7 @@ export function TicketMaterialsSection({
         ))}
       </ul>
       {downloadError && (
-        <p role="alert" className="text-xs text-[#982e10]">
+        <p role="alert" className="text-xs text-destructive">
           {downloadError}
         </p>
       )}

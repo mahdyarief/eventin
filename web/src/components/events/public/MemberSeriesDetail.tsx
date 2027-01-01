@@ -108,7 +108,7 @@ export function MemberSeriesDetail({
 
   if (detail.isPending) {
     return (
-      <p role="status" className="py-8 text-center text-sm text-[#526c66]">
+      <p role="status" className="py-8 text-center text-sm text-muted-foreground">
         Memuat progres kajian berseri…
       </p>
     )
@@ -118,7 +118,7 @@ export function MemberSeriesDetail({
     return (
       <Card>
         <CardContent className="space-y-3 py-6 text-center">
-          <p role="alert" className="text-sm text-[#982e10]">
+          <p role="alert" className="text-sm text-destructive">
             {axiosErrorMessage(detail.error) || 'Detail kajian berseri gagal dimuat.'}
           </p>
           <div className="flex justify-center gap-2">
@@ -175,38 +175,38 @@ export function MemberSeriesDetail({
       <Card>
         <CardHeader className="space-y-1">
           <CardTitle className="text-xl">{data.title || seriesTitle}</CardTitle>
-          <p className="text-sm font-semibold text-[#086451]">{data.name || 'Peserta'}</p>
+          <p className="text-sm font-semibold text-primary">{data.name || 'Peserta'}</p>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm font-bold text-[#163a35]">
+          <p className="text-sm font-bold text-foreground">
             {data.title || seriesTitle}
             {progress ? ` · ${formatProgressSummary(progress)}` : ''}
           </p>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#526c66]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Badge variant={certificate ? 'primary' : 'outline'}>{certLabel}</Badge>
             {progress && <span>Selesai: {progress.completed_count ?? 0} pertemuan</span>}
           </div>
 
           {data.identity_conflict && (
-            <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+            <p role="alert" className="rounded-lg bg-warning-soft p-3 text-xs text-warning">
               Terdeteksi nama ganda aktif pada email ini. Hubungi panitia untuk merapikan data
               peserta agar progres dan sertifikat dapat diproses.
             </p>
           )}
 
           {certificate && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#c6d6cf] bg-[#f7faf8] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 p-4">
               <div className="space-y-1">
-                <p className="flex items-center gap-1.5 text-sm font-bold text-[#163a35]">
+                <p className="flex items-center gap-1.5 text-sm font-bold text-foreground">
                   <IconCertificate size={17} aria-hidden />
                   Sertifikat #{certificate.certificate_number}
                 </p>
-                <p className="text-xs text-[#526c66]">
+                <p className="text-xs text-muted-foreground">
                   Diterbitkan {formatShortDateTime(certificate.issued_at)}
                 </p>
                 {certificate.attended_count !== undefined &&
                   certificate.total_sessions !== undefined && (
-                    <p className="text-xs text-[#526c66]">
+                    <p className="text-xs text-muted-foreground">
                       Kehadiran saat sertifikat terbit: {certificate.attended_count}/
                       {certificate.total_sessions}
                       {certificate.attendance_percent != null
@@ -228,16 +228,16 @@ export function MemberSeriesDetail({
           )}
 
           {data.syllabus && (
-            <div className="border-t border-[#e5ede9] pt-3">
-              <p className="text-xs font-bold text-[#526c66]">Silabus</p>
-              <p className="mt-1 text-sm whitespace-pre-line text-[#215247]">{data.syllabus}</p>
+            <div className="border-t border-border pt-3">
+              <p className="text-xs font-bold text-muted-foreground">Silabus</p>
+              <p className="mt-1 text-sm whitespace-pre-line text-foreground">{data.syllabus}</p>
             </div>
           )}
         </CardContent>
       </Card>
 
       {actionError && (
-        <p role="alert" className="rounded-xl bg-[#fff0ea] p-3 text-sm text-[#982e10]">
+        <p role="alert" className="rounded-xl bg-destructive-soft p-3 text-sm text-destructive">
           {actionError}
         </p>
       )}
@@ -273,14 +273,14 @@ export function MemberSeriesDetail({
               {accessedMaterials.map(({ meeting, material }) => (
                 <li
                   key={`${meeting.event_id}-${material.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e5ede9] bg-[#f7faf8] px-3 py-2.5 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2.5 text-sm"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 font-semibold text-[#163a35] wrap-anywhere">
-                      <IconCheck size={15} className="shrink-0 text-[#086451]" aria-hidden />
+                    <p className="flex items-center gap-1.5 font-semibold text-foreground wrap-anywhere">
+                      <IconCheck size={15} className="shrink-0 text-primary" aria-hidden />
                       {material.title}
                     </p>
-                    <p className="text-xs text-[#526c66]">
+                    <p className="text-xs text-muted-foreground">
                       P{meeting.position} · terakhir dibuka{' '}
                       {material.last_accessed_at
                         ? formatShortDateTime(material.last_accessed_at)
@@ -317,7 +317,7 @@ export function MemberSeriesDetail({
         </Tabs>
 
         {filteredMeetings.length === 0 ? (
-          <p className="rounded-xl border border-[#e5ede9] bg-white p-6 text-center text-sm text-[#526c66]">
+          <p className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
             Tidak ada pertemuan pada filter ini.
           </p>
         ) : (
@@ -325,7 +325,7 @@ export function MemberSeriesDetail({
             {filteredMeetings.map((meeting) => (
               <li
                 key={meeting.event_id}
-                className="space-y-3 rounded-2xl border border-[#dbe5df] bg-white p-4 sm:p-5"
+                className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 space-y-1">
@@ -335,12 +335,12 @@ export function MemberSeriesDetail({
                         {attendanceStatusLabel(meeting.status)}
                       </Badge>
                       {meeting.reason && (
-                        <span className="text-xs text-[#526c66]">
+                        <span className="text-xs text-muted-foreground">
                           {readableReason(meeting.reason)}
                         </span>
                       )}
                     </div>
-                    <h4 className="font-bold text-[#163a35] wrap-anywhere">
+                    <h4 className="font-bold text-foreground wrap-anywhere">
                       {meeting.slug && !meeting.is_private ? (
                         <Link
                           to="/e/$slug"
@@ -353,7 +353,7 @@ export function MemberSeriesDetail({
                         meeting.title
                       )}
                     </h4>
-                    <p className="text-xs text-[#526c66]">
+                    <p className="text-xs text-muted-foreground">
                       {formatEventSchedule(meeting)}
                       {meeting.location ? ` · ${meeting.location}` : ''}
                     </p>
@@ -361,7 +361,7 @@ export function MemberSeriesDetail({
                 </div>
 
                 {(meeting.materials ?? []).length > 0 && (
-                  <ul className="space-y-2 border-t border-[#e5ede9] pt-3">
+                  <ul className="space-y-2 border-t border-border pt-3">
                     {(meeting.materials ?? []).map((material) => (
                       <MaterialRow
                         key={material.id}
@@ -393,17 +393,17 @@ function MaterialRow({
   onOpen: () => void
 }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e5ede9] bg-[#f7faf8] px-3 py-2 text-sm">
+    <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm">
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 font-semibold text-[#163a35] wrap-anywhere">
+        <p className="flex items-center gap-1.5 font-semibold text-foreground wrap-anywhere">
           {material.material_type === 'pdf' ? (
-            <IconFileTypePdf size={16} className="shrink-0 text-[#086451]" aria-hidden />
+            <IconFileTypePdf size={16} className="shrink-0 text-primary" aria-hidden />
           ) : (
-            <IconVideo size={16} className="shrink-0 text-[#086451]" aria-hidden />
+            <IconVideo size={16} className="shrink-0 text-primary" aria-hidden />
           )}
           {material.title}
         </p>
-        <p className="text-xs text-[#526c66]">
+        <p className="text-xs text-muted-foreground">
           {[
             sourceLabel,
             policyLabel(material.access_policy),
@@ -418,7 +418,7 @@ function MaterialRow({
           Buka
         </Button>
       ) : (
-        <span className="inline-flex items-center gap-1 text-xs text-[#526c66]">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           <IconLock size={14} aria-hidden />
           Terkunci
         </span>
