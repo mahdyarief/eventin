@@ -11,6 +11,7 @@ import (
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/buildinfo"
+	"eventin/internal/lib/storefront"
 )
 
 type installationHandler struct {
@@ -34,11 +35,19 @@ func (h *installationHandler) Get(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	schemaVersion := storefront.SchemaVersion
 	resp := installationResponse{
-		Version:      buildinfo.Version,
-		Commit:       buildinfo.Commit,
-		Capabilities: []string{"events.read"},
-		Scopes:       []string{},
+		Version:                 buildinfo.Version,
+		Commit:                  buildinfo.Commit,
+		StorefrontSchemaVersion: &schemaVersion,
+		Capabilities: []string{
+			"events.read",
+			"storefront.theme",
+			"storefront.seo",
+			"storefront.transfer",
+			"site.identity",
+		},
+		Scopes: []string{},
 	}
 	keyID, isKey := lib.ContextGetAPIKeyID(c)
 	if !isKey {

@@ -12,7 +12,9 @@ import (
 )
 
 func isPermissionCall(e ast.Expr) bool {
-	return strings.HasPrefix(exprString(e), "m.RequirePermission(")
+	s := exprString(e)
+	return strings.HasPrefix(s, "m.RequirePermission(") ||
+		strings.HasPrefix(s, "m.RequireAnyPermission(")
 }
 
 func isAPIKeySelector(sel *ast.SelectorExpr) bool {

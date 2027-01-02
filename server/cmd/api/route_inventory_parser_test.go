@@ -13,7 +13,11 @@ var (
 	eventGuards      = map[string]bool{"authorizeEvent": true, "authorizeEventID": true, "authorizeEventIn": true}
 	routeHTTPMethod  = map[string]bool{"Get": true, "Post": true, "Put": true, "Patch": true, "Delete": true, "All": true}
 	apiKeyAuthMethod = map[string]bool{"AuthorizationOrKey": true, "RequireAPIKey": true}
-	scopeConstValue  = map[string]string{"permission.EventsView": permission.EventsView}
+	scopeConstValue  = map[string]string{
+		"permission.EventsView":        permission.EventsView,
+		"permission.StorefrontEdit":    permission.StorefrontEdit,
+		"permission.StorefrontPublish": permission.StorefrontPublish,
+	}
 )
 
 type routeGroup struct {
