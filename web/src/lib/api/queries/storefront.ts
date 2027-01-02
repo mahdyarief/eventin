@@ -1,4 +1,4 @@
-import { infiniteQueryOptions, mutationOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
@@ -14,6 +14,7 @@ export const STOREFRONT_HISTORY_LIMIT = 20
 
 export const storefrontKeys = {
   all: [STOREFRONT_KEY] as const,
+  live: [STOREFRONT_KEY, 'live'] as const,
   revisions: (limit: number = STOREFRONT_HISTORY_LIMIT) =>
     [STOREFRONT_KEY, 'revisions', limit] as const,
 }
@@ -25,6 +26,10 @@ const invalidateStorefront = () =>
   ])
 
 export const storefrontQueries = {
+  live: queryOptions({
+    queryKey: storefrontKeys.live,
+    queryFn: async ({ signal }) => (await storefrontServices.get('live', signal)).data.data,
+  }),
   revisions: (limit: number = STOREFRONT_HISTORY_LIMIT) =>
     infiniteQueryOptions({
       queryKey: storefrontKeys.revisions(limit),

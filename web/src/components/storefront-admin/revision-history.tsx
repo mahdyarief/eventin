@@ -1,6 +1,6 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, History, RotateCcw, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import EmptyState from '@/components/block/common/empty-state'
@@ -11,26 +11,31 @@ import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { StorefrontRevision, StorefrontSwatches } from '@/lib/api/models/storefront'
 import { storefrontKeys, storefrontQueries } from '@/lib/api/queries/storefront'
 import { formatDateTime } from '@/lib/date'
+import { setKnownHomeSeoTitle } from '@/lib/home-title'
 import {
+  buildRollbackPayload,
   canRestoreDefault,
-  currentLiveRevision,
-  isConflictError,
+  createRestoreRequest,
   isSafePreviewUrl,
+  liveRevisionStatus,
+  resolveRollbackError,
   revisionActorLabel,
   revisionRowActions,
   revisionStateBadge,
   swatchesLabel,
+  type RestoreRequest,
 } from '@/lib/storefront-revision'
 
 import { RestoreDialog } from './restore-dialog'
 
 export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
   const queryClient = useQueryClient()
+  const liveQuery = useQuery(storefrontQueries.live)
   const historyQuery = useInfiniteQuery(storefrontQueries.revisions())
   const rollbackMutation = useMutation(storefrontQueries.rollback)
   const previewMutation = useMutation(storefrontQueries.preview)
 
-  const [restoreTarget, setRestoreTarget] = useState<number | null>(null)
+  const [restoreRequest, setRestoreRequest] = useState<RestoreRequest | null>(null)
   const [restoreError, setRestoreError] = useState<string | null>(null)
   const [conflictMessage, setConflictMessage] = useState<string | null>(null)
   const [previewingNumber, setPreviewingNumber] = useState<number | null>(null)
@@ -38,11 +43,45 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
   const sectionRef = useRef<HTMLDivElement | null>(null)
   const defaultButtonRef = useRef<HTMLButtonElement | null>(null)
   const retryButtonRef = useRef<HTMLButtonElement | null>(null)
+  const liveRetryButtonRef = useRef<HTMLButtonElement | null>(null)
+  const loadMoreButtonRef = useRef<HTMLButtonElement | null>(null)
+  const nextPageRetryButtonRef = useRef<HTMLButtonElement | null>(null)
+  const previewButtonRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map())
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const loadMorePrevCountRef = useRef<number | null>(null)
 
   const revisions = historyQuery.data?.pages.flatMap((page) => page.items) ?? []
-  const liveRevision = currentLiveRevision(revisions)
-  const allowDefaultRestore = canRestoreDefault(revisions, canPublish)
+  const liveView = liveQuery.data ?? null
+  const liveRevision = liveView ? liveView.live_revision : null
+  const statusLabel = liveRevisionStatus(liveView)
+  const allowDefaultRestore = canRestoreDefault(liveView, canPublish)
+
+  useEffect(() => {
+    if (!liveView) return
+    setKnownHomeSeoTitle(liveView.config.seo.title ?? '')
+  }, [liveView])
+
+  // Move focus back off document.body once "Muat lebih banyak" or next-page retry finishes.
+  useEffect(() => {
+    if (historyQuery.isFetchingNextPage || loadMorePrevCountRef.current === null) return
+    const prevCount = loadMorePrevCountRef.current
+    loadMorePrevCountRef.current = null
+    if (historyQuery.isFetchNextPageError && nextPageRetryButtonRef.current) {
+      nextPageRetryButtonRef.current.focus()
+      return
+    }
+    const firstNew = revisions[prevCount]
+    const firstNewButton = firstNew ? previewButtonRefs.current.get(firstNew.number) : null
+    if (firstNewButton && !firstNewButton.disabled) {
+      firstNewButton.focus()
+      return
+    }
+    if (loadMoreButtonRef.current && !loadMoreButtonRef.current.disabled) {
+      loadMoreButtonRef.current.focus()
+      return
+    }
+    sectionRef.current?.focus()
+  }, [historyQuery.isFetchingNextPage, historyQuery.isFetchNextPageError, revisions])
 
   function restoreFocus(event: Event) {
     event.preventDefault()
@@ -58,51 +97,63 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
       retryButtonRef.current.focus()
       return
     }
+    if (liveRetryButtonRef.current && !liveRetryButtonRef.current.disabled) {
+      liveRetryButtonRef.current.focus()
+      return
+    }
     sectionRef.current?.focus()
   }
 
   function openRestore(target: number, trigger: HTMLButtonElement) {
+    const request = createRestoreRequest(target, liveRevision)
+    if (!request) return
     lastTriggerRef.current = trigger
     setRestoreError(null)
     setConflictMessage(null)
-    setRestoreTarget(target)
+    setRestoreRequest(request)
   }
 
   function closeRestore() {
     if (rollbackMutation.isPending) return
     setRestoreError(null)
-    setRestoreTarget(null)
+    setRestoreRequest(null)
   }
 
   function confirmRestore() {
-    if (restoreTarget === null || rollbackMutation.isPending) return
-    const target = restoreTarget
+    if (!restoreRequest || rollbackMutation.isPending) return
+    const snapshot = restoreRequest
     setRestoreError(null)
-    rollbackMutation.mutate(
-      { revision: target, expected_live_revision: liveRevision },
-      {
-        onSuccess: (view) => {
-          setRestoreTarget(null)
-          setConflictMessage(null)
-          const label =
-            target === 0
-              ? 'Tampilan kembali ke bawaan.'
-              : `Revisi ${target} dipulihkan sebagai revisi ${view.live_revision}.`
-          toast.success(label)
-        },
-        onError: (error) => {
-          const message = axiosErrorMessage(error)
-          if (isConflictError(error)) {
-            setRestoreTarget(null)
-            setRestoreError(null)
-            setConflictMessage(message)
-            void queryClient.invalidateQueries({ queryKey: storefrontKeys.all })
-            return
-          }
-          setRestoreError(message)
-        },
+    rollbackMutation.mutate(buildRollbackPayload(snapshot), {
+      onSuccess: (view) => {
+        setKnownHomeSeoTitle(view.config.seo.title ?? '')
+        setRestoreRequest(null)
+        setConflictMessage(null)
+        const label =
+          snapshot.revision === 0
+            ? 'Tampilan kembali ke bawaan.'
+            : `Revisi ${snapshot.revision} dipulihkan sebagai revisi ${view.live_revision}.`
+        toast.success(label)
       },
-    )
+      onError: (error) => {
+        const outcome = resolveRollbackError(error, axiosErrorMessage(error))
+        if (outcome.shouldCloseDialog) {
+          setRestoreRequest(null)
+          setRestoreError(null)
+          setConflictMessage(outcome.message)
+        } else {
+          setRestoreError(outcome.message)
+        }
+        if (outcome.shouldInvalidate) {
+          void queryClient.invalidateQueries({ queryKey: storefrontKeys.all })
+        }
+      },
+    })
+  }
+
+  function handleLoadNextPage() {
+    if (historyQuery.isFetchingNextPage) return
+    loadMorePrevCountRef.current = revisions.length
+    void historyQuery.fetchNextPage()
   }
 
   function handlePreview(revision: number) {
@@ -126,11 +177,7 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
   return (
     <div ref={sectionRef} tabIndex={-1} className="grid min-w-0 gap-4 focus:outline-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
-          {liveRevision > 0
-            ? `Revisi #${liveRevision} sedang tayang.`
-            : 'Tampilan bawaan sedang tayang.'}
-        </p>
+        <p className="text-xs text-muted-foreground">{statusLabel ?? ''}</p>
         {canPublish && (
           <Button
             ref={defaultButtonRef}
@@ -145,6 +192,25 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
           </Button>
         )}
       </div>
+
+      {liveQuery.isError && !liveQuery.data && (
+        <div
+          role="alert"
+          className="grid justify-items-start gap-3 rounded-xl border border-destructive p-4 text-sm text-destructive"
+        >
+          <p>Gagal memuat status tampilan tayang. {axiosErrorMessage(liveQuery.error)}</p>
+          <Button
+            ref={liveRetryButtonRef}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={liveQuery.isFetching}
+            onClick={() => void liveQuery.refetch()}
+          >
+            Coba lagi
+          </Button>
+        </div>
+      )}
 
       {conflictMessage && (
         <div
@@ -201,8 +267,13 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
               key={revision.number}
               revision={revision}
               canPublish={canPublish}
+              restoreReady={liveRevision !== null}
               previewPending={previewingNumber === revision.number}
               anyPreviewPending={previewMutation.isPending}
+              previewButtonRef={(el) => {
+                if (el) previewButtonRefs.current.set(revision.number, el)
+                else previewButtonRefs.current.delete(revision.number)
+              }}
               onPreview={handlePreview}
               onRestore={openRestore}
             />
@@ -217,11 +288,12 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
         >
           <p>Gagal memuat halaman berikutnya. {axiosErrorMessage(historyQuery.error)}</p>
           <Button
+            ref={nextPageRetryButtonRef}
             type="button"
             variant="outline"
             size="sm"
             disabled={historyQuery.isFetchingNextPage}
-            onClick={() => void historyQuery.fetchNextPage()}
+            onClick={handleLoadNextPage}
           >
             Coba lagi
           </Button>
@@ -230,19 +302,20 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
 
       {historyQuery.hasNextPage && !historyQuery.isFetchNextPageError && (
         <Button
+          ref={loadMoreButtonRef}
           type="button"
           variant="outline"
           size="sm"
           className="justify-self-center"
           disabled={historyQuery.isFetchingNextPage}
-          onClick={() => void historyQuery.fetchNextPage()}
+          onClick={handleLoadNextPage}
         >
           {historyQuery.isFetchingNextPage ? 'Memuat…' : 'Muat lebih banyak'}
         </Button>
       )}
 
       <RestoreDialog
-        target={restoreTarget}
+        target={restoreRequest?.revision ?? null}
         pending={rollbackMutation.isPending}
         error={restoreError}
         onClose={closeRestore}
@@ -256,15 +329,19 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
 function RevisionRow({
   revision,
   canPublish,
+  restoreReady,
   previewPending,
   anyPreviewPending,
+  previewButtonRef,
   onPreview,
   onRestore,
 }: {
   revision: StorefrontRevision
   canPublish: boolean
+  restoreReady: boolean
   previewPending: boolean
   anyPreviewPending: boolean
+  previewButtonRef: (el: HTMLButtonElement | null) => void
   onPreview: (revision: number) => void
   onRestore: (revision: number, trigger: HTMLButtonElement) => void
 }) {
@@ -293,6 +370,7 @@ function RevisionRow({
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         {actions.canPreview && (
           <Button
+            ref={previewButtonRef}
             type="button"
             variant="outline"
             size="sm"
@@ -309,6 +387,7 @@ function RevisionRow({
             type="button"
             variant="outline"
             size="sm"
+            disabled={!restoreReady}
             aria-label={`Pulihkan revisi ${revision.number}`}
             onClick={(event) => onRestore(revision.number, event.currentTarget)}
           >

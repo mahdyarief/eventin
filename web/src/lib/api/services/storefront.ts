@@ -19,6 +19,11 @@ type StorefrontRevisionsResponse = {
 const base = '/api/v1/storefront'
 
 export const storefrontServices = {
+  get: (revision: 'live' | 'draft' | number = 'live', signal?: AbortSignal) =>
+    api.get<ApiItemResponse<StorefrontView>>(base, {
+      params: { revision },
+      signal,
+    }),
   revisions: (params: StorefrontRevisionsFilter, signal?: AbortSignal) =>
     api.get<StorefrontRevisionsResponse>(`${base}/revisions`, {
       params,

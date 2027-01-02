@@ -5,17 +5,28 @@ import test from 'node:test'
 import { QueryClient } from '@tanstack/react-query'
 
 import {
+  buildRollbackPayload,
   canRestoreDefault,
-  currentLiveRevision,
+  createRestoreRequest,
   errorHttpStatus,
   isConflictError,
+  isDefaultStorefrontConfig,
   isSafePreviewUrl,
+  liveRevisionStatus,
+  resolveRollbackError,
   restoreDialogCopy,
   revisionActorLabel,
   revisionRowActions,
   revisionStateBadge,
   swatchesLabel,
 } from './storefront-revision.ts'
+
+const defaultConfig = { schema_version: 1, theme: {}, seo: {} }
+const customConfig = {
+  schema_version: 1,
+  theme: { primary: '#1d5f8a' },
+  seo: { title: 'Kajian Biru' },
+}
 
 test('revisionActorLabel handles all four combinations of user and API key', () => {
   assert.equal(
@@ -70,22 +81,73 @@ test('revisionRowActions enforces publish permission and hides restore on live r
   })
 })
 
-test('currentLiveRevision and canRestoreDefault derive live revision from loaded rows', () => {
-  const onlyHistory = [
-    { number: 3, state: 'draft' as const },
-    { number: 2, state: 'history' as const },
-  ]
-  assert.equal(currentLiveRevision(onlyHistory), 0)
-  assert.equal(canRestoreDefault(onlyHistory, true), false)
+test('isDefaultStorefrontConfig detects empty theme and SEO', () => {
+  assert.equal(isDefaultStorefrontConfig(defaultConfig), true)
+  assert.equal(
+    isDefaultStorefrontConfig({ schema_version: 1, theme: {}, seo: { title: '   ' } }),
+    true,
+  )
+  assert.equal(isDefaultStorefrontConfig(customConfig), false)
+  assert.equal(
+    isDefaultStorefrontConfig({ schema_version: 1, theme: {}, seo: { description: 'Halo' } }),
+    false,
+  )
+})
 
-  const withLive = [
-    { number: 5, state: 'draft' as const },
-    { number: 4, state: 'live' as const },
-    { number: 3, state: 'history' as const },
-  ]
-  assert.equal(currentLiveRevision(withLive), 4)
-  assert.equal(canRestoreDefault(withLive, true), true)
-  assert.equal(canRestoreDefault(withLive, false), false)
+test('liveRevisionStatus hides text while unknown and labels default revisions clearly', () => {
+  assert.equal(liveRevisionStatus(null), null)
+  assert.equal(
+    liveRevisionStatus({ live_revision: 0, config: defaultConfig }),
+    'Tampilan bawaan sedang tayang.',
+  )
+  assert.equal(
+    liveRevisionStatus({ live_revision: 5, config: defaultConfig }),
+    'Revisi #5 sedang tayang (tampilan bawaan).',
+  )
+  assert.equal(
+    liveRevisionStatus({ live_revision: 28, config: customConfig }),
+    'Revisi #28 sedang tayang.',
+  )
+})
+
+test('canRestoreDefault requires publish permission, live > 0, and non-default live config', () => {
+  assert.equal(canRestoreDefault(null, true), false)
+  assert.equal(canRestoreDefault({ live_revision: 0, config: defaultConfig }, true), false)
+  assert.equal(canRestoreDefault({ live_revision: 5, config: defaultConfig }, true), false)
+  assert.equal(canRestoreDefault({ live_revision: 5, config: customConfig }, false), false)
+  assert.equal(canRestoreDefault({ live_revision: 5, config: customConfig }, true), true)
+})
+
+test('restore request snapshots expected_live_revision when dialog opens', () => {
+  assert.equal(createRestoreRequest(27, null), null)
+
+  const snapshot = createRestoreRequest(27, 28)
+  assert.deepEqual(snapshot, { revision: 27, expectedLiveRevision: 28 })
+  assert.deepEqual(buildRollbackPayload(snapshot!), {
+    revision: 27,
+    expected_live_revision: 28,
+  })
+})
+
+test('resolveRollbackError closes and invalidates on 409 only', () => {
+  assert.deepEqual(resolveRollbackError({ response: { status: 409 } }, 'Konflik 409'), {
+    kind: 'conflict',
+    message: 'Konflik 409',
+    shouldInvalidate: true,
+    shouldCloseDialog: true,
+  })
+  assert.deepEqual(resolveRollbackError({ response: { status: 422 } }, 'Tema tidak valid'), {
+    kind: 'error',
+    message: 'Tema tidak valid',
+    shouldInvalidate: false,
+    shouldCloseDialog: false,
+  })
+  assert.deepEqual(resolveRollbackError(new Error('network'), 'Gagal jaringan'), {
+    kind: 'error',
+    message: 'Gagal jaringan',
+    shouldInvalidate: false,
+    shouldCloseDialog: false,
+  })
 })
 
 test('restoreDialogCopy returns exact confirmation messages for revision and default', () => {
@@ -129,7 +191,7 @@ test('isSafePreviewUrl allows relative paths and http(s) URLs only', () => {
   assert.equal(isSafePreviewUrl('   '), false)
 })
 
-test('storefrontQueries.rollback disables automatic retry and does not swallow 409', async () => {
+test('storefrontQueries loads live revision independently and disables rollback retry', async () => {
   let rollbackCalls = 0
   const invalidated: unknown[] = []
   const stubClient = new QueryClient()
@@ -139,69 +201,67 @@ test('storefrontQueries.rollback disables automatic retry and does not swallow 4
 
   const globals = globalThis as {
     __eventinTestStorefrontClient?: QueryClient
+    __eventinTestGet?: (rev: unknown) => Promise<unknown>
     __eventinTestRollback?: (body: unknown) => Promise<unknown>
     __eventinTestRevisions?: (params: unknown) => Promise<unknown>
   }
   globals.__eventinTestStorefrontClient = stubClient
+  globals.__eventinTestGet = async (rev) => ({
+    data: {
+      data: {
+        revision: rev === 'live' ? 5 : 0,
+        live_revision: 5,
+        draft_revision: 26,
+        head_revision: 26,
+        config: customConfig,
+        resolved_theme: {},
+        contrast: [],
+      },
+    },
+  })
   globals.__eventinTestRollback = async () => {
     rollbackCalls += 1
     const err = new Error('Conflict') as Error & { response?: { status: number; data: unknown } }
     err.response = {
       status: 409,
-      data: { message: 'Tampilan sudah berubah. Revisi terbaru 8; muat ulang, lalu coba lagi.' },
+      data: { message: 'Tampilan sudah berubah. Revisi terbaru 29; muat ulang, lalu coba lagi.' },
     }
     throw err
   }
-  globals.__eventinTestRevisions = async (params) => ({
-    data: {
-      data: [
-        {
-          number: 4,
-          schema_version: 1,
-          note: 'Biru',
-          state: 'live',
-          restored_from: null,
-          created_by_name: 'Ahmad',
-          api_key_name: null,
-          created_at: '2027-01-02T03:00:00Z',
-          published_at: '2027-01-02T03:01:00Z',
-          swatches: { background: '#faf9f4', primary: '#1d5f8a', accent: '#e3eff8' },
-        },
-      ],
-      metadata: { next_before: (params as { before?: number }).before ? null : 4 },
-    },
+  globals.__eventinTestRevisions = async () => ({
+    data: { data: [], metadata: { next_before: null } },
   })
 
   const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier === '@/lib/providers/react-query') {
-        return { url: 'eventin-test:sf-react-query', shortCircuit: true }
+        return { url: 'eventin-test:sf-react-query-2', shortCircuit: true }
       }
       if (specifier === '../services/storefront') {
-        return { url: 'eventin-test:sf-service', shortCircuit: true }
+        return { url: 'eventin-test:sf-service-2', shortCircuit: true }
       }
       if (specifier === './access') {
-        return { url: 'eventin-test:sf-access', shortCircuit: true }
+        return { url: 'eventin-test:sf-access-2', shortCircuit: true }
       }
       return nextResolve(specifier, context)
     },
     load(url, context, nextLoad) {
-      if (url === 'eventin-test:sf-react-query') {
+      if (url === 'eventin-test:sf-react-query-2') {
         return {
           format: 'module',
           shortCircuit: true,
           source: 'export const getQueryClient = () => globalThis.__eventinTestStorefrontClient;',
         }
       }
-      if (url === 'eventin-test:sf-service') {
+      if (url === 'eventin-test:sf-service-2') {
         return {
           format: 'module',
           shortCircuit: true,
           source:
-            'export const storefrontServices = { rollback: (b) => globalThis.__eventinTestRollback(b), revisions: (p) => globalThis.__eventinTestRevisions(p), preview: async () => ({ data: { data: { url: "/", expires_at: "" } } }) };',
+            'export const storefrontServices = { get: (r) => globalThis.__eventinTestGet(r), rollback: (b) => globalThis.__eventinTestRollback(b), revisions: (p) => globalThis.__eventinTestRevisions(p), preview: async () => ({ data: { data: { url: "/", expires_at: "" } } }) };',
         }
       }
-      if (url === 'eventin-test:sf-access') {
+      if (url === 'eventin-test:sf-access-2') {
         return {
           format: 'module',
           shortCircuit: true,
@@ -217,26 +277,30 @@ test('storefrontQueries.rollback disables automatic retry and does not swallow 4
     assert.equal(storefrontQueries.rollback.retry, false)
     assert.equal(storefrontQueries.preview.retry, false)
 
+    const liveView = await stubClient.fetchQuery(storefrontQueries.live)
+    assert.equal(liveView.live_revision, 5)
+    assert.deepEqual(storefrontQueries.live.queryKey, storefrontKeys.live)
+
     const mutation = stubClient.getMutationCache().build(stubClient, storefrontQueries.rollback)
-    await assert.rejects(() => mutation.execute({ revision: 2, expected_live_revision: 3 }))
+    await assert.rejects(() => mutation.execute({ revision: 2, expected_live_revision: 5 }))
     assert.equal(rollbackCalls, 1)
     assert.deepEqual(invalidated, [])
 
     globals.__eventinTestRollback = async () => ({
       data: {
         data: {
-          revision: 5,
-          live_revision: 5,
+          revision: 27,
+          live_revision: 27,
           draft_revision: null,
-          head_revision: 5,
-          config: { schema_version: 1, theme: {}, seo: {} },
+          head_revision: 27,
+          config: defaultConfig,
           resolved_theme: {},
           contrast: [],
         },
       },
     })
     const okMutation = stubClient.getMutationCache().build(stubClient, storefrontQueries.rollback)
-    await okMutation.execute({ revision: 2, expected_live_revision: 4 })
+    await okMutation.execute({ revision: 0, expected_live_revision: 5 })
     assert.deepEqual(invalidated, [storefrontKeys.all, ['admin-access']])
 
     const opts = storefrontQueries.revisions(10)
@@ -245,6 +309,7 @@ test('storefrontQueries.rollback disables automatic retry and does not swallow 4
   } finally {
     hooks.deregister()
     delete globals.__eventinTestStorefrontClient
+    delete globals.__eventinTestGet
     delete globals.__eventinTestRollback
     delete globals.__eventinTestRevisions
   }

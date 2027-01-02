@@ -1,7 +1,10 @@
+import type { StorefrontRollbackDto } from './api/dtos/storefront.ts'
 import type {
+  StorefrontConfig,
   StorefrontRevision,
   StorefrontRevisionState,
   StorefrontSwatches,
+  StorefrontView,
 } from './api/models/storefront.ts'
 
 export type RevisionBadgeInfo = {
@@ -19,6 +22,17 @@ export type RestoreDialogCopy = {
   description: string
   confirmLabel: string
 }
+
+export type RestoreRequest = {
+  revision: number
+  expectedLiveRevision: number
+}
+
+export type RollbackErrorOutcome =
+  | { kind: 'conflict'; message: string; shouldInvalidate: true; shouldCloseDialog: true }
+  | { kind: 'error'; message: string; shouldInvalidate: false; shouldCloseDialog: false }
+
+export type LiveViewSummary = Pick<StorefrontView, 'live_revision' | 'config'>
 
 const STATE_BADGES: Partial<Record<StorefrontRevisionState, RevisionBadgeInfo>> = {
   live: { label: 'Tayang', variant: 'success' },
@@ -51,19 +65,53 @@ export function revisionRowActions(
   }
 }
 
-/** Reads the currently live revision number from loaded rows (0 when default). */
-export function currentLiveRevision(
-  revisions: readonly Pick<StorefrontRevision, 'number' | 'state'>[],
-): number {
-  return revisions.find((revision) => revision.state === 'live')?.number ?? 0
+/** True when a storefront config has no custom theme tokens and no SEO overrides. */
+export function isDefaultStorefrontConfig(config: StorefrontConfig): boolean {
+  const themeKeys = Object.keys(config.theme ?? {})
+  const hasTitle = Boolean(config.seo?.title?.trim())
+  const hasDescription = Boolean(config.seo?.description?.trim())
+  return themeKeys.length === 0 && !hasTitle && !hasDescription
+}
+
+/** Formats the live revision status banner; returns null while the live view is unknown. */
+export function liveRevisionStatus(liveView: LiveViewSummary | null): string | null {
+  if (!liveView) return null
+  if (liveView.live_revision === 0) return 'Tampilan bawaan sedang tayang.'
+  if (isDefaultStorefrontConfig(liveView.config)) {
+    return `Revisi #${liveView.live_revision} sedang tayang (tampilan bawaan).`
+  }
+  return `Revisi #${liveView.live_revision} sedang tayang.`
 }
 
 /** Whether restoring the built-in default should be enabled for the viewer. */
-export function canRestoreDefault(
-  revisions: readonly Pick<StorefrontRevision, 'number' | 'state'>[],
-  canPublish: boolean,
-): boolean {
-  return canPublish && currentLiveRevision(revisions) > 0
+export function canRestoreDefault(liveView: LiveViewSummary | null, canPublish: boolean): boolean {
+  if (!canPublish || !liveView || liveView.live_revision === 0) return false
+  return !isDefaultStorefrontConfig(liveView.config)
+}
+
+/** Snapshots the live revision at the moment the confirmation dialog opens. */
+export function createRestoreRequest(
+  targetRevision: number,
+  liveRevision: number | null,
+): RestoreRequest | null {
+  if (liveRevision === null) return null
+  return { revision: targetRevision, expectedLiveRevision: liveRevision }
+}
+
+/** Builds the rollback request payload strictly from the dialog snapshot. */
+export function buildRollbackPayload(request: RestoreRequest): StorefrontRollbackDto {
+  return {
+    revision: request.revision,
+    expected_live_revision: request.expectedLiveRevision,
+  }
+}
+
+/** Decides how the UI reacts to a failed rollback: 409 closes and reloads; others stay open. */
+export function resolveRollbackError(error: unknown, message: string): RollbackErrorOutcome {
+  if (isConflictError(error)) {
+    return { kind: 'conflict', message, shouldInvalidate: true, shouldCloseDialog: true }
+  }
+  return { kind: 'error', message, shouldInvalidate: false, shouldCloseDialog: false }
 }
 
 /** Copy for the restore confirmation dialog (revision 0 means built-in default). */
