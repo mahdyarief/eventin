@@ -14,7 +14,7 @@ Eventin menyediakan server **MCP (Model Context Protocol)** bawaan di endpoint `
 4. Isi **Nama** kunci (contoh: `Agent Desain`), lalu pilih **Hak (scope)** sesuai kebutuhan:
    - **`events.view` (Lihat acara):** membaca daftar dan detail acara, termasuk draf. Data peserta tidak termasuk.
    - **`storefront.edit` (Ubah draf tampilan):** membaca konfigurasi storefront, mengubah draf tema/SEO, membuang draf, membuat tautan pratinjau, melihat riwayat revisi, serta ekspor/impor dokumen.
-   - **`storefront.publish` (Terbitkan tampilan):** menerbitkan draf, memulihkan (rollback) tampilan, dan mengubah identitas situs (`app_name`, `name`, `description`, `contact`). Perubahan langsung terlihat pengunjung; nama situs juga dipakai di email.
+   - **`storefront.publish` (Terbitkan tampilan):** menerbitkan draf, memulihkan (rollback) tampilan, dan mengubah identitas situs (`app_name`, `name`, `description`, `contact`, logo, dan ikon). Perubahan langsung terlihat pengunjung; nama situs juga dipakai di email.
 5. Pilih **Masa berlaku**:
    - **30 hari**, **90 hari**, **365 hari**, atau **Tanggal tertentu**.
    - **Tanpa kedaluwarsa:** akan menampilkan peringatan keamanan dan badge **Tanpa kedaluwarsa** di daftar kunci. Gunakan hanya bila benar-benar diperlukan dan cabut begitu tidak dipakai.
@@ -63,7 +63,7 @@ Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi
 | Tool | Masukan | Keluaran | Scope | Hint |
 | --- | --- | --- | --- | --- |
 | `get_installation_info` | – | `version`, `commit`, `storefront_schema_version`, `capabilities[]`, `scopes[]`, `key_expires_at` (`null` = tanpa kedaluwarsa) | Kunci sah | Baca |
-| `get_site_identity` | – | `app_name`, `name`, `description`, `contact` | Kunci sah | Baca |
+| `get_site_identity` | – | `app_name`, `name`, `description`, `contact`, serta `logo_url` dan `icon_url` bila dipasang | Kunci sah | Baca |
 | `list_events` | `status?`, `query?` (≤100 karakter), `limit?` (1–50, bawaan 20) | `events[]` (`id`, `slug`, `title`, `status`, `starts_at`, `timezone`, `location`, `url`), `total` | `events.view` | Baca |
 | `get_event` | `event_id` (UUID) | Kolom ringkas ditambah `description_html`, `speaker`, `capacity`, `price`, `theme_color`, `is_private` | `events.view` | Baca |
 
@@ -80,10 +80,29 @@ Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi
 | `list_storefront_revisions` | `limit?` (1–50, bawaan 20), `before?` (`>= 1`) | `revisions[]`, `next_before` | `storefront.edit` | Baca |
 | `rollback_storefront` | `revision` (`0` = bawaan), `expected_live_revision` | `live_revision`, `restored_from` | `storefront.publish` | Destruktif |
 | `update_site_identity` | Minimal satu kolom: `app_name?`, `name?`, `description?`, `contact?` | Identitas lengkap | `storefront.publish` | Destruktif |
+| `upload_site_image` | `kind` (`logo` atau `icon`), `image_base64` | Identitas lengkap | `storefront.publish` | Destruktif |
+| `delete_site_image` | `kind` (`logo` atau `icon`) | Identitas lengkap | `storefront.publish` | Destruktif |
 | `export_storefront` | `revision?`: `"live"`, `"draft"`, atau nomor `>= 0` | Dokumen `eventin.storefront` | `storefront.edit` | Baca |
 | `import_storefront` | `expected_revision`, `document` | `draft_revision`, `contrast[]`, `reminders[]` | `storefront.edit` | Ubah draf |
 
 Kunci yang hanya punya `storefront.publish` dapat memakai `publish_storefront` dan `rollback_storefront`, tetapi tidak dapat membaca, mengubah, atau membuang draf. Nomor revisi harus diberikan oleh pemegang `storefront.edit`, atau diambil dari `live_revision` dan `previous_revision` pada hasil penerbitan sebelumnya.
+
+### Logo dan ikon situs
+
+- Format yang diterima hanya PNG, JPG, dan WebP, maksimal 2 MB, dengan sisi 32–3000 piksel. Server memeriksa isi berkas; SVG dan berkas yang isinya tidak sesuai ditolak dengan **400**.
+- Simpan `app_name` dan `name` lebih dulu. Unggahan sebelum identitas ada dijawab **409**.
+- Logo tampil di kepala situs, halaman masuk, dan panel admin. Pilih logo yang terbaca di latar terang.
+- Ikon dipakai untuk tab browser, `apple-touch-icon`, dan `/site.webmanifest`. Bila ikon kosong, server menurunkannya dari logo. PNG dan JPG dijadikan persegi dengan latar putih; WebP dipakai apa adanya, jadi gunakan PNG atau JPG untuk ikon terbaik.
+- Perubahan langsung tayang, tercatat di log audit, dan tidak ikut rollback.
+
+Model AI sulit menulis base64 dari berkas besar. Agent yang dapat menjalankan perintah sebaiknya mengirim berkasnya langsung dengan kunci API yang sama, tanpa sesi browser:
+
+```sh
+curl -fsS -H "X-API-Key: $EVENTIN_API_KEY" -F file=@logo.png \
+  https://domain-anda.id/api/v1/organizer/logo
+```
+
+Ganti `/logo` dengan `/icon` untuk ikon, atau pakai `-X DELETE` tanpa `-F` untuk menghapus.
 
 ### Yang sengaja tidak dibuat tool
 
@@ -154,7 +173,7 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
 }
 ```
 
-> Saat mengimpor dokumen ke instalasi lain dengan `import_storefront`, tema dan SEO masuk sebagai **draf baru**, sedangkan identitas penyelenggara (`app_name`, `name`, `description`, `contact`) tetap milik instalasi tujuan. Jika dokumen impor memuat SEO, tool mengembalikan `reminders[]` agar agent mengingatkan Anda meninjau ulang judul dan deskripsi SEO.
+> Saat mengimpor dokumen ke instalasi lain dengan `import_storefront`, tema dan SEO masuk sebagai **draf baru**, sedangkan identitas penyelenggara (`app_name`, `name`, `description`, `contact`, logo, dan ikon) tetap milik instalasi tujuan. Jika dokumen impor memuat SEO, tool mengembalikan `reminders[]` agar agent mengingatkan Anda meninjau ulang judul dan deskripsi SEO.
 
 ---
 
@@ -183,7 +202,7 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
 | Endpoint `/mcp` | 60 permintaan / menit | Per kunci API |
 | Tulis storefront: ubah/buang draf, impor, terbitkan, rollback | 20 permintaan / menit (gabungan) | Per kunci API |
 | Buat tautan pratinjau (`preview_storefront`) | 20 permintaan / menit | Per kunci API |
-| `PUT /api/v1/organizer` (`update_site_identity`) | 20 permintaan / menit | Per kunci API |
+| `PUT /api/v1/organizer`, `POST`/`DELETE /api/v1/organizer/logo` dan `/icon` (`update_site_identity`, `upload_site_image`, `delete_site_image`), satu kuota bersama | 20 permintaan / menit | Per kunci API |
 | `publish_storefront` + `rollback_storefront` | 10 permintaan / jam (gabungan) | Per kunci API |
 
 Ketiga batas 20 permintaan per menit adalah kuota terpisah. Jika kuota tulis storefront habis, `preview_storefront` dan `update_site_identity` tetap bisa dipakai. `publish_storefront` dan `rollback_storefront` memakai kuota tulis storefront sekaligus kuota per jam.
@@ -213,7 +232,7 @@ Akun Anda membutuhkan izin `storefront.edit` untuk melihat riwayat dan `storefro
 3. Klik **Pulihkan** pada revisi yang diinginkan (atau **Kembali ke tampilan bawaan**), lalu konfirmasi di dialog.
 4. Rollback menyalin konfigurasi lama menjadi **revisi baru** yang langsung tayang dan membuang draf aktif. Riwayat lama tidak pernah ditimpa.
 
-> **Catatan:** Perubahan identitas situs melalui `update_site_identity` (atau formulir identitas di Pengaturan) **tidak ikut rollback** saat memulihkan revisi tampilan.
+> **Catatan:** Perubahan identitas situs melalui `update_site_identity`, `upload_site_image`, dan `delete_site_image` (atau bagian identitas di Pengaturan) **tidak ikut rollback** saat memulihkan revisi tampilan.
 
 Untuk memeriksa siapa yang mengubah atau memulihkan tampilan (termasuk nama kunci API yang dipakai), buka **Pengguna & Hak Akses** (`/system/access`) → tab **Log Audit**.
 
@@ -223,7 +242,7 @@ Untuk memeriksa siapa yang mengubah atau memulihkan tampilan (termasuk nama kunc
 
 1. **Cabut kunci segera.** Buka **Pengaturan** (`/settings`) → **Kunci API** → klik **Cabut** pada kunci yang terdampak dan konfirmasi. Permintaan MCP berikutnya langsung ditolak dengan HTTP 401.
 2. **Periksa riwayat tampilan.** Di **Pengaturan** → **Riwayat tampilan**, cek apakah ada revisi tidak dikenal yang dibuat oleh kunci tersebut. Bila perlu, pulihkan ke revisi aman terakhir.
-3. **Periksa log audit.** Di **Pengguna & Hak Akses** (`/system/access`) → **Log Audit**, tinjau seluruh aktivitas `storefront.*` dan pastikan identitas situs (`app_name`, `name`, `description`, `contact`) belum diubah.
+3. **Periksa log audit.** Di **Pengguna & Hak Akses** (`/system/access`) → **Log Audit**, tinjau seluruh aktivitas `storefront.*` dan pastikan identitas situs (`app_name`, `name`, `description`, `contact`, logo, dan ikon) belum diubah.
 4. **Periksa akun pembuat kunci.** Jika kebocoran juga melibatkan kredensial akun, nonaktifkan akun atau ganti kata sandinya.
 5. **Terbitkan kunci pengganti seperlunya.** Buat kunci baru dengan masa berlaku terbatas (misalnya 30 atau 90 hari) dan hanya berikan scope minimum yang benar-benar diperlukan.
 6. **Catatan token pratinjau.** Tautan pratinjau yang sempat dibuat tetap berlaku sampai batas 30 menit dan hanya membuka `revision`, `state`, `css`, serta `seo` (tidak pernah membuka data peserta atau rahasia).

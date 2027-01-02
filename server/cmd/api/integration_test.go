@@ -336,6 +336,7 @@ func TestIntegration(t *testing.T) {
 	testAPIKeySecurityFlow(t, application, db, server, superToken, superCookie)
 	testMCPFlow(t, application, db, server, superToken)
 	userSessionToken := signIn(userEmail, userPass)["access_token"].(string)
+	testSiteImages(t, application, db, superToken, userSessionToken)
 	testStorefrontFlow(t, application, db, server, superToken, userSessionToken, userEmail)
 	testStorefrontPreviewFlow(t, application, db, server, superToken, userSessionToken, userEmail)
 	testAgentStorefrontFlow(t, application, db, superToken, userSessionToken, userEmail)

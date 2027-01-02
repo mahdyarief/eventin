@@ -6,6 +6,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// FileUpload is a request body sent as the multipart "file" part instead of JSON.
+type FileUpload []byte
+
 // Caller runs one REST request as the holder of key and returns the raw response.
 type Caller interface {
 	Call(ctx context.Context, key, method, path string, body any) (status int, response []byte, err error)

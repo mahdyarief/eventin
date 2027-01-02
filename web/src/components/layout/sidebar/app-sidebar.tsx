@@ -2,6 +2,7 @@ import { Ticket } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import React from 'react'
 
+import SiteLogo from '@/components/block/common/site-logo'
 import {
   Sidebar,
   SidebarContent,
@@ -48,9 +49,14 @@ export default function AppSidebar({ user, userError, onRetryUser, ...props }: A
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link to="/dashboard">
-                <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                  <Ticket className="size-5" />
-                </div>
+                <SiteLogo
+                  alt=""
+                  className="h-8 max-w-24 shrink-0 group-data-[collapsible=icon]:max-w-8"
+                >
+                  <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                    <Ticket className="size-5" />
+                  </div>
+                </SiteLogo>
                 <div className="flex flex-col gap-1 leading-none">
                   <span className="truncate font-medium">{profile.app_name}</span>
                   <span className="text-xs">Panel panitia</span>

@@ -53,6 +53,7 @@ func registerIdentityTools(server *mcp.Server, call Caller) {
 		InputSchema: updateSiteIdentityInputSchema,
 		Annotations: destructive,
 	}, it.updateSiteIdentity)
+	registerIdentityImageTools(server, it, destructive)
 }
 
 func (it *identityTools) updateSiteIdentity(ctx context.Context, req *mcp.CallToolRequest, in map[string]json.RawMessage) (*mcp.CallToolResult, SiteIdentityOutput, error) {
@@ -80,7 +81,7 @@ func (it *identityTools) updateSiteIdentity(ctx context.Context, req *mcp.CallTo
 		return errorResult("Identitas situs belum diatur; app_name dan name wajib diisi."), SiteIdentityOutput{}, nil
 	}
 
-	putStatus, putResp, putRetryAfter, putErr := callREST(ctx, it.call, key, http.MethodPut, "/api/v1/organizer", merged)
+	putStatus, putResp, putRetryAfter, putErr := callREST(ctx, it.call, key, http.MethodPut, "/api/v1/organizer", merged.SiteIdentityText)
 	putData, errRes := extractDataForScope(putStatus, putResp, putRetryAfter, putErr, scopeStorefrontPublish)
 	if errRes != nil {
 		return errRes, SiteIdentityOutput{}, nil

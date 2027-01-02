@@ -464,6 +464,8 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 [Berlaku] Set ikon tunggal adalah Lucide, sesuai `components.json`, dengan stroke 2. Ukuran 16px di kontrol, 14px di metadata, dan 40px di keadaan kosong. Logo Google di halaman masuk adalah SVG sendiri karena Lucide tidak menyediakan logo merek.
 
+[Berlaku] Logo situs ditampilkan lewat `SiteLogo` (`@/components/block/common/site-logo`), yang memakai tanda bawaan bila logo belum diunggah. Tetapkan batas tinggi dan lebar di pemanggil, misalnya `h-11 max-w-44` di kepala situs pada 390px. Teks alt mengikuti nama situs, atau kosong bila nama sudah tertulis di sebelahnya. Di tema gelap, logo mendapat alas putih.
+
 ### Motion
 
 - Gerak hanya menjelaskan perubahan state. Warna dan bayangan memakai transisi bawaan; dialog 200ms.

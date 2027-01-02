@@ -265,7 +265,7 @@ func (h *EventHandler) copyBannerFile(sourceBanner string) (string, error) {
 		return "", nil
 	}
 	filename := uuid.NewString() + strings.ToLower(filepath.Ext(sourceBanner))
-	if err := writeBannerFile(dir, filename, raw); err != nil {
+	if err := writeImageFile(dir, filename, raw); err != nil {
 		return "", err
 	}
 	return filename, nil

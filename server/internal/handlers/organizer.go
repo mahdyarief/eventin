@@ -48,8 +48,9 @@ func (h *organizerHandler) Save(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if err := h.app.Repositories.Organizer.Save(c.Context(), meta, profile); err != nil {
+	saved, err := h.app.Repositories.Organizer.Save(c.Context(), meta, profile)
+	if err != nil {
 		return err
 	}
-	return dtos.OK(c, profile)
+	return dtos.OK(c, saved)
 }

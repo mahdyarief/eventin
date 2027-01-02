@@ -82,7 +82,7 @@ docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy u
 
 > Bila `SEED_ON_BOOT=true` dibiarkan aktif, kata sandi admin akan direset ke nilai `SUPER_USER` setiap kali container dimulai ulang. Bila jaringan Docker dibuat ulang, periksa kembali nilai `TRUSTED_PROXIES`.
 
-6. Buka **Pengaturan** (`/settings`) di panel admin untuk mengisi nama aplikasi, nama penyelenggara, deskripsi, dan kontak. Beranda bawaan sudah siap tampil sejak awal.
+6. Buka **Pengaturan** (`/settings`) di panel admin untuk mengisi nama aplikasi, nama penyelenggara, deskripsi, dan kontak. Setelah identitas tersimpan, unggah logo di bagian **Logo dan ikon**; ikon tab dan layar utama ponsel diturunkan dari logo bila ikon tidak diunggah. Agent AI dapat melakukan hal yang sama dengan kunci API ([panduan](agent-mcp.md#logo-dan-ikon-situs)). Nama pengirim email diatur lewat `FROM_ADDRESS`, misalnya `'Nama Penyelenggara <tiket@domain-anda.id>'`. Beranda bawaan sudah siap tampil sejak awal.
 
 ### Menjalankan beberapa instalasi di satu mesin
 
@@ -144,6 +144,8 @@ Migrasi database berjalan maju saat boot. Image lama dengan `MIGRATE_ON_BOOT=tru
 ## 3. Pencadangan dan Pemulihan
 
 ### Cadangkan PostgreSQL dan volume `uploads`
+
+Volume `uploads` **wajib** dicadangkan bersama database. Logo, ikon situs, banner acara, dan materi hanya tersimpan di sana; database hanya menyimpan nama berkasnya. Memulihkan database tanpa volume ini membuat logo dan banner tidak tampil.
 
 ```sh
 mkdir -p backups

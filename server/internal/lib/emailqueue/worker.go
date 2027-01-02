@@ -55,6 +55,9 @@ type Store interface {
 	MarkFailed(ctx context.Context, id uuid.UUID, lastError string, now time.Time) error
 }
 
+// QRAttachmentName is the ticket QR file name that attendees see.
+const QRAttachmentName = "tiket-qr.png"
+
 // TicketAttachmentSpec identifies a QR attachment generated strictly from an
 // already-issued ticket token. Retrying never issues a new token or ticket.
 type TicketAttachmentSpec struct {
@@ -209,7 +212,7 @@ func buildMessage(job Job) (Message, error) {
 		}
 		name := strings.TrimSpace(spec.Filename)
 		if name == "" {
-			name = "eventin.png"
+			name = QRAttachmentName
 		}
 		msg.Attachments = append(msg.Attachments, Attachment{
 			Filename: name,

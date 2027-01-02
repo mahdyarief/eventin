@@ -12,6 +12,8 @@ import (
 type PublicSite struct {
 	AppName     string
 	Description string
+	LogoFile    string
+	IconFile    string
 	Storefront  storefront.Config
 }
 
@@ -29,22 +31,31 @@ func (r *PublicSiteRepository) Get(ctx context.Context) (PublicSite, error) {
 	var (
 		appName     string
 		description string
+		logoFile    string
+		iconFile    string
 		rawConfig   []byte
 	)
 	err := r.queryRowContext(ctx, `
 		SELECT
 			COALESCE((SELECT app_name FROM organizer WHERE singleton), ''),
 			COALESCE((SELECT description FROM organizer WHERE singleton), ''),
+			COALESCE((SELECT logo_file FROM organizer WHERE singleton), ''),
+			COALESCE((SELECT icon_file FROM organizer WHERE singleton), ''),
 			(SELECT r.config
 			 FROM storefront_state s
 			 JOIN storefront_revisions r ON r.number = s.live_number
 			 WHERE s.singleton)`).
-		Scan(&appName, &description, &rawConfig)
+		Scan(&appName, &description, &logoFile, &iconFile, &rawConfig)
 	if err != nil {
 		return PublicSite{}, err
 	}
 
-	return decodePublicSite(appName, description, rawConfig)
+	site, err := decodePublicSite(appName, description, rawConfig)
+	if err != nil {
+		return PublicSite{}, err
+	}
+	site.LogoFile, site.IconFile = logoFile, iconFile
+	return site, nil
 }
 
 func decodePublicSite(appName, description string, rawConfig []byte) (PublicSite, error) {

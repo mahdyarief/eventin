@@ -1,12 +1,9 @@
 package handlers
 
 import (
-	"fmt"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
@@ -34,11 +31,11 @@ func decorateEvents(events []models.Event) {
 }
 
 func (h *EventHandler) bannerDir() string {
-	base := strings.TrimSpace(h.app.Config.App.UploadDir)
-	if base == "" {
-		base = "./uploads"
-	}
-	return filepath.Join(base, "events")
+	return uploadDir(h.app, "events")
+}
+
+func errBannerTooLarge() error {
+	return apperr.New(apperr.KindBadRequest, "Ukuran poster atau banner maksimal 3 MB.")
 }
 
 func detectBannerType(raw []byte) (ext, contentType string, err error) {
@@ -46,7 +43,7 @@ func detectBannerType(raw []byte) (ext, contentType string, err error) {
 		return "", "", apperr.New(apperr.KindBadRequest, "File gambar kosong.")
 	}
 	if len(raw) > maxBannerBytes {
-		return "", "", apperr.New(apperr.KindBadRequest, "Ukuran poster atau banner maksimal 3 MB.")
+		return "", "", errBannerTooLarge()
 	}
 	detected := http.DetectContentType(raw)
 	switch detected {
@@ -61,50 +58,6 @@ func detectBannerType(raw []byte) (ext, contentType string, err error) {
 	}
 }
 
-func contentTypeForBanner(filename string) string {
-	switch strings.ToLower(filepath.Ext(filename)) {
-	case ".jpg":
-		return "image/jpeg"
-	case ".png":
-		return "image/png"
-	case ".webp":
-		return "image/webp"
-	default:
-		return "application/octet-stream"
-	}
-}
-
-func writeBannerFile(dir, filename string, raw []byte) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("create banner dir: %w", err)
-	}
-	tmp, err := os.CreateTemp(dir, ".banner-*")
-	if err != nil {
-		return fmt.Errorf("create temp banner: %w", err)
-	}
-	tmpPath := tmp.Name()
-	if _, err := tmp.Write(raw); err != nil {
-		tmp.Close()
-		os.Remove(tmpPath)
-		return fmt.Errorf("write temp banner: %w", err)
-	}
-	if err := tmp.Chmod(0o644); err != nil {
-		tmp.Close()
-		os.Remove(tmpPath)
-		return fmt.Errorf("chmod temp banner: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		os.Remove(tmpPath)
-		return fmt.Errorf("close temp banner: %w", err)
-	}
-	dest := filepath.Join(dir, filename)
-	if err := os.Rename(tmpPath, dest); err != nil {
-		os.Remove(tmpPath)
-		return fmt.Errorf("move banner into place: %w", err)
-	}
-	return nil
-}
-
 func removeBannerFile(dir, filename string) {
 	if !eventcustom.BannerFilenamePattern.MatchString(filename) {
 		return
@@ -117,21 +70,10 @@ func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	fileHeader, err := c.FormFile("file")
+	raw, err := readUploadedFile(c, maxBannerBytes,
+		"Pilih file gambar poster atau banner (JPG, PNG, atau WebP).", errBannerTooLarge())
 	if err != nil {
-		return apperr.New(apperr.KindBadRequest, "Pilih file gambar poster atau banner (JPG, PNG, atau WebP).")
-	}
-	if fileHeader.Size > maxBannerBytes {
-		return apperr.New(apperr.KindBadRequest, "Ukuran poster atau banner maksimal 3 MB.")
-	}
-	src, err := fileHeader.Open()
-	if err != nil {
-		return apperr.New(apperr.KindBadRequest, "File gambar tidak dapat dibuka.")
-	}
-	defer src.Close()
-	raw, err := io.ReadAll(io.LimitReader(src, maxBannerBytes+1))
-	if err != nil {
-		return apperr.New(apperr.KindBadRequest, "File gambar tidak dapat dibaca.")
+		return err
 	}
 	ext, _, err := detectBannerType(raw)
 	if err != nil {
@@ -139,7 +81,7 @@ func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 	}
 	dir := h.bannerDir()
 	filename := uuid.NewString() + ext
-	if err := writeBannerFile(dir, filename, raw); err != nil {
+	if err := writeImageFile(dir, filename, raw); err != nil {
 		return err
 	}
 	previous, err := h.repo().SetBanner(c.Context(), e.ID, filename)
@@ -181,13 +123,5 @@ func (h *EventHandler) ServeBanner(c fiber.Ctx) error {
 	if !eventcustom.BannerFilenamePattern.MatchString(filename) {
 		return apperr.New(apperr.KindNotFound, "Gambar tidak ditemukan.")
 	}
-	fullPath := filepath.Join(h.bannerDir(), filename)
-	info, err := os.Stat(fullPath)
-	if err != nil || info.IsDir() {
-		return apperr.New(apperr.KindNotFound, "Gambar tidak ditemukan.")
-	}
-	c.Set("Content-Type", contentTypeForBanner(filename))
-	c.Set("X-Content-Type-Options", "nosniff")
-	c.Set("Cache-Control", "public, max-age=86400, immutable")
-	return c.SendFile(fullPath)
+	return serveImage(c, filepath.Join(h.bannerDir(), filename))
 }

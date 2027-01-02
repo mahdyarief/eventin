@@ -60,7 +60,7 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	editOnly := connectMCPClient(t, endpoint, editOnlyKey)
 	viewOnly := connectMCPClient(t, endpoint, viewOnlyKey)
 
-	// 1. tools/list exposes all 15 stage-0 + stage-1 tools.
+	// 1. tools/list exposes all 17 stage-0 + stage-1 tools.
 	assertMCPToolList(t, agent)
 
 	// 2. get_installation_info reports schema version 1 and full stage-1 capabilities.
@@ -114,6 +114,7 @@ func assertMCPToolList(t *testing.T, session *mcp.ClientSession) {
 	}
 	slices.Sort(got)
 	want := []string{
+		"delete_site_image",
 		"discard_storefront_draft",
 		"export_storefront",
 		"get_event",
@@ -129,6 +130,7 @@ func assertMCPToolList(t *testing.T, session *mcp.ClientSession) {
 		"update_seo",
 		"update_site_identity",
 		"update_theme",
+		"upload_site_image",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("tools/list = %v (len %d), want %v (len %d)", got, len(got), want, len(want))

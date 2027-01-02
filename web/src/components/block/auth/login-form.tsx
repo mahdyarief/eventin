@@ -4,6 +4,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
 import { GoogleIcon } from '@/components/block/auth/google-icon'
+import SiteLogo from '@/components/block/common/site-logo'
 import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldGroup } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -167,9 +168,11 @@ export default function LoginForm({ className, admin }: { className: string; adm
     <div className={cn('flex flex-col gap-6', className)}>
       <FieldGroup>
         <div className="flex flex-col items-center gap-2 text-center">
-          <div className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-lg">
-            <Ticket className="size-6" />
-          </div>
+          <SiteLogo className="h-20 max-w-full">
+            <div className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-lg">
+              <Ticket className="size-6" />
+            </div>
+          </SiteLogo>
           <h1 className="text-xl font-bold">{admin ? 'Masuk admin' : memberTitle}</h1>
           <FieldDescription className="text-center wrap-anywhere">
             {admin

@@ -100,6 +100,7 @@ Everything lives under `/api/v1`. Authula keeps its native response shapes
 | `GET` | `/api/v1/me/tickets` | Tiket dan kehadiran pemilik email terverifikasi |
 | `POST` | `/api/v1/me/tickets/{slug}/replace` | Ganti QR tiket aktif milik sendiri |
 | `GET` | `/api/v1/me` | `{data}` envelope; the app role lives here, not in Authula |
+| `POST`, `DELETE` | `/api/v1/organizer/logo`, `/api/v1/organizer/icon` | Logo dan ikon situs (multipart `file`; izin sama dengan `PUT /api/v1/organizer`) |
 | `GET`, `PUT` | `/api/v1/organizer` | Profil publik (`PUT` menerima sesi dengan `settings.manage` atau `storefront.publish`, atau kunci API dengan `storefront.publish`) |
 | `GET` | `/api/v1/installation` | Versi, commit, skema storefront, kemampuan, dan scope pemanggil |
 | `GET`, `POST`, `DELETE` | `/api/v1/admin/api-keys` | Kelola kunci API untuk integrasi MCP (`settings.manage`) |
