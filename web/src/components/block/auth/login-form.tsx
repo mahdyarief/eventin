@@ -22,7 +22,7 @@ import {
   startGoogleSignIn,
 } from '@/lib/auth/email-auth'
 import { getSession } from '@/lib/auth/handler'
-import { canAccessAdmin } from '@/lib/permissions'
+import { authenticatedRedirectPath, canAccessAdmin } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 
 export default function LoginForm({ className, admin }: { className: string; admin: boolean }) {
@@ -133,8 +133,7 @@ export default function LoginForm({ className, admin }: { className: string; adm
           setError(session ? wrongPortal : 'Profil gagal dimuat. Silakan masuk kembali.')
           return
         }
-        const adminDest = session.user.can_manage ? '/dashboard' : '/settings'
-        await router.navigate({ to: admin ? adminDest : '/member', replace: true })
+        await router.navigate({ to: authenticatedRedirectPath(session.user, admin), replace: true })
       } catch {
         setError('Gagal masuk. Periksa email, kata sandi, dan status verifikasi akun.')
       } finally {

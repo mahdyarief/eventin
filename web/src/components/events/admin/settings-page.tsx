@@ -14,14 +14,14 @@ import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { organizerQueries, type Organizer } from '@/lib/api/queries/organizer'
-import { PERMISSIONS } from '@/lib/constants/permissions'
-import { hasPermission } from '@/lib/permissions'
+import { settingsSectionsFor } from '@/lib/permissions'
 
 export function Settings() {
   const profile = useQuery(queries.auth.profile())
-  const canManageSettings = hasPermission(profile.data?.data, PERMISSIONS.SETTINGS_MANAGE)
-  const canEditStorefront = hasPermission(profile.data?.data, PERMISSIONS.STOREFRONT_EDIT)
-  const canPublishStorefront = hasPermission(profile.data?.data, PERMISSIONS.STOREFRONT_PUBLISH)
+  const sections = settingsSectionsFor(profile.data?.data)
+  const canManageSettings = sections.manageSettings
+  const canEditStorefront = sections.storefrontEdit
+  const canPublishStorefront = sections.storefrontPublish
   const organizer = useQuery({ ...organizerQueries.detail, enabled: canManageSettings })
   if (profile.isError || (canManageSettings && organizer.isError && !organizer.data)) {
     const failed = profile.isError ? profile : organizer
