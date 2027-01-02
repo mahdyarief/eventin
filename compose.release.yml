@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: eventin
+      POSTGRES_DB: eventin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.deploy}
+    volumes:
+      - data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eventin -d eventin"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  app:
+    image: ${EVENTIN_IMAGE:-ghcr.io/mahdyarief/eventin}:${EVENTIN_VERSION:?Set EVENTIN_VERSION in .env.deploy}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${EVENTIN_PORT:-8080}:8080"
+    environment:
+      ENV: production
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET in .env.deploy}
+      DB_DSN: postgres://eventin:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.deploy}@db:5432/eventin?sslmode=disable
+      AUTH_BASE_URL: ${AUTH_BASE_URL:?Set AUTH_BASE_URL in .env.deploy}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      MIGRATE_ON_BOOT: ${MIGRATE_ON_BOOT:-true}
+      SEED_ON_BOOT: ${SEED_ON_BOOT:-false}
+      SUPER_USER: ${SUPER_USER:-}
+      FROM_ADDRESS: ${FROM_ADDRESS:?Set FROM_ADDRESS in .env.deploy}
+      RESEND_API_KEY: ${RESEND_API_KEY:?Set RESEND_API_KEY in .env.deploy}
+      UPLOAD_DIR: /app/uploads
+      TICKET_ENCRYPTION_KEY: ${TICKET_ENCRYPTION_KEY:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    volumes:
+      - uploads:/app/uploads
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on: [app]
+    command: tunnel --no-autoupdate run
+    env_file: .env.tunnel
+
+volumes:
+  data:
+  uploads:

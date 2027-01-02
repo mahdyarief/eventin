@@ -10,6 +10,7 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/config"
+	"eventin/internal/lib/buildinfo"
 	"eventin/internal/lib/ticketcrypto"
 	"eventin/internal/repositories"
 	"eventin/internal/seeders"
@@ -32,6 +33,7 @@ func run() error {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: level}))
 	// The repositories log their queries through the default logger.
 	slog.SetDefault(logger)
+	logger.Info("build info", "version", buildinfo.Version, "commit", buildinfo.Commit)
 
 	if cfg.App.MigrateOnBoot {
 		if err := migrateUp(&cfg.DB, logger); err != nil {

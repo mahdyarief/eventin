@@ -21,7 +21,7 @@ Container `eventin-postgres` diekspos di `127.0.0.1:5432` dengan volume `eventin
 
 ### 1.2 Deployment mandiri penuh (`compose.local.yml`)
 
-Untuk menjalankan Eventin lengkap (database + aplikasi) dalam Docker, gunakan [compose.local.yml](../compose.local.yml).
+Untuk pengembangan lokal penuh dengan membangun image dari kode sumber, gunakan [compose.local.yml](../compose.local.yml). Untuk instalasi vendor menggunakan image rilis publik bernomor versi (`ghcr.io/mahdyarief/eventin`), lihat [instalasi-vendor.md](instalasi-vendor.md) dan [compose.release.yml](../compose.release.yml).
 
 1. Siapkan berkas `.env.deploy` di root repo:
 
@@ -32,7 +32,7 @@ AUTH_BASE_URL=https://acara.contohmasjid.id
 FROM_ADDRESS=noreply@contohmasjid.id
 RESEND_API_KEY=re_xxxxxxxxx
 SEED_ON_BOOT=true
-SUPER_USER=admin@contohmasjid.id:KataSandiKuat123!
+SUPER_USER='admin@contohmasjid.id:<kata-sandi-anda>'
 ```
 
 Buat nilai `APP_SECRET` yang acak:
@@ -110,9 +110,9 @@ https://<domain-anda>/api/v1/auth/oauth2/callback/google
 
 3. Simpan `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` ke `.env.deploy` atau `server/.env`, lalu restart aplikasi.
 
-## 4. Migrasi Database (000001–000028)
+## 4. Migrasi Database (000001–000037)
 
-Eventin menyertakan 28 migrasi SQL berpasangan (`up`/`down`) di [server/migrations](../server/migrations) yang disematkan ke dalam biner server. Saat `MIGRATE_ON_BOOT=true` (nilai bawaan di `compose.local.yml`), migrasi berjalan otomatis setiap kali aplikasi dinyalakan.
+Eventin menyertakan 37 migrasi SQL berpasangan (`up`/`down`) di [server/migrations](../server/migrations) yang disematkan ke dalam biner server. Saat `MIGRATE_ON_BOOT=true` (nilai bawaan di `compose.local.yml` dan `compose.release.yml`), migrasi berjalan otomatis setiap kali aplikasi dinyalakan.
 
 ### Daftar kelompok migrasi
 
@@ -124,6 +124,9 @@ Eventin menyertakan 28 migrasi SQL berpasangan (`up`/`down`) di [server/migratio
 | `000018`–`000021` | v0.5: templat WhatsApp, templat & antrean email latar belakang, pengingat & pengumuman perubahan, kredensial QR tersimpan untuk PDF/ZIP massal. |
 | `000022`–`000023` | v0.6: penugasan petugas per gerbang/sesi & log scan, koreksi check-in beraudit, check-out, dan izin masuk kembali. |
 | `000024`–`000028` | v0.8: manajemen konsumsi, penukaran QR konsumsi atomik, relawan & jadwal shift, materi kajian (PDF/rekaman), kajian berseri & sertifikat kehadiran PDF. |
+| `000029`–`000032` | Penyempurnaan daftar tunggu, sertifikat seri & portal seri (`answers`, `invite_id`, `syllabus`, `is_public`, `is_series`). |
+| `000033`–`000035` | RBAC dinamis, QR TOTP bergulir & check-in publik, webhook serta kunci API (`api_keys`). |
+| `000036`–`000037` | Informasi tambahan acara (`hijri_date`, `end_time_label`) dan harga tiket informasi (`price`). |
 
 ### Perintah migrasi manual
 
@@ -173,23 +176,34 @@ Jadwalkan pencadangan harian (misal via cron atau systemd timer) dan simpan sali
 
 > **Selalu uji pemulihan** di database terpisah terlebih dahulu sebelum menimpa database produksi.
 
-1. Hentikan sementara layanan `app` agar tidak ada transaksi baru saat pemulihan:
+1. Sebelum menghapus database, periksa seluruh isi berkas cadangan dengan `pg_restore -f /dev/null` (jangan memakai `--list`, karena hanya membaca daftar isi dan bisa meloloskan berkas yang terpotong):
+
+```sh
+docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
+  pg_restore -f /dev/null < backups/eventin-YYYYMMDD-HHMMSS.dump
+```
+
+2. Hentikan sementara layanan `app` agar tidak ada transaksi baru saat pemulihan. Bila sedang mundur versi, pastikan tag/image versi tujuan sudah dipilih terlebih dahulu sebelum langkah 4:
 
 ```sh
 docker compose -f compose.local.yml --env-file .env.deploy stop app
 ```
 
-2. Pulihkan dari berkas `.dump`:
+3. Buat ulang database kosong lalu pulihkan dari berkas `.dump` (hindari `pg_restore --clean` agar tabel dari migrasi yang lebih baru tidak tertinggal dan merusak pembaruan berikutnya):
 
 ```sh
 docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
-  pg_restore -U eventin -d eventin --clean --if-exists --no-owner < backups/eventin-YYYYMMDD-HHMMSS.dump
+  dropdb -U eventin --force eventin
+docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
+  createdb -U eventin eventin
+docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
+  pg_restore -U eventin -d eventin --no-owner --exit-on-error < backups/eventin-YYYYMMDD-HHMMSS.dump
 ```
 
-3. Nyalakan kembali layanan `app` dan periksa kesehatan:
+4. Nyalakan kembali layanan `app` dengan `up -d --build app` (bukan `start app` atau `up -d app`, karena `compose.local.yml` memakai image `eventin:local` bernama tetap sehingga image versi tujuan harus dibangun ulang bila sedang mundur versi) dan periksa kesehatan:
 
 ```sh
-docker compose -f compose.local.yml --env-file .env.deploy start app
+docker compose -f compose.local.yml --env-file .env.deploy up -d --build app
 curl -fsS http://127.0.0.1:18081/health
 ```
 
@@ -242,7 +256,7 @@ docker run --rm \
   -v "$PWD/backups:/backup:ro" \
   alpine:3.20 sh -c "rm -rf /data/* && tar -xzf /backup/eventin-uploads-YYYYMMDD-HHMMSS.tar.gz -C /data"
 
-docker compose -f compose.local.yml --env-file .env.deploy start app
+docker compose -f compose.local.yml --env-file .env.deploy up -d --build app
 ```
 
 ### 5.5 Pencadangan dan rotasi kunci (`TICKET_ENCRYPTION_KEY` & `APP_SECRET`)
@@ -293,8 +307,8 @@ docker compose -f compose.local.yml --env-file .env.deploy up -d --build
    - Periksa `GET /health`.
    - Buka landing page `/` dan satu halaman acara `/e/{slug}`.
    - Login admin di `/admin`, buka daftar peserta, dan uji satu pemindaian check-in atau verifikasi riwayat scan.
-   - Cek log container: `docker compose -f compose.local.yml logs --tail=100 app`.
-7. **Rollback bila gagal.** Jika rilis bermasalah setelah migrasi skema berjalan, hentikan `app`, pulihkan cadangan database dari langkah 2, checkout tag versi sebelumnya, lalu jalankan ulang `up -d --build`.
+   - Cek log container: `docker compose -f compose.local.yml --env-file .env.deploy logs --tail=100 app`.
+7. **Rollback bila gagal.** Image lama dengan `MIGRATE_ON_BOOT=true` akan gagal start apabila database sudah memuat migrasi yang tidak dikenalnya. Untuk migrasi yang hanya menambah struktur dan aman bagi versi lama, jalankan image lama dengan `MIGRATE_ON_BOOT=false`. Untuk migrasi yang mengubah atau menghapus struktur, hentikan `app`, checkout tag versi sebelumnya **lebih dulu** (atau turunkan `EVENTIN_VERSION` pada `compose.release.yml`), lalu pulihkan cadangan database sesuai Bagian 5.2 (yang diakhiri `up -d --build app` untuk `compose.local.yml`, atau `up -d app` pada `compose.release.yml`). Jangan memakai `start app` atau `up -d app` tanpa `--build` pada `compose.local.yml`, karena image `eventin:local` versi baru akan menyala dan menerapkan ulang migrasi baru.
 
 ## 7. Catatan Persiapan Build APK Android (Target v0.7)
 

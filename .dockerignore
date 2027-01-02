@@ -1,23 +1,50 @@
 # Build context is the repository root: the image needs both halves.
 .git
 .github
+.githooks
 .gitignore
+.ignore
 *.md
-.env
-.env.*
-!.env.example
+**/.env
+**/*.env
+**/.env.*
+!**/.env.example
 
-# Dependencies and build output are rebuilt inside the image
+# Compose, docs, scripts, backups, and runtime uploads never belong in the image.
+compose*.yml
+docker-compose*.yml
+docs
+scripts
+backups
+**/backups
+uploads
+**/uploads
+
+# Dumps, archives, keys, and local databases.
+**/*.dump
+**/*.bak
+**/*.tar.gz
+**/*.zip
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+**/*.keystore
+**/*.sqlite*
+web/public/**/*.sql
+
+# Dependencies and build output are rebuilt inside the image.
 web/node_modules
 web/dist
 web/.tanstack
+web/src-tauri
 server/bin
 server/internal/web/dist/*
 
 # Local tooling state
 .claude
 .omc
+.graft
 graft
 .trail
-docs
 *.log
