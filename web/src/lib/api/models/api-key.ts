@@ -10,7 +10,7 @@ export interface APIKey {
   expires_at: ISO8601DateString | null
   revoked_at: ISO8601DateString | null
   created_by: string | null
-  created_by_name?: string | null
+  created_by_name: string | null
   created_at: ISO8601DateString
 }
 

@@ -187,16 +187,26 @@ test('create mutation invokes caller onSuccess without waiting for list invalida
     },
   })
 
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     const { apiKeyQueries, apiKeyKeys } = await import('./api/queries/api-key.ts')
     const mutation = stubClient.getMutationCache().build(stubClient, apiKeyQueries.create)
 
     // Must settle immediately even though pendingInvalidation has not resolved yet.
-    const created = await mutation.execute({
-      name: 'Agent Desain',
-      scopes: ['events.view'],
-      never_expires: true,
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () => reject(new Error('create mutation waited for list invalidation')),
+        1000,
+      )
     })
+    const created = await Promise.race([
+      mutation.execute({
+        name: 'Agent Desain',
+        scopes: ['events.view'],
+        never_expires: true,
+      }),
+      timeout,
+    ])
 
     assert.equal(created.key, fakeCreated.key)
     assert.deepEqual(invalidated, [apiKeyKeys.all, ['admin-access']])
@@ -214,6 +224,7 @@ test('create mutation invokes caller onSuccess without waiting for list invalida
     )
     assert.equal(onSuccessResult, undefined)
   } finally {
+    if (timer !== undefined) clearTimeout(timer)
     releaseInvalidation()
     hooks.deregister()
     delete globals.__eventinTestQueryClient

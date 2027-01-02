@@ -59,8 +59,8 @@ export interface AccessAuditLog {
   id: string
   actor_id: string | null
   actor_name: string | null
-  api_key_id?: string | null
-  api_key_name?: string | null
+  api_key_id: string | null
+  api_key_name: string | null
   action: string
   target_type: string
   target_id: string
