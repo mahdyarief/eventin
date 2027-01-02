@@ -6,9 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { organizerQueries, type Organizer, type SiteImageKind } from '@/lib/api/queries/organizer'
-import { IMAGE_ACCEPT, imageFileError } from '@/lib/image-upload'
-
-const MAX_IMAGE_MIB = 2
+import { imageFileError, SITE_IMAGE_RULE } from '@/lib/image-upload'
 
 export function SiteImagesSection({ current }: { current: Organizer }) {
   return (
@@ -16,8 +14,8 @@ export function SiteImagesSection({ current }: { current: Organizer }) {
       <header>
         <h2 className="text-lg font-semibold">Logo dan ikon</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          PNG, JPG, atau WebP, maksimal 2 MB dan 3000 piksel per sisi. Gunakan gambar yang terbaca
-          di latar terang. Perubahan langsung tampil ke pengunjung.
+          PNG atau JPG, maksimal 2 MB dan 3000 piksel per sisi. Gunakan gambar yang terbaca di latar
+          terang. Perubahan langsung tampil ke pengunjung.
         </p>
       </header>
       <div className="grid gap-6 sm:grid-cols-2">
@@ -63,7 +61,7 @@ function SiteImageField({ kind, title, hint, url }: SiteImageFieldProps) {
   function handleSelect(file?: File) {
     if (!file) return
     resetErrors()
-    const problem = imageFileError(file, MAX_IMAGE_MIB, 'gambar')
+    const problem = imageFileError(file, SITE_IMAGE_RULE)
     if (problem) {
       setClientError(problem)
       return
@@ -97,7 +95,7 @@ function SiteImageField({ kind, title, hint, url }: SiteImageFieldProps) {
         <input
           ref={inputRef}
           type="file"
-          accept={IMAGE_ACCEPT}
+          accept={SITE_IMAGE_RULE.accept}
           aria-label={`Pilih berkas ${title.toLowerCase()}`}
           tabIndex={-1}
           className="sr-only"

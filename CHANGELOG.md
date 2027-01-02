@@ -7,7 +7,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ### Ditambahkan
 - **Logo dan ikon situs (migrasi `000040_organizer_images`)**: unggah dan hapus lewat **Pengaturan › Logo dan ikon**, `POST`/`DELETE /api/v1/organizer/logo` dan `/icon`, atau tool MCP `upload_site_image` dan `delete_site_image` (kini 17 tool). Logo tampil di kepala situs, halaman masuk, dan panel admin. Ikon tab, `apple-touch-icon`, dan `/site.webmanifest` memakai ikon, atau turunan logo bila ikon kosong. Tanpa logo dan ikon, HTML publik tidak berubah.
-- Unggahan hanya menerima PNG, JPG, dan WebP (maksimal 2 MB, sisi 32–3000 piksel) setelah isi berkas diperiksa. SVG ditolak.
+- Unggahan logo dan ikon hanya menerima PNG dan JPG (maksimal 2 MB, sisi 32–3000 piksel, rasio maksimal 10:1) setelah isi berkas didekode. SVG dan WebP ditolak. Server mendekode satu gambar pada satu waktu dan menolak JPG progresif yang pemindaiannya berlebihan.
 
 ### Diubah
 - Subjek email penggantian tiket memakai nama penyelenggara, dan lampiran QR bernama `tiket-qr.png`; sebelumnya keduanya memuat nama Eventin.

@@ -51,8 +51,6 @@ func TestBrandTags(t *testing.T) {
 		{"icon wins over the logo", Site{LogoFile: logoID + ".png", IconFile: iconID + ".png"},
 			[]string{`<link rel="icon" href=` + media + iconID + `-192.png">`}, []string{logoID + "-192"}},
 		{"icon without a logo", Site{IconFile: iconID + ".png"}, []string{iconID + "-192.png"}, []string{"site-logo"}},
-		{"webp is served as uploaded", Site{LogoFile: logoID + ".webp"},
-			[]string{`<link rel="icon" href=` + media + logoID + `.webp">`}, nil},
 		{"invalid names are dropped", Site{LogoFile: `"><script>`}, nil, []string{"<"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

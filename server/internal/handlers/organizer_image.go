@@ -1,8 +1,10 @@
 package handlers
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
@@ -12,6 +14,11 @@ import (
 	"eventin/internal/lib/siteimage"
 	"eventin/internal/models"
 )
+
+// imageProcessTimeout covers the wait for other uploads and the decode. The
+// request context does not end when the client disconnects, so this is what
+// stops abandoned work.
+const imageProcessTimeout = 10 * time.Second
 
 func (h *organizerHandler) UploadLogo(c fiber.Ctx) error {
 	return h.uploadImage(c, models.OrganizerLogo)
@@ -31,22 +38,20 @@ func (h *organizerHandler) imageDir() string {
 }
 
 func (h *organizerHandler) uploadImage(c fiber.Ctx, kind models.OrganizerImage) error {
-	raw, err := readUploadedFile(c, siteimage.MaxBytes, "Pilih file gambar (PNG, JPG, atau WebP).", siteimage.ErrTooLarge())
+	raw, err := readUploadedFile(c, siteimage.MaxBytes, "Pilih file gambar (PNG atau JPG).", siteimage.ErrTooLarge())
 	if err != nil {
 		return err
 	}
-	img, err := siteimage.Parse(raw)
-	if err != nil {
-		return err
-	}
-	icons, err := img.RenderIcons()
+	ctx, cancel := context.WithTimeout(c.Context(), imageProcessTimeout)
+	defer cancel()
+	img, err := siteimage.Process(ctx, raw)
 	if err != nil {
 		return err
 	}
 
 	filename := uuid.NewString() + img.Ext
 	files := map[string][]byte{filename: raw}
-	for side, icon := range icons {
+	for side, icon := range img.Icons {
 		files[siteimage.IconFile(filename, side)] = icon
 	}
 	for name, content := range files {

@@ -28,7 +28,7 @@ var uploadSiteImageInputSchema = mustMarshalSchema(map[string]any{
 			"type":        "string",
 			"minLength":   1,
 			"maxLength":   base64.StdEncoding.EncodedLen(siteimage.MaxBytes),
-			"description": "Isi berkas PNG, JPG atau WebP (maks. 2 MB, sisi 32–3000 piksel) dalam base64 standar, tanpa awalan data:.",
+			"description": "Isi berkas PNG atau JPG (maks. 2 MB, sisi 32–3000 piksel) dalam base64 standar, tanpa awalan data:.",
 		},
 	},
 })

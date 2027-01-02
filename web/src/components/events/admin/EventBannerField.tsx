@@ -7,9 +7,7 @@ import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
-import { IMAGE_ACCEPT, imageFileError } from '@/lib/image-upload'
-
-const MAX_BANNER_MIB = 3
+import { BANNER_RULE, imageFileError } from '@/lib/image-upload'
 
 interface EventBannerFieldProps {
   event?: ManagedEvent
@@ -30,7 +28,7 @@ export function EventBannerField({ event, onChange, pendingAction }: EventBanner
 
   function handleSelect(file?: File) {
     if (!file || !event) return
-    const problem = imageFileError(file, MAX_BANNER_MIB, 'poster atau banner')
+    const problem = imageFileError(file, BANNER_RULE)
     setClientError(problem)
     if (problem) return
     upload.mutate(
@@ -78,7 +76,7 @@ export function EventBannerField({ event, onChange, pendingAction }: EventBanner
           <input
             ref={inputRef}
             type="file"
-            accept={IMAGE_ACCEPT}
+            accept={BANNER_RULE.accept}
             className="sr-only"
             onChange={(e) => {
               handleSelect(e.target.files?.[0])

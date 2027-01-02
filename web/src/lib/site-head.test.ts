@@ -39,6 +39,8 @@ test('the head identity follows the server-rendered tags', () => {
     logo_url: '/api/v1/media/site/a.png',
   })
   assert.deepEqual(readHeadIdentity(headWith({})), { app_name: '', logo_url: '' })
+  const unnamed = headWith({ 'meta[property="og:site_name"]': 'Eventin' })
+  assert.equal(readHeadIdentity(unnamed).app_name, '', 'the name from the build still applies')
 })
 
 test('without a logo the default mark is rendered unchanged', () => {

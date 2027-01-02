@@ -120,6 +120,7 @@ func assertSiteImageRejections(t *testing.T, server *fiber.App, headers []string
 	for name, raw := range map[string][]byte{
 		"svg":       []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`),
 		"fake png":  []byte("\x89PNG\r\n\x1a\n<script>alert(1)</script>"),
+		"webp":      []byte("RIFF\x16\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x00\x00\x00\x00\x3f\x00\x00\x27\x00\x00"),
 		"text":      []byte("bukan gambar"),
 		"empty":     {},
 		"too large": append(testLogoPNG(t), make([]byte, 2*1024*1024)...),

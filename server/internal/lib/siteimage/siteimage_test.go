@@ -2,7 +2,6 @@ package siteimage
 
 import (
 	"bytes"
-	"encoding/binary"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -42,23 +41,9 @@ func jpegBytes(t *testing.T, img image.Image) []byte {
 	return buf.Bytes()
 }
 
-// webpBytes builds a container with one frame header, which is all webpSize reads.
-func webpBytes(chunk string, frame []byte) []byte {
-	raw := append([]byte("RIFF\x00\x00\x00\x00WEBP"+chunk+"\x00\x00\x00\x00"), frame...)
-	raw = append(raw, make([]byte, 16)...)
-	binary.LittleEndian.PutUint32(raw[4:], uint32(len(raw)-8))
-	return raw
-}
-
-func vp8x(width, height int) []byte {
-	w, h := width-1, height-1
-	return webpBytes("VP8X", []byte{0, 0, 0, 0, byte(w), byte(w >> 8), byte(w >> 16), byte(h), byte(h >> 8), byte(h >> 16)})
-}
-
-func TestParse(t *testing.T) {
+func TestProcess(t *testing.T) {
 	purple := color.NRGBA{R: 0x6b, G: 0x2d, B: 0x7b, A: 0xff}
 	validPNG := pngBytes(t, solid(64, 40, purple))
-	lossless := uint32(63) | uint32(39)<<14
 	for _, tc := range []struct {
 		name    string
 		raw     []byte
@@ -67,9 +52,6 @@ func TestParse(t *testing.T) {
 	}{
 		{"png", validPNG, ".png", ""},
 		{"jpeg", jpegBytes(t, solid(64, 40, purple)), ".jpg", ""},
-		{"webp extended", vp8x(64, 40), ".webp", ""},
-		{"webp lossy", webpBytes("VP8 ", []byte{0, 0, 0, 0x9d, 0x01, 0x2a, 64, 0, 40, 0}), ".webp", ""},
-		{"webp lossless", webpBytes("VP8L", binary.LittleEndian.AppendUint32([]byte{0x2f}, lossless)), ".webp", ""},
 		{"empty", nil, "", "kosong"},
 		{"svg", []byte(`<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`), "", "tidak didukung"},
 		{"svg with xml prolog", []byte(`<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"/>`), "", "tidak didukung"},
@@ -78,39 +60,37 @@ func TestParse(t *testing.T) {
 		{"png signature on a fake body", append([]byte("\x89PNG\r\n\x1a\n"), "<script>alert(1)</script>"...), "", "rusak"},
 		{"truncated png", validPNG[:len(validPNG)-20], "", "rusak"},
 		{"jpeg signature on a fake body", append([]byte{0xff, 0xd8, 0xff, 0xe0}, "<script>"...), "", "rusak"},
-		{"webp without a frame", webpBytes("JUNK", []byte{1, 2, 3}), "", "tidak didukung"},
-		{"truncated webp", vp8x(64, 40)[:31], "", "rusak"},
+		{"webp header without a picture", webpHeader(64, 40), "", "Gunakan PNG atau JPG"},
 		{"too large", append(slices.Clone(validPNG), make([]byte, MaxBytes)...), "", "maksimal 2 MB"},
 		{"too small", pngBytes(t, solid(64, MinSide-1, purple)), "", "piksel"},
 		{"too wide", pngBytes(t, solid(MaxSide+1, 40, purple)), "", "piksel"},
-		{"webp too wide", vp8x(MaxSide+1, 40), "", "piksel"},
+		{"too long", pngBytes(t, solid(MinSide*maxRatio+1, MinSide, purple)), "", "terlalu panjang"},
+		{"longest ratio", pngBytes(t, solid(MinSide*maxRatio, MinSide, purple)), ".png", ""},
+		{"progressive jpeg", progressiveJPEG(64, 40, 10), ".jpg", ""},
+		{"progressive jpeg with endless scans", progressiveJPEG(64, 40, maxJPEGScans+1), "", "terlalu rumit"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			img, err := Parse(tc.raw)
+			img, err := Process(t.Context(), tc.raw)
 			if tc.wantErr == "" {
 				if err != nil || img.Ext != tc.wantExt {
-					t.Fatalf("Parse() = %q, %v, want %q", img.Ext, err, tc.wantExt)
+					t.Fatalf("Process() = %q, %v, want %q", img.Ext, err, tc.wantExt)
 				}
 				return
 			}
 			if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
-				t.Fatalf("Parse() err = %v, want it to mention %q", err, tc.wantErr)
+				t.Fatalf("Process() err = %v, want it to mention %q", err, tc.wantErr)
 			}
 		})
 	}
 }
 
 func TestRenderIconsFitsTheImageOnWhite(t *testing.T) {
-	img, err := Parse(pngBytes(t, solid(400, 100, color.NRGBA{R: 0xff, A: 0x80})))
-	if err != nil {
-		t.Fatal(err)
-	}
-	icons, err := img.RenderIcons()
+	img, err := Process(t.Context(), pngBytes(t, solid(400, 100, color.NRGBA{R: 0xff, A: 0x80})))
 	if err != nil {
 		t.Fatal(err)
 	}
 	for side, pixels := range map[string]int{IconSmall: 192, IconLarge: 512} {
-		icon, err := png.Decode(bytes.NewReader(icons[side]))
+		icon, err := png.Decode(bytes.NewReader(img.Icons[side]))
 		if err != nil {
 			t.Fatalf("decode %s: %v", side, err)
 		}
@@ -131,16 +111,13 @@ func TestFileNames(t *testing.T) {
 	if got := URL(testFile + ".png"); got != URLPrefix+testFile+".png" {
 		t.Errorf("URL() = %q", got)
 	}
-	for _, name := range []string{"", "logo.png", "../" + testFile + ".png", testFile + ".svg", testFile + "-192.png"} {
+	for _, name := range []string{"", "logo.png", "../" + testFile + ".png", testFile + ".svg", testFile + ".webp", testFile + "-192.png"} {
 		if URL(name) != "" || Files(name) != nil {
 			t.Errorf("%q must not be accepted as a stored image", name)
 		}
 	}
 	if got, want := Files(testFile+".jpg"), []string{testFile + ".jpg", testFile + "-192.png", testFile + "-512.png"}; !slices.Equal(got, want) {
 		t.Errorf("Files(jpg) = %v, want %v", got, want)
-	}
-	if got := Files(testFile + ".webp"); !slices.Equal(got, []string{testFile + ".webp"}) {
-		t.Errorf("Files(webp) = %v", got)
 	}
 	for name, want := range map[string]bool{
 		testFile + ".png": true, testFile + "-512.png": true, testFile + "-64.png": false,

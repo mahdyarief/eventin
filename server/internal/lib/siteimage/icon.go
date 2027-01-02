@@ -15,16 +15,13 @@ const (
 	IconLarge = "512"
 )
 
-// RenderIcons returns the square PNG icons of an upload keyed by side. The
+// renderIcons returns the square PNG icons of an image keyed by side. The
 // image is fitted on white, because iOS paints transparency black and a dark
-// logo would vanish on a dark tab bar. WebP has no icons.
-func (i Image) RenderIcons() (map[string][]byte, error) {
-	if i.decoded == nil {
-		return nil, nil
-	}
+// logo would vanish on a dark tab bar.
+func renderIcons(src image.Image) (map[string][]byte, error) {
 	icons := make(map[string][]byte, 2)
 	for side, pixels := range map[string]int{IconSmall: 192, IconLarge: 512} {
-		raw, err := renderSquare(i.decoded, pixels)
+		raw, err := renderSquare(src, pixels)
 		if err != nil {
 			return nil, err
 		}

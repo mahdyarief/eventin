@@ -89,11 +89,14 @@ Kunci yang hanya punya `storefront.publish` dapat memakai `publish_storefront` d
 
 ### Logo dan ikon situs
 
-- Format yang diterima hanya PNG, JPG, dan WebP, maksimal 2 MB, dengan sisi 32–3000 piksel. Server memeriksa isi berkas; SVG dan berkas yang isinya tidak sesuai ditolak dengan **400**.
+- Format yang diterima hanya PNG dan JPG, maksimal 2 MB, dengan sisi 32–3000 piksel dan sisi panjang maksimal 10 kali sisi pendek. Server mendekode isi berkas; SVG, WebP, dan berkas yang isinya tidak sesuai ditolak dengan **400**. JPG progresif dengan lebih dari 50 pemindaian juga ditolak.
+- Server memproses satu gambar pada satu waktu. Bila antreannya lebih dari 10 detik, jawabannya **429**; ulangi sebentar lagi.
+- Berkas disajikan utuh ke publik, termasuk metadata seperti lokasi foto. Hapus metadata yang tidak ingin dibagikan sebelum mengunggah.
 - Simpan `app_name` dan `name` lebih dulu. Unggahan sebelum identitas ada dijawab **409**.
 - Logo tampil di kepala situs, halaman masuk, dan panel admin. Pilih logo yang terbaca di latar terang.
-- Ikon dipakai untuk tab browser, `apple-touch-icon`, dan `/site.webmanifest`. Bila ikon kosong, server menurunkannya dari logo. PNG dan JPG dijadikan persegi dengan latar putih; WebP dipakai apa adanya, jadi gunakan PNG atau JPG untuk ikon terbaik.
+- Ikon dipakai untuk tab browser, `apple-touch-icon`, dan `/site.webmanifest`. Bila ikon kosong, server menurunkannya dari logo. Ikon dijadikan persegi dengan latar putih.
 - Perubahan langsung tayang, tercatat di log audit, dan tidak ikut rollback.
+- Setiap unggahan mendapat URL baru, jadi gambar baru langsung terlihat. Gambar lama dihapus dari server, tetapi browser atau CDN dapat menyimpan salinannya sampai 24 jam.
 
 Model AI sulit menulis base64 dari berkas besar. Agent yang dapat menjalankan perintah sebaiknya mengirim berkasnya langsung dengan kunci API yang sama, tanpa sesi browser:
 

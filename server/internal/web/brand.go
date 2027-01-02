@@ -65,9 +65,6 @@ func Manifest(source PageSource) fiber.Handler {
 }
 
 func manifestIcons(file string) []manifestIcon {
-	if strings.HasSuffix(file, ".webp") {
-		return []manifestIcon{{Src: siteimage.URL(file), Sizes: "any", Type: "image/webp"}}
-	}
 	icons := make([]manifestIcon, 0, 2)
 	for _, side := range []string{siteimage.IconSmall, siteimage.IconLarge} {
 		icons = append(icons, manifestIcon{
