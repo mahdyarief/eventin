@@ -279,3 +279,68 @@ func quoteOrAny(s string) string {
 	}
 	return `"` + s + `"`
 }
+
+func TestStorefrontPreviewRouteAuthPosture(t *testing.T) {
+	routes := declaredRoutes(t, nonTestGoFiles(t)...)
+	assertStorefrontRoutesGuard(t, routes)
+}
+
+func TestStorefrontPreviewGuardCatchesExtraPublicRoute(t *testing.T) {
+	const src = `package main
+func registerExtra(v1 any, h any) {
+	v1.Get("/storefront/revisions", h.Storefront.ListRevisions)
+	v1.Post("/storefront/preview", h.Storefront.Preview)
+}`
+	res := parseAllFiles([]*ast.File{parseSyntheticFile(t, "extra_sf.go", src)})
+	problems := storefrontAuthProblems(res.routes)
+	assertContainsAll(t, problems, []string{"GET /api/v1/storefront/revisions"})
+}
+
+func assertStorefrontRoutesGuard(t *testing.T, routes []route) {
+	t.Helper()
+	if problems := storefrontAuthProblems(routes); len(problems) > 0 {
+		for _, p := range problems {
+			t.Error(p)
+		}
+	}
+}
+
+func storefrontAuthProblems(routes []route) []string {
+	const (
+		publicPreview = "POST /api/v1/storefront/preview"
+		mintPreview   = "POST /api/v1/storefront/revisions/:number/preview"
+	)
+	var problems []string
+	counts := map[string]int{}
+	byKey := map[string]route{}
+	for _, r := range routes {
+		if r.path != "/api/v1/storefront" && !strings.HasPrefix(r.path, "/api/v1/storefront/") {
+			continue
+		}
+		key := r.method + " " + r.path
+		counts[key]++
+		byKey[key] = r
+		if key == publicPreview {
+			if r.authenticated || r.acceptsAPIKey {
+				problems = append(problems, key+" must remain public without session or API key auth")
+			}
+			continue
+		}
+		if !r.authenticated {
+			problems = append(problems, key+" is an unauthenticated storefront route; only "+publicPreview+" may be public")
+		}
+	}
+	for key, count := range counts {
+		if count > 1 {
+			problems = append(problems, key+" is registered more than once under /api/v1/storefront")
+		}
+	}
+	if _, ok := byKey[publicPreview]; !ok {
+		problems = append(problems, "missing expected route "+publicPreview)
+	}
+	mint, ok := byKey[mintPreview]
+	if !ok || !mint.authenticated || !mint.permissionized || mint.acceptsAPIKey {
+		problems = append(problems, "unexpected posture for "+mintPreview)
+	}
+	return problems
+}
