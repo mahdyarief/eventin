@@ -24,8 +24,9 @@ test('themeColorError draws the line at 4.5:1 against white', () => {
   assert.match(themeColorError('#777777'), /terlalu terang/)
 })
 
-test('resolveThemeColor replaces unreadable saved colors with the default', () => {
+test('resolveThemeColor falls back to the site primary color', () => {
   assert.equal(resolveThemeColor(' #0F5F73 '), '#0f5f73')
-  assert.equal(resolveThemeColor('#f5c542'), DEFAULT_EVENT_THEME_COLOR)
-  assert.equal(resolveThemeColor(undefined), DEFAULT_EVENT_THEME_COLOR)
+  assert.equal(resolveThemeColor('#f5c542'), 'var(--primary)')
+  assert.equal(resolveThemeColor(''), 'var(--primary)')
+  assert.equal(resolveThemeColor(undefined), 'var(--primary)')
 })

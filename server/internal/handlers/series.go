@@ -11,6 +11,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/eventcustom"
 	"eventin/internal/lib/ticketpdf"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
@@ -30,6 +31,19 @@ func normalizeSeriesSlug(raw, title string) string {
 		source = title
 	}
 	return ticketpdf.SafeFilename(source, "seri-kajian")
+}
+
+// resolveSeriesThemeColor keeps an unchanged legacy color so old series remain editable,
+// while validating any new or modified color against the current contrast rules.
+func resolveSeriesThemeColor(raw string, existing *models.EventSeries) (string, error) {
+	if existing != nil && strings.TrimSpace(raw) == strings.TrimSpace(existing.ThemeColor) {
+		return existing.ThemeColor, nil
+	}
+	themeColor, err := eventcustom.NormalizeThemeColor(raw)
+	if err != nil {
+		return "", apperr.New(apperr.KindBadRequest, "%s.", err.Error())
+	}
+	return themeColor, nil
 }
 
 func normalizeEventSeries(body dtos.EventSeriesBody, existing *models.EventSeries) (models.EventSeries, error) {
@@ -65,12 +79,12 @@ func normalizeEventSeries(body dtos.EventSeriesBody, existing *models.EventSerie
 	}
 	signerName := strings.TrimSpace(body.CertificateSignerName)
 	signerTitle := strings.TrimSpace(body.CertificateSignerTitle)
-	themeColor := strings.TrimSpace(body.ThemeColor)
 	if len(signerName) > 150 || len(signerTitle) > 150 {
 		return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "Nama dan jabatan penanda tangan maksimal 150 karakter.")
 	}
-	if len(themeColor) > 20 {
-		return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "Warna tema tidak valid.")
+	themeColor, err := resolveSeriesThemeColor(body.ThemeColor, existing)
+	if err != nil {
+		return models.EventSeries{}, err
 	}
 	return models.EventSeries{
 		Slug:                        normalizeSeriesSlug(body.Slug, title),
