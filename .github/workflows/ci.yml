@@ -73,4 +73,6 @@ jobs:
         env:
           REQUIRE_INTEGRATION: '1'
           TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/eventin_test?sslmode=disable
-        run: go test ./cmd/api -run TestIntegration -v
+        run: |
+          go test ./cmd/api -run TestIntegration -v
+          go test ./internal/repositories -v

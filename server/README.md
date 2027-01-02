@@ -163,13 +163,14 @@ go test ./...
 go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
 ```
 
-`cmd/api` has an integration test that boots the API against PostgreSQL 18:
+`cmd/api` and `internal/repositories` have integration tests against PostgreSQL 18:
 migrations up and down, the seeders, the users mirror, sign-up and sign-in,
-tokens, the role check, session revocation and the rate limit behind a proxy.
-It is skipped unless `TEST_DB_DSN` points at a database it may wipe:
+tokens, the role check, session revocation, the rate limit behind a proxy and
+public site queries. They are skipped unless `TEST_DB_DSN` points at a database
+they may wipe:
 
 ```sh
 docker run -d --rm --name eventin-test-pg -e POSTGRES_PASSWORD=postgres \
   -e POSTGRES_DB=eventin_test -p 55432:5432 postgres:18
-TEST_DB_DSN='postgres://postgres:postgres@localhost:55432/eventin_test?sslmode=disable' go test ./cmd/api
+TEST_DB_DSN='postgres://postgres:postgres@localhost:55432/eventin_test?sslmode=disable' go test ./cmd/api ./internal/repositories
 ```
