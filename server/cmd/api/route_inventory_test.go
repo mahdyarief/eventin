@@ -160,6 +160,51 @@ func registerChild(g any, h any) {
 	assertContainsAll(t, problems, mustContain)
 }
 
+func TestAPIKeyInventoryCatchesBypassShapes(t *testing.T) {
+	const src = `package main
+var pkgAuth = m.AuthorizationOrKey()
+
+func registerBypasses(v1 any, m any, h any, pkg any) {
+	keyed := v1.Group("/k", m.AuthorizationOrKey(permission.EventsView))
+	pkg.Register(keyed, h)
+	h.Register(keyed)
+	func(g any) { g.Get("/anon", h.Anon) }(keyed)
+
+	aliased := keyed
+	aliased.Get("/aliased", h.Aliased)
+	var varAliased = keyed
+	varAliased.Get("/var-aliased", h.VarAliased)
+
+	keyed.Group("/chained").Get("/c", h.Chained)
+	keyed.Add([]string{"GET"}, "/added", h.Added)
+	keyed.Head("/headed", h.Headed)
+	keyed.Route("/routed", h.Routed)
+
+	holder := struct{ g any }{g: keyed}
+	_ = holder
+	var box struct{ g any }
+	box.g = keyed
+	unknownForward(keyed.Group("/inline-forward"))
+}`
+	f := parseSyntheticFile(t, "bypasses.go", src)
+	problems := checkAPIKeyFiles([]*ast.File{f}, map[string]string{})
+	mustContain := []string{
+		"unmapped package-level API key auth pkgAuth",
+		"unmapped keyed group passed to pkg.Register",
+		"unmapped keyed group passed to h.Register",
+		"unmapped keyed group passed to anonymous function",
+		"GET /api/v1/k/aliased accepts X-API-Key",
+		"GET /api/v1/k/var-aliased accepts X-API-Key",
+		"unmapped chained keyed group call",
+		"unmapped keyed group method keyed.Add",
+		"unmapped keyed group method keyed.Head",
+		"unmapped keyed group method keyed.Route",
+		"unmapped use of keyed group keyed",
+		"unmapped keyed group method keyed.Group",
+	}
+	assertContainsAll(t, problems, mustContain)
+}
+
 func parseSyntheticFile(t *testing.T, name, src string) *ast.File {
 	t.Helper()
 	f, err := parser.ParseFile(token.NewFileSet(), name, src, 0)

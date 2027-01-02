@@ -26,6 +26,35 @@ func apiKeyCallLabel(call *ast.CallExpr) string {
 	return "AuthorizationOrKey"
 }
 
+func opaqueCalleeLabel(fun ast.Expr) string {
+	if _, ok := fun.(*ast.FuncLit); ok {
+		return "anonymous function"
+	}
+	if s := exprString(fun); s != "" {
+		return s
+	}
+	return "expression"
+}
+
+func exprMentionsAPIKeyAuth(e ast.Expr) bool {
+	found := false
+	ast.Inspect(e, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok && isAPIKeySelector(sel) {
+			found = true
+			return false
+		}
+		return !found
+	})
+	return found
+}
+
+func valueSpecName(vs *ast.ValueSpec) string {
+	if len(vs.Names) == 0 {
+		return "<anonymous>"
+	}
+	return vs.Names[0].Name
+}
+
 func callIdentName(fun ast.Expr) (string, bool) {
 	ident, ok := fun.(*ast.Ident)
 	return identName(ident), ok

@@ -36,30 +36,32 @@ type parsedFileResult struct {
 }
 
 type parseScope struct {
-	funcs            map[string]*ast.FuncDecl
-	groups           map[string]routeGroup
-	guards           map[string]bool
-	keyAuthMethods   map[string]bool
-	keyAuthVars      map[string]string
-	varCalls         map[string]*ast.CallExpr
-	mappedCalls      map[*ast.CallExpr]bool
-	mappedMethodVars map[string]bool
-	methodValueExprs map[*ast.SelectorExpr]bool
-	active           map[string]bool
+	funcs             map[string]*ast.FuncDecl
+	groups            map[string]routeGroup
+	guards            map[string]bool
+	keyAuthMethods    map[string]bool
+	keyAuthVars       map[string]string
+	varCalls          map[string]*ast.CallExpr
+	mappedCalls       map[*ast.CallExpr]bool
+	mappedMethodVars  map[string]bool
+	methodValueExprs  map[*ast.SelectorExpr]bool
+	mappedGroupIdents map[*ast.Ident]bool
+	active            map[string]bool
 }
 
 func newParseScope(funcs map[string]*ast.FuncDecl, groups map[string]routeGroup, active map[string]bool) *parseScope {
 	return &parseScope{
-		funcs:            funcs,
-		groups:           groups,
-		guards:           map[string]bool{},
-		keyAuthMethods:   map[string]bool{},
-		keyAuthVars:      map[string]string{},
-		varCalls:         map[string]*ast.CallExpr{},
-		mappedCalls:      map[*ast.CallExpr]bool{},
-		mappedMethodVars: map[string]bool{},
-		methodValueExprs: map[*ast.SelectorExpr]bool{},
-		active:           active,
+		funcs:             funcs,
+		groups:            groups,
+		guards:            map[string]bool{},
+		keyAuthMethods:    map[string]bool{},
+		keyAuthVars:       map[string]string{},
+		varCalls:          map[string]*ast.CallExpr{},
+		mappedCalls:       map[*ast.CallExpr]bool{},
+		mappedMethodVars:  map[string]bool{},
+		methodValueExprs:  map[*ast.SelectorExpr]bool{},
+		mappedGroupIdents: map[*ast.Ident]bool{},
+		active:            active,
 	}
 }
 
@@ -84,6 +86,10 @@ func parseAllFiles(files []*ast.File) parsedFileResult {
 	var out parsedFileResult
 	for _, f := range files {
 		for _, decl := range f.Decls {
+			if gd, ok := decl.(*ast.GenDecl); ok {
+				out.unmapped = append(out.unmapped, checkPackageDecls(gd)...)
+				continue
+			}
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Body == nil {
 				continue
@@ -96,24 +102,40 @@ func parseAllFiles(files []*ast.File) parsedFileResult {
 	return out
 }
 
+func checkPackageDecls(gd *ast.GenDecl) []string {
+	var unmapped []string
+	for _, spec := range gd.Specs {
+		vs, ok := spec.(*ast.ValueSpec)
+		if !ok {
+			continue
+		}
+		for _, val := range vs.Values {
+			if exprMentionsAPIKeyAuth(val) {
+				unmapped = append(unmapped, "unmapped package-level API key auth "+valueSpecName(vs))
+			}
+		}
+	}
+	return unmapped
+}
+
 func parseFunc(fn *ast.FuncDecl, funcs map[string]*ast.FuncDecl, groups map[string]routeGroup, active map[string]bool) parsedFileResult {
 	sc := newParseScope(funcs, groups, active)
 	var out parsedFileResult
-	// Track direct call-fun selectors so bare method values can be flagged later.
 	callFunSel := map[*ast.SelectorExpr]bool{}
+	callFunArg := map[*ast.CallExpr]bool{}
 
 	ast.Inspect(fn.Body, func(n ast.Node) bool {
 		switch node := n.(type) {
 		case *ast.AssignStmt:
 			sc.recordGuard(node)
-			sc.recordGroup(node)
+			sc.recordGroupOrAlias(node, callFunArg)
 		case *ast.ValueSpec:
-			sc.recordValueGuard(node)
+			sc.recordValueGuardOrAlias(node, callFunArg)
 		case *ast.CallExpr:
 			if sel, ok := node.Fun.(*ast.SelectorExpr); ok {
 				callFunSel[sel] = true
 			}
-			sc.inspectCall(node, &out)
+			sc.inspectCall(node, callFunArg, &out)
 		}
 		return true
 	})
@@ -122,7 +144,7 @@ func parseFunc(fn *ast.FuncDecl, funcs map[string]*ast.FuncDecl, groups map[stri
 	return out
 }
 
-func (sc *parseScope) inspectCall(call *ast.CallExpr, out *parsedFileResult) {
+func (sc *parseScope) inspectCall(call *ast.CallExpr, callFunArg map[*ast.CallExpr]bool, out *parsedFileResult) {
 	if r, ok := sc.routeFromCall(call); ok {
 		out.routes = append(out.routes, r)
 		return
@@ -131,12 +153,61 @@ func (sc *parseScope) inspectCall(call *ast.CallExpr, out *parsedFileResult) {
 		out.unmapped = append(out.unmapped, "unmapped API key auth passed to Use")
 		return
 	}
+	if sc.isChainedKeyedGroupCall(call) {
+		out.unmapped = append(out.unmapped, "unmapped chained keyed group call")
+		return
+	}
+	if sc.isUnrecognizedKeyedGroupMethod(call, callFunArg, out) {
+		return
+	}
 	sc.inspectForwardedCall(call, out)
+}
+
+func (sc *parseScope) isChainedKeyedGroupCall(call *ast.CallExpr) bool {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	inner, ok := sel.X.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	base, method, ok := receiverCall(inner)
+	if !ok || method != "Group" {
+		return false
+	}
+	if g, known := sc.groups[base]; known && g.acceptsAPIKey {
+		return true
+	}
+	for _, arg := range inner.Args[1:] {
+		if sc.isAPIKeyArg(arg) {
+			return true
+		}
+	}
+	return false
+}
+
+func (sc *parseScope) isUnrecognizedKeyedGroupMethod(call *ast.CallExpr, callFunArg map[*ast.CallExpr]bool, out *parsedFileResult) bool {
+	base, method, ok := receiverCall(call)
+	if !ok {
+		return false
+	}
+	g, known := sc.groups[base]
+	if !known || !g.acceptsAPIKey {
+		return false
+	}
+	sc.markReceiverIdent(call)
+	if method == "Group" && callFunArg[call] {
+		return true
+	}
+	out.unmapped = append(out.unmapped, "unmapped keyed group method "+base+"."+method)
+	return true
 }
 
 func (sc *parseScope) inspectForwardedCall(call *ast.CallExpr, out *parsedFileResult) {
 	calleeName, ok := callIdentName(call.Fun)
 	if !ok {
+		sc.flagOpaqueCallArgs(call, out)
 		return
 	}
 	for _, arg := range call.Args {
@@ -161,6 +232,7 @@ func (sc *parseScope) inspectForwardedCall(call *ast.CallExpr, out *parsedFileRe
 			out.unmapped = append(out.unmapped, "unmapped keyed group passed to "+calleeName)
 			continue
 		}
+		sc.mappedGroupIdents[b.ident] = true
 		childGroups[name] = b.group
 		parts = append(parts, fmt.Sprintf("%s=%s:%s", name, b.group.prefix, b.group.apiKeyScopes))
 	}
@@ -176,18 +248,34 @@ func (sc *parseScope) inspectForwardedCall(call *ast.CallExpr, out *parsedFileRe
 	out.unmapped = append(out.unmapped, nested.unmapped...)
 }
 
+func (sc *parseScope) flagOpaqueCallArgs(call *ast.CallExpr, out *parsedFileResult) {
+	label := opaqueCalleeLabel(call.Fun)
+	for _, arg := range call.Args {
+		if sc.isAPIKeyArg(arg) {
+			out.unmapped = append(out.unmapped, "unmapped API key auth passed to "+label)
+		}
+		if id, ok := arg.(*ast.Ident); ok && sc.groups[id.Name].acceptsAPIKey {
+			sc.mappedGroupIdents[id] = true
+			out.unmapped = append(out.unmapped, "unmapped keyed group passed to "+label)
+		}
+	}
+}
+
 type groupBinding struct {
 	index int
+	ident *ast.Ident
 	group routeGroup
 }
 
 func (sc *parseScope) keyedGroupBindings(args []ast.Expr) []groupBinding {
 	var bindings []groupBinding
 	for i, arg := range args {
-		name := exprString(arg)
-		g, ok := sc.groups[name]
-		if ok && g.acceptsAPIKey {
-			bindings = append(bindings, groupBinding{index: i, group: g})
+		id, ok := arg.(*ast.Ident)
+		if !ok {
+			continue
+		}
+		if g, known := sc.groups[id.Name]; known && g.acceptsAPIKey {
+			bindings = append(bindings, groupBinding{index: i, ident: id, group: g})
 		}
 	}
 	return bindings
@@ -198,9 +286,11 @@ func (sc *parseScope) collectUnmapped(body *ast.BlockStmt, callFunSel map[*ast.S
 		if sel, ok := n.(*ast.SelectorExpr); ok && isAPIKeySelector(sel) && !callFunSel[sel] && !sc.methodValueExprs[sel] {
 			out.unmapped = append(out.unmapped, "unmapped "+sel.Sel.Name+" method value")
 		}
-		call, ok := n.(*ast.CallExpr)
-		if ok && sc.isAPIKeyAuthCall(call) && !sc.mappedCalls[call] {
+		if call, ok := n.(*ast.CallExpr); ok && sc.isAPIKeyAuthCall(call) && !sc.mappedCalls[call] {
 			out.unmapped = append(out.unmapped, "unmapped "+apiKeyCallLabel(call)+" call")
+		}
+		if id, ok := n.(*ast.Ident); ok && sc.groups[id.Name].acceptsAPIKey && !sc.mappedGroupIdents[id] {
+			out.unmapped = append(out.unmapped, "unmapped use of keyed group "+id.Name)
 		}
 		return true
 	})
@@ -222,11 +312,12 @@ func (sc *parseScope) recordGuard(assign *ast.AssignStmt) {
 	sc.recordGuardExpr(ident.Name, assign.Rhs[0])
 }
 
-func (sc *parseScope) recordValueGuard(spec *ast.ValueSpec) {
+func (sc *parseScope) recordValueGuardOrAlias(spec *ast.ValueSpec, callFunArg map[*ast.CallExpr]bool) {
 	if len(spec.Names) != 1 || len(spec.Values) != 1 {
 		return
 	}
 	sc.recordGuardExpr(spec.Names[0].Name, spec.Values[0])
+	sc.recordGroupOrAliasExpr(spec.Names[0], spec.Values[0], callFunArg)
 }
 
 func (sc *parseScope) recordGuardExpr(name string, rhs ast.Expr) {
@@ -250,7 +341,7 @@ func (sc *parseScope) recordGuardExpr(name string, rhs ast.Expr) {
 	sc.varCalls[name] = call
 }
 
-func (sc *parseScope) recordGroup(assign *ast.AssignStmt) {
+func (sc *parseScope) recordGroupOrAlias(assign *ast.AssignStmt, callFunArg map[*ast.CallExpr]bool) {
 	if len(assign.Rhs) != 1 {
 		return
 	}
@@ -258,7 +349,19 @@ func (sc *parseScope) recordGroup(assign *ast.AssignStmt) {
 	if !ok {
 		return
 	}
-	call, ok := assign.Rhs[0].(*ast.CallExpr)
+	sc.recordGroupOrAliasExpr(ident, assign.Rhs[0], callFunArg)
+}
+
+func (sc *parseScope) recordGroupOrAliasExpr(lhs *ast.Ident, rhs ast.Expr, callFunArg map[*ast.CallExpr]bool) {
+	if src, ok := rhs.(*ast.Ident); ok {
+		if g, known := sc.groups[src.Name]; known && g.acceptsAPIKey {
+			sc.groups[lhs.Name] = g
+			sc.mappedGroupIdents[lhs] = true
+			sc.mappedGroupIdents[src] = true
+		}
+		return
+	}
+	call, ok := rhs.(*ast.CallExpr)
 	if !ok {
 		return
 	}
@@ -269,7 +372,12 @@ func (sc *parseScope) recordGroup(assign *ast.AssignStmt) {
 	}
 	g := sc.withMiddleware(parent, call.Args[1:])
 	g.prefix = parent.prefix + stringArg(call.Args[0])
-	sc.groups[ident.Name] = g
+	sc.groups[lhs.Name] = g
+	sc.markReceiverIdent(call)
+	if g.acceptsAPIKey {
+		sc.mappedGroupIdents[lhs] = true
+	}
+	callFunArg[call] = true
 }
 
 func (sc *parseScope) routeFromCall(call *ast.CallExpr) (route, bool) {
@@ -283,7 +391,18 @@ func (sc *parseScope) routeFromCall(call *ast.CallExpr) (route, bool) {
 	if sel, ok := call.Args[len(call.Args)-1].(*ast.SelectorExpr); ok && exprString(sel.X) == "h.Event" {
 		r.handler = sel.Sel.Name
 	}
+	sc.markReceiverIdent(call)
 	return r, true
+}
+
+func (sc *parseScope) markReceiverIdent(call *ast.CallExpr) {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return
+	}
+	if id, ok := sel.X.(*ast.Ident); ok {
+		sc.mappedGroupIdents[id] = true
+	}
 }
 
 func (sc *parseScope) withMiddleware(g routeGroup, args []ast.Expr) routeGroup {

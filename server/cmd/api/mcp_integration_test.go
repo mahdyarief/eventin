@@ -116,8 +116,13 @@ func insertMCPTestEvent(t *testing.T, db *sql.DB, title, status string) uuid.UUI
 
 func mcpRawPost(t *testing.T, server *fiber.App, host string, headers ...string) int {
 	t.Helper()
-	body := []byte(`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`)
-	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(body))
+	st, _, _ := mcpRawPostPayload(t, server, host, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`, headers...)
+	return st
+}
+
+func mcpRawPostPayload(t *testing.T, server *fiber.App, host, payload string, headers ...string) (int, string, string) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader([]byte(payload)))
 	req.Host = host
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
@@ -129,8 +134,8 @@ func mcpRawPost(t *testing.T, server *fiber.App, host string, headers ...string)
 		t.Fatalf("POST /mcp: %v", err)
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, resp.Body)
-	return resp.StatusCode
+	raw, _ := io.ReadAll(resp.Body)
+	return resp.StatusCode, resp.Header.Get(fiber.HeaderCacheControl), string(raw)
 }
 
 func testMCPFlow(t *testing.T, application *app.Application, db *sql.DB, server *fiber.App, superToken string) {
@@ -282,6 +287,40 @@ func testMCPFlow(t *testing.T, application *app.Application, db *sql.DB, server 
 
 	// 11. key_expires_at for expiring key, never-expiring key, and session.
 	testInstallationKeyExpiry(t, env, viewKey, neverKey, superToken)
+
+	// 12 (T1). JSON-RPC batch payloads without MCP-Protocol-Version must be rejected with 400.
+	batchCases := []string{
+		`[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}},{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
+		`[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
+		"  \n\t\xef\xbb\xbf[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}]",
+		"\xef\xbb\xbf  [{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}]",
+	}
+	for i, payload := range batchCases {
+		st, _, body := mcpRawPostPayload(t, server, "127.0.0.1", payload, middlewares.HeaderAPIKey, viewKey)
+		if st != http.StatusBadRequest {
+			t.Fatalf("batch case %d: got %d (%s), want 400", i+1, st, body)
+		}
+		if strings.Contains(body, "Kajian Draf MCP") || strings.Contains(body, draftID.String()) {
+			t.Fatalf("batch case %d executed tool: %s", i+1, body)
+		}
+	}
+
+	// 13 (T3). /mcp responses carry Cache-Control: no-store.
+	st, cacheCtrl, body := mcpRawPostPayload(t, server, "127.0.0.1",
+		`{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`, middlewares.HeaderAPIKey, viewKey)
+	if st != http.StatusOK || !strings.Contains(cacheCtrl, "no-store") {
+		t.Fatalf("/mcp Cache-Control: status=%d header=%q body=%s", st, cacheCtrl, body)
+	}
+
+	// 14 (T3). /mcp enforces the per-IP limiter (120/min) on unauthenticated guesses.
+	for i := range mcpIPRateLimit {
+		if st := mcpRawPost(t, server, "127.0.0.1", "X-Forwarded-For", "203.0.113.88"); st != http.StatusUnauthorized {
+			t.Fatalf("/mcp IP limit guess %d: got %d, want 401", i+1, st)
+		}
+	}
+	if st := mcpRawPost(t, server, "127.0.0.1", "X-Forwarded-For", "203.0.113.88"); st != http.StatusTooManyRequests {
+		t.Fatalf("/mcp IP limit guess %d: got %d, want 429", mcpIPRateLimit+1, st)
+	}
 }
 
 func testMCPReadTools(t *testing.T, session *mcp.ClientSession, draftID uuid.UUID) {

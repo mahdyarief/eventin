@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"net/url"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/config"
+	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/buildinfo"
 	"eventin/internal/mcpserver"
 	"eventin/internal/middlewares"
@@ -18,6 +20,8 @@ const (
 	mcpIPRateLimit  = 120
 	mcpKeyRateLimit = 60
 )
+
+var utf8BOM = []byte{0xef, 0xbb, 0xbf}
 
 func registerMCPRoutes(r *fiber.App, app *app.Application, m *middlewares.Middlewares) {
 	exemptLoopback := app.Config.App.Env == config.EnvDevelopment
@@ -34,12 +38,28 @@ func registerMCPRoutes(r *fiber.App, app *app.Application, m *middlewares.Middle
 		m.RequireAPIKey(),
 		middlewares.APIKeyRateLimit(mcpKeyRateLimit, time.Minute),
 		noStore,
+		rejectJSONRPCBatch,
 		adaptor.HTTPHandler(mcpserver.New(caller, opts)),
 	)
 }
 
 func noStore(c fiber.Ctx) error {
 	c.Set(fiber.HeaderCacheControl, "no-store")
+	return c.Next()
+}
+
+// rejectJSONRPCBatch blocks JSON-RPC array payloads so a single HTTP request
+// cannot fan out into thousands of internal tool calls behind the per-key
+// limiter. MCP removed batching in 2025-06-18, but the SDK still accepts
+// arrays when MCP-Protocol-Version is omitted.
+func rejectJSONRPCBatch(c fiber.Ctx) error {
+	if c.Method() != fiber.MethodPost {
+		return c.Next()
+	}
+	trimmed := bytes.TrimSpace(bytes.TrimPrefix(bytes.TrimSpace(c.Body()), utf8BOM))
+	if len(trimmed) > 0 && trimmed[0] == '[' {
+		return apperr.New(apperr.KindBadRequest, "Batch JSON-RPC tidak didukung di /mcp.")
+	}
 	return c.Next()
 }
 
