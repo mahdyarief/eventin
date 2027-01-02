@@ -29,6 +29,8 @@ const (
 type Site struct {
 	AppName     string            // organizer.app_name; kosong → "Eventin"
 	Description string            // organizer.description
+	LogoFile    string            // organizer.logo_file; kosong → logo bawaan
+	IconFile    string            // organizer.icon_file; kosong → turunan logo
 	Storefront  storefront.Config // Default() bila belum ada yang tayang
 }
 
@@ -132,6 +134,7 @@ func (r metaResolver) generic(site Site, status int) pageMeta {
 		image:       r.origin + fallbackImage,
 		ogType:      "website",
 		style:       storefront.CSS(site.Storefront),
+		brand:       brandTags(site),
 		noIndex:     true,
 		status:      status,
 	}
@@ -162,6 +165,7 @@ func (r metaResolver) event(ctx context.Context, site Site, slug string) pageMet
 		image:       r.origin + fallbackImage,
 		ogType:      "article",
 		style:       storefront.CSS(site.Storefront),
+		brand:       brandTags(site),
 		noIndex:     e.Status == models.EventStatusCancelled,
 		status:      http.StatusOK,
 	}
@@ -191,6 +195,7 @@ func (r metaResolver) series(ctx context.Context, site Site, slug string) pageMe
 		image:       r.origin + fallbackImage,
 		ogType:      "website",
 		style:       storefront.CSS(site.Storefront),
+		brand:       brandTags(site),
 		status:      http.StatusOK,
 	}
 }

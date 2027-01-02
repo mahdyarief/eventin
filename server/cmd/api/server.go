@@ -129,6 +129,7 @@ func newServer(app *app.Application) (*fiber.App, error) {
 	// Crawler files are served even by an API-only binary.
 	server.Get("/robots.txt", web.Robots(app.Config.TicketOrigin()))
 	server.Get("/sitemap.xml", web.Sitemap(app.Config.TicketOrigin(), pages))
+	server.Get("/site.webmanifest", web.Manifest(pages))
 
 	// The SPA is registered after the API so it only ever answers routes the
 	// router did not match. A binary built without the web bundle still runs.
@@ -236,6 +237,8 @@ func (s spaPageSource) PublicSite(ctx context.Context) (web.Site, error) {
 	return web.Site{
 		AppName:     site.AppName,
 		Description: site.Description,
+		LogoFile:    site.LogoFile,
+		IconFile:    site.IconFile,
 		Storefront:  site.Storefront,
 	}, nil
 }

@@ -5,6 +5,18 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan
+- **Logo dan ikon situs (migrasi `000040_organizer_images`)**: unggah dan hapus lewat **Pengaturan › Logo dan ikon**, `POST`/`DELETE /api/v1/organizer/logo` dan `/icon`, atau tool MCP `upload_site_image` dan `delete_site_image` (kini 17 tool). Logo tampil di kepala situs, halaman masuk, dan panel admin. Ikon tab, `apple-touch-icon`, dan `/site.webmanifest` memakai ikon, atau turunan logo bila ikon kosong. Tanpa logo dan ikon, HTML publik tidak berubah.
+- Unggahan logo dan ikon hanya menerima PNG dan JPG (maksimal 2 MB, sisi 32–3000 piksel, rasio maksimal 10:1) setelah isi berkas didekode. SVG dan WebP ditolak. Server mendekode satu gambar pada satu waktu dan menolak JPG progresif yang pemindaiannya berlebihan.
+
+### Diubah
+- Subjek email penggantian tiket memakai nama penyelenggara, dan lampiran QR bernama `tiket-qr.png`; sebelumnya keduanya memuat nama Eventin.
+- Nama situs dan logo dari server langsung dipakai saat halaman dimuat, sehingga nama bawaan tidak sempat tampil.
+
+## [1.0.0] — 2027-01-02
+
+Isi rilis ini sebelumnya tercatat di bagian Unreleased.
+
 ### Perhatian sebelum memperbarui
 - **Cadangkan database terlebih dahulu** sebelum memperbarui versi dan menjalankan migrasi (`000038` dan `000039`). Rollback migrasi `000039.down.sql` akan **menghapus seluruh riwayat tampilan**; ekspor konfigurasi terlebih dahulu bila perlu.
 - **Semua kunci API lama dicabut.** Migrasi `000038_api_key_principal` mencabut setiap kunci API yang masih aktif saat migrasi berjalan, termasuk yang punya pemilik. Integrasi yang memakainya akan ditolak dengan HTTP 401 setelah pembaruan. Buat kunci baru melalui **Pengaturan** (`/settings`), lalu ganti kunci di setiap integrasi.

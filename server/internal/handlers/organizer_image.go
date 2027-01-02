@@ -1,0 +1,97 @@
+package handlers
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/google/uuid"
+
+	"eventin/internal/dtos"
+	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/siteimage"
+	"eventin/internal/models"
+)
+
+// imageProcessTimeout covers the wait for other uploads and the decode. The
+// request context does not end when the client disconnects, so this is what
+// stops abandoned work.
+const imageProcessTimeout = 10 * time.Second
+
+func (h *organizerHandler) UploadLogo(c fiber.Ctx) error {
+	return h.uploadImage(c, models.OrganizerLogo)
+}
+func (h *organizerHandler) DeleteLogo(c fiber.Ctx) error {
+	return h.setImage(c, models.OrganizerLogo, "")
+}
+func (h *organizerHandler) UploadIcon(c fiber.Ctx) error {
+	return h.uploadImage(c, models.OrganizerIcon)
+}
+func (h *organizerHandler) DeleteIcon(c fiber.Ctx) error {
+	return h.setImage(c, models.OrganizerIcon, "")
+}
+
+func (h *organizerHandler) imageDir() string {
+	return uploadDir(h.app, "site")
+}
+
+func (h *organizerHandler) uploadImage(c fiber.Ctx, kind models.OrganizerImage) error {
+	raw, err := readUploadedFile(c, siteimage.MaxBytes, "Pilih file gambar (PNG atau JPG).", siteimage.ErrTooLarge())
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(c.Context(), imageProcessTimeout)
+	defer cancel()
+	img, err := siteimage.Process(ctx, raw)
+	if err != nil {
+		return err
+	}
+
+	filename := uuid.NewString() + img.Ext
+	files := map[string][]byte{filename: raw}
+	for side, icon := range img.Icons {
+		files[siteimage.IconFile(filename, side)] = icon
+	}
+	for name, content := range files {
+		if err := writeImageFile(h.imageDir(), name, content); err != nil {
+			h.removeImage(filename)
+			return err
+		}
+	}
+	if err := h.setImage(c, kind, filename); err != nil {
+		h.removeImage(filename)
+		return err
+	}
+	return nil
+}
+
+// setImage points the profile at filename, then drops the files it replaced.
+func (h *organizerHandler) setImage(c fiber.Ctx, kind models.OrganizerImage, filename string) error {
+	meta, err := auditMeta(c)
+	if err != nil {
+		return err
+	}
+	profile, previous, err := h.app.Repositories.Organizer.SetImage(c.Context(), meta, kind, filename)
+	if err != nil {
+		return err
+	}
+	h.removeImage(previous)
+	return dtos.OK(c, profile)
+}
+
+func (h *organizerHandler) removeImage(filename string) {
+	for _, name := range siteimage.Files(filename) {
+		_ = os.Remove(filepath.Join(h.imageDir(), name))
+	}
+}
+
+// ServeImage answers GET /media/site/:filename for the logo, icon and rendered icons.
+func (h *organizerHandler) ServeImage(c fiber.Ctx) error {
+	filename := c.Params("filename")
+	if !siteimage.IsServable(filename) {
+		return apperr.New(apperr.KindNotFound, "Gambar tidak ditemukan.")
+	}
+	return serveImage(c, filepath.Join(h.imageDir(), filename))
+}

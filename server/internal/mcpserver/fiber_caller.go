@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
@@ -52,23 +53,52 @@ func (f *FiberCaller) CallWithRetryAfter(ctx context.Context, key, method, path 
 	fctx.Request.SetRequestURI(path)
 	fctx.Request.Header.SetHost(f.host)
 	fctx.Request.URI().SetHost(f.host)
-	fctx.Request.Header.SetContentType("application/json")
 	if key != "" {
 		fctx.Request.Header.Set(middlewares.HeaderAPIKey, key)
 	}
 	fctx.Request.Header.Set(lib.HeaderRequestID, uuid.NewString())
 
-	if body != nil {
-		payload, err := json.Marshal(body)
-		if err != nil {
-			return 0, nil, "", fmt.Errorf("marshal request body: %w", err)
-		}
-		fctx.Request.SetBody(payload)
+	contentType, payload, err := encodeBody(body)
+	if err != nil {
+		return 0, nil, "", err
 	}
+	fctx.Request.Header.SetContentType(contentType)
+	fctx.Request.SetBody(payload)
 
 	middlewares.MarkInternalCall(&fctx)
 	f.app.Handler()(&fctx)
 
 	retryAfter := string(fctx.Response.Header.Peek(fiber.HeaderRetryAfter))
 	return fctx.Response.StatusCode(), bytes.Clone(fctx.Response.Body()), retryAfter, nil
+}
+
+func encodeBody(body any) (contentType string, payload []byte, err error) {
+	file, isFile := body.(FileUpload)
+	if isFile {
+		return encodeFile(file)
+	}
+	if body == nil {
+		return fiber.MIMEApplicationJSON, nil, nil
+	}
+	payload, err = json.Marshal(body)
+	if err != nil {
+		return "", nil, fmt.Errorf("marshal request body: %w", err)
+	}
+	return fiber.MIMEApplicationJSON, payload, nil
+}
+
+func encodeFile(file FileUpload) (contentType string, payload []byte, err error) {
+	var buf bytes.Buffer
+	form := multipart.NewWriter(&buf)
+	part, err := form.CreateFormFile("file", "upload")
+	if err != nil {
+		return "", nil, fmt.Errorf("create file part: %w", err)
+	}
+	if _, err := part.Write(file); err != nil {
+		return "", nil, fmt.Errorf("write file part: %w", err)
+	}
+	if err := form.Close(); err != nil {
+		return "", nil, fmt.Errorf("close multipart body: %w", err)
+	}
+	return form.FormDataContentType(), buf.Bytes(), nil
 }

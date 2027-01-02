@@ -4,6 +4,7 @@ import { CheckCircle2, Contact, Ticket } from 'lucide-react'
 
 import { EmailQueuePanel } from '@/components/events/admin/EmailQueuePanel'
 import { DefaultEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
+import { SiteImagesSection } from '@/components/events/admin/SiteImagesSection'
 import { DefaultWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { APIKeysSection } from '@/components/integrations/api-keys-section'
 import { RevisionHistory } from '@/components/storefront-admin/revision-history'
@@ -22,8 +23,10 @@ export function Settings() {
   const canManageSettings = sections.manageSettings
   const canEditStorefront = sections.storefrontEdit
   const canPublishStorefront = sections.storefrontPublish
-  const organizer = useQuery({ ...organizerQueries.detail, enabled: canManageSettings })
-  if (profile.isError || (canManageSettings && organizer.isError && !organizer.data)) {
+  // The server lets either permission change the site identity.
+  const canEditImages = canManageSettings || canPublishStorefront
+  const organizer = useQuery({ ...organizerQueries.detail, enabled: canEditImages })
+  if (profile.isError || (canEditImages && organizer.isError && !organizer.data)) {
     const failed = profile.isError ? profile : organizer
     return (
       <div role="alert" className="grid justify-items-start gap-3 p-5">
@@ -38,7 +41,7 @@ export function Settings() {
       </div>
     )
   }
-  if (profile.isPending || (canManageSettings && !organizer.data))
+  if (profile.isPending || (canEditImages && !organizer.data))
     return (
       <p role="status" className="p-5">
         {profile.isPaused || organizer.isPaused
@@ -68,6 +71,7 @@ export function Settings() {
           Akun ini memiliki izin menerbitkan tampilan, tetapi belum memiliki izin melihat riwayat
           tampilan (storefront.edit).
         </p>
+        {organizer.data && <SiteImagesSection current={organizer.data} />}
       </div>
     )
   return (
@@ -86,6 +90,7 @@ export function Settings() {
             <p role="alert">Gagal memperbarui tampilan. Data terakhir masih ditampilkan.</p>
           )}
           <OrganizerForm current={organizer.data} />
+          <SiteImagesSection current={organizer.data} />
           <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
             <header>
               <h2 className="text-lg font-semibold">Templat WhatsApp Default</h2>
@@ -127,6 +132,9 @@ export function Settings() {
             <APIKeysSection />
           </section>
         </>
+      )}
+      {!canManageSettings && canPublishStorefront && organizer.data && (
+        <SiteImagesSection current={organizer.data} />
       )}
       {canEditStorefront && (
         <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
@@ -245,7 +253,15 @@ function OrganizerForm({ current }: { current: Organizer }) {
         <h2 className="mb-3 text-sm font-semibold">Pratinjau</h2>
         <div className="overflow-hidden rounded-2xl border bg-card wrap-anywhere">
           <div className="light-scope flex items-center gap-3 bg-primary-deep p-5 text-lg font-semibold text-primary-foreground">
-            <Ticket className="size-6 shrink-0" />
+            {current.logo_url ? (
+              <img
+                src={current.logo_url}
+                alt=""
+                className="h-9 max-w-32 shrink-0 rounded-md bg-card object-contain p-1"
+              />
+            ) : (
+              <Ticket className="size-6 shrink-0" />
+            )}
             {form.app_name.trim() || 'Nama aplikasi'}
           </div>
           <div className="grid gap-3 p-5">

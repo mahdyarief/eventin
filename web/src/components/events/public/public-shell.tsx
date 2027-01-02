@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 
 import { LoadingState } from '@/components/block/common/loading-state'
+import SiteLogo from '@/components/block/common/site-logo'
 import { Button } from '@/components/ui/button'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 
@@ -36,10 +37,12 @@ export function PublicShell({
             to="/"
             className="inline-flex min-h-11 min-w-0 items-center gap-2 rounded-lg wrap-anywhere text-2xl font-black tracking-[-0.055em] focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           >
-            <span className="grid size-9 place-items-center rounded-xl bg-primary-deep text-primary-foreground">
-              <Ticket aria-hidden className="-rotate-12" size={24} />
-            </span>
-            {profile.app_name}
+            <SiteLogo className="h-11 max-w-44 md:h-14 md:max-w-64">
+              <span className="grid size-9 place-items-center rounded-xl bg-primary-deep text-primary-foreground">
+                <Ticket aria-hidden className="-rotate-12" size={24} />
+              </span>
+              {profile.app_name}
+            </SiteLogo>
           </Link>
           {accountAction ?? (
             <Link

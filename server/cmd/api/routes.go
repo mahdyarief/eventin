@@ -1,8 +1,6 @@
 package main
 
 import (
-	"time"
-
 	fiberadapter "github.com/Authula/authula/adapters/fiber"
 	"github.com/gofiber/fiber/v3"
 
@@ -64,15 +62,6 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	v1.Post("/me/tickets/:slug/replace", m.Authorization, h.Event.MemberReplace)
 
 	v1.Get("/internal/metrics", m.Authorization, m.RequirePermission(permission.SettingsManage), metrics.Handler())
-	v1.Get("/organizer", h.Organizer.Get)
-	v1.Put("/organizer",
-		m.AuthorizationOrKey(permission.StorefrontPublish),
-		m.RequireAnyPermission(permission.SettingsManage, permission.StorefrontPublish),
-		// Dedicated 20/min bucket for identity updates, separate from storefront revision writes.
-		middlewares.APIKeyRateLimit(storefrontWriteRateLimit, time.Minute),
-		idempotent,
-		h.Organizer.Save,
-	)
 	v1.Get("/whatsapp-template", h.WhatsAppTemplate.GetDefault)
 	v1.Put("/whatsapp-template", m.Authorization, m.RequirePermission(permission.CommsTemplates), idempotent, h.WhatsAppTemplate.SaveDefault)
 	v1.Get("/email-template", m.Authorization, m.RequirePermission(permission.CommsTemplates), h.EmailTemplate.GetDefault)
@@ -221,6 +210,7 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	series.Post("/:id/certificates/issue", m.RequirePermission(permission.SeriesCertIssue), idempotent, h.Series.IssueCertificates)
 	series.Get("/:id/certificates/:certificateId/pdf", h.Series.DownloadCertificatePDF)
 
+	registerOrganizerRoutes(v1, h, m)
 	registerSeriesPortalRoutes(v1, app, m)
 	registerAdminAccessRoutes(v1, h, m)
 	registerPrivacyRoutes(v1, h, m)

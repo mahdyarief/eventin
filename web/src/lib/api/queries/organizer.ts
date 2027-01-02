@@ -2,9 +2,12 @@ import { mutationOptions, queryOptions, useQuery } from '@tanstack/react-query'
 
 import { env } from '@/config/env'
 import { getQueryClient } from '@/lib/providers/react-query'
-import { organizer, type Organizer } from '../services/organizer'
+import { readHeadIdentity } from '@/lib/site-head'
+import { organizer, type Organizer, type OrganizerText } from '../services/organizer'
 
-export type { Organizer } from '../services/organizer'
+export type { Organizer, SiteImageKind } from '../services/organizer'
+
+const head = readHeadIdentity(document)
 
 // Older installations can save their existing branding on the first visit.
 const defaults: Organizer = {
@@ -12,9 +15,23 @@ const defaults: Organizer = {
   name: env.VITE_ORGANIZER_NAME || '',
   description: env.VITE_ORGANIZER_DESCRIPTION || 'Daftar gratis dan simpan tiket QR di ponsel.',
   contact: env.VITE_ORGANIZER_CONTACT || '',
+  logo_url: '',
+  icon_url: '',
+}
+
+const beforeLoad: Organizer = {
+  ...defaults,
+  app_name: head.app_name || defaults.app_name,
+  logo_url: head.logo_url,
 }
 
 const key = ['organizer'] as const
+
+async function storeProfile(profile: Organizer) {
+  const client = getQueryClient()
+  await client.cancelQueries({ queryKey: key })
+  client.setQueryData(key, profile)
+}
 
 export const organizerQueries = {
   detail: queryOptions({
@@ -24,15 +41,21 @@ export const organizerQueries = {
     refetchOnWindowFocus: 'always',
   }),
   save: mutationOptions({
-    mutationFn: async (profile: Organizer) => (await organizer.save(profile)).data.data,
-    onSuccess: async (profile) => {
-      const client = getQueryClient()
-      await client.cancelQueries({ queryKey: key })
-      client.setQueryData(key, profile)
-    },
+    mutationFn: async (profile: OrganizerText) => (await organizer.save(profile)).data.data,
+    onSuccess: storeProfile,
+  }),
+  uploadImage: mutationOptions({
+    mutationFn: async (input: Parameters<typeof organizer.uploadImage>[0]) =>
+      (await organizer.uploadImage(input)).data.data,
+    onSuccess: storeProfile,
+  }),
+  deleteImage: mutationOptions({
+    mutationFn: async (kind: Parameters<typeof organizer.deleteImage>[0]) =>
+      (await organizer.deleteImage(kind)).data.data,
+    onSuccess: storeProfile,
   }),
 }
 
 export function useOrganizer() {
-  return useQuery(organizerQueries.detail).data ?? defaults
+  return useQuery(organizerQueries.detail).data ?? beforeLoad
 }

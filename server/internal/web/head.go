@@ -17,6 +17,7 @@ type pageMeta struct {
 	image       string // absolute image URL
 	ogType      string
 	style       string // validated storefront CSS rule; empty when using defaults
+	brand       string // logo and icon tags; empty when neither is uploaded
 	noIndex     bool
 	status      int
 }
@@ -63,6 +64,7 @@ func headTags(m pageMeta) string {
 	writeMeta(&b, "property", "og:image", m.image)
 	writeMeta(&b, "property", "og:image:alt", m.title)
 	writeMeta(&b, "name", "twitter:card", "summary_large_image")
+	b.WriteString(m.brand)
 	if m.style != "" {
 		b.WriteString("<style>" + m.style + "</style>")
 	}

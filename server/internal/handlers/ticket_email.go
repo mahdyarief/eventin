@@ -136,7 +136,7 @@ func (h *EventHandler) sendTicket(email string, ticket models.Ticket) error {
 	payload := emailqueue.JobPayload{
 		Text:        rendered.Text,
 		HTML:        rendered.HTML,
-		Attachments: []emailqueue.TicketAttachmentSpec{{Filename: "eventin.png", Token: ticket.Token}},
+		Attachments: []emailqueue.TicketAttachmentSpec{{Filename: emailqueue.QRAttachmentName, Token: ticket.Token}},
 	}
 	if err := h.enqueueEmailJob(ctx, ticket.Event.ID, emailqueue.KindTicket, email, rendered.Subject, payload); err != nil {
 		return err
@@ -208,9 +208,10 @@ func (h *EventHandler) sendRecovery(eventID uuid.UUID, email, slug, token string
 	data := h.organizerData(ctx)
 	data.TicketURL = link
 	bodyHTML := "<p>Buka tautan berikut untuk mengonfirmasi penggantian tiket. QR lama akan berhenti berlaku setelah Anda mengonfirmasi.</p><p>Abaikan email ini jika Anda tidak meminta penggantian.</p>"
-	return h.enqueueEmailJob(ctx, eventID, emailqueue.KindRecovery, email, "Ganti tiket Eventin", emailqueue.JobPayload{
+	subject := emailtpl.RenderSubject("Ganti tiket {{organizer}}", data)
+	return h.enqueueEmailJob(ctx, eventID, emailqueue.KindRecovery, email, subject, emailqueue.JobPayload{
 		Text: text,
-		HTML: emailtpl.WrapBrandedHTML("Ganti tiket Eventin", bodyHTML, data),
+		HTML: emailtpl.WrapBrandedHTML(subject, bodyHTML, data),
 	})
 }
 
