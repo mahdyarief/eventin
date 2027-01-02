@@ -11,6 +11,7 @@ import { speakerServices } from './speaker'
 import { seriesServices } from './series'
 import { portalSeriesServices } from './portal-series'
 import { emailService } from './email'
+import { apiKeyServices } from './api-key'
 import { eventMaterials } from './materials'
 import { whatsappTemplateService } from './whatsapp'
 
@@ -28,6 +29,7 @@ export const services = {
   series: seriesServices,
   portalSeries: portalSeriesServices,
   email: emailService,
+  apiKeys: apiKeyServices,
   materials: eventMaterials,
   whatsapp: whatsappTemplateService,
 } as const

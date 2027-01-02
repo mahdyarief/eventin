@@ -19,6 +19,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   'user.role': 'Mengubah peran pengguna',
   'user.disable': 'Menonaktifkan pengguna',
   'user.enable': 'Mengaktifkan pengguna',
+  'api_key.create': 'Membuat kunci API',
+  'api_key.revoke': 'Mencabut kunci API',
 }
 
 export const moduleLabel = (module: string) => MODULE_LABELS[module] ?? module
