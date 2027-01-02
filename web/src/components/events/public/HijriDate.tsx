@@ -1,31 +1,10 @@
-import { splitHijriDate } from '@/lib/hijri-date'
-import { cn } from '@/lib/utils'
-
-/**
- * The Hijri date as its own solid emerald field, next to a Gregorian date.
- * `className` sets the shape: a full-width band in a date tile, a rounded block elsewhere.
- */
-export function HijriDate({ text, className }: { text: string; className?: string }) {
+/** The Hijri date set apart from the Gregorian one above it. The text is shown exactly as given. */
+export function HijriDate({ text }: { text: string }) {
   if (!text) return null
-  const parts = splitHijriDate(text)
   return (
-    <span
-      className={cn(
-        'flex flex-wrap items-center gap-x-2 bg-primary-deep text-primary-foreground',
-        className,
-      )}
-    >
-      {parts ? (
-        <>
-          <span className="text-2xl leading-none font-extrabold tabular-nums">{parts.day}</span>{' '}
-          <span className="text-xs leading-4">
-            <span className="block font-bold tracking-wider uppercase">{parts.month}</span>{' '}
-            <span className="block font-normal">{parts.year}</span>
-          </span>
-        </>
-      ) : (
-        <span className="text-xs leading-relaxed font-semibold wrap-anywhere">{text}</span>
-      )}
+    <span className="mt-3 block w-full max-w-60 border-t border-foreground/25 pt-2 text-foreground">
+      <span className="block text-xs font-normal">Hijriah</span>{' '}
+      <span className="block text-sm font-bold wrap-anywhere">{text}</span>
     </span>
   )
 }

@@ -60,12 +60,3 @@ export function formatHijriDate(value: DateInput, timeZone?: string): string {
     return ''
   }
 }
-
-/**
- * Splits plain "30 Rajab 1448 H" text for display. Organizers type this field freely, so any
- * other shape (ranges, notes) returns null and must be shown whole.
- */
-export function splitHijriDate(text: string) {
-  const match = /^(\d{1,2}) ([\p{L}'’‘ʿʾ -]+) (\d{4} H)$/u.exec(text)
-  return match && { day: match[1], month: match[2], year: match[3] }
-}

@@ -56,7 +56,7 @@ export function EventFacts({ event }: { event: PublicEvent }) {
               {/* dir="auto" per line keeps Arabic honorifics and names in their own direction. */}
               <dd className="font-bold wrap-anywhere" dir="auto">
                 {value}
-                {hijri && <HijriDate text={hijri} className="mt-2 w-fit rounded-lg px-4 py-2.5" />}
+                {hijri && <HijriDate text={hijri} />}
                 {link && (
                   <a
                     href={link}
