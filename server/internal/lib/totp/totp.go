@@ -64,7 +64,17 @@ func Verify(secret, code string, t time.Time) bool {
 
 // ExpiresIn is the time left before the code for t rolls over.
 func ExpiresIn(t time.Time) time.Duration {
-	return Step - time.Duration(t.UnixNano()%int64(Step))
+	rem := t.UnixNano() % int64(Step)
+	if rem < 0 {
+		rem += int64(Step)
+	}
+	return Step - time.Duration(rem)
+}
+
+// ExpiresInSeconds returns whole seconds left before the code for t rolls over,
+// rounded up so a live code always reports between 1 and Step/time.Second.
+func ExpiresInSeconds(t time.Time) int {
+	return int((ExpiresIn(t) + time.Second - 1) / time.Second)
 }
 
 // Payload is what the rolling QR encodes: the ticket token and the current code.

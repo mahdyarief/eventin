@@ -82,3 +82,35 @@ func TestPayloadRoundTripAndExpiry(t *testing.T) {
 		t.Errorf("ExpiresIn = %v, want 29s", got)
 	}
 }
+
+func TestExpiresInSecondsBounds(t *testing.T) {
+	cases := []struct {
+		name string
+		at   time.Time
+		want int
+	}{
+		{"step start", time.Unix(60, 0), 30},
+		{"just after step start", time.Unix(60, 1), 30},
+		{"one second elapsed", time.Unix(61, 0), 29},
+		{"just over one second left", time.Unix(88, 999_999_999), 2},
+		{"exact one second left", time.Unix(89, 0), 1},
+		{"just over half second left", time.Unix(89, 499_999_999), 1},
+		{"exact half second left", time.Unix(89, 500_000_000), 1},
+		{"just under half second left", time.Unix(89, 500_000_001), 1},
+		{"last nanosecond of step", time.Unix(89, 999_999_999), 1},
+		{"before epoch boundary", time.Unix(-1, 500_000_001), 1},
+	}
+	for _, c := range cases {
+		if got := ExpiresInSeconds(c.at); got != c.want {
+			t.Errorf("%s (%v): ExpiresInSeconds = %d, want %d", c.name, c.at, got, c.want)
+		}
+	}
+	// Sweep every millisecond across a full 30-second window.
+	base := time.Unix(60, 0)
+	for ms := range int64(Step / time.Millisecond) {
+		at := base.Add(time.Duration(ms) * time.Millisecond)
+		if got := ExpiresInSeconds(at); got < 1 || got > int(Step/time.Second) {
+			t.Fatalf("ms=%d (%v): ExpiresInSeconds = %d, want [1, 30]", ms, at, got)
+		}
+	}
+}

@@ -15,6 +15,7 @@ web/node_modules
 web/dist
 web/.tanstack
 web/*.local
+web/*.tsbuildinfo
 
 # Server
 server/node_modules

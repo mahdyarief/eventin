@@ -59,7 +59,7 @@ func (h *EventHandler) MemberTicketTOTP(c fiber.Ctx) error {
 	return dtos.OK(c, models.TicketTOTP{
 		Payload:   totp.Payload(token, code),
 		Code:      code,
-		ExpiresIn: int(totp.ExpiresIn(now).Round(time.Second) / time.Second),
+		ExpiresIn: totp.ExpiresInSeconds(now),
 	})
 }
 
