@@ -69,15 +69,17 @@ function CopyValueRow({
 export function APIKeyCreatedDialog({
   created,
   onClose,
+  onCloseAutoFocus,
 }: {
   created: APIKeyCreated | null
   onClose: () => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const mcpUrl = `${window.location.origin}/mcp`
 
   return (
     <Dialog open={created !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Kunci API dibuat</DialogTitle>
           <DialogDescription>

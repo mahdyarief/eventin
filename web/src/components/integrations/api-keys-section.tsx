@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import EmptyState from '@/components/block/common/empty-state'
@@ -28,7 +28,8 @@ import {
 import { apiKeyStatus, formatExpiryDate, isStale, type APIKeyStatus } from '@/lib/api-key-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { APIKey, APIKeyCreated } from '@/lib/api/models/api-key'
-import { apiKeyQueries } from '@/lib/api/queries/api-key'
+import { accessKeys } from '@/lib/api/queries/access'
+import { apiKeyKeys, apiKeyQueries } from '@/lib/api/queries/api-key'
 import { formatDateTime } from '@/lib/date'
 
 import { APIKeyCreatedDialog } from './api-key-created-dialog'
@@ -41,22 +42,52 @@ const STATUS_BADGE: Record<APIKeyStatus, { label: string; variant: BadgeProps['v
   revoked: { label: 'Dicabut', variant: 'destructive' },
 }
 
+function isNotFoundError(error: unknown): boolean {
+  const status = (error as { response?: { status?: number } } | undefined)?.response?.status
+  return status === 404
+}
+
 export function APIKeysSection() {
+  const queryClient = useQueryClient()
   const keysQuery = useQuery(apiKeyQueries.list)
   const revokeMutation = useMutation(apiKeyQueries.revoke)
   const [formOpen, setFormOpen] = useState(false)
   const [createdKey, setCreatedKey] = useState<APIKeyCreated | null>(null)
   const [revokeTarget, setRevokeTarget] = useState<APIKey | null>(null)
   const [revokeError, setRevokeError] = useState<string | null>(null)
+  const lastTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const createButtonRef = useRef<HTMLButtonElement | null>(null)
+  const openedCreatedRef = useRef(false)
 
   const keys = keysQuery.data ?? []
 
+  function restoreFocus(event: Event) {
+    event.preventDefault()
+    const target = lastTriggerRef.current?.isConnected
+      ? lastTriggerRef.current
+      : createButtonRef.current
+    target?.focus()
+  }
+
+  function handleOpenForm(trigger: HTMLButtonElement) {
+    lastTriggerRef.current = trigger
+    openedCreatedRef.current = false
+    setFormOpen(true)
+  }
+
   function handleCreated(created: APIKeyCreated) {
+    openedCreatedRef.current = true
     setFormOpen(false)
     setCreatedKey(created)
   }
 
-  function handleOpenRevoke(key: APIKey) {
+  function handleFormCloseAutoFocus(event: Event) {
+    if (openedCreatedRef.current) return
+    restoreFocus(event)
+  }
+
+  function handleOpenRevoke(key: APIKey, trigger: HTMLButtonElement) {
+    lastTriggerRef.current = trigger
     setRevokeError(null)
     setRevokeTarget(key)
   }
@@ -77,6 +108,13 @@ export function APIKeysSection() {
         setRevokeTarget(null)
       },
       onError: (error) => {
+        if (isNotFoundError(error)) {
+          void queryClient.invalidateQueries({ queryKey: apiKeyKeys.all })
+          void queryClient.invalidateQueries({ queryKey: accessKeys.all })
+          setRevokeTarget(null)
+          toast.info('Kunci ini sudah dicabut.')
+          return
+        }
         setRevokeError(axiosErrorMessage(error))
       },
     })
@@ -89,7 +127,12 @@ export function APIKeysSection() {
           {keysQuery.isSuccess ? `${keys.length} kunci terdaftar` : 'Mengelola akses server MCP.'}
         </p>
         {keysQuery.isSuccess && keys.length > 0 && (
-          <Button type="button" size="sm" onClick={() => setFormOpen(true)}>
+          <Button
+            ref={createButtonRef}
+            type="button"
+            size="sm"
+            onClick={(event) => handleOpenForm(event.currentTarget)}
+          >
             <Plus />
             Buat kunci
           </Button>
@@ -123,7 +166,12 @@ export function APIKeysSection() {
           title="Belum ada kunci API"
           description="Buat kunci pertama untuk menghubungkan agent AI melalui MCP."
           action={
-            <Button type="button" size="sm" onClick={() => setFormOpen(true)}>
+            <Button
+              ref={createButtonRef}
+              type="button"
+              size="sm"
+              onClick={(event) => handleOpenForm(event.currentTarget)}
+            >
               <Plus />
               Buat kunci
             </Button>
@@ -201,7 +249,7 @@ export function APIKeysSection() {
                         variant="outline"
                         size="sm"
                         aria-label={`Cabut kunci ${key.name}`}
-                        onClick={() => handleOpenRevoke(key)}
+                        onClick={(event) => handleOpenRevoke(key, event.currentTarget)}
                       >
                         Cabut
                       </Button>
@@ -218,12 +266,24 @@ export function APIKeysSection() {
         </Table>
       )}
 
-      <APIKeyFormDialog open={formOpen} onOpenChange={setFormOpen} onCreated={handleCreated} />
+      <APIKeyFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        onCreated={handleCreated}
+        onCloseAutoFocus={handleFormCloseAutoFocus}
+      />
 
-      <APIKeyCreatedDialog created={createdKey} onClose={() => setCreatedKey(null)} />
+      <APIKeyCreatedDialog
+        created={createdKey}
+        onClose={() => setCreatedKey(null)}
+        onCloseAutoFocus={restoreFocus}
+      />
 
       <AlertDialog open={revokeTarget !== null} onOpenChange={handleCloseRevoke}>
-        <AlertDialogContent className="w-[calc(100%-2rem)] max-w-lg rounded-lg">
+        <AlertDialogContent
+          className="w-[calc(100%-2rem)] max-w-lg rounded-lg"
+          onCloseAutoFocus={restoreFocus}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>
               {revokeTarget ? `Cabut kunci "${revokeTarget.name}"?` : 'Cabut kunci?'}

@@ -25,11 +25,14 @@ export const apiKeyQueries = {
     queryKey: apiKeyKeys.all,
     queryFn: async ({ signal }) => (await apiKeyServices.list(signal)).data.data,
   }),
-  // Raw keys are shown once; gcTime: 0 prevents retaining mutation results longer than needed.
+  // Raw keys are shown once; do not return the invalidation promise so a slow
+  // or failing list refetch never delays or blocks displaying the new key.
   create: mutationOptions({
     mutationFn: async (body: CreateAPIKeyDto) => (await apiKeyServices.create(body)).data.data,
     gcTime: 0,
-    onSuccess: invalidateAPIKeys,
+    onSuccess: () => {
+      void invalidateAPIKeys().catch(() => undefined)
+    },
   }),
   revoke: mutationOptions({
     mutationFn: async (id: string) => (await apiKeyServices.revoke(id)).data,

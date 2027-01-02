@@ -44,10 +44,12 @@ export function APIKeyFormDialog({
   open,
   onOpenChange,
   onCreated,
+  onCloseAutoFocus,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onCreated: (created: APIKeyCreated) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const [scopes, setScopes] = useState<string[]>(DEFAULT_KEY_SCOPES)
   const [expiryChoice, setExpiryChoice] = useState<ExpiryChoice>(DEFAULT_EXPIRY_CHOICE)
@@ -128,7 +130,7 @@ export function APIKeyFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Buat kunci API</DialogTitle>
           <DialogDescription>
@@ -162,6 +164,7 @@ export function APIKeyFormDialog({
                     id={id}
                     checked={checked}
                     aria-invalid={Boolean(scopeError)}
+                    aria-describedby={scopeError ? 'api-key-scopes-error' : undefined}
                     onCheckedChange={(state) => toggleScope(option.value, state === true)}
                     className="mt-0.5"
                   />
@@ -179,7 +182,7 @@ export function APIKeyFormDialog({
                 </div>
               )
             })}
-            <FieldError>{scopeError}</FieldError>
+            <FieldError id="api-key-scopes-error">{scopeError}</FieldError>
           </fieldset>
 
           <fieldset className="grid gap-2.5" disabled={pending}>
@@ -193,34 +196,36 @@ export function APIKeyFormDialog({
               {EXPIRY_OPTIONS.map((option) => {
                 const id = `api-key-expiry-${option.value}`
                 return (
-                  <div key={option.value} className="flex items-center gap-2.5">
-                    <RadioGroupItem id={id} value={option.value} />
-                    <Label htmlFor={id} className="cursor-pointer font-normal">
-                      {option.label}
-                    </Label>
+                  <div key={option.value} className="grid gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <RadioGroupItem id={id} value={option.value} />
+                      <Label htmlFor={id} className="cursor-pointer font-normal">
+                        {option.label}
+                      </Label>
+                    </div>
+                    {option.value === 'date' && expiryChoice === 'date' && (
+                      <div className="grid gap-1.5 pl-6">
+                        <Label htmlFor="api-key-expires-on">Tanggal kedaluwarsa *</Label>
+                        <Input
+                          id="api-key-expires-on"
+                          type="date"
+                          variant="lg"
+                          disabled={pending}
+                          aria-invalid={Boolean(dateError)}
+                          aria-describedby={dateError ? 'api-key-expires-on-error' : undefined}
+                          value={form.values.date}
+                          onChange={(event) => {
+                            form.setValue('date', event.target.value)
+                            setDateError(null)
+                          }}
+                        />
+                        <FieldError id="api-key-expires-on-error">{dateError}</FieldError>
+                      </div>
+                    )}
                   </div>
                 )
               })}
             </RadioGroup>
-
-            {expiryChoice === 'date' && (
-              <div className="mt-1 grid gap-1.5 pl-6">
-                <Label htmlFor="api-key-expiry-date">Tanggal kedaluwarsa *</Label>
-                <Input
-                  id="api-key-expiry-date"
-                  type="date"
-                  variant="lg"
-                  disabled={pending}
-                  aria-invalid={Boolean(dateError)}
-                  value={form.values.date}
-                  onChange={(event) => {
-                    form.setValue('date', event.target.value)
-                    setDateError(null)
-                  }}
-                />
-                <FieldError>{dateError}</FieldError>
-              </div>
-            )}
 
             {preview && <p className="text-xs text-muted-foreground">{preview}</p>}
 
