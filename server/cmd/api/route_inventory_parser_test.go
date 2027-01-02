@@ -15,6 +15,7 @@ var (
 	apiKeyAuthMethod = map[string]bool{"AuthorizationOrKey": true, "RequireAPIKey": true}
 	scopeConstValue  = map[string]string{
 		"permission.EventsView":        permission.EventsView,
+		"permission.EventsEdit":        permission.EventsEdit,
 		"permission.StorefrontEdit":    permission.StorefrontEdit,
 		"permission.StorefrontPublish": permission.StorefrontPublish,
 	}

@@ -104,6 +104,9 @@ func validateVolunteerShiftInput(in models.VolunteerShiftInput) (models.Voluntee
 	if !in.EndsAt.After(in.StartsAt) {
 		return models.VolunteerShiftInput{}, apperr.New(apperr.KindBadRequest, "Waktu selesai harus setelah waktu mulai.")
 	}
+	if err := checkPeriodDates("Giliran", in.StartsAt, in.EndsAt); err != nil {
+		return models.VolunteerShiftInput{}, err
+	}
 	notes := strings.TrimSpace(in.Notes)
 	if utf8.RuneCountInString(notes) > maxShiftNotesRunes {
 		return models.VolunteerShiftInput{}, apperr.New(apperr.KindBadRequest, "Catatan giliran maksimal %d karakter.", maxShiftNotesRunes)

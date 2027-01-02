@@ -301,7 +301,10 @@ func (h *seriesHandler) CreateRecurrences(c fiber.Ctx) error {
 	}
 	for i := range clones {
 		clones[i].IsSeries = true
-		clones[i].Sessions = shiftEventSessions(sourceSessions, clones[i].StartsAt.Sub(source.StartsAt))
+		clones[i].Sessions, err = shiftEventSessions(sourceSessions, clones[i].StartsAt.Sub(source.StartsAt))
+		if err != nil {
+			return err
+		}
 		clones[i].FormFields = cloneFormFields(sourceFields)
 	}
 	uid, err := lib.ContextGetUID(c)

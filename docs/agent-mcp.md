@@ -1,6 +1,6 @@
 # Panduan Agent AI & MCP Eventin
 
-Eventin menyediakan server **MCP (Model Context Protocol)** bawaan di endpoint `/mcp` (transport **Streamable HTTP**) agar agent AI dapat membaca acara, mengubah draf tema warna dan SEO halaman publik, membuat tautan pratinjau, menerbitkan, memulihkan, serta mengekspor/mengimpor tampilan melalui kunci API.
+Eventin menyediakan server **MCP (Model Context Protocol)** bawaan di endpoint `/mcp` (transport **Streamable HTTP**) agar agent AI dapat membaca acara, membuat acara draf, mengubah isi dan poster acara, mengubah draf tema warna dan SEO halaman publik, membuat tautan pratinjau, menerbitkan, memulihkan, serta mengekspor/mengimpor tampilan melalui kunci API.
 
 **Satu instalasi untuk satu penyelenggara.** Semua tool MCP memanggil endpoint REST internal secara langsung menggunakan `FiberCaller` sehingga aturan otorisasi, validasi warna, audit, dan format pesan galat sama persis dengan REST API.
 
@@ -13,6 +13,8 @@ Eventin menyediakan server **MCP (Model Context Protocol)** bawaan di endpoint `
 3. Klik **Buat kunci**.
 4. Isi **Nama** kunci (contoh: `Agent Desain`), lalu pilih **Hak (scope)** sesuai kebutuhan:
    - **`events.view` (Lihat acara):** membaca daftar dan detail acara, termasuk draf. Data peserta tidak termasuk.
+   - **`events.edit` (Buat dan ubah draf acara):** membuat acara draf, mengubah isinya, serta memasang dan menghapus posternya. Membuat acara juga membutuhkan izin `events.create` pada pembuat kunci. Kunci ini tidak dapat mengubah acara yang bukan draf.
+   - **`events.edit_published` (Ubah acara terbit):** bersama `events.edit`, mengubah isi dan poster acara yang sudah terbit, ditutup, dibatalkan, atau diarsipkan. Tanpa `events.edit`, hak ini tidak berguna.
    - **`storefront.edit` (Ubah draf tampilan):** membaca konfigurasi storefront, mengubah draf tema/SEO, membuang draf, membuat tautan pratinjau, melihat riwayat revisi, serta ekspor/impor dokumen.
    - **`storefront.publish` (Terbitkan tampilan):** menerbitkan draf, memulihkan (rollback) tampilan, dan mengubah identitas situs (`app_name`, `name`, `description`, `contact`, logo, dan ikon). Perubahan langsung terlihat pengunjung; nama situs juga dipakai di email.
 5. Pilih **Masa berlaku**:
@@ -23,6 +25,10 @@ Eventin menyediakan server **MCP (Model Context Protocol)** bawaan di endpoint `
 ### Aturan hak kunci dan akses akun
 
 - **Hak efektif kunci API = scope kunci irisan izin pembuatnya saat ini.** Jika izin pembuat dicabut, kunci langsung kehilangan hak yang terkait. Jika akun pembuat dinonaktifkan, seluruh permintaan dengan kunci itu ditolak dengan HTTP **403** (`Akun Anda dinonaktifkan.`). Flag `IsSuperuser` selalu `false` untuk kunci API.
+- **Jangkauan acara sama dengan pembuatnya.** Bila pembuat kunci punya izin `events.view`, kunci `events.edit` menjangkau semua acara. Bila tidak, kunci hanya menjangkau acara tempat pembuatnya ditugaskan.
+- Kunci yang dibuat sebelum kedua hak acara ini ada tidak mendapatkannya. Buat kunci baru untuk memakainya.
+- **Menerbitkan, menarik, menutup, membatalkan, mengarsipkan, dan menghapus acara tidak dapat dilakukan dengan kunci API.** Lakukan dari panel.
+- Di panel, `events.edit` tetap cukup untuk mengubah acara terbit. `events.edit_published` hanya membatasi kunci API.
 - Izin `settings.manage` **tidak pernah** dapat diberikan sebagai scope kunci API, sehingga agent tidak bisa membuat/mencabut kunci, mengelola pengguna, atau mengubah peran.
 - Autentikasi di `/mcp` hanya menerima header `X-API-Key`. Cookie sesi, bearer token, maupun permintaan anonim selalu ditolak dengan HTTP **401**. Payload batch JSON-RPC array juga ditolak dengan HTTP **400**.
 - Akun admin yang **hanya** memiliki izin `storefront.edit` dan/atau `storefront.publish` (tanpa akses acara maupun `settings.manage`) dibatasi hanya dapat membuka **Pengaturan** (`/settings`) bagian tampilan. **Riwayat tampilan** membutuhkan `storefront.edit`; akun yang hanya punya `storefront.publish` hanya melihat pemberitahuan bahwa izin itu belum dimiliki.
@@ -65,7 +71,35 @@ Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi
 | `get_installation_info` | – | `version`, `commit`, `storefront_schema_version`, `capabilities[]`, `scopes[]`, `key_expires_at` (`null` = tanpa kedaluwarsa) | Kunci sah | Baca |
 | `get_site_identity` | – | `app_name`, `name`, `description`, `contact`, serta `logo_url`, `icon_url`, `hero_url`, dan `hero_hidden` bila dipasang | Kunci sah | Baca |
 | `list_events` | `status?`, `query?` (≤100 karakter), `limit?` (1–50, bawaan 20) | `events[]` (`id`, `slug`, `title`, `status`, `starts_at`, `timezone`, `location`, `url`), `total` | `events.view` | Baca |
-| `get_event` | `event_id` (UUID) | Kolom ringkas ditambah `description_html`, `speaker`, `capacity`, `price`, `theme_color`, `is_private` | `events.view` | Baca |
+| `get_event` | `event_id` (UUID) | Semua isian yang dapat diubah `update_event`, ditambah `id`, `status`, `version`, `url`, `banner_url` | `events.view` | Baca |
+
+### Acara (tulis)
+
+| Tool | Masukan | Keluaran | Scope | Hint |
+| --- | --- | --- | --- | --- |
+| `create_event` | `slug`, `title`, `location`, `starts_at`, `timezone`, `registration_opens_at`, `registration_closes_at`, `capacity`, dan isian lain yang diperlukan | Sama dengan `get_event`; `status` selalu `draft` | `events.edit` | Buat draf |
+| `update_event` | `event_id`, `expected_version?`, dan minimal satu isian acara | Sama dengan `get_event` | `events.edit`; selain draf: + `events.edit_published` | Destruktif |
+| `upload_event_image` | `event_id`, `image_base64` | Sama dengan `get_event` | `events.edit`; selain draf: + `events.edit_published` | Destruktif |
+| `delete_event_image` | `event_id` | Sama dengan `get_event` | `events.edit`; selain draf: + `events.edit_published` | Destruktif |
+
+Tool ini memanggil rute yang dipakai panel: `POST /api/v1/events`, `PATCH /api/v1/events/:id`, serta `POST` dan `DELETE /api/v1/events/:id/banner`. Aturan validasi dan pesannya sama.
+
+- **Isian yang tidak dikirim tidak berubah.** `null` hanya diterima untuk `speaker_id`, `location_id`, `ikhwan_capacity`, dan `akhwat_capacity`. `extra_links` mengganti seluruh daftar.
+- **Status tidak dapat diubah.** Skema tool menolak `status`, dan REST menjawab **403** bila kunci mengirim status lain.
+- **Batas tanggal.** Waktu mulai, buka, dan tutup pendaftaran harus jatuh di tahun 2000–2100 setelah diubah ke UTC. Di luar itu dijawab **400** dengan nama isiannya.
+- **Mencegah perubahan saling menimpa.** Kirim `version` dari `get_event` sebagai `expected_version`. Bila acara sudah berubah sejak dibaca, jawabannya **409**; baca ulang lalu coba lagi. `version` berganti pada setiap penulisan ke acara. Jangan menafsirkan isinya.
+- Status dan versi diperiksa saat baris acara terkunci. Draf yang terbit di tengah permintaan tetap ditolak untuk kunci tanpa `events.edit_published`.
+- `description_html` dibersihkan di server. Periksa hasilnya di keluaran tool.
+- **Email peserta.** Mengubah acara tidak mengirim email baru. Seperti di panel, pengingat terjadwal (H-1 dan menjelang acara) disesuaikan dengan isi dan waktu baru: diperbarui, ditambah, atau dihapus. Mengubah jadwal tidak mengirim ulang pengingat yang sudah terkirim. Beri tahu peserta lewat pengumuman di panel bila perlu.
+- `ticket_holder_info` ikut terbaca oleh kunci `events.view`. Jangan menaruh rahasia di sana.
+- Setiap perubahan lewat kunci tercatat di log audit dengan nama kuncinya, berisi kolom yang berubah saja.
+
+**Gambar acara.** JPG, PNG, atau WebP, maksimal 3 MB. Untuk kunci API, server juga memeriksa struktur berkas: gambar terpotong, tanpa isi, bersisi lebih dari 8000 piksel, berluas lebih dari 40 megapiksel, atau JPG dengan lebih dari 50 pemindaian ditolak dengan **400**. Server tidak mendekode pikselnya. Berkas disajikan utuh, termasuk metadata seperti lokasi foto. Lewat `upload_event_image` batasnya sekitar 2,9 MB karena base64 harus muat dalam permintaan 4 MB. Untuk berkas besar, kirim langsung:
+
+```sh
+curl -fsS -H "X-API-Key: $EVENTIN_API_KEY" -F file=@poster.jpg \
+  https://domain-anda.id/api/v1/events/<event_id>/banner
+```
 
 ### Tahap 1 (storefront & identitas situs)
 
@@ -114,7 +148,7 @@ Ganti `/logo` dengan `/icon` atau `/hero`, atau pakai `-X DELETE` tanpa `-F` unt
 
 ### Yang sengaja tidak dibuat tool
 
-Eventin sengaja tidak menyediakan tool MCP untuk menghapus atau membatalkan acara, mengirim email/pesan, membaca atau mengubah data peserta, check-in, mengelola pengguna, mengubah peran/izin, maupun membuat/mencabut kunci API.
+Eventin sengaja tidak menyediakan tool MCP untuk menerbitkan, menarik, membatalkan, mengarsipkan, atau menghapus acara, mengirim email/pesan, membaca atau mengubah data peserta, check-in, mengelola pengguna, mengubah peran/izin, maupun membuat/mencabut kunci API.
 
 ---
 
@@ -157,6 +191,37 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
    - *"Kembalikan ke tampilan sebelumnya."*
    - *"Ekspor tampilan yang sedang tayang agar bisa saya impor ke instalasi uji kedua."*
 
+### Membuat acara dari poster
+
+Kunci membutuhkan `events.view` dan `events.edit`. Lampirkan posternya, lalu minta:
+
+> *"Buat acara dari poster ini dan pasang posternya. Jangan menebak yang tidak tertulis; tanyakan kuota dan batas pendaftaran."*
+
+Agent membaca poster, lalu menjalankan:
+
+1. `create_event`:
+
+   ```json
+   {
+     "slug": "kajian-akbar-maret",
+     "title": "Kajian Akbar: Menata Hati",
+     "speaker": "Ustadz Fulan",
+     "location": "Masjid Contoh, Jakarta",
+     "starts_at": "2027-03-07T09:00:00+07:00",
+     "end_time_label": "Dzuhur",
+     "timezone": "Asia/Jakarta",
+     "registration_opens_at": "2027-02-01T08:00:00+07:00",
+     "registration_closes_at": "2027-03-06T20:00:00+07:00",
+     "capacity": 300,
+     "description_html": "<p>Terbuka untuk umum.</p>"
+   }
+   ```
+
+2. `upload_event_image` dengan `event_id` dari hasil langkah 1, atau perintah `curl` di atas bila agent dapat menjalankannya.
+3. `get_event` untuk mencocokkan hasilnya dengan poster.
+
+Setelah itu, periksa draf di panel dan terbitkan sendiri.
+
 ### Contoh palet biru laut yang lolos validasi
 
 ```json
@@ -194,10 +259,13 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
 | **400** | `Masukan memuat karakter yang tidak didukung.` (Misalnya `note` memuat byte NUL. Byte NUL pada judul atau deskripsi SEO dijawab 422 dengan kode `invalid_text`.) |
 | **401** | `Kunci API tidak valid, kedaluwarsa, atau dicabut.` (Dikembalikan sebagai HTTP 401 pada `/mcp`.) |
 | **403** | Tool Tahap 1: `Kunci ini tidak punya hak <scope>. Minta admin membuat kunci dengan hak itu.` |
+| **403** | `Acara ini bukan draf lagi. Kunci ini tidak punya hak events.edit_published untuk mengubahnya.` |
+| **403** | `Acara tidak ditemukan atau di luar jangkauan pembuat kunci ini.` (Tool tulis acara.) |
 | **403** | `list_events` dan `get_event`: `403: forbidden` bila kunci tidak punya hak `events.view`. `get_event` juga menjawab `403: forbidden` bila `event_id` tidak dikenal, jadi periksa ID-nya sebelum menambah hak kunci. |
 | **403** | `Akun Anda dinonaktifkan.` (Akun pembuat kunci nonaktif; dikembalikan sebagai HTTP 403 pada `/mcp`.) |
 | **404** | `Revisi <n> tidak ditemukan.` |
 | **409** | `Tampilan sudah berubah. Revisi terbaru <n>; baca get_storefront, lalu coba lagi.` |
+| **409** | `Acara sudah berubah sejak dibaca. Baca ulang acara, lalu coba lagi.` |
 | **422** | Daftar masalah validasi lengkap dengan path dan kode galat, serta nilai terukur dan batasnya bila ada. |
 | Tanpa status | `validating "arguments": …` (Masukan tidak sesuai skema tool, sehingga permintaan belum sampai ke REST.) |
 | **429** | `Terlalu banyak permintaan. Coba lagi dalam N detik.` (Header `Retry-After` diteruskan ke hasil tool MCP.) |
@@ -211,9 +279,10 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
 | Tulis storefront: ubah/buang draf, impor, terbitkan, rollback | 20 permintaan / menit (gabungan) | Per kunci API |
 | Buat tautan pratinjau (`preview_storefront`) | 20 permintaan / menit | Per kunci API |
 | `PUT /api/v1/organizer`, `POST`/`DELETE /api/v1/organizer/logo` dan `/icon` (`update_site_identity`, `upload_site_image`, `delete_site_image`), satu kuota bersama | 20 permintaan / menit | Per kunci API |
+| Tulis acara: `create_event`, `update_event`, `upload_event_image`, `delete_event_image` beserta rute REST-nya (gabungan) | 20 permintaan / menit | Per kunci API |
 | `publish_storefront` + `rollback_storefront` | 10 permintaan / jam (gabungan) | Per kunci API |
 
-Ketiga batas 20 permintaan per menit adalah kuota terpisah. Jika kuota tulis storefront habis, `preview_storefront` dan `update_site_identity` tetap bisa dipakai. `publish_storefront` dan `rollback_storefront` memakai kuota tulis storefront sekaligus kuota per jam.
+Keempat batas 20 permintaan per menit adalah kuota terpisah. Jika kuota tulis storefront habis, `preview_storefront` dan `update_site_identity` tetap bisa dipakai. `publish_storefront` dan `rollback_storefront` memakai kuota tulis storefront sekaligus kuota per jam.
 
 Pada galat **429** untuk tool Tahap 1, `FiberCaller` meneruskan header `Retry-After` ke formatter MCP sehingga agent menerima jumlah detik tunggu secara langsung.
 
@@ -250,7 +319,7 @@ Untuk memeriksa siapa yang mengubah atau memulihkan tampilan (termasuk nama kunc
 
 1. **Cabut kunci segera.** Buka **Pengaturan** (`/settings`) → **Kunci API** → klik **Cabut** pada kunci yang terdampak dan konfirmasi. Permintaan MCP berikutnya langsung ditolak dengan HTTP 401.
 2. **Periksa riwayat tampilan.** Di **Pengaturan** → **Riwayat tampilan**, cek apakah ada revisi tidak dikenal yang dibuat oleh kunci tersebut. Bila perlu, pulihkan ke revisi aman terakhir.
-3. **Periksa log audit.** Di **Pengguna & Hak Akses** (`/system/access`) → **Log Audit**, tinjau seluruh aktivitas `storefront.*` dan pastikan identitas situs (`app_name`, `name`, `description`, `contact`, logo, dan ikon) belum diubah.
+3. **Periksa log audit.** Di **Pengguna & Hak Akses** (`/system/access`) → **Log Audit**, tinjau seluruh aktivitas `storefront.*`, `event.create`, dan `event.update`, lalu pastikan identitas situs (`app_name`, `name`, `description`, `contact`, logo, dan ikon) belum diubah.
 4. **Periksa akun pembuat kunci.** Jika kebocoran juga melibatkan kredensial akun, nonaktifkan akun atau ganti kata sandinya.
 5. **Terbitkan kunci pengganti seperlunya.** Buat kunci baru dengan masa berlaku terbatas (misalnya 30 atau 90 hari) dan hanya berikan scope minimum yang benar-benar diperlukan.
 6. **Catatan token pratinjau.** Tautan pratinjau yang sempat dibuat tetap berlaku sampai batas 30 menit dan hanya membuka `revision`, `state`, `css`, serta `seo` (tidak pernah membuka data peserta atau rahasia).

@@ -45,13 +45,21 @@ type Access struct {
 	Disabled    bool
 	Perms       Set
 	Scope       Set
+	// ReachesAllEvents keeps the creator's reach on a key whose scope lacks
+	// events.view, so an edit-only key reaches the events its creator does.
+	ReachesAllEvents bool
 }
 
 // Restrict returns a copy of a limited to the intersection of a's current
 // permissions and scopes. A superuser is expanded to the catalog first, and
-// IsSuperuser is always cleared.
+// IsSuperuser is always cleared. A key that may edit drafts may also create
+// them when its creator can.
 func (a Access) Restrict(scopes []string) Access {
 	allowed := NewSet(scopes...)
+	if allowed.Has(EventsEdit) {
+		allowed[EventsCreate] = struct{}{}
+	}
+	a.ReachesAllEvents = a.Has(EventsView)
 	base := a.Perms
 	if a.IsSuperuser {
 		base = NewSet(AllKeys()...)

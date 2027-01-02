@@ -122,7 +122,8 @@ type Event struct {
 	PageViews                    int64              `json:"page_views,omitempty"`
 	ConversionRate               float64            `json:"conversion_rate,omitempty"`
 	Role                         string             `json:"role,omitempty"`
-	StaffRole                    string             `json:"-"` // caller's real event_staff role; Role may show "manager" instead
+	StaffRole                    string             `json:"-"`                 // caller's real event_staff role; Role may show "manager" instead
+	Version                      string             `json:"version,omitempty"` // changes on every write to the row
 	Sessions                     []EventSession     `json:"sessions,omitempty"`
 	FormFields                   []EventFormField   `json:"form_fields,omitempty"`
 }

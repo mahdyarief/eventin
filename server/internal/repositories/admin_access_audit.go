@@ -104,13 +104,14 @@ func (r *AccessRepository) ListAudit(ctx context.Context, f AuditFilter) ([]mode
 
 	rows, err := r.queryContext(ctx, fmt.Sprintf(`
 		SELECT l.id, l.actor_id, a.name, l.api_key_id, ak.name, l.action, l.target_type, l.target_id,
-		       COALESCE(tu.name, tr.name, tak.name), l.before, l.after, l.request_id, l.created_at
+		       COALESCE(tu.name, tr.name, tak.name, te.title), l.before, l.after, l.request_id, l.created_at
 		FROM access_audit_logs l
 		LEFT JOIN users a ON a.id = l.actor_id
 		LEFT JOIN api_keys ak ON ak.id = l.api_key_id
 		LEFT JOIN users tu ON l.target_type = 'user' AND tu.id = l.target_id
 		LEFT JOIN roles tr ON l.target_type = 'role' AND tr.id = l.target_id
 		LEFT JOIN api_keys tak ON l.target_type = 'api_key' AND tak.id = l.target_id
+		LEFT JOIN events te ON l.target_type = 'event' AND te.id = l.target_id
 		WHERE %s
 		ORDER BY l.created_at DESC, l.id DESC
 		LIMIT $%d OFFSET $%d`, where, limit, offset), args...)

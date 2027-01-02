@@ -63,6 +63,10 @@ func checkDecodeCost(raw []byte, shape limits) error {
 	if err := shape.check(cfg.Width, cfg.Height); err != nil {
 		return err
 	}
+	return checkScans(raw, format)
+}
+
+func checkScans(raw []byte, format string) error {
 	// Compressed data escapes 0xFF, so this never counts fewer scans than there are.
 	if format == "jpeg" && bytes.Count(raw, []byte{0xff, 0xda}) > maxJPEGScans {
 		return apperr.New(apperr.KindBadRequest, "Gambar JPG ini terlalu rumit untuk diproses. Simpan ulang sebagai PNG atau JPG biasa.")

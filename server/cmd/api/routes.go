@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	fiberadapter "github.com/Authula/authula/adapters/fiber"
 	"github.com/gofiber/fiber/v3"
 
@@ -16,6 +18,8 @@ import (
 const (
 	authRateLimit = 30
 	apiRateLimit  = 120
+	// eventWriteRateLimit is per API key, shared by every event write.
+	eventWriteRateLimit = 20
 )
 
 func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetrics) {
@@ -80,10 +84,13 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	events.Get("/", h.Event.List)
 	events.Get("/:slug", h.Event.Detail)
 	events.Post("/:slug/views", middlewares.PageViewRateLimit(exemptLoopback, exemptIPs), h.Event.RecordPageView)
-	events.Post("/", m.Authorization, m.RequirePermission(permission.EventsCreate), idempotent, h.Event.Save)
-	events.Patch("/:id", m.Authorization, idempotent, h.Event.Save)
-	events.Post("/:id/banner", m.Authorization, h.Event.UploadBanner)
-	events.Delete("/:id/banner", m.Authorization, h.Event.DeleteBanner)
+	// Event content also takes API keys; the handler keeps a key away from the
+	// event status and, without events.edit_published, from anything but drafts.
+	eventWriteLimit := middlewares.APIKeyRateLimit(eventWriteRateLimit, time.Minute)
+	events.Post("/", m.AuthorizationOrKey(permission.EventsEdit), m.RequirePermission(permission.EventsCreate), eventWriteLimit, idempotent, h.Event.Save)
+	events.Patch("/:id", m.AuthorizationOrKey(permission.EventsEdit), eventWriteLimit, idempotent, h.Event.Save)
+	events.Post("/:id/banner", m.AuthorizationOrKey(permission.EventsEdit), eventWriteLimit, h.Event.UploadBanner)
+	events.Delete("/:id/banner", m.AuthorizationOrKey(permission.EventsEdit), eventWriteLimit, h.Event.DeleteBanner)
 	events.Post("/:id/cancel", m.Authorization, idempotent, h.Event.Cancel)
 	events.Post("/:id/archive", m.Authorization, idempotent, h.Event.Archive)
 	events.Post("/:id/duplicate", m.Authorization, idempotent, h.Event.Duplicate)

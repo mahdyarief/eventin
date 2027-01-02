@@ -151,6 +151,15 @@ func validateEvent(e *models.Event) error {
 	if e.StartsAt.IsZero() || e.RegistrationOpensAt.IsZero() || !e.RegistrationOpensAt.Before(e.RegistrationClosesAt) {
 		return apperr.New(apperr.KindBadRequest, "Periksa waktu pelaksanaan dan periode pendaftaran.")
 	}
+	if err := checkEventDate("Waktu mulai", e.StartsAt); err != nil {
+		return err
+	}
+	if err := checkEventDate("Waktu buka pendaftaran", e.RegistrationOpensAt); err != nil {
+		return err
+	}
+	if err := checkEventDate("Waktu tutup pendaftaran", e.RegistrationClosesAt); err != nil {
+		return err
+	}
 	if _, err := time.LoadLocation(e.Timezone); err != nil || e.Timezone == "" || e.Timezone == "Local" {
 		return apperr.New(apperr.KindBadRequest, "Zona waktu tidak valid.")
 	}
@@ -166,7 +175,7 @@ func normalizeCancelReason(raw string) (string, error) {
 }
 
 func (h *EventHandler) applySpeakerRef(c fiber.Ctx, e *models.Event) error {
-	if e.SpeakerID == nil || *e.SpeakerID == uuid.Nil {
+	if e.SpeakerID == nil {
 		return nil
 	}
 	speaker, err := h.app.Repositories.Speaker.Get(c.Context(), *e.SpeakerID)
@@ -183,7 +192,7 @@ func (h *EventHandler) applySpeakerRef(c fiber.Ctx, e *models.Event) error {
 }
 
 func (h *EventHandler) applyLocationRef(c fiber.Ctx, e *models.Event) error {
-	if e.LocationID == nil || *e.LocationID == uuid.Nil {
+	if e.LocationID == nil {
 		return nil
 	}
 	location, err := h.app.Repositories.Location.Get(c.Context(), *e.LocationID)
@@ -216,6 +225,13 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 		e, err = h.authorizeEvent(c, permission.EventsEdit)
 	}
 	if err != nil {
+		return keyReachError(c, err)
+	}
+	write, err := eventWrite(c, e)
+	if err != nil {
+		return err
+	}
+	if err = requireVersion(c, &write); err != nil {
 		return err
 	}
 	id, previousStatus := e.ID, e.Status
@@ -235,7 +251,7 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 	if e.Status != previousStatus && !eventAllows(c, e, permission.EventsPublish) {
 		return apperr.New(apperr.KindForbidden, "Anda tidak berhak mengubah status terbit acara.")
 	}
-	saved, err := h.repo().Save(c.Context(), e)
+	saved, err := h.repo().Save(c.Context(), e, write)
 	if err != nil {
 		return err
 	}
@@ -257,7 +273,7 @@ func (h *EventHandler) Save(c fiber.Ctx) error {
 // events.create without events.view, so a new event is read unscoped.
 func (h *EventHandler) savedEvent(c fiber.Ctx, id uuid.UUID, created bool) (models.Event, error) {
 	if !created {
-		return h.authorizeEventID(c, id, permission.EventsView)
+		return h.authorizeEventID(c, id, permission.EventsEdit)
 	}
 	access, err := callerAccess(c)
 	if err != nil {

@@ -76,6 +76,11 @@ func newIdempotencyMiddleware(requireAuth bool) fiber.Handler {
 			}
 			uid = uuid.Nil
 		}
+		// Keys of one creator can hold different rights, so a key never gets
+		// the stored answer of another.
+		if keyID, isKey := lib.ContextGetAPIKeyID(c); isKey {
+			uid = keyID
+		}
 
 		// The middleware reads this header itself; rewriting it is how the
 		// scope reaches the cache. No handler reads it downstream.

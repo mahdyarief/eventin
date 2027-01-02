@@ -392,11 +392,12 @@ const CATALOG: { id: string; title: string; features: CatalogEntry[] }[] = [
       {
         title: 'Endpoint MCP (acara & storefront)',
         summary:
-          'Streamable HTTP di /mcp dengan header X-API-Key (18 tool: info, identitas, acara, ' +
+          'Streamable HTTP di /mcp dengan header X-API-Key (22 tool: info, identitas, baca/buat/ubah acara dan posternya, ' +
           'tema, SEO, pratinjau, terbit, rollback, ekspor/impor). Pembatas laju di memori per replika.',
         status: 'Backend siap',
         location: '/mcp (header X-API-Key)',
-        access: 'Kunci API (events.view, storefront.edit, storefront.publish)',
+        access:
+          'Kunci API (events.view, events.edit, events.edit_published, storefront.edit, storefront.publish)',
       },
       {
         title: 'APK Android (Tauri)',

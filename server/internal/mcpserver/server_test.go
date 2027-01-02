@@ -380,6 +380,26 @@ func TestReadToolsHappyPaths(t *testing.T) {
 			"price":            float64(0),
 			"theme_color":      "#065f46",
 			"is_private":       true,
+			"version":          "",
+			"banner_url":       "",
+			"extra_links":      []any{},
+		}
+		for _, field := range []string{"speaker_id", "location_id", "ikhwan_capacity", "akhwat_capacity"} {
+			want[field] = nil
+		}
+		for _, field := range []string{
+			"subtitle", "organizer_name", "gate", "hijri_date", "end_time_label", "registration_opens_at", "registration_closes_at",
+			"ikhwan_gate", "akhwat_gate", "consumption_field_key", "consumption_note", "cta_text", "ticket_holder_info",
+		} {
+			want[field] = ""
+		}
+		for _, field := range []string{"max_tickets_per_contact", "waitlist_offer_hours", "consumption_portions_per_person"} {
+			want[field] = float64(0)
+		}
+		for _, field := range []string{
+			"enable_area_quota", "allow_family_registration", "require_phone", "require_approval", "allow_reentry", "is_series", "consumption_enabled",
+		} {
+			want[field] = false
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("get_event output mismatch:\ngot:  %#v\nwant: %#v", got, want)
