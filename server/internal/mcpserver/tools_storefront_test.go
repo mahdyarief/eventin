@@ -43,6 +43,40 @@ func newStorefrontTestClient(t *testing.T, caller mcpserver.Caller, key string, 
 	return session
 }
 
+func assertCallsEqual(t *testing.T, got []recordedCall, want []recordedCall) {
+	t.Helper()
+	if len(got) != len(want) {
+		t.Fatalf("got %d REST calls, want %d:\ngot:  %+v\nwant: %+v", len(got), len(want), got, want)
+	}
+	for i := range want {
+		if got[i].key != want[i].key || got[i].method != want[i].method || got[i].path != want[i].path {
+			t.Errorf("call[%d] header mismatch:\ngot:  key=%q method=%q path=%q\nwant: key=%q method=%q path=%q",
+				i, got[i].key, got[i].method, got[i].path, want[i].key, want[i].method, want[i].path)
+		}
+		gotBody := normalizeJSONValue(t, got[i].body)
+		wantBody := normalizeJSONValue(t, want[i].body)
+		if !reflect.DeepEqual(gotBody, wantBody) {
+			t.Errorf("call[%d] body mismatch:\ngot:  %#v\nwant: %#v", i, gotBody, wantBody)
+		}
+	}
+}
+
+func normalizeJSONValue(t *testing.T, v any) any {
+	t.Helper()
+	if v == nil {
+		return nil
+	}
+	raw, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal value %#v: %v", v, err)
+	}
+	var out any
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatalf("unmarshal value %s: %v", raw, err)
+	}
+	return out
+}
+
 func TestStorefrontToolsListCountsHintsAndSafety(t *testing.T) {
 	readOnlySession := newStorefrontTestClient(t, &fakeCaller{}, testAPIKey, false)
 	readOnlyList, err := readOnlySession.ListTools(context.Background(), nil)
@@ -157,10 +191,11 @@ func checkToolDescriptionAndSchema(t *testing.T, tool *mcp.Tool) {
 }
 
 func TestStorefrontDraftToolsHappyPaths(t *testing.T) {
+	revItemJSON := `{"number":9,"schema_version":1,"note":"Uji","state":"draft","restored_from":null,"created_by_name":"Ahmad","api_key_name":"Agent","created_at":"2027-01-02T03:00:00Z","published_at":null,"swatches":{"background":"#faf9f4","primary":"#1d5f8a","accent":"#e9f2ec"}}`
 	caller := &fakeCaller{
-		handle: func(_ context.Context, _, method, path string, body any) (int, []byte, error) {
+		handle: func(_ context.Context, _, method, path string, _ any) (int, []byte, error) {
 			switch method + " " + path {
-			case "GET /api/v1/storefront?revision=draft":
+			case "GET /api/v1/storefront?revision=draft", "GET /api/v1/storefront?revision=5":
 				return http.StatusOK, []byte(`{"data":{
 					"revision":8,"config":{"schema_version":1,"theme":{"primary":"#1d5f8a"},"seo":{"title":"Judul"}},
 					"resolved_theme":{"background":"#faf9f4","primary":"#1d5f8a"},
@@ -182,12 +217,8 @@ func TestStorefrontDraftToolsHappyPaths(t *testing.T) {
 				}}`), nil
 			case "POST /api/v1/storefront/revisions/9/preview":
 				return http.StatusOK, []byte(`{"data":{"url":"https://acara.example.com/?preview=tok","expires_at":"2027-01-02T04:00:00Z"}}`), nil
-			case "GET /api/v1/storefront/revisions?limit=5&before=10":
-				return http.StatusOK, []byte(`{"data":[{
-					"number":9,"schema_version":1,"note":"Uji","state":"draft","restored_from":null,
-					"created_by_name":"Ahmad","api_key_name":"Agent","created_at":"2027-01-02T03:00:00Z",
-					"published_at":null,"swatches":{"background":"#faf9f4","primary":"#1d5f8a","accent":"#e9f2ec"}
-				}],"metadata":{"next_before":8}}`), nil
+			case "GET /api/v1/storefront/revisions?limit=5&before=10", "GET /api/v1/storefront/revisions?limit=20":
+				return http.StatusOK, []byte(`{"data":[` + revItemJSON + `],"metadata":{"next_before":8}}`), nil
 			default:
 				return http.StatusNotFound, []byte(`{"message":"unexpected"}`), nil
 			}
@@ -195,30 +226,46 @@ func TestStorefrontDraftToolsHappyPaths(t *testing.T) {
 	}
 
 	session := newStorefrontTestClient(t, caller, testAPIKey, true)
+	var wantSchema map[string]any
+	_ = json.Unmarshal(storefront.JSONSchema(), &wantSchema)
+	wantGetOut := map[string]any{
+		"config":         map[string]any{"schema_version": float64(1), "theme": map[string]any{"primary": "#1d5f8a"}, "seo": map[string]any{"title": "Judul"}},
+		"resolved_theme": map[string]any{"background": "#faf9f4", "primary": "#1d5f8a"},
+		"contrast":       []any{map[string]any{"foreground": "primary", "background": "background", "ratio": 6.1, "required": 4.5}},
+		"live_revision":  float64(7),
+		"draft_revision": float64(8),
+		"head_revision":  float64(8),
+		"json_schema":    wantSchema,
+		"color_rules": map[string]any{
+			"surface":  "background, card: OKLCH L >= 0,94 dan C <= 0,03.",
+			"pastel":   "muted, accent: OKLCH L >= 0,90 dan C <= 0,05.",
+			"solid":    "primary, primary_deep: OKLCH L 0,20-0,60 dan selalu buram.",
+			"contrast": "Ambang kontras WCAG dari tokens.json: 3:1, 4,5:1 (primary_foreground selalu #ffffff).",
+			"derived":  "card_foreground, popover_foreground, secondary_foreground = foreground; popover = card; secondary = muted; primary_foreground = #ffffff.",
+		},
+	}
 
-	t.Run("get_storefront", func(t *testing.T) {
-		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-			Name:      "get_storefront",
-			Arguments: map[string]any{"revision": "draft"},
-		})
+	t.Run("get_storefront_draft", func(t *testing.T) {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "get_storefront", Arguments: map[string]any{"revision": "draft"}})
 		if err != nil || res.IsError {
-			t.Fatalf("get_storefront failed: err=%v res=%+v", err, res)
+			t.Fatalf("get_storefront draft failed: err=%v res=%+v", err, res)
 		}
-		got := structuredJSON(t, res)
-		if got["live_revision"] != float64(7) || got["draft_revision"] != float64(8) || got["head_revision"] != float64(8) {
-			t.Fatalf("unexpected revisions: %#v", got)
-		}
-		var wantSchema map[string]any
-		_ = json.Unmarshal(storefront.JSONSchema(), &wantSchema)
-		if !reflect.DeepEqual(got["json_schema"], wantSchema) {
-			t.Fatalf("json_schema does not match storefront.JSONSchema()")
-		}
-		if _, ok := got["color_rules"].(map[string]any); !ok {
-			t.Fatalf("missing color_rules in get_storefront output: %#v", got)
+		if got := structuredJSON(t, res); !reflect.DeepEqual(got, wantGetOut) {
+			t.Fatalf("get_storefront output mismatch:\ngot:  %#v\nwant: %#v", got, wantGetOut)
 		}
 	})
 
-	t.Run("update_theme_preserves_null_and_omits_unsent", func(t *testing.T) {
+	t.Run("get_storefront_numbered", func(t *testing.T) {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "get_storefront", Arguments: map[string]any{"revision": 5}})
+		if err != nil || res.IsError {
+			t.Fatalf("get_storefront 5 failed: err=%v res=%+v", err, res)
+		}
+		if got := structuredJSON(t, res); !reflect.DeepEqual(got, wantGetOut) {
+			t.Fatalf("get_storefront numbered output mismatch:\ngot:  %#v\nwant: %#v", got, wantGetOut)
+		}
+	})
+
+	t.Run("update_theme_full_contract", func(t *testing.T) {
 		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
 			Name: "update_theme",
 			Arguments: map[string]any{
@@ -230,88 +277,91 @@ func TestStorefrontDraftToolsHappyPaths(t *testing.T) {
 		if err != nil || res.IsError {
 			t.Fatalf("update_theme failed: err=%v res=%+v", err, res)
 		}
-		got := structuredJSON(t, res)
-		if got["draft_revision"] != float64(9) {
-			t.Fatalf("draft_revision = %v, want 9", got["draft_revision"])
+		want := map[string]any{
+			"draft_revision": float64(9),
+			"resolved_theme": map[string]any{"background": "#faf9f4", "primary": "#1d5f8a"},
+			"contrast":       []any{map[string]any{"foreground": "primary", "background": "background", "ratio": 6.1, "required": 4.5}},
+		}
+		if got := structuredJSON(t, res); !reflect.DeepEqual(got, want) {
+			t.Fatalf("update_theme output mismatch:\ngot:  %#v\nwant: %#v", got, want)
 		}
 	})
 
-	t.Run("update_seo_preserves_null_and_omits_unsent", func(t *testing.T) {
+	t.Run("update_seo_full_contract", func(t *testing.T) {
 		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-			Name: "update_seo",
-			Arguments: map[string]any{
-				"expected_revision": 8,
-				"title":             "Judul Baru",
-				"description":       nil,
-			},
+			Name:      "update_seo",
+			Arguments: map[string]any{"expected_revision": 8, "title": "Judul Baru", "description": nil},
 		})
 		if err != nil || res.IsError {
 			t.Fatalf("update_seo failed: err=%v res=%+v", err, res)
 		}
-		got := structuredJSON(t, res)
-		if got["draft_revision"] != float64(9) {
-			t.Fatalf("draft_revision = %v, want 9", got["draft_revision"])
+		want := map[string]any{"draft_revision": float64(9), "seo": map[string]any{"title": "Judul Baru"}}
+		if got := structuredJSON(t, res); !reflect.DeepEqual(got, want) {
+			t.Fatalf("update_seo output mismatch:\ngot:  %#v\nwant: %#v", got, want)
 		}
 	})
 
 	t.Run("discard_storefront_draft", func(t *testing.T) {
 		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-			Name:      "discard_storefront_draft",
-			Arguments: map[string]any{"expected_revision": 9},
+			Name: "discard_storefront_draft", Arguments: map[string]any{"expected_revision": 9},
 		})
 		if err != nil || res.IsError {
 			t.Fatalf("discard_storefront_draft failed: err=%v res=%+v", err, res)
 		}
-		got := structuredJSON(t, res)
-		if got["live_revision"] != float64(7) {
-			t.Fatalf("live_revision = %v, want 7", got["live_revision"])
+		if got := structuredJSON(t, res); !reflect.DeepEqual(got, map[string]any{"live_revision": float64(7)}) {
+			t.Fatalf("discard output mismatch: %#v", got)
 		}
 	})
 
 	t.Run("preview_storefront", func(t *testing.T) {
 		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-			Name:      "preview_storefront",
-			Arguments: map[string]any{"revision": 9},
+			Name: "preview_storefront", Arguments: map[string]any{"revision": 9},
 		})
 		if err != nil || res.IsError {
 			t.Fatalf("preview_storefront failed: err=%v res=%+v", err, res)
 		}
-		got := structuredJSON(t, res)
-		if got["url"] != "https://acara.example.com/?preview=tok" || got["expires_at"] != "2027-01-02T04:00:00Z" {
-			t.Fatalf("unexpected preview output: %#v", got)
+		want := map[string]any{"url": "https://acara.example.com/?preview=tok", "expires_at": "2027-01-02T04:00:00Z"}
+		if got := structuredJSON(t, res); !reflect.DeepEqual(got, want) {
+			t.Fatalf("preview output mismatch: %#v", got)
 		}
 	})
 
-	t.Run("list_storefront_revisions", func(t *testing.T) {
+	t.Run("list_storefront_revisions_with_params", func(t *testing.T) {
 		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-			Name:      "list_storefront_revisions",
-			Arguments: map[string]any{"limit": 5, "before": 10},
+			Name: "list_storefront_revisions", Arguments: map[string]any{"limit": 5, "before": 10},
 		})
 		if err != nil || res.IsError {
 			t.Fatalf("list_storefront_revisions failed: err=%v res=%+v", err, res)
 		}
-		got := structuredJSON(t, res)
-		if got["next_before"] != float64(8) {
-			t.Fatalf("next_before = %v, want 8", got["next_before"])
-		}
-		revs := got["revisions"].([]any)
-		if len(revs) != 1 {
-			t.Fatalf("revisions len = %d, want 1", len(revs))
+		var item map[string]any
+		_ = json.Unmarshal([]byte(revItemJSON), &item)
+		want := map[string]any{"revisions": []any{item}, "next_before": float64(8)}
+		if got := structuredJSON(t, res); !reflect.DeepEqual(got, want) {
+			t.Fatalf("list_storefront_revisions mismatch:\ngot:  %#v\nwant: %#v", got, want)
 		}
 	})
 
-	calls := caller.snapshot()
-	if len(calls) != 6 {
-		t.Fatalf("got %d REST calls, want 6: %+v", len(calls), calls)
-	}
-	themeBody, _ := json.Marshal(calls[1].body)
-	if !strings.Contains(string(themeBody), `"accent":null`) || !strings.Contains(string(themeBody), `"primary":"#1d5f8a"`) || strings.Contains(string(themeBody), `"muted"`) {
-		t.Fatalf("update_theme body did not preserve null / omit unsent keys: %s", themeBody)
-	}
-	seoBody, _ := json.Marshal(calls[2].body)
-	if !strings.Contains(string(seoBody), `"description":null`) || !strings.Contains(string(seoBody), `"title":"Judul Baru"`) {
-		t.Fatalf("update_seo body did not preserve null: %s", seoBody)
-	}
+	t.Run("list_storefront_revisions_default_limit", func(t *testing.T) {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "list_storefront_revisions"})
+		if err != nil || res.IsError {
+			t.Fatalf("list_storefront_revisions default failed: err=%v res=%+v", err, res)
+		}
+	})
+
+	assertCallsEqual(t, caller.snapshot(), []recordedCall{
+		{key: testAPIKey, method: http.MethodGet, path: "/api/v1/storefront?revision=draft"},
+		{key: testAPIKey, method: http.MethodGet, path: "/api/v1/storefront?revision=5"},
+		{key: testAPIKey, method: http.MethodPatch, path: "/api/v1/storefront/draft", body: map[string]any{
+			"expected_revision": 8, "theme": map[string]any{"primary": "#1d5f8a", "accent": nil}, "note": "Palet biru",
+		}},
+		{key: testAPIKey, method: http.MethodPatch, path: "/api/v1/storefront/draft", body: map[string]any{
+			"expected_revision": 8, "seo": map[string]any{"title": "Judul Baru", "description": nil},
+		}},
+		{key: testAPIKey, method: http.MethodDelete, path: "/api/v1/storefront/draft", body: map[string]any{"expected_revision": 9}},
+		{key: testAPIKey, method: http.MethodPost, path: "/api/v1/storefront/revisions/9/preview"},
+		{key: testAPIKey, method: http.MethodGet, path: "/api/v1/storefront/revisions?limit=5&before=10"},
+		{key: testAPIKey, method: http.MethodGet, path: "/api/v1/storefront/revisions?limit=20"},
+	})
 }
 
 func TestStorefrontRejectsEmptyPatches(t *testing.T) {
@@ -336,7 +386,5 @@ func TestStorefrontRejectsEmptyPatches(t *testing.T) {
 			}
 		})
 	}
-	if calls := caller.snapshot(); len(calls) != 0 {
-		t.Fatalf("expected 0 caller invocations, got %+v", calls)
-	}
+	assertCallsEqual(t, caller.snapshot(), nil)
 }

@@ -11,7 +11,10 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-const errCallerUnreachable = "Server tidak dapat dihubungi. Coba lagi."
+const (
+	errCallerUnreachable = "Server tidak dapat dihubungi. Coba lagi."
+	errRateLimited       = "Terlalu banyak permintaan. Coba lagi beberapa saat lagi."
+)
 
 type restDataEnvelope struct {
 	Data     json.RawMessage `json:"data"`
@@ -28,9 +31,8 @@ type restErrorItem struct {
 }
 
 type restErrorEnvelope struct {
-	Message    string          `json:"message"`
-	Errors     []restErrorItem `json:"errors"`
-	RetryAfter *int            `json:"retry_after,omitempty"`
+	Message string          `json:"message"`
+	Errors  []restErrorItem `json:"errors"`
 }
 
 func errorResult(msg string) *mcp.CallToolResult {
@@ -40,9 +42,19 @@ func errorResult(msg string) *mcp.CallToolResult {
 	}
 }
 
+// extractData preserves the exact stage-0 error formatting expected by the four read-only tools.
 func extractData(status int, response []byte, callErr error) (json.RawMessage, *mcp.CallToolResult) {
-	data, _, errRes := extractDataWithMetadata(status, response, callErr, "")
-	return data, errRes
+	if callErr != nil {
+		return nil, errorResult(errCallerUnreachable)
+	}
+	if status < http.StatusOK || status >= http.StatusMultipleChoices {
+		return nil, errorResult(formatRESTError(status, response))
+	}
+	var env restDataEnvelope
+	if err := json.Unmarshal(response, &env); err != nil {
+		return nil, errorResult("Respons server tidak dapat dibaca.")
+	}
+	return env.Data, nil
 }
 
 func extractDataForScope(status int, response []byte, callErr error, scope string) (json.RawMessage, *mcp.CallToolResult) {
@@ -55,7 +67,7 @@ func extractDataWithMetadata(status int, response []byte, callErr error, scope s
 		return nil, nil, errorResult(errCallerUnreachable)
 	}
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
-		return nil, nil, errorResult(formatRESTError(status, response, scope))
+		return nil, nil, errorResult(formatStorefrontRESTError(status, response, scope))
 	}
 	var env restDataEnvelope
 	if err := json.Unmarshal(response, &env); err != nil {
@@ -64,11 +76,11 @@ func extractDataWithMetadata(status int, response []byte, callErr error, scope s
 	return env.Data, env.Metadata, nil
 }
 
-func formatRESTError(status int, response []byte, scope string) string {
+func formatRESTError(status int, response []byte) string {
 	var env restErrorEnvelope
 	_ = json.Unmarshal(response, &env)
 
-	msg := normalizeErrorMessage(status, strings.TrimSpace(env.Message), env.RetryAfter, scope)
+	msg := fallbackStatusMessage(status, strings.TrimSpace(env.Message))
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d: %s", status, msg)
@@ -78,7 +90,39 @@ func formatRESTError(status int, response []byte, scope string) string {
 	return b.String()
 }
 
-func normalizeErrorMessage(status int, msg string, retryAfter *int, scope string) string {
+func appendErrorItem(b *strings.Builder, item restErrorItem) {
+	path := strings.TrimSpace(item.Path)
+	msg := strings.TrimSpace(item.Message)
+	if path == "" && msg == "" {
+		return
+	}
+	b.WriteString("\n- ")
+	if path == "" {
+		b.WriteString(msg)
+		return
+	}
+	b.WriteString(path)
+	if msg != "" {
+		b.WriteString(": ")
+		b.WriteString(msg)
+	}
+}
+
+func formatStorefrontRESTError(status int, response []byte, scope string) string {
+	var env restErrorEnvelope
+	_ = json.Unmarshal(response, &env)
+
+	msg := normalizeStorefrontErrorMessage(status, strings.TrimSpace(env.Message), scope)
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d: %s", status, msg)
+	for _, item := range env.Errors {
+		appendStorefrontErrorItem(&b, item)
+	}
+	return b.String()
+}
+
+func normalizeStorefrontErrorMessage(status int, msg string, scope string) string {
 	switch status {
 	case http.StatusUnauthorized:
 		if msg == "" || strings.EqualFold(msg, "unauthorized") {
@@ -97,7 +141,7 @@ func normalizeErrorMessage(status int, msg string, retryAfter *int, scope string
 		return fallbackStatusMessage(status, msg)
 	case http.StatusTooManyRequests:
 		if msg == "" || strings.EqualFold(msg, "too many requests") {
-			return rateLimitMessage(retryAfter)
+			return errRateLimited
 		}
 		return msg
 	default:
@@ -112,13 +156,6 @@ func forbiddenMessage(scope string) string {
 	return "Kunci ini tidak punya hak untuk aksi ini. Minta admin membuat kunci dengan hak yang sesuai."
 }
 
-func rateLimitMessage(retryAfter *int) string {
-	if retryAfter != nil && *retryAfter > 0 {
-		return fmt.Sprintf("Terlalu banyak permintaan. Coba lagi dalam %d detik.", *retryAfter)
-	}
-	return "Terlalu banyak permintaan. Coba lagi beberapa saat lagi."
-}
-
 func fallbackStatusMessage(status int, msg string) string {
 	if msg != "" {
 		return msg
@@ -129,7 +166,7 @@ func fallbackStatusMessage(status int, msg string) string {
 	return "Permintaan gagal."
 }
 
-func appendErrorItem(b *strings.Builder, item restErrorItem) {
+func appendStorefrontErrorItem(b *strings.Builder, item restErrorItem) {
 	path := strings.TrimSpace(item.Path)
 	msg := strings.TrimSpace(item.Message)
 	detail := formatErrorDetail(item)

@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -404,9 +406,27 @@ func defaultColorRules() ColorRules {
 		Surface:  "background, card: OKLCH L >= 0,94 dan C <= 0,03.",
 		Pastel:   "muted, accent: OKLCH L >= 0,90 dan C <= 0,05.",
 		Solid:    "primary, primary_deep: OKLCH L 0,20-0,60 dan selalu buram.",
-		Contrast: "Teks/elemen utama >= 4,5:1 (termasuk putih di atas primary/primary_deep); ring, input, dan gold >= 3:1.",
+		Contrast: contrastRulesSummary(storefront.Measure(storefront.Default())),
 		Derived:  "card_foreground, popover_foreground, secondary_foreground = foreground; popover = card; secondary = muted; primary_foreground = #ffffff.",
 	}
+}
+
+func contrastRulesSummary(checks []storefront.Contrast) string {
+	seen := map[float64]bool{}
+	var levels []float64
+	for _, c := range checks {
+		if seen[c.Required] {
+			continue
+		}
+		seen[c.Required] = true
+		levels = append(levels, c.Required)
+	}
+	slices.Sort(levels)
+	parts := make([]string, len(levels))
+	for i, lvl := range levels {
+		parts[i] = strings.ReplaceAll(strconv.FormatFloat(lvl, 'f', -1, 64), ".", ",") + ":1"
+	}
+	return "Ambang kontras WCAG dari tokens.json: " + strings.Join(parts, ", ") + " (primary_foreground selalu #ffffff)."
 }
 
 func boolPtr(v bool) *bool { return &v }
