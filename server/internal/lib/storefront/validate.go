@@ -26,20 +26,18 @@ func Load(raw []byte) (Config, error) {
 	return parseConfig(raw, false)
 }
 
-// Apply applies a Patch onto a copy of base and fully validates the result.
+// Apply applies a Patch onto a copy of base and fully validates the resulting
+// Config (including untouched values inherited from base).
 func Apply(base Config, p Patch) (Config, error) {
 	next := Config{
 		SchemaVersion: SchemaVersion,
 		Theme:         make(map[string]string, len(base.Theme)),
 		SEO:           base.SEO,
 	}
-	for k, v := range base.Theme {
-		next.Theme[k] = strings.ToLower(v)
-	}
 
 	var issues []Issue
 	invalid := map[string]bool{}
-	issues, invalid = applyThemePatch(next.Theme, p.Theme, issues, invalid)
+	issues, invalid = applyThemePatch(base.Theme, next.Theme, p.Theme, issues, invalid)
 	issues = applySEOPatch(&next.SEO, p.SEO, issues)
 	issues = append(issues, validatePalette(next, invalid)...)
 	if len(issues) > 0 {
@@ -48,7 +46,23 @@ func Apply(base Config, p Patch) (Config, error) {
 	return next, nil
 }
 
-func applyThemePatch(theme map[string]string, patch map[string]*string, issues []Issue, invalid map[string]bool) ([]Issue, map[string]bool) {
+func applyThemePatch(baseTheme, dst map[string]string, patch map[string]*string, issues []Issue, invalid map[string]bool) ([]Issue, map[string]bool) {
+	for _, k := range sortedKeys(baseTheme) {
+		if _, patched := patch[k]; patched {
+			continue
+		}
+		if !isEditableToken(k) {
+			issues = append(issues, unknownFieldIssue("theme."+k))
+			continue
+		}
+		val, issue := validateHexValue("theme."+k, baseTheme[k])
+		if issue != nil {
+			invalid[k] = true
+			issues = append(issues, *issue)
+			continue
+		}
+		dst[k] = val
+	}
 	for _, k := range sortedKeys(patch) {
 		if !isEditableToken(k) {
 			issues = append(issues, unknownFieldIssue("theme."+k))
@@ -56,7 +70,7 @@ func applyThemePatch(theme map[string]string, patch map[string]*string, issues [
 		}
 		v := patch[k]
 		if v == nil {
-			delete(theme, k)
+			delete(dst, k)
 			continue
 		}
 		val, issue := validateHexValue("theme."+k, *v)
@@ -65,12 +79,28 @@ func applyThemePatch(theme map[string]string, patch map[string]*string, issues [
 			issues = append(issues, *issue)
 			continue
 		}
-		theme[k] = val
+		dst[k] = val
 	}
 	return issues, invalid
 }
 
 func applySEOPatch(seo *SEO, patch map[string]*string, issues []Issue) []Issue {
+	if _, patched := patch["title"]; !patched && seo.Title != "" {
+		val, issue := validateSEOField("seo.title", seo.Title, maxSEOTitleRunes)
+		if issue != nil {
+			issues = append(issues, *issue)
+		} else {
+			seo.Title = val
+		}
+	}
+	if _, patched := patch["description"]; !patched && seo.Description != "" {
+		val, issue := validateSEOField("seo.description", seo.Description, maxSEODescriptionRunes)
+		if issue != nil {
+			issues = append(issues, *issue)
+		} else {
+			seo.Description = val
+		}
+	}
 	for _, k := range sortedKeys(patch) {
 		v := patch[k]
 		switch k {
@@ -107,13 +137,13 @@ func parseConfig(raw []byte, strictPalette bool) (Config, error) {
 	if len(raw) > MaxConfigBytes {
 		return Config{}, newValidationError([]Issue{{
 			Path:    "",
-			Code:    "too_long",
+			Code:    CodeTooLong,
 			Message: fmt.Sprintf("Ukuran konfigurasi melebihi batas %d byte.", MaxConfigBytes),
 		}})
 	}
 
 	fields, issues := decodeStrictObject(raw, "")
-	if len(issues) > 0 {
+	if fields == nil {
 		return Config{}, newValidationError(issues)
 	}
 
@@ -164,17 +194,17 @@ func upgrade(fields map[string]json.RawMessage) (int, *Issue) {
 }
 
 func unsupportedVersionIssue(msg string) *Issue {
-	return &Issue{Path: "schema_version", Code: "unsupported_schema_version", Message: msg}
+	return &Issue{Path: "schema_version", Code: CodeUnsupportedSchemaVersion, Message: msg}
 }
 
 func parseThemeField(fields map[string]json.RawMessage, dst map[string]string) ([]Issue, map[string]bool) {
 	invalid := map[string]bool{}
 	rawTheme, ok := fields["theme"]
 	if !ok {
-		return []Issue{{Path: "theme", Code: "invalid_type", Message: "theme wajib berupa objek."}}, invalid
+		return []Issue{{Path: "theme", Code: CodeInvalidType, Message: "theme wajib berupa objek."}}, invalid
 	}
 	entries, issues := decodeStrictObject(rawTheme, "theme")
-	if len(issues) > 0 {
+	if entries == nil {
 		return issues, invalid
 	}
 	for _, k := range sortedKeys(entries) {
@@ -202,10 +232,10 @@ func parseThemeField(fields map[string]json.RawMessage, dst map[string]string) (
 func parseSEOField(fields map[string]json.RawMessage, seo *SEO) []Issue {
 	rawSEO, ok := fields["seo"]
 	if !ok {
-		return []Issue{{Path: "seo", Code: "invalid_type", Message: "seo wajib berupa objek."}}
+		return []Issue{{Path: "seo", Code: CodeInvalidType, Message: "seo wajib berupa objek."}}
 	}
 	entries, issues := decodeStrictObject(rawSEO, "seo")
-	if len(issues) > 0 {
+	if entries == nil {
 		return issues
 	}
 	for _, k := range sortedKeys(entries) {
@@ -217,7 +247,7 @@ func parseSEOField(fields map[string]json.RawMessage, seo *SEO) []Issue {
 		if err := json.Unmarshal(entries[k], &rawVal); err != nil {
 			issues = append(issues, Issue{
 				Path:    "seo." + k,
-				Code:    "invalid_type",
+				Code:    CodeInvalidType,
 				Message: fmt.Sprintf("seo.%s wajib berupa teks.", k),
 			})
 			continue
@@ -251,16 +281,30 @@ func validateHexValue(path, value string) (string, *Issue) {
 func invalidHexIssue(path, value string) Issue {
 	return Issue{
 		Path:    path,
-		Code:    "invalid_hex",
+		Code:    CodeInvalidHex,
 		Message: fmt.Sprintf("%s harus berupa warna hex 6 digit seperti #1c6b45, bukan %q.", path, value),
 	}
 }
 
+func isDisallowedSEORune(r rune) bool {
+	if unicode.IsControl(r) {
+		return true
+	}
+	switch r {
+	case '\u200e', '\u200f', '\u2028', '\u2029',
+		'\u202a', '\u202b', '\u202c', '\u202d', '\u202e',
+		'\u2066', '\u2067', '\u2068', '\u2069':
+		return true
+	default:
+		return false
+	}
+}
+
 func validateSEOField(path, raw string, maxRunes int) (string, *Issue) {
-	if strings.ContainsFunc(raw, unicode.IsControl) {
+	if strings.ContainsFunc(raw, isDisallowedSEORune) {
 		return "", &Issue{
 			Path:    path,
-			Code:    "invalid_text",
+			Code:    CodeInvalidText,
 			Message: fmt.Sprintf("%s tidak boleh memuat baris baru atau karakter kontrol.", path),
 		}
 	}
@@ -268,14 +312,14 @@ func validateSEOField(path, raw string, maxRunes int) (string, *Issue) {
 	if trimmed == "" {
 		return "", &Issue{
 			Path:    path,
-			Code:    "invalid_text",
+			Code:    CodeInvalidText,
 			Message: fmt.Sprintf("%s tidak boleh kosong.", path),
 		}
 	}
 	if utf8.RuneCountInString(trimmed) > maxRunes {
 		return "", &Issue{
 			Path:    path,
-			Code:    "too_long",
+			Code:    CodeTooLong,
 			Message: fmt.Sprintf("%s maksimal %d karakter.", path, maxRunes),
 		}
 	}
@@ -285,7 +329,7 @@ func validateSEOField(path, raw string, maxRunes int) (string, *Issue) {
 func unknownFieldIssue(path string) Issue {
 	return Issue{
 		Path:    path,
-		Code:    "unknown_field",
+		Code:    CodeUnknownField,
 		Message: fmt.Sprintf("Kolom %s tidak dikenal.", path),
 	}
 }
@@ -299,14 +343,16 @@ func newValidationError(issues []Issue) *ValidationError {
 
 // decodeStrictObject parses a JSON object while rejecting duplicate keys,
 // non-object values, and any trailing data after the closing brace.
+// Duplicate-key issues are returned alongside the decoded map (keeping the
+// first value) so callers still validate other fields in the same object.
 func decodeStrictObject(raw []byte, prefix string) (map[string]json.RawMessage, []Issue) {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	tok, err := dec.Token()
 	if err != nil {
-		return nil, []Issue{{Path: prefix, Code: "invalid_json", Message: "Format JSON tidak valid."}}
+		return nil, []Issue{{Path: prefix, Code: CodeInvalidJSON, Message: "Format JSON tidak valid."}}
 	}
 	if delim, ok := tok.(json.Delim); !ok || delim != '{' {
-		return nil, []Issue{{Path: prefix, Code: "invalid_type", Message: "Nilai wajib berupa objek JSON."}}
+		return nil, []Issue{{Path: prefix, Code: CodeInvalidType, Message: "Nilai wajib berupa objek JSON."}}
 	}
 
 	out := map[string]json.RawMessage{}
@@ -314,7 +360,7 @@ func decodeStrictObject(raw []byte, prefix string) (map[string]json.RawMessage, 
 	for dec.More() {
 		keyTok, err := dec.Token()
 		if err != nil {
-			return nil, []Issue{{Path: prefix, Code: "invalid_json", Message: "Format JSON tidak valid."}}
+			return nil, []Issue{{Path: prefix, Code: CodeInvalidJSON, Message: "Format JSON tidak valid."}}
 		}
 		key, _ := keyTok.(string)
 		path := key
@@ -323,12 +369,12 @@ func decodeStrictObject(raw []byte, prefix string) (map[string]json.RawMessage, 
 		}
 		var val json.RawMessage
 		if err := dec.Decode(&val); err != nil {
-			return nil, []Issue{{Path: path, Code: "invalid_json", Message: "Format JSON tidak valid."}}
+			return nil, []Issue{{Path: path, Code: CodeInvalidJSON, Message: "Format JSON tidak valid."}}
 		}
 		if _, dup := out[key]; dup {
 			issues = append(issues, Issue{
 				Path:    path,
-				Code:    "duplicate_key",
+				Code:    CodeDuplicateKey,
 				Message: fmt.Sprintf("Kunci %s muncul lebih dari sekali.", path),
 			})
 			continue
@@ -337,10 +383,10 @@ func decodeStrictObject(raw []byte, prefix string) (map[string]json.RawMessage, 
 	}
 
 	if _, err := dec.Token(); err != nil {
-		return nil, []Issue{{Path: prefix, Code: "invalid_json", Message: "Format JSON tidak valid."}}
+		return nil, []Issue{{Path: prefix, Code: CodeInvalidJSON, Message: "Format JSON tidak valid."}}
 	}
 	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
-		return nil, []Issue{{Path: prefix, Code: "trailing_data", Message: "Data tambahan setelah objek JSON tidak diizinkan."}}
+		return nil, []Issue{{Path: prefix, Code: CodeTrailingData, Message: "Data tambahan setelah objek JSON tidak diizinkan."}}
 	}
 	return out, issues
 }

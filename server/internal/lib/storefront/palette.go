@@ -94,7 +94,7 @@ func checkTokenGroup(name, group string, rule groupRule, l, ch float64) *Issue {
 		}
 		return &Issue{
 			Path: "theme." + name,
-			Code: "surface_too_dark",
+			Code: CodeSurfaceTooDark,
 			Message: fmt.Sprintf("%s harus terang dan tenang: terang minimal %s dan kepekatan maksimal %s.",
 				name, formatDecimal(rule.MinL, 2), formatDecimal(rule.MaxC, 2)),
 		}
@@ -104,7 +104,7 @@ func checkTokenGroup(name, group string, rule groupRule, l, ch float64) *Issue {
 		}
 		return &Issue{
 			Path: "theme." + name,
-			Code: "not_pastel",
+			Code: CodeNotPastel,
 			Message: fmt.Sprintf("%s harus pastel: terang minimal %s dan kepekatan maksimal %s.",
 				name, formatDecimal(rule.MinL, 2), formatDecimal(rule.MaxC, 2)),
 		}
@@ -114,7 +114,7 @@ func checkTokenGroup(name, group string, rule groupRule, l, ch float64) *Issue {
 		}
 		return &Issue{
 			Path: "theme." + name,
-			Code: "not_solid",
+			Code: CodeNotSolid,
 			Message: fmt.Sprintf("%s harus solid sedang: terang antara %s dan %s.",
 				name, formatDecimal(rule.MinL, 2), formatDecimal(rule.MaxL, 2)),
 		}
@@ -140,7 +140,7 @@ func checkContrasts(palette map[string]string, invalid map[string]bool) []Issue 
 }
 
 func contrastIssue(rule contrastRule, ratio float64) Issue {
-	measured := roundTwoDecimals(ratio)
+	measured := roundFailingRatio(ratio, rule.Min)
 	required := rule.Min
 	target := rule.Foreground
 	against := rule.Background
@@ -150,7 +150,7 @@ func contrastIssue(rule contrastRule, ratio float64) Issue {
 	}
 	return Issue{
 		Path:     "theme." + target,
-		Code:     "contrast",
+		Code:     CodeContrast,
 		Against:  against,
 		Measured: &measured,
 		Required: &required,
@@ -159,20 +159,41 @@ func contrastIssue(rule contrastRule, ratio float64) Issue {
 }
 
 func formatContrastMessage(rule contrastRule, measured, required float64) string {
-	fgLabel := formatRuleEndpoint(rule.Foreground, rule.FgAlpha, "")
+	fgLabel := formatEndpointLabel(rule.Foreground, rule.FgAlpha, "")
 	if rule.Foreground == "primary_foreground" && rule.FgAlpha == 0 {
 		fgLabel = "Teks putih"
 	}
 	if rule.Foreground == "primary_foreground" && rule.FgAlpha > 0 && rule.FgAlpha < 1 {
 		fgLabel = fmt.Sprintf("Teks putih %d%%", int(math.Round(rule.FgAlpha*100)))
 	}
-	bgLabel := formatRuleEndpoint(rule.Background, rule.BgAlpha, rule.BgUnder)
+	bgLabel := formatEndpointLabel(rule.Background, rule.BgAlpha, rule.BgUnder)
 	hint := "pilih warna dengan kontras lebih tinggi."
 	if rule.Foreground == "primary_foreground" {
 		hint = "pilih warna lebih gelap."
 	}
 	return fmt.Sprintf("%s di atas %s hanya %s:1. Minimal %s:1; %s",
 		fgLabel, bgLabel, formatDecimal(measured, 2), formatDecimal(required, 1), hint)
+}
+
+func formatEndpointLabel(name string, alpha float64, under string) string {
+	if alpha <= 0 || alpha >= 1 {
+		return name
+	}
+	pct := int(math.Round(alpha * 100))
+	if under != "" {
+		return fmt.Sprintf("%s (%d%% di atas %s)", name, pct, under)
+	}
+	return fmt.Sprintf("%s %d%%", name, pct)
+}
+
+// roundFailingRatio floors the display ratio when standard rounding would make
+// a failing measurement look equal to the minimum threshold (e.g. 4.499 -> 4.49).
+func roundFailingRatio(ratio, required float64) float64 {
+	rounded := roundTwoDecimals(ratio)
+	if rounded >= required {
+		return math.Floor(ratio*100) / 100
+	}
+	return rounded
 }
 
 func roundTwoDecimals(v float64) float64 {

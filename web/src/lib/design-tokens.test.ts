@@ -140,6 +140,25 @@ test('storefront tokens.json matches public scope defaults and status colors', (
     'css_order must list every editable and derived token exactly once',
   )
 
+  // Standalone .light-scope block (excluding the shared :root, .light-scope rule).
+  const standalone = [
+    ...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g),
+  ].filter(([, selectors]) => selectors.trim() === '.light-scope')
+  assert.equal(standalone.length, 1, 'expected exactly one standalone .light-scope rule')
+  const lightScopeEntries = [...standalone[0][2].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
+    ([, name, value]) => [name.replaceAll('-', '_'), value.toLowerCase()] as const,
+  )
+  assert.deepEqual(
+    lightScopeEntries.map(([name]) => name),
+    storefrontTokens.css_order,
+    'standalone .light-scope tokens and order must match tokens.json css_order',
+  )
+  assert.deepEqual(
+    Object.fromEntries(lightScopeEntries),
+    expected,
+    'standalone .light-scope values must match tokens.json',
+  )
+
   for (const [name, hex] of Object.entries(storefrontTokens.status)) {
     const cssName = name.replaceAll('_', '-')
     const cssValue = scopes.public[cssName]

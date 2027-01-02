@@ -33,13 +33,13 @@ func Import(raw []byte) (Config, error) {
 	if len(raw) > maxDocumentEnvelopeBytes {
 		return Config{}, newValidationError([]Issue{{
 			Path:    "",
-			Code:    "too_long",
+			Code:    CodeTooLong,
 			Message: fmt.Sprintf("Ukuran dokumen melebihi batas %d byte.", maxDocumentEnvelopeBytes),
 		}})
 	}
 
 	fields, issues := decodeStrictObject(raw, "")
-	if len(issues) > 0 {
+	if fields == nil {
 		return Config{}, newValidationError(issues)
 	}
 	for _, k := range sortedKeys(fields) {
@@ -54,7 +54,7 @@ func Import(raw []byte) (Config, error) {
 	if rawFmt, ok := fields["format"]; !ok || json.Unmarshal(rawFmt, &format) != nil || format != DocumentFormat {
 		issues = append(issues, Issue{
 			Path:    "format",
-			Code:    "unsupported_format",
+			Code:    CodeUnsupportedFormat,
 			Message: fmt.Sprintf("Format dokumen harus %q.", DocumentFormat),
 		})
 	}
@@ -67,7 +67,7 @@ func Import(raw []byte) (Config, error) {
 	if !hasConfig {
 		issues = append(issues, Issue{
 			Path:    "config",
-			Code:    "invalid_type",
+			Code:    CodeInvalidType,
 			Message: "config wajib berupa objek konfigurasi storefront.",
 		})
 	}
