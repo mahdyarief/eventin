@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"eventin/internal/lib/apperr"
 	"eventin/internal/models"
@@ -67,5 +69,15 @@ func TestValidateWaitlistJoinRequest(t *testing.T) {
 				t.Fatalf("expected 400, got %d", status)
 			}
 		})
+	}
+}
+
+func TestWaitlistOfferTextUsesIndonesianDate(t *testing.T) {
+	expires := time.Date(2027, 8, 1, 2, 0, 0, 0, time.UTC)
+	event := models.Event{Title: "Kajian Uji", Location: "Aula", Timezone: "Asia/Jakarta"}
+	entry := models.WaitlistEntry{Name: "Siti", OfferExpiresAt: &expires}
+	text := waitlistOfferText(event, entry, "https://situs.example/e/uji")
+	if want := "sebelum Ahad, 1 Agustus 2027 · 09.00 WIB melalui"; !strings.Contains(text, want) {
+		t.Errorf("text misses %q: %s", want, text)
 	}
 }

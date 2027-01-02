@@ -71,7 +71,7 @@ Eventin memakai **Resend** melalui plugin email Authula dan antrean email latar 
 | Variabel | Keterangan |
 | --- | --- |
 | `RESEND_API_KEY` | Kunci API dari dashboard Resend. Kosongkan hanya pada lingkungan uji tanpa pengiriman email. |
-| `FROM_ADDRESS` | Alamat pengirim dari domain yang **sudah terverifikasi** di Resend (contoh: `noreply@contohmasjid.id`). |
+| `FROM_ADDRESS` | Alamat pengirim dari domain yang **sudah terverifikasi** di Resend (contoh: `noreply@contohmasjid.id`). Nama pengirim mengikuti nama aplikasi di Pengaturan. |
 | `AUTH_BASE_URL` | Origin publik aplikasi (contoh: `https://acara.contohmasjid.id`). Dipakai untuk tautan verifikasi, reset kata sandi, dan tautan tiket. |
 
 ### Langkah verifikasi

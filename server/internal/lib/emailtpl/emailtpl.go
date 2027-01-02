@@ -11,7 +11,9 @@ import (
 
 	xhtml "golang.org/x/net/html"
 
+	"eventin/internal/lib/constant"
 	"eventin/internal/lib/placeholder"
+	"eventin/internal/lib/singleline"
 )
 
 const (
@@ -53,8 +55,8 @@ var SupportedPlaceholders = []Placeholder{
 	{Key: "session", Label: "Sesi", Description: "Nama sesi (bila ada)", Example: "Sesi Pagi"},
 	{Key: "area", Label: "Area", Description: "Area ikhwan/akhwat (bila ada)", Example: "Ikhwan"},
 	{Key: "gate", Label: "Gerbang", Description: "Gerbang masuk (bila ada)", Example: "Gerbang A (Ikhwan)"},
-	{Key: "code", Label: "Kode Tiket", Description: "Kode tiket manual", Example: "EVTN-4K9M-2P7Q"},
-	{Key: "ticket_url", Label: "URL Tiket", Description: "Tautan tiket pribadi", Example: "https://eventin.id/e/kajian-fiqih#ticket=contoh"},
+	{Key: "code", Label: "Kode Tiket", Description: "Kode tiket manual", Example: "4K9M2P7QLX35"},
+	{Key: "ticket_url", Label: "URL Tiket", Description: "Tautan tiket pribadi", Example: "https://situs.example/e/kajian-fiqih#ticket=contoh"},
 	{Key: "organizer", Label: "Penyelenggara", Description: "Nama penyelenggara", Example: "Masjid Al-Ikhlas"},
 	{Key: "organizer_contact", Label: "Kontak Penyelenggara", Description: "Kontak publik penyelenggara", Example: "sekretariat@alikhlas.id"},
 }
@@ -74,6 +76,8 @@ type TemplateData struct {
 	OrganizerAppName string
 	OrganizerName    string
 	OrganizerContact string
+	// LogoURL is absolute, or "" for a site without a logo.
+	LogoURL string
 }
 
 // RenderedEmail is the finalized subject, HTML body, and plain-text fallback.
@@ -115,7 +119,7 @@ func allowedKeys() map[string]bool {
 // SampleData builds realistic preview data from SupportedPlaceholders.
 func SampleData(organizerAppName, organizerName, organizerContact string) TemplateData {
 	if strings.TrimSpace(organizerAppName) == "" {
-		organizerAppName = "Eventin"
+		organizerAppName = constant.UnnamedOrganizer
 	}
 	if strings.TrimSpace(organizerName) == "" {
 		organizerName = "Masjid Al-Ikhlas"
@@ -132,8 +136,8 @@ func SampleData(organizerAppName, organizerName, organizerContact string) Templa
 		Session:          "Sesi Pagi",
 		Area:             "Ikhwan",
 		Gate:             "Gerbang A (Ikhwan)",
-		Code:             "EVTN-4K9M-2P7Q",
-		TicketURL:        "https://eventin.id/e/kajian-fiqih#ticket=contoh",
+		Code:             "4K9M2P7QLX35",
+		TicketURL:        "https://situs.example/e/kajian-fiqih#ticket=contoh",
 		OrganizerAppName: organizerAppName,
 		OrganizerName:    organizerName,
 		OrganizerContact: organizerContact,
@@ -294,13 +298,7 @@ func ValidateTemplate(subject, bodyHTML string) (string, string, error) {
 }
 
 func valueMap(data TemplateData) map[string]string {
-	orgName := strings.TrimSpace(data.OrganizerName)
-	if orgName == "" {
-		orgName = strings.TrimSpace(data.OrganizerAppName)
-	}
-	if orgName == "" {
-		orgName = "Eventin"
-	}
+	_, orgName := siteNames(data)
 	return map[string]string{
 		"name":              strings.TrimSpace(data.Name),
 		"event":             strings.TrimSpace(data.Event),
@@ -334,8 +332,7 @@ func substitute(input string, values map[string]string, escapeHTML bool) string 
 // RenderSubject renders a plain-text single-line subject safe from header injection.
 func RenderSubject(subjectTmpl string, data TemplateData) string {
 	rendered := substitute(subjectTmpl, valueMap(data), false)
-	single := strings.NewReplacer("\r", " ", "\n", " ").Replace(rendered)
-	single = strings.TrimSpace(single)
+	single := singleline.Clean(rendered)
 	if single == "" {
 		return "Informasi Tiket"
 	}
@@ -357,14 +354,7 @@ func RenderDocument(subjectTmpl, bodyTmpl string, data TemplateData) RenderedEma
 // WrapBrandedHTML wraps already-sanitized HTML body content inside a clean
 // organizer-branded email layout safe for email clients and sandboxed preview.
 func WrapBrandedHTML(title, safeBodyHTML string, data TemplateData) string {
-	appName := strings.TrimSpace(data.OrganizerAppName)
-	if appName == "" {
-		appName = "Eventin"
-	}
-	orgName := strings.TrimSpace(data.OrganizerName)
-	if orgName == "" {
-		orgName = appName
-	}
+	_, orgName := siteNames(data)
 	contact := strings.TrimSpace(data.OrganizerContact)
 	ticketURL := safeURL(data.TicketURL)
 
@@ -391,7 +381,7 @@ func WrapBrandedHTML(title, safeBodyHTML string, data TemplateData) string {
   <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;">
     <tr>
       <td style="background:#134e4a;padding:20px 24px;color:#ffffff;">
-        <div style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;opacity:0.85;">%s</div>
+        %s
         <div style="font-size:18px;font-weight:700;margin-top:4px;">%s</div>
       </td>
     </tr>
@@ -411,7 +401,7 @@ func WrapBrandedHTML(title, safeBodyHTML string, data TemplateData) string {
 </body>
 </html>`,
 		html.EscapeString(title),
-		html.EscapeString(appName),
+		brandLine(data),
 		html.EscapeString(orgName),
 		safeBodyHTML,
 		cta,

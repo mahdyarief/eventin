@@ -79,7 +79,7 @@ Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi
 | `publish_storefront` | `revision` (`>= 1`) | `live_revision`, `previous_revision`, `url` | `storefront.publish` | Destruktif |
 | `list_storefront_revisions` | `limit?` (1–50, bawaan 20), `before?` (`>= 1`) | `revisions[]`, `next_before` | `storefront.edit` | Baca |
 | `rollback_storefront` | `revision` (`0` = bawaan), `expected_live_revision` | `live_revision`, `restored_from` | `storefront.publish` | Destruktif |
-| `update_site_identity` | Minimal satu kolom: `app_name?`, `name?`, `description?`, `contact?` | Identitas lengkap | `storefront.publish` | Destruktif |
+| `update_site_identity` | Minimal satu kolom: `app_name?`, `name?`, `description?`, `contact?`. Kedua nama harus satu baris, tanpa karakter kontrol | Identitas lengkap | `storefront.publish` | Destruktif |
 | `upload_site_image` | `kind` (`logo` atau `icon`), `image_base64` | Identitas lengkap | `storefront.publish` | Destruktif |
 | `delete_site_image` | `kind` (`logo` atau `icon`) | Identitas lengkap | `storefront.publish` | Destruktif |
 | `export_storefront` | `revision?`: `"live"`, `"draft"`, atau nomor `>= 0` | Dokumen `eventin.storefront` | `storefront.edit` | Baca |
@@ -93,7 +93,7 @@ Kunci yang hanya punya `storefront.publish` dapat memakai `publish_storefront` d
 - Server memproses satu gambar pada satu waktu. Bila antreannya lebih dari 10 detik, jawabannya **429**; ulangi sebentar lagi.
 - Berkas disajikan utuh ke publik, termasuk metadata seperti lokasi foto. Hapus metadata yang tidak ingin dibagikan sebelum mengunggah.
 - Simpan `app_name` dan `name` lebih dulu. Unggahan sebelum identitas ada dijawab **409**.
-- Logo tampil di kepala situs, halaman masuk, dan panel admin. Pilih logo yang terbaca di latar terang.
+- Logo tampil di kepala situs, halaman masuk, panel admin, dan email. Pilih logo yang terbaca di latar terang.
 - Ikon dipakai untuk tab browser, `apple-touch-icon`, dan `/site.webmanifest`. Bila ikon kosong, server menurunkannya dari logo. Ikon dijadikan persegi dengan latar putih.
 - Perubahan langsung tayang, tercatat di log audit, dan tidak ikut rollback.
 - Setiap unggahan mendapat URL baru, jadi gambar baru langsung terlihat. Gambar lama dihapus dari server, tetapi browser atau CDN dapat menyimpan salinannya sampai 24 jam.

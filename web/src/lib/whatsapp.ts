@@ -47,13 +47,13 @@ export const WHATSAPP_PLACEHOLDERS: WhatsAppPlaceholder[] = [
     key: 'code',
     label: 'Kode Tiket',
     description: 'Kode tiket manual',
-    example: 'EVTN-4K9M-2P7Q',
+    example: '4K9M2P7QLX35',
   },
   {
     key: 'ticket_url',
     label: 'URL Tiket',
     description: 'Tautan tiket / halaman acara',
-    example: 'https://eventin.id/e/kajian-fiqih#ticket=abc',
+    example: 'https://situs.example/e/kajian-fiqih#ticket=abc',
   },
 ]
 

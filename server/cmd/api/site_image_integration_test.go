@@ -23,6 +23,7 @@ import (
 
 	"eventin/internal/app"
 	"eventin/internal/lib/permission"
+	"eventin/internal/lib/siteimage"
 	"eventin/internal/middlewares"
 )
 
@@ -66,6 +67,7 @@ func testSiteImages(t *testing.T, application *app.Application, db *sql.DB, supe
 	}
 	logoURL := out["data"].(map[string]any)["logo_url"].(string)
 	assertSiteImageServed(t, server, logoURL, logo)
+	assertSiteImageServed(t, server, siteimage.CurrentLogoURL, logo)
 	html := fetchRootHTML(t, server)
 	iconURL := strings.TrimSuffix(logoURL, ".png") + "-192.png"
 	for _, tag := range []string{`name="site-logo" content="` + logoURL, `rel="icon" href="` + iconURL, `rel="apple-touch-icon" href="` + iconURL} {
@@ -84,6 +86,9 @@ func testSiteImages(t *testing.T, application *app.Application, db *sql.DB, supe
 	assertSiteImageTools(t, env, logo, logoURL)
 	if left := uploadedSiteFiles(t, &isolated); len(left) != 0 {
 		t.Fatalf("removed images left files: %v", left)
+	}
+	if status, _ := env.call(server, http.MethodGet, siteimage.CurrentLogoURL, nil); status != http.StatusNotFound {
+		t.Errorf("current logo without a logo: %d, want 404", status)
 	}
 	if got := fetchRootHTML(t, server); got != htmlWithoutLogo {
 		t.Fatal("public HTML differs after the logo was removed")
@@ -144,7 +149,8 @@ func assertSiteImageServed(t *testing.T, server *fiber.App, url string, want []b
 		t.Fatal(err)
 	}
 	if resp.StatusCode != http.StatusOK || !bytes.Equal(body, want) ||
-		resp.Header.Get("Content-Type") != "image/png" || resp.Header.Get("X-Content-Type-Options") != "nosniff" {
+		resp.Header.Get("Content-Type") != "image/png" || resp.Header.Get("X-Content-Type-Options") != "nosniff" ||
+		resp.Header.Get("Cross-Origin-Resource-Policy") != "cross-origin" {
 		t.Fatalf("GET %s: %d %v", url, resp.StatusCode, resp.Header)
 	}
 }

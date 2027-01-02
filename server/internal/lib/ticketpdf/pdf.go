@@ -10,6 +10,7 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 
+	"eventin/internal/lib/constant"
 	"eventin/internal/lib/rupiah"
 )
 
@@ -83,7 +84,7 @@ func buildTicketPageStream(t TicketData) ([]byte, error) {
 	qr.DisableBorder = false
 
 	accent := ParseHexColor(t.ThemeColor)
-	orgName := firstNonEmpty(t.OrganizerName, t.OrganizerAppName, "Eventin")
+	orgName := firstNonEmpty(t.OrganizerName, t.OrganizerAppName, constant.UnnamedOrganizer)
 	orgBrand := firstNonEmpty(t.OrganizerAppName, orgName)
 
 	var buf bytes.Buffer

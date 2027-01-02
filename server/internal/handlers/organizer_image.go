@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"os"
+	"path"
 	"path/filepath"
 	"time"
 
@@ -90,8 +91,34 @@ func (h *organizerHandler) removeImage(filename string) {
 // ServeImage answers GET /media/site/:filename for the logo, icon and rendered icons.
 func (h *organizerHandler) ServeImage(c fiber.Ctx) error {
 	filename := c.Params("filename")
+	if filename == siteimage.CurrentLogo {
+		return h.serveCurrentLogo(c)
+	}
 	if !siteimage.IsServable(filename) {
 		return apperr.New(apperr.KindNotFound, "Gambar tidak ditemukan.")
 	}
+	return h.serveSiteImage(c, filename)
+}
+
+// serveSiteImage lets other origins show the image: webmail and link previews
+// embed it, and the default policy is same-origin.
+func (h *organizerHandler) serveSiteImage(c fiber.Ctx, filename string) error {
+	c.Set("Cross-Origin-Resource-Policy", "cross-origin")
 	return serveImage(c, filepath.Join(h.imageDir(), filename))
+}
+
+func (h *organizerHandler) serveCurrentLogo(c fiber.Ctx) error {
+	profile, err := h.app.Repositories.Organizer.Get(c.Context())
+	if err != nil {
+		return err
+	}
+	if profile == nil || profile.LogoURL == "" {
+		return apperr.New(apperr.KindNotFound, "Gambar tidak ditemukan.")
+	}
+	if err := h.serveSiteImage(c, path.Base(profile.LogoURL)); err != nil {
+		return err
+	}
+	// Unlike an upload's own URL, this one changes what it shows.
+	c.Set("Cache-Control", "public, max-age=3600")
+	return nil
 }

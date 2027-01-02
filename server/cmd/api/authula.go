@@ -17,11 +17,9 @@ import (
 	authulaconfig "github.com/Authula/authula/config"
 	authulamodels "github.com/Authula/authula/models"
 	bearerplugin "github.com/Authula/authula/plugins/bearer"
-	emailplugin "github.com/Authula/authula/plugins/email"
 	emailpasswordplugin "github.com/Authula/authula/plugins/email-password"
 	emailpasswordconstants "github.com/Authula/authula/plugins/email-password/constants"
 	emailpasswordplugintypes "github.com/Authula/authula/plugins/email-password/types"
-	emailplugintypes "github.com/Authula/authula/plugins/email/types"
 	jwtplugin "github.com/Authula/authula/plugins/jwt"
 	jwtrepositories "github.com/Authula/authula/plugins/jwt/repositories"
 	jwtservices "github.com/Authula/authula/plugins/jwt/services"
@@ -33,6 +31,7 @@ import (
 	sessionplugin "github.com/Authula/authula/plugins/session"
 
 	"eventin/internal/config"
+	"eventin/internal/lib/authmail"
 	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
@@ -282,7 +281,7 @@ func (i tokenIssuer) route() authulamodels.Route {
 // through Resend. Authula migrates its own tables (users, accounts, sessions,
 // verifications) into authSchema of the app database when it starts, and
 // mirror runs after every user it creates or updates.
-func newAuth(cfg config.Config, mirror func(*authulamodels.User) error, logger *slog.Logger) *authula.Auth {
+func newAuth(cfg config.Config, mirror func(*authulamodels.User) error, mailer authmail.Mailer, logger *slog.Logger) *authula.Auth {
 	// Assigned below; the hooks that use it only run once requests arrive.
 	var auth *authula.Auth
 
@@ -343,12 +342,7 @@ func newAuth(cfg config.Config, mirror func(*authulamodels.User) error, logger *
 		Config: authConfig,
 		Plugins: []authulamodels.Plugin{
 			// Registered first: the email-based plugins look up its mailer.
-			emailplugin.New(emailplugintypes.EmailPluginConfig{
-				Enabled:     true,
-				Provider:    emailplugintypes.ProviderResend,
-				FromAddress: cfg.Auth.EmailFrom,
-				Resend:      &emailplugintypes.ResendConfig{ApiKey: cfg.Auth.ResendAPIKey},
-			}),
+			authmail.NewPlugin(mailer),
 			// Mints an access and refresh token on every successful sign-in and
 			// serves POST /token/refresh.
 			jwtplugin.New(jwtplugintypes.JWTPluginConfig{

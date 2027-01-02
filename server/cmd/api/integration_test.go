@@ -96,7 +96,10 @@ func TestIntegration(t *testing.T) {
 	}
 	repos := repositories.New(db, ticketCipher)
 	mirror := mirrorUser(&repos.User)
-	auth := newAuth(cfg, mirror, logger)
+	mailer := newAuthMailer(cfg, &repos.Organizer, logger)
+	outbox := make(mailOutbox, 10)
+	mailer.Sender = outbox
+	auth := newAuth(cfg, mirror, mailer, logger)
 	defer auth.CloseSystems()
 	defer auth.ClosePlugins()
 
@@ -265,6 +268,7 @@ func TestIntegration(t *testing.T) {
 	if status != http.StatusCreated || out["access_token"] != nil || cookies != "" {
 		t.Fatalf("sign up: %d %v, cookies %q; want 201 without a session", status, out, cookies)
 	}
+	assertVerificationEmail(t, outbox, strangerEmail)
 	if status, out := call(http.MethodPost, "/api/v1/auth/email-password/sign-in", "", map[string]string{"email": strangerEmail, "password": "stranger-password"}); status != http.StatusUnauthorized {
 		t.Fatalf("unverified sign in: %d %v, want 401", status, out)
 	}

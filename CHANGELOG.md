@@ -5,11 +5,20 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Perhatian sebelum memperbarui
+- **Pengaturan SMTP bawaan Authula tidak lagi berlaku.** Email akun selalu dikirim lewat Resend dengan `RESEND_API_KEY` dan `FROM_ADDRESS`. Instalasi yang mengisi `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, atau `SMTP_PASS` harus menyiapkan Resend sebelum memperbarui. Server mencatat peringatan saat mulai bila salah satunya terisi. Variabel itu tidak pernah didokumentasikan di sini, dan berkas Compose bawaan tidak meneruskannya.
+
 ### Ditambahkan
 - **Logo dan ikon situs (migrasi `000040_organizer_images`)**: unggah dan hapus lewat **Pengaturan › Logo dan ikon**, `POST`/`DELETE /api/v1/organizer/logo` dan `/icon`, atau tool MCP `upload_site_image` dan `delete_site_image` (kini 17 tool). Logo tampil di kepala situs, halaman masuk, dan panel admin. Ikon tab, `apple-touch-icon`, dan `/site.webmanifest` memakai ikon, atau turunan logo bila ikon kosong. Tanpa logo dan ikon, HTML publik tidak berubah.
 - Unggahan logo dan ikon hanya menerima PNG dan JPG (maksimal 2 MB, sisi 32–3000 piksel, rasio maksimal 10:1) setelah isi berkas didekode. SVG dan WebP ditolak. Server mendekode satu gambar pada satu waktu dan menolak JPG progresif yang pemindaiannya berlebihan.
+- **Logo di email**: email tiket, pengingat, pengumuman, dan akun menampilkan logo situs dengan nama situs sebagai teks alternatif. Gambarnya diambil dari `/api/v1/media/site/logo`, yang selalu menjawab dengan logo yang sedang dipakai.
 
 ### Diubah
+- **Email akun** (verifikasi, atur ulang kata sandi, tautan masuk, perubahan kata sandi dan email) kini berbahasa Indonesia serta memakai kepala dan kaki yang sama dengan email tiket. Tautannya tidak berubah.
+- **Nama pengirim email mengikuti nama aplikasi** dari Pengaturan, termasuk bila `FROM_ADDRESS` sudah memuat nama. Alamatnya tetap dari `FROM_ADDRESS`. Nama di `FROM_ADDRESS` hanya dipakai sebelum identitas disimpan.
+- Email, tiket PDF, badge, dan sertifikat memakai "Penyelenggara acara", bukan "Eventin", selama identitas belum disimpan.
+- Nama aplikasi dan nama penyelenggara yang memuat baris baru atau karakter kontrol ditolak dengan HTTP 400, lewat Pengaturan, API, maupun MCP. Nama lama yang sudah tersimpan dibersihkan saat dipakai di subjek dan nama pengirim email.
+- Batas waktu di email daftar tunggu ditulis seperti jadwal acara, misalnya "Ahad, 1 Agustus 2027 · 09.00 WIB".
 - Subjek email penggantian tiket memakai nama penyelenggara, dan lampiran QR bernama `tiket-qr.png`; sebelumnya keduanya memuat nama Eventin.
 - Nama situs dan logo dari server langsung dipakai saat halaman dimuat, sehingga nama bawaan tidak sempat tampil.
 

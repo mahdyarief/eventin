@@ -77,14 +77,10 @@ func (h *EventHandler) ticketLink(slug string, fragment url.Values) string {
 
 func (h *EventHandler) organizerData(ctx context.Context) emailtpl.TemplateData {
 	org, err := h.app.Repositories.Organizer.Get(ctx)
-	if err != nil || org == nil {
-		return emailtpl.TemplateData{OrganizerAppName: "Eventin", OrganizerName: "Eventin"}
+	if err != nil {
+		h.app.Logger.Error("read site identity", "err", err)
 	}
-	return emailtpl.TemplateData{
-		OrganizerAppName: org.AppName,
-		OrganizerName:    org.Name,
-		OrganizerContact: org.Contact,
-	}
+	return EmailBranding(org, h.app.Config.TicketOrigin())
 }
 
 func eventSchedule(e models.Event) string {

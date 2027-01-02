@@ -58,7 +58,7 @@ func run() error {
 	mirror := mirrorUser(&repos.User)
 
 	// Creating the instance runs Authula's own migrations.
-	auth := newAuth(cfg, mirror, logger)
+	auth := newAuth(cfg, mirror, newAuthMailer(cfg, &repos.Organizer, logger), logger)
 	defer auth.CloseSystems()
 	defer auth.ClosePlugins()
 

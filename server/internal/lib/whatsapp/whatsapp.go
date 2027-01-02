@@ -47,8 +47,8 @@ var SupportedPlaceholders = []Placeholder{
 	{Key: "price", Label: "HTM", Description: "Harga tiket masuk acara", Example: "Rp50.000"},
 	{Key: "session", Label: "Sesi", Description: "Nama sesi (bila ada)", Example: "Sesi Pagi"},
 	{Key: "gate", Label: "Gerbang", Description: "Gerbang masuk (bila ada)", Example: "Gerbang A (Ikhwan)"},
-	{Key: "code", Label: "Kode Tiket", Description: "Kode tiket manual", Example: "EVTN-4K9M-2P7Q"},
-	{Key: "ticket_url", Label: "URL Tiket", Description: "Tautan tiket / halaman acara", Example: "https://eventin.id/e/kajian-fiqih#ticket=abc"},
+	{Key: "code", Label: "Kode Tiket", Description: "Kode tiket manual", Example: "4K9M2P7QLX35"},
+	{Key: "ticket_url", Label: "URL Tiket", Description: "Tautan tiket / halaman acara", Example: "https://situs.example/e/kajian-fiqih#ticket=abc"},
 }
 
 // TemplateData holds the concrete values substituted into a WhatsApp template.

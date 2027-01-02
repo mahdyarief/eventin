@@ -34,7 +34,9 @@ func sampleEmailData(ctx context.Context, a *app.Application) emailtpl.TemplateD
 	if err != nil || org == nil {
 		return emailtpl.SampleData("", "", "")
 	}
-	return emailtpl.SampleData(org.AppName, org.Name, org.Contact)
+	data := emailtpl.SampleData(org.AppName, org.Name, org.Contact)
+	data.LogoURL = EmailBranding(org, a.Config.TicketOrigin()).LogoURL
+	return data
 }
 
 func buildEmailTemplateView(ctx context.Context, a *app.Application, subject, body, defSubj, defBody string, isCustom bool) models.EmailTemplateView {
