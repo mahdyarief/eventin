@@ -1,6 +1,6 @@
 import { CalendarDays, Info } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { LoadState, PublicShell } from '@/components/events/public/public-shell'
 import { Button } from '@/components/ui/button'
@@ -8,6 +8,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Skeleton } from '@/components/ui/skeleton'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries } from '@/lib/api/queries/public-events'
+import { getKnownHomeSeoTitle, loadHomeSeoTitle, resolveHomeTitle } from '@/lib/home-title'
 import { buildStorefront, filterStorefront, type StorefrontChip } from '@/lib/storefront'
 
 import { EventGrid } from './storefront/EventGrid'
@@ -24,6 +25,17 @@ export function Agenda() {
   const events = useQuery(publicEventQueries.list)
   const [query, setQuery] = useState('')
   const [chip, setChip] = useState<StorefrontChip>('all')
+  const [seoTitle, setSeoTitle] = useState<string | null>(() => getKnownHomeSeoTitle())
+
+  useEffect(() => {
+    let active = true
+    void loadHomeSeoTitle().then((title) => {
+      if (active && title !== null) setSeoTitle(title)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
   const now = Date.now()
   const storefront = buildStorefront(events.data ?? [], now)
   const results = filterStorefront(storefront.upcoming, { query: query.trim(), chip, now })
@@ -68,7 +80,7 @@ export function Agenda() {
     )
   }
 
-  const homeTitle = serverHomeTitle() ?? 'Agenda acara · ' + (profile.name || profile.app_name)
+  const homeTitle = resolveHomeTitle(seoTitle, profile.name || profile.app_name)
 
   return (
     <PublicShell>
@@ -100,20 +112,6 @@ export function Agenda() {
       <PastEvents items={storefront.past} />
       <StorefrontFooter name={profile.name} contact={profile.contact} />
     </PublicShell>
-  )
-}
-
-function serverHomeTitle(): string | null {
-  if (typeof document === 'undefined') return null
-  const ogUrl = document.querySelector('meta[property="og:url"]')?.getAttribute('content')
-  if (!ogUrl) return null
-  try {
-    if (new URL(ogUrl).pathname !== '/') return null
-  } catch {
-    return null
-  }
-  return (
-    document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim() || null
   )
 }
 
