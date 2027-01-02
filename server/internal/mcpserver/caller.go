@@ -13,8 +13,9 @@ type Caller interface {
 
 // Options configures the MCP HTTP handler.
 type Options struct {
-	Version   string // application version sent as Implementation.Version
-	PublicURL string // site origin without trailing slash, used for url fields
+	Version    string // application version sent as Implementation.Version
+	PublicURL  string // site origin without trailing slash, used for url fields
+	Storefront bool   // when true, registers stage-1 storefront and identity tools
 }
 
 func apiKeyFromRequest(req *mcp.CallToolRequest) string {
