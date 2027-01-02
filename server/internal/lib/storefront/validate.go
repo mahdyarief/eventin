@@ -64,11 +64,15 @@ func applyThemePatch(baseTheme, dst map[string]string, patch map[string]*string,
 		dst[k] = val
 	}
 	for _, k := range sortedKeys(patch) {
+		v := patch[k]
 		if !isEditableToken(k) {
+			if _, inBase := baseTheme[k]; inBase && v == nil {
+				delete(dst, k)
+				continue
+			}
 			issues = append(issues, unknownFieldIssue("theme."+k))
 			continue
 		}
-		v := patch[k]
 		if v == nil {
 			delete(dst, k)
 			continue
@@ -291,7 +295,7 @@ func isDisallowedSEORune(r rune) bool {
 		return true
 	}
 	switch r {
-	case '\u200e', '\u200f', '\u2028', '\u2029',
+	case '\u061c', '\u200e', '\u200f', '\u2028', '\u2029',
 		'\u202a', '\u202b', '\u202c', '\u202d', '\u202e',
 		'\u2066', '\u2067', '\u2068', '\u2069':
 		return true

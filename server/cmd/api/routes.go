@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	fiberadapter "github.com/Authula/authula/adapters/fiber"
 	"github.com/gofiber/fiber/v3"
 
@@ -63,7 +65,13 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 
 	v1.Get("/internal/metrics", m.Authorization, m.RequirePermission(permission.SettingsManage), metrics.Handler())
 	v1.Get("/organizer", h.Organizer.Get)
-	v1.Put("/organizer", m.Authorization, m.RequirePermission(permission.SettingsManage), idempotent, h.Organizer.Save)
+	v1.Put("/organizer",
+		m.AuthorizationOrKey(permission.StorefrontPublish),
+		m.RequireAnyPermission(permission.SettingsManage, permission.StorefrontPublish),
+		middlewares.APIKeyRateLimit(storefrontWriteRateLimit, time.Minute),
+		idempotent,
+		h.Organizer.Save,
+	)
 	v1.Get("/whatsapp-template", h.WhatsAppTemplate.GetDefault)
 	v1.Put("/whatsapp-template", m.Authorization, m.RequirePermission(permission.CommsTemplates), idempotent, h.WhatsAppTemplate.SaveDefault)
 	v1.Get("/email-template", m.Authorization, m.RequirePermission(permission.CommsTemplates), h.EmailTemplate.GetDefault)

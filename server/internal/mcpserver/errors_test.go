@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -92,4 +93,73 @@ func TestStorefrontContractErrorsAndLegacyReadErrors(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("429_retry_after_forwarded_for_storefront_only", func(t *testing.T) {
+		retryCases := []struct {
+			name       string
+			retryAfter string
+			want       string
+		}{
+			{"integer_seconds", "45", "429: Terlalu banyak permintaan. Coba lagi dalam 45 detik."},
+			{"trimmed_seconds", " 120 ", "429: Terlalu banyak permintaan. Coba lagi dalam 120 detik."},
+			{"zero_seconds_falls_back", "0", "429: Terlalu banyak permintaan. Coba lagi beberapa saat lagi."},
+			{"negative_seconds_falls_back", "-5", "429: Terlalu banyak permintaan. Coba lagi beberapa saat lagi."},
+			{"invalid_header_falls_back", "soon", "429: Terlalu banyak permintaan. Coba lagi beberapa saat lagi."},
+			{"empty_header_falls_back", "", "429: Terlalu banyak permintaan. Coba lagi beberapa saat lagi."},
+		}
+		for _, tc := range retryCases {
+			t.Run(tc.name, func(t *testing.T) {
+				caller := &fakeCaller{
+					retryAfter: tc.retryAfter,
+					handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
+						return http.StatusTooManyRequests, []byte(`{"message":"too many requests"}`), nil
+					},
+				}
+				session := newStorefrontTestClient(t, caller, testAPIKey, true)
+				res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "get_storefront", Arguments: map[string]any{}})
+				if err != nil || !res.IsError {
+					t.Fatalf("expected isError=true, got err=%v res=%+v", err, res)
+				}
+				if got := resultText(t, res); got != tc.want {
+					t.Fatalf("429 text = %q, want %q", got, tc.want)
+				}
+			})
+		}
+
+		t.Run("http_date_header", func(t *testing.T) {
+			future := time.Now().UTC().Add(30 * time.Second).Format(http.TimeFormat)
+			caller := &fakeCaller{
+				retryAfter: future,
+				handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
+					return http.StatusTooManyRequests, []byte(`{"message":"too many requests"}`), nil
+				},
+			}
+			session := newStorefrontTestClient(t, caller, testAPIKey, true)
+			res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "get_storefront", Arguments: map[string]any{}})
+			if err != nil || !res.IsError {
+				t.Fatalf("expected isError=true, got err=%v res=%+v", err, res)
+			}
+			got := resultText(t, res)
+			if !strings.HasPrefix(got, "429: Terlalu banyak permintaan. Coba lagi dalam ") || !strings.HasSuffix(got, " detik.") {
+				t.Fatalf("unexpected http-date 429 text: %q", got)
+			}
+		})
+
+		t.Run("legacy_read_tool_ignores_retry_after", func(t *testing.T) {
+			caller := &fakeCaller{
+				retryAfter: "45",
+				handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
+					return http.StatusTooManyRequests, []byte(`{"message":"too many requests"}`), nil
+				},
+			}
+			session := newStorefrontTestClient(t, caller, testAPIKey, false)
+			res, err := session.CallTool(context.Background(), &mcp.CallToolParams{Name: "list_events"})
+			if err != nil || !res.IsError {
+				t.Fatalf("expected isError=true, got err=%v res=%+v", err, res)
+			}
+			if got := resultText(t, res); got != "429: too many requests" {
+				t.Fatalf("legacy 429 changed: %q, want %q", got, "429: too many requests")
+			}
+		})
+	})
 }

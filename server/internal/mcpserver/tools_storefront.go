@@ -274,8 +274,8 @@ func (st *storefrontTools) discardDraft(ctx context.Context, req *mcp.CallToolRe
 }
 
 func fetchStorefrontView(ctx context.Context, call Caller, key, method, path string, body any, scope string) (storefrontViewResponse, *mcp.CallToolResult) {
-	status, resp, err := call.Call(ctx, key, method, path, body)
-	data, errRes := extractDataForScope(status, resp, err, scope)
+	status, resp, retryAfter, err := callREST(ctx, call, key, method, path, body)
+	data, errRes := extractDataForScope(status, resp, retryAfter, err, scope)
 	if errRes != nil {
 		return storefrontViewResponse{}, errRes
 	}

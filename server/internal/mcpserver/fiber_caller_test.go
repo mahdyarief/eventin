@@ -94,3 +94,28 @@ func TestFiberCallerHonorsCanceledContextAndMarshalError(t *testing.T) {
 		t.Fatal("expected marshal error for channel body")
 	}
 }
+
+func TestFiberCallerForwardsRetryAfterOn429(t *testing.T) {
+	app := fiber.New(fiber.Config{ErrorHandler: func(c fiber.Ctx, err error) error {
+		return c.Status(http.StatusTooManyRequests).JSON(fiber.Map{"message": "too many requests"})
+	}})
+	app.Get("/api/v1/limited", func(c fiber.Ctx) error {
+		c.Set(fiber.HeaderRetryAfter, "37")
+		return fiber.NewError(http.StatusTooManyRequests, "too many requests")
+	})
+
+	caller := mcpserver.NewFiberCaller(app, "acara.example.test")
+	status, resp, retryAfter, err := caller.CallWithRetryAfter(context.Background(), "evk_synth_key", http.MethodGet, "/api/v1/limited", nil)
+	if err != nil {
+		t.Fatalf("CallWithRetryAfter error: %v", err)
+	}
+	if status != http.StatusTooManyRequests {
+		t.Fatalf("status = %d, want 429", status)
+	}
+	if retryAfter != "37" {
+		t.Fatalf("retryAfter = %q, want %q", retryAfter, "37")
+	}
+	if string(resp) != `{"message":"too many requests"}` {
+		t.Fatalf("body = %q, want 429 JSON message", resp)
+	}
+}

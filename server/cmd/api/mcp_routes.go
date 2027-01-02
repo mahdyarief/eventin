@@ -29,8 +29,9 @@ func registerMCPRoutes(r *fiber.App, app *app.Application, m *middlewares.Middle
 	publicURL := app.Config.TicketOrigin()
 	caller := mcpserver.NewFiberCaller(r, hostFromOrigin(publicURL))
 	opts := mcpserver.Options{
-		Version:   buildinfo.Version,
-		PublicURL: publicURL,
+		Version:    buildinfo.Version,
+		PublicURL:  publicURL,
+		Storefront: true,
 	}
 
 	r.All("/mcp",

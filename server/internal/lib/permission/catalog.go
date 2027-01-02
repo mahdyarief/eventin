@@ -103,6 +103,8 @@ func EventStaffPerms(eventRole string) Set {
 // settings.manage is never included because it can mint new keys.
 var KeyScopes = []string{
 	EventsView,
+	StorefrontEdit,
+	StorefrontPublish,
 }
 
 // AllKeys returns every catalog key.

@@ -85,29 +85,19 @@ func (h *storefrontHandler) Import(c fiber.Ctx) error {
 	return dtos.OK(c, view)
 }
 
-func parseStorefrontPatch(rawTheme, rawSEO json.RawMessage) (storefront.Patch, error) {
+func parseStorefrontPatch(rawTheme, rawSEO json.RawMessage) (storefront.Patch, []storefront.Issue) {
 	var patch storefront.Patch
 	var issues []storefront.Issue
 
-	if theme, themeIssues := decodeStorefrontPatchMap(rawTheme, "theme", storefront.CodeInvalidHex); len(themeIssues) > 0 {
-		issues = append(issues, themeIssues...)
-	} else {
-		patch.Theme = theme
-	}
+	theme, themeIssues := decodeStorefrontPatchMap(rawTheme, "theme", storefront.CodeInvalidHex)
+	patch.Theme = theme
+	issues = append(issues, themeIssues...)
 
-	if seo, seoIssues := decodeStorefrontPatchMap(rawSEO, "seo", storefront.CodeInvalidType); len(seoIssues) > 0 {
-		issues = append(issues, seoIssues...)
-	} else {
-		patch.SEO = seo
-	}
+	seo, seoIssues := decodeStorefrontPatchMap(rawSEO, "seo", storefront.CodeInvalidType)
+	patch.SEO = seo
+	issues = append(issues, seoIssues...)
 
-	if len(issues) > 0 {
-		return storefront.Patch{}, &storefront.ValidationError{
-			Message: fmt.Sprintf("Tema belum bisa disimpan. Perbaiki %d masalah.", len(issues)),
-			Issues:  issues,
-		}
-	}
-	return patch, nil
+	return patch, issues
 }
 
 func decodeStorefrontPatchMap(raw json.RawMessage, prefix, badValueCode string) (map[string]*string, []storefront.Issue) {
