@@ -76,14 +76,14 @@ Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi
 | `update_seo` | `expected_revision`, `title?` (1–70 \| `null`), `description?` (1–200 \| `null`), `note?` | `draft_revision`, `seo` | `storefront.edit` | Ubah draf |
 | `discard_storefront_draft` | `expected_revision` | `live_revision` | `storefront.edit` | Destruktif |
 | `preview_storefront` | `revision` (`>= 0`) | `url`, `expires_at` | `storefront.edit` | Buat tautan |
-| `publish_storefront` | `revision` (`>= 1`) | `live_revision`, `previous_revision`, `url` | `storefront.publish`\* | Destruktif |
+| `publish_storefront` | `revision` (`>= 1`) | `live_revision`, `previous_revision`, `url` | `storefront.publish` | Destruktif |
 | `list_storefront_revisions` | `limit?` (1–50, bawaan 20), `before?` (`>= 1`) | `revisions[]`, `next_before` | `storefront.edit` | Baca |
 | `rollback_storefront` | `revision` (`0` = bawaan), `expected_live_revision` | `live_revision`, `restored_from` | `storefront.publish` | Destruktif |
 | `update_site_identity` | Minimal satu kolom: `app_name?`, `name?`, `description?`, `contact?` | Identitas lengkap | `storefront.publish` | Destruktif |
 | `export_storefront` | `revision?`: `"live"`, `"draft"`, atau nomor `>= 0` | Dokumen `eventin.storefront` | `storefront.edit` | Baca |
 | `import_storefront` | `expected_revision`, `document` | `draft_revision`, `contrast[]`, `reminders[]` | `storefront.edit` | Ubah draf |
 
-\* **Keterbatasan yang diketahui:** tool `publish_storefront` saat ini juga membutuhkan kunci API yang memiliki scope `storefront.edit`, karena implementasinya membaca `GET /api/v1/storefront?revision=live` terlebih dahulu untuk mengisi `previous_revision` (sedang diperbaiki di PR terpisah).
+Kunci yang hanya punya `storefront.publish` dapat memakai `publish_storefront` dan `rollback_storefront`, tetapi tidak dapat membaca, mengubah, atau membuang draf. Nomor revisi harus diberikan oleh pemegang `storefront.edit`, atau diambil dari `live_revision` dan `previous_revision` pada hasil penerbitan sebelumnya.
 
 ### Yang sengaja tidak dibuat tool
 
@@ -100,6 +100,8 @@ Eventin sengaja tidak menyediakan tool MCP untuk menghapus atau membatalkan acar
 - **Pratinjau revisi riwayat (`history`) diperbolehkan**, selain draf aktif dan revisi yang sedang tayang. Pita di bagian atas halaman menunjukkan status revisi tersebut (`belum tayang`, `sedang tayang`, atau `riwayat lama`).
 - Endpoint publik `POST /api/v1/storefront/preview` **hanya membuka `revision`, `state`, `css`, dan `seo`**. Catatan perubahan, nama aktor, nama kunci API, dan ID internal tidak pernah diekspos ke endpoint publik.
 - Setelah dibuka, token dipindahkan dari fragmen URL ke `sessionStorage` tab tersebut sehingga pengunjung di jendela atau perangkat lain tetap melihat tampilan yang sedang tayang.
+- Saat token kedaluwarsa, tab membuang token, melepas tema pratinjau, dan menampilkan `Tautan pratinjau tidak berlaku lagi.` tanpa perlu dimuat ulang.
+- Di tab pratinjau, judul halaman `/` memakai judul SEO dari revisi yang dipratinjau, atau judul bawaan bila revisi itu tidak memuat judul SEO. Halaman lain seperti `/privasi` dan `/e/:slug` tetap memakai judulnya sendiri.
 
 ### Validasi warna dan kode galat
 
@@ -109,6 +111,7 @@ Eventin sengaja tidak menyediakan tool MCP untuk menghapus atau membatalkan acar
 - Daftar kode galat storefront didefinisikan sebagai konstanta di `server/internal/lib/storefront/errors.go`:
   `contrast`, `not_pastel`, `unknown_field`, `invalid_hex`, `too_long`, `not_solid`, `surface_too_dark`, `unsupported_schema_version`, `invalid_type`, `invalid_text`, `invalid_json`, `duplicate_key`, `trailing_data`, `unsupported_format`.
 - Kode `invalid_hex` dan `unknown_field` tidak muncul lewat `update_theme`. Skema masukan tool menolak hex yang salah dan nama token yang tidak dikenal lebih dulu, dengan pesan berbahasa Inggris berawalan `validating "arguments": …` tanpa status 422. Kedua kode itu muncul lewat REST dan pada isi dokumen `import_storefront`.
+- Nilai token yang bukan teks (misalnya angka) menghasilkan `invalid_type` pada `PATCH /api/v1/storefront/draft`, tetapi `invalid_hex` pada isi dokumen impor. Lewat `update_theme`, nilai itu sudah ditolak skema tool.
 
 ### Bagian yang belum mengikuti tema
 
@@ -165,6 +168,7 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
 
 | Status | Arti dan contoh pesan |
 | --- | --- |
+| **400** | `Masukan memuat karakter yang tidak didukung.` (Misalnya `note` memuat byte NUL. Byte NUL pada judul atau deskripsi SEO dijawab 422 dengan kode `invalid_text`.) |
 | **401** | `Kunci API tidak valid, kedaluwarsa, atau dicabut.` (Dikembalikan sebagai HTTP 401 pada `/mcp`.) |
 | **403** | Tool Tahap 1: `Kunci ini tidak punya hak <scope>. Minta admin membuat kunci dengan hak itu.` |
 | **403** | `list_events` dan `get_event`: `403: forbidden` bila kunci tidak punya hak `events.view`. `get_event` juga menjawab `403: forbidden` bila `event_id` tidak dikenal, jadi periksa ID-nya sebelum menambah hak kunci. |
@@ -197,6 +201,8 @@ Pada galat **429** untuk tool Tahap 1, `FiberCaller` meneruskan header `Retry-Af
 ## 7. Cara Memulihkan Tampilan
 
 ### Melalui agent MCP
+
+Membaca status dan riwayat butuh `storefront.edit`, sedangkan `rollback_storefront` butuh `storefront.publish`.
 
 - Panggil `get_storefront` untuk membaca `live_revision`.
 - Panggil `list_storefront_revisions` untuk mencari nomor revisi tujuan (`0` berarti tampilan hijau bawaan).

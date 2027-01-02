@@ -57,7 +57,7 @@ make build
 make check
 ```
 
-Jalankan build lebih dahulu karena tes server membaca aset React yang disematkan. Hasil utamanya `server/bin/api` yang melayani web dan API dalam satu proses. PostgreSQL berjalan terpisah. Tes integrasi memakai database khusus yang dapat dikosongkan. Lihat [petunjuk tes](server/README.md#checks).
+Jalankan build lebih dahulu karena tes server membaca aset React yang disematkan. Hasil utamanya `server/bin/api` yang melayani web dan API dalam satu proses. PostgreSQL berjalan terpisah. Tes integrasi memakai database khusus yang dapat dikosongkan. CI menjalankan seluruh tes integrasi lewat `make test-integration`, termasuk paket pada perintah di [petunjuk tes](server/README.md#checks).
 
 ## Data prototipe lokal (opsional)
 
