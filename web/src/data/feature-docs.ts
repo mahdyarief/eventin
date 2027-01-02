@@ -74,10 +74,11 @@ const CATALOG: { id: string; title: string; features: CatalogEntry[] }[] = [
         title: 'Tema, SEO dan riwayat tampilan',
         summary:
           'Ubah draf tema/SEO lewat MCP, pratinjau bertoken 30 menit dan pulihkan revisi sebelumnya. ' +
-          'Akun khusus storefront hanya dapat membuka Pengaturan bagian tampilan.',
+          'Akun khusus storefront hanya dapat membuka Pengaturan bagian tampilan; ' +
+          'riwayat butuh storefront.edit dan pemulihan juga butuh storefront.publish.',
         location: 'Pengaturan › Riwayat tampilan (/settings)',
         href: '/settings',
-        access: 'storefront.edit / storefront.publish',
+        access: 'storefront.edit (pulihkan: + storefront.publish)',
       },
       {
         title: 'SEO dan widget agenda',

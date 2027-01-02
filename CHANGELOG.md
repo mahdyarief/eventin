@@ -7,16 +7,17 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ### Perhatian sebelum memperbarui
 - **Cadangkan database terlebih dahulu** sebelum memperbarui versi dan menjalankan migrasi (`000038` dan `000039`). Rollback migrasi `000039.down.sql` akan **menghapus seluruh riwayat tampilan**; ekspor konfigurasi terlebih dahulu bila perlu.
-- **Kunci API lama dicabut.** Migrasi `000038_api_key_principal` mengikat setiap kunci API ke pembuatnya sehingga kunci lama tanpa pemilik tidak lagi berlaku; buat ulang kunci API melalui **Pengaturan** (`/settings`).
-- **Judul tautan dan halaman publik** kini memakai nama aplikasi (`app_name`) dari **Pengaturan** (atau `seo.title` yang diterbitkan pada `/`).
+- **Semua kunci API lama dicabut.** Migrasi `000038_api_key_principal` mencabut setiap kunci API yang masih aktif saat migrasi berjalan, termasuk yang punya pemilik. Integrasi yang memakainya akan ditolak dengan HTTP 401 setelah pembaruan. Buat kunci baru melalui **Pengaturan** (`/settings`), lalu ganti kunci di setiap integrasi.
+- **Judul tautan yang dibagikan** (judul di HTML server dan `og:title`) kini memakai nama aplikasi (`app_name`) dari **Pengaturan**, atau `seo.title` yang diterbitkan pada `/`. Judul tab browser di `/` dan `/embed/agenda` bisa berbeda; lihat keterbatasan di bawah.
 
 ### Ditambahkan
 - **Integrasi Agent AI, MCP, dan kustomisasi storefront (PR #64–#78, migrasi `000038`–`000039`)**:
   - Endpoint `GET /api/v1/installation`, autentikasi kunci API ber-scope (`events.view`, `storefront.edit`, `storefront.publish`) yang dihitung dari irisan scope kunci dan izin pembuatnya (`IsSuperuser` selalu `false`), serta UI pengelolaan kunci API (termasuk opsi **Tanpa kedaluwarsa** dengan peringatan dan badge) di `/settings`.
   - Paket `server/internal/lib/storefront` (skema JSON v1, validasi OKLCH dan kontras WCAG, konstanta kode galat di `server/internal/lib/storefront/errors.go`, ekspor/impor `eventin.storefront`, token pratinjau HMAC-SHA256 30 menit).
-  - Endpoint REST `/api/v1/storefront/*`, penyuntikan CSS `.light-scope` dan SEO server-side di `server/internal/web`, serta UI **Riwayat tampilan** (pratinjau dan pemulihan revisi) di `/settings`. Akun yang hanya memiliki izin `storefront.*` dibatasi hanya pada `/settings` bagian tampilan.
+  - Endpoint REST `/api/v1/storefront/*`, penyuntikan CSS `.light-scope` dan SEO server-side di `server/internal/web`, serta UI **Riwayat tampilan** (pratinjau dan pemulihan revisi) di `/settings`. Akun yang hanya memiliki izin `storefront.*` dibatasi hanya pada `/settings` bagian tampilan; melihat riwayat butuh `storefront.edit`, sedangkan memulihkannya lewat UI butuh `storefront.edit` dan `storefront.publish`.
   - Server MCP (Streamable HTTP) di `/mcp` berisi 15 tool Tahap 0 dan Tahap 1, lengkap dengan penerusan header `Retry-After` pada respons 429 untuk tool Tahap 1. Panduan lengkap tersedia di [docs/agent-mcp.md](docs/agent-mcp.md).
   - Keterbatasan yang diketahui: tool `publish_storefront` saat ini membutuhkan kunci yang juga memiliki `storefront.edit` (sedang diperbaiki di PR terpisah); seluruh pembatas laju berjalan di memori per replika; token pratinjau berlaku sampai habis waktu 30 menit dan tidak bisa dicabut lebih awal.
+  - Keterbatasan tampilan yang diketahui: ikon dan tombol **Masuk** di `/admin` dan `/sign-in` tetap hijau bawaan pada mode terang maupun gelap; setelah halaman dimuat, judul tab `/` (bila `seo.title` belum diterbitkan) dan `/embed/agenda` memakai nama penyelenggara, bukan `app_name`; kolom **Status** pada tabel Kunci API dapat tertutup kolom **Aksi** di lebar layar 1280 px. Rinciannya ada di [docs/arsitektur.md](docs/arsitektur.md#keputusan-desain-dan-keterbatasan-yang-diketahui).
 - **PR #9 (`699640d`) — Wave akhir roadmap**:
   - Enkripsi kredensial tiket (`token` dan `code`) saat disimpan (at rest) dengan AES-256-GCM berawalan `enc:v1:` (`TICKET_ENCRYPTION_KEY`, fallback HKDF dari `APP_SECRET`) beserta unit test (`SEC-01`, `e4119ec`, `cb3b43f`).
   - Tombol **Lanjutkan dengan Google** dan pemberitahuan verifikasi email pada halaman `/sign-in` (`b44672e`).

@@ -107,8 +107,8 @@ Untuk `TRUSTED_PROXIES` pada mode tunnel, gunakan subnet jaringan proyek (lihat 
 
 1. Baca [CHANGELOG.md](../CHANGELOG.md) untuk melihat perubahan migrasi, variabel baru, atau langkah khusus. **Sebelum memperbarui ke rilis storefront & MCP**, perhatikan:
    - Cadangkan database terlebih dahulu sebelum menjalankan migrasi (`000038`–`000039`).
-   - Kunci API lama tanpa pemilik dicabut; buat ulang kunci API lewat **Pengaturan** (`/settings`). Panduan agent AI tersedia di [docs/agent-mcp.md](agent-mcp.md).
-   - Judul tautan dan halaman publik kini memakai nama aplikasi (`app_name`) dari **Pengaturan**.
+   - **Semua kunci API yang dibuat sebelum pembaruan ini dicabut** oleh migrasi `000038`, termasuk yang punya pemilik. Integrasi yang memakainya akan ditolak dengan HTTP 401 sampai Anda membuat kunci baru lewat **Pengaturan** (`/settings`) dan memasangnya di integrasi tersebut. Panduan agent AI tersedia di [docs/agent-mcp.md](agent-mcp.md).
+   - Judul tautan yang dibagikan kini memakai nama aplikasi (`app_name`) dari **Pengaturan**, atau judul SEO yang diterbitkan pada `/`. Judul tab browser di `/` (bila judul SEO belum diterbitkan) dan `/embed/agenda` masih memakai nama penyelenggara setelah halaman dimuat. Lihat [keterbatasan yang diketahui](arsitektur.md#keputusan-desain-dan-keterbatasan-yang-diketahui).
    - Pembatas laju (termasuk untuk `/mcp` dan storefront) masih disimpan **di memori, per replika**; setiap replika memiliki kuota sendiri bila dijalankan lebih dari satu instance.
 2. Periksa apakah `compose.release.yml` atau `.env.deploy.example` berubah pada tag rilis baru, lalu perbarui bila perlu:
 

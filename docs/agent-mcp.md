@@ -22,10 +22,10 @@ Eventin menyediakan server **MCP (Model Context Protocol)** bawaan di endpoint `
 
 ### Aturan hak kunci dan akses akun
 
-- **Hak efektif kunci API = scope kunci irisan izin pembuatnya saat ini.** Jika izin pembuat dicabut atau akun pembuat dinonaktifkan, kunci langsung kehilangan akses yang terkait (flag `IsSuperuser` selalu `false` untuk kunci API).
+- **Hak efektif kunci API = scope kunci irisan izin pembuatnya saat ini.** Jika izin pembuat dicabut, kunci langsung kehilangan hak yang terkait. Jika akun pembuat dinonaktifkan, seluruh permintaan dengan kunci itu ditolak dengan HTTP **403** (`Akun Anda dinonaktifkan.`). Flag `IsSuperuser` selalu `false` untuk kunci API.
 - Izin `settings.manage` **tidak pernah** dapat diberikan sebagai scope kunci API, sehingga agent tidak bisa membuat/mencabut kunci, mengelola pengguna, atau mengubah peran.
 - Autentikasi di `/mcp` hanya menerima header `X-API-Key`. Cookie sesi, bearer token, maupun permintaan anonim selalu ditolak dengan HTTP **401**. Payload batch JSON-RPC array juga ditolak dengan HTTP **400**.
-- Akun admin yang **hanya** memiliki izin `storefront.edit` dan/atau `storefront.publish` (tanpa akses acara maupun `settings.manage`) dibatasi hanya dapat membuka **Pengaturan** (`/settings`) bagian tampilan (**Riwayat tampilan**).
+- Akun admin yang **hanya** memiliki izin `storefront.edit` dan/atau `storefront.publish` (tanpa akses acara maupun `settings.manage`) dibatasi hanya dapat membuka **Pengaturan** (`/settings`) bagian tampilan. **Riwayat tampilan** membutuhkan `storefront.edit`; akun yang hanya punya `storefront.publish` hanya melihat pemberitahuan bahwa izin itu belum dimiliki.
 
 ---
 
@@ -103,11 +103,16 @@ Eventin sengaja tidak menyediakan tool MCP untuk menghapus atau membatalkan acar
 
 ### Validasi warna dan kode galat
 
-- Nilai token berupa hex 6 digit huruf kecil (`#rrggbb`). `null` mengembalikan token ke warna bawaan; token yang tidak dikirim tidak diubah.
+- Nilai token berupa hex 6 digit (`#rrggbb`). Huruf besar diterima dan disimpan sebagai huruf kecil. `null` mengembalikan token ke warna bawaan; token yang tidak dikirim tidak diubah.
 - Token turunan dikunci otomatis: `card_foreground`, `popover_foreground`, `secondary_foreground` = `foreground`; `popover` = `card`; `secondary` = `muted`; `primary_foreground` = `#ffffff`.
 - Seluruh kombinasi kontras WCAG dan batas OKLCH (`surface`, `pastel`, `solid`) diperiksa terhadap palet hasil gabungan. Jika melanggar, server menolak dengan HTTP **422** dan mengembalikan semua masalah sekaligus.
 - Daftar kode galat storefront didefinisikan sebagai konstanta di `server/internal/lib/storefront/errors.go`:
   `contrast`, `not_pastel`, `unknown_field`, `invalid_hex`, `too_long`, `not_solid`, `surface_too_dark`, `unsupported_schema_version`, `invalid_type`, `invalid_text`, `invalid_json`, `duplicate_key`, `trailing_data`, `unsupported_format`.
+- Kode `invalid_hex` dan `unknown_field` tidak muncul lewat `update_theme`. Skema masukan tool menolak hex yang salah dan nama token yang tidak dikenal lebih dulu, dengan pesan berbahasa Inggris berawalan `validating "arguments": …` tanpa status 422. Kedua kode itu muncul lewat REST dan pada isi dokumen `import_storefront`.
+
+### Bagian yang belum mengikuti tema
+
+Ikon dan tombol **Masuk** di `/admin` dan `/sign-in` tetap hijau bawaan pada mode terang maupun gelap. Keterbatasan lain tercatat di [dokumen arsitektur](arsitektur.md#keputusan-desain-dan-keterbatasan-yang-diketahui).
 
 ---
 
@@ -161,10 +166,13 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
 | Status | Arti dan contoh pesan |
 | --- | --- |
 | **401** | `Kunci API tidak valid, kedaluwarsa, atau dicabut.` (Dikembalikan sebagai HTTP 401 pada `/mcp`.) |
-| **403** | `Kunci ini tidak punya hak <scope>. Minta admin membuat kunci dengan hak itu.` |
-| **404** | `Acara tidak ditemukan.` atau `Revisi <n> tidak ditemukan.` |
+| **403** | Tool Tahap 1: `Kunci ini tidak punya hak <scope>. Minta admin membuat kunci dengan hak itu.` |
+| **403** | `list_events` dan `get_event`: `403: forbidden` bila kunci tidak punya hak `events.view`. `get_event` juga menjawab `403: forbidden` bila `event_id` tidak dikenal, jadi periksa ID-nya sebelum menambah hak kunci. |
+| **403** | `Akun Anda dinonaktifkan.` (Akun pembuat kunci nonaktif; dikembalikan sebagai HTTP 403 pada `/mcp`.) |
+| **404** | `Revisi <n> tidak ditemukan.` |
 | **409** | `Tampilan sudah berubah. Revisi terbaru <n>; baca get_storefront, lalu coba lagi.` |
-| **422** | Daftar masalah validasi lengkap dengan path, kode galat, nilai terukur, dan batas minimumnya. |
+| **422** | Daftar masalah validasi lengkap dengan path dan kode galat, serta nilai terukur dan batasnya bila ada. |
+| Tanpa status | `validating "arguments": …` (Masukan tidak sesuai skema tool, sehingga permintaan belum sampai ke REST.) |
 | **429** | `Terlalu banyak permintaan. Coba lagi dalam N detik.` (Header `Retry-After` diteruskan ke hasil tool MCP.) |
 
 ### Batas laju (rate limit)
@@ -173,8 +181,12 @@ Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
 | --- | --- | --- |
 | Endpoint `/mcp` | 120 permintaan / menit | Per IP (memperlambat tebakan kunci) |
 | Endpoint `/mcp` | 60 permintaan / menit | Per kunci API |
-| Tulis storefront, pratinjau, & `PUT /api/v1/organizer` | 20 permintaan / menit | Per kunci API |
+| Tulis storefront: ubah/buang draf, impor, terbitkan, rollback | 20 permintaan / menit (gabungan) | Per kunci API |
+| Buat tautan pratinjau (`preview_storefront`) | 20 permintaan / menit | Per kunci API |
+| `PUT /api/v1/organizer` (`update_site_identity`) | 20 permintaan / menit | Per kunci API |
 | `publish_storefront` + `rollback_storefront` | 10 permintaan / jam (gabungan) | Per kunci API |
+
+Ketiga batas 20 permintaan per menit adalah kuota terpisah. Jika kuota tulis storefront habis, `preview_storefront` dan `update_site_identity` tetap bisa dipakai. `publish_storefront` dan `rollback_storefront` memakai kuota tulis storefront sekaligus kuota per jam.
 
 Pada galat **429** untuk tool Tahap 1, `FiberCaller` meneruskan header `Retry-After` ke formatter MCP sehingga agent menerima jumlah detik tunggu secara langsung.
 
@@ -191,6 +203,8 @@ Pada galat **429** untuk tool Tahap 1, `FiberCaller` meneruskan header `Retry-Af
 - Panggil `rollback_storefront` dengan `revision` dan `expected_live_revision`.
 
 ### Melalui panel admin
+
+Akun Anda membutuhkan izin `storefront.edit` untuk melihat riwayat dan `storefront.publish` untuk memulihkan.
 
 1. Buka **Pengaturan** (`/settings`) → bagian **Riwayat tampilan**.
 2. Untuk memeriksa revisi lama terlebih dahulu, klik **Lihat** pada baris revisi (membuka tab pratinjau).
