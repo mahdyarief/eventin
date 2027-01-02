@@ -50,6 +50,9 @@ var apiKeyRoutes = map[string]string{
 	"DELETE /api/v1/organizer/logo":                     permission.StorefrontPublish,
 	"POST /api/v1/organizer/icon":                       permission.StorefrontPublish,
 	"DELETE /api/v1/organizer/icon":                     permission.StorefrontPublish,
+	"POST /api/v1/organizer/hero":                       permission.StorefrontPublish,
+	"PUT /api/v1/organizer/hero":                        permission.StorefrontPublish,
+	"DELETE /api/v1/organizer/hero":                     permission.StorefrontPublish,
 }
 
 // publicRoutes lists every route intentionally registered without

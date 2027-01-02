@@ -8,6 +8,7 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
+import { heroImage } from '@/lib/hero-image'
 
 import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState } from './event-time'
@@ -36,6 +37,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const event = detail.data
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
+  const picture = event?.banner_url || heroImage(profile)
   useRecordEventView(event?.slug, event?.status)
 
   return (
@@ -51,11 +53,13 @@ export function PublicEventPage({ slug }: { slug: string }) {
         <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
           <section>
             <div className="relative isolate flex min-h-52 items-end overflow-hidden rounded-3xl bg-primary-deep p-6 sm:min-h-72 sm:p-9">
-              <img
-                src={event.banner_url || '/mosque.webp'}
-                alt=""
-                className="absolute inset-0 -z-20 size-full object-cover"
-              />
+              {picture && (
+                <img
+                  src={picture}
+                  alt=""
+                  className="absolute inset-0 -z-20 size-full object-cover"
+                />
+              )}
               <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary-deep/95 to-primary-deep/15" />
               <div>
                 <h1 className="text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere text-white sm:text-4xl">

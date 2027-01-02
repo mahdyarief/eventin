@@ -17,12 +17,14 @@ const defaults: Organizer = {
   contact: env.VITE_ORGANIZER_CONTACT || '',
   logo_url: '',
   icon_url: '',
+  hero_url: '',
+  hero_hidden: false,
 }
 
 const beforeLoad: Organizer = {
   ...defaults,
+  ...head,
   app_name: head.app_name || defaults.app_name,
-  logo_url: head.logo_url,
 }
 
 const key = ['organizer'] as const
@@ -52,6 +54,10 @@ export const organizerQueries = {
   deleteImage: mutationOptions({
     mutationFn: async (kind: Parameters<typeof organizer.deleteImage>[0]) =>
       (await organizer.deleteImage(kind)).data.data,
+    onSuccess: storeProfile,
+  }),
+  setHeroHidden: mutationOptions({
+    mutationFn: async (hidden: boolean) => (await organizer.setHeroHidden(hidden)).data.data,
     onSuccess: storeProfile,
   }),
 }

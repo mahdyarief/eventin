@@ -87,11 +87,15 @@ Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi
 
 Kunci yang hanya punya `storefront.publish` dapat memakai `publish_storefront` dan `rollback_storefront`, tetapi tidak dapat membaca, mengubah, atau membuang draf. Nomor revisi harus diberikan oleh pemegang `storefront.edit`, atau diambil dari `live_revision` dan `previous_revision` pada hasil penerbitan sebelumnya.
 
-### Logo dan ikon situs
+### Logo, ikon, dan gambar beranda
 
 - Format yang diterima hanya PNG dan JPG, maksimal 2 MB, dengan sisi 32–3000 piksel dan sisi panjang maksimal 10 kali sisi pendek. Server mendekode isi berkas; SVG, WebP, dan berkas yang isinya tidak sesuai ditolak dengan **400**. JPG progresif dengan lebih dari 50 pemindaian juga ditolak.
+- `kind: "hero"` memasang gambar beranda. Gambar yang sama tampil di halaman masuk dan di acara tanpa banner. Sisinya 400–3000 piksel, dengan sisi panjang maksimal 4 kali sisi pendek. Server mengecilkannya menjadi JPG paling besar 1600 piksel dan menghapus metadatanya.
+- `set_hero_visibility` dengan `{"hidden": true}` mematikan gambar itu, termasuk ilustrasi bawaan. Berkas unggahan tetap disimpan. Mengunggah gambar baru menampilkannya lagi. REST-nya `PUT /api/v1/organizer/hero`.
+- Gambar tautan (`og:image`) memakai banner acara bila ada, lalu gambar beranda, lalu logo, lalu ilustrasi bawaan. Bila gambar dimatikan dan tidak ada logo, tautan tampil tanpa gambar.
+- Judul dan teks beranda mengikuti `name` dan `description` dari `update_site_identity`.
 - Server memproses satu gambar pada satu waktu. Bila antreannya lebih dari 10 detik, jawabannya **429**; ulangi sebentar lagi.
-- Berkas disajikan utuh ke publik, termasuk metadata seperti lokasi foto. Hapus metadata yang tidak ingin dibagikan sebelum mengunggah.
+- Logo dan ikon disajikan utuh ke publik, termasuk metadata seperti lokasi foto. Hapus metadata yang tidak ingin dibagikan sebelum mengunggah.
 - Simpan `app_name` dan `name` lebih dulu. Unggahan sebelum identitas ada dijawab **409**.
 - Logo tampil di kepala situs, halaman masuk, panel admin, dan email. Pilih logo yang terbaca di latar terang.
 - Ikon dipakai untuk tab browser, `apple-touch-icon`, dan `/site.webmanifest`. Bila ikon kosong, server menurunkannya dari logo. Ikon dijadikan persegi dengan latar putih.
@@ -105,7 +109,7 @@ curl -fsS -H "X-API-Key: $EVENTIN_API_KEY" -F file=@logo.png \
   https://domain-anda.id/api/v1/organizer/logo
 ```
 
-Ganti `/logo` dengan `/icon` untuk ikon, atau pakai `-X DELETE` tanpa `-F` untuk menghapus.
+Ganti `/logo` dengan `/icon` atau `/hero`, atau pakai `-X DELETE` tanpa `-F` untuk menghapus.
 
 ### Yang sengaja tidak dibuat tool
 

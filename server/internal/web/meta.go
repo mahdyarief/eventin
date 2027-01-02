@@ -31,6 +31,8 @@ type Site struct {
 	Description string            // organizer.description
 	LogoFile    string            // organizer.logo_file; kosong → logo bawaan
 	IconFile    string            // organizer.icon_file; kosong → turunan logo
+	HeroFile    string            // organizer.hero_file; kosong → gambar bawaan
+	HeroHidden  bool              // organizer.hero_hidden; beranda tanpa gambar
 	Storefront  storefront.Config // Default() bila belum ada yang tayang
 }
 
@@ -131,7 +133,7 @@ func (r metaResolver) generic(site Site, status int) pageMeta {
 		siteName:    site.AppName,
 		title:       site.AppName,
 		description: siteDescriptionFor(site),
-		image:       r.origin + fallbackImage,
+		image:       r.shareImage(site),
 		ogType:      "website",
 		style:       storefront.CSS(site.Storefront),
 		brand:       brandTags(site),
@@ -162,7 +164,7 @@ func (r metaResolver) event(ctx context.Context, site Site, slug string) pageMet
 		title:       e.Title + " · " + site.AppName,
 		description: truncate(eventSummary(e)),
 		url:         r.origin + "/e/" + e.Slug,
-		image:       r.origin + fallbackImage,
+		image:       r.shareImage(site),
 		ogType:      "article",
 		style:       storefront.CSS(site.Storefront),
 		brand:       brandTags(site),
@@ -170,7 +172,7 @@ func (r metaResolver) event(ctx context.Context, site Site, slug string) pageMet
 		status:      http.StatusOK,
 	}
 	if banner := eventcustom.BannerURL(e.BannerFile); banner != "" {
-		m.image = r.origin + banner
+		m.image = sharedImage{url: r.origin + banner, large: true}
 	}
 	if e.Status == models.EventStatusCancelled {
 		m.description = cancelledPrefix + m.description
@@ -192,7 +194,7 @@ func (r metaResolver) series(ctx context.Context, site Site, slug string) pageMe
 		title:       s.Title + " · " + site.AppName,
 		description: truncate(description),
 		url:         r.origin + "/s/" + s.Slug,
-		image:       r.origin + fallbackImage,
+		image:       r.shareImage(site),
 		ogType:      "website",
 		style:       storefront.CSS(site.Storefront),
 		brand:       brandTags(site),

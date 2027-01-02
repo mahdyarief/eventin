@@ -14,7 +14,7 @@ type pageMeta struct {
 	title       string
 	description string
 	url         string // absolute canonical URL; empty for pages that must not be promoted
-	image       string // absolute image URL
+	image       sharedImage
 	ogType      string
 	style       string // validated storefront CSS rule; empty when using defaults
 	brand       string // logo and icon tags; empty when neither is uploaded
@@ -61,9 +61,7 @@ func headTags(m pageMeta) string {
 	if m.url != "" {
 		writeMeta(&b, "property", "og:url", m.url)
 	}
-	writeMeta(&b, "property", "og:image", m.image)
-	writeMeta(&b, "property", "og:image:alt", m.title)
-	writeMeta(&b, "name", "twitter:card", "summary_large_image")
+	writeSharedImage(&b, m)
 	b.WriteString(m.brand)
 	if m.style != "" {
 		b.WriteString("<style>" + m.style + "</style>")

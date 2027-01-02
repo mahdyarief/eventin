@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
 import { contactLink } from '@/lib/contact-link'
+import { DEFAULT_HERO } from '@/lib/hero-image'
+import { cn } from '@/lib/utils'
 
 // Longer organizer names step down one size so the next event stays near the first screen.
 const LONG_TITLE = 32
@@ -10,11 +12,14 @@ export function StorefrontHero({
   name,
   description,
   contact,
+  image,
   children,
 }: {
   name?: string
   description?: string
   contact?: string
+  /** Empty for a site without a picture. */
+  image: string
   children?: ReactNode
 }) {
   const title = name || 'Kajian dan kegiatan kami'
@@ -24,7 +29,12 @@ export function StorefrontHero({
     'inline-flex min-h-11 items-center rounded-sm text-sm font-bold underline decoration-gold underline-offset-8 hover:decoration-2 focus-visible:ring-[3px] focus-visible:ring-gold focus-visible:outline-none'
   return (
     <section aria-labelledby="hero-heading" className="overflow-hidden rounded-3xl border">
-      <div className="grid bg-primary-deep text-primary-foreground md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div
+        className={cn(
+          'grid bg-primary-deep text-primary-foreground',
+          image && 'md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]',
+        )}
+      >
         <div className="relative isolate flex min-w-0 flex-col justify-end overflow-hidden px-5 pt-10 pb-6 sm:px-12 sm:pt-20 sm:pb-10">
           <Rosette className="absolute -top-32 -right-32 -z-10 size-72 opacity-[0.07]" />
           <h1 id="hero-heading" className={'text-balance wrap-anywhere ' + titleSize}>
@@ -51,12 +61,17 @@ export function StorefrontHero({
             )}
           </div>
         </div>
-        <img
-          src="/mosque.webp"
-          alt=""
-          fetchPriority="high"
-          className="order-first aspect-[2/1] w-full object-cover object-[68%_60%] md:order-none md:aspect-auto md:h-full md:min-h-[27rem]"
-        />
+        {image && (
+          <img
+            src={image}
+            alt=""
+            fetchPriority="high"
+            className={cn(
+              'order-first aspect-[2/1] w-full object-cover md:order-none md:aspect-auto md:h-full md:min-h-[27rem]',
+              image === DEFAULT_HERO && 'object-[68%_60%]',
+            )}
+          />
+        )}
       </div>
       {children}
     </section>

@@ -14,6 +14,8 @@ type PublicSite struct {
 	Description string
 	LogoFile    string
 	IconFile    string
+	HeroFile    string
+	HeroHidden  bool
 	Storefront  storefront.Config
 }
 
@@ -33,6 +35,8 @@ func (r *PublicSiteRepository) Get(ctx context.Context) (PublicSite, error) {
 		description string
 		logoFile    string
 		iconFile    string
+		heroFile    string
+		heroHidden  bool
 		rawConfig   []byte
 	)
 	err := r.queryRowContext(ctx, `
@@ -41,11 +45,13 @@ func (r *PublicSiteRepository) Get(ctx context.Context) (PublicSite, error) {
 			COALESCE((SELECT description FROM organizer WHERE singleton), ''),
 			COALESCE((SELECT logo_file FROM organizer WHERE singleton), ''),
 			COALESCE((SELECT icon_file FROM organizer WHERE singleton), ''),
+			COALESCE((SELECT hero_file FROM organizer WHERE singleton), ''),
+			COALESCE((SELECT hero_hidden FROM organizer WHERE singleton), false),
 			(SELECT r.config
 			 FROM storefront_state s
 			 JOIN storefront_revisions r ON r.number = s.live_number
 			 WHERE s.singleton)`).
-		Scan(&appName, &description, &logoFile, &iconFile, &rawConfig)
+		Scan(&appName, &description, &logoFile, &iconFile, &heroFile, &heroHidden, &rawConfig)
 	if err != nil {
 		return PublicSite{}, err
 	}
@@ -55,6 +61,7 @@ func (r *PublicSiteRepository) Get(ctx context.Context) (PublicSite, error) {
 		return PublicSite{}, err
 	}
 	site.LogoFile, site.IconFile = logoFile, iconFile
+	site.HeroFile, site.HeroHidden = heroFile, heroHidden
 	return site, nil
 }
 

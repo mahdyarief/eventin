@@ -238,6 +238,8 @@ func (s spaPageSource) PublicSite(ctx context.Context) (web.Site, error) {
 		Description: site.Description,
 		LogoFile:    site.LogoFile,
 		IconFile:    site.IconFile,
+		HeroFile:    site.HeroFile,
+		HeroHidden:  site.HeroHidden,
 		Storefront:  site.Storefront,
 	}, nil
 }

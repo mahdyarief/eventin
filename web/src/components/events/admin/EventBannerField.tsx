@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import type { ManagedEvent } from '@/lib/api/models/admin-event'
 import { adminEventQueries } from '@/lib/api/queries/admin-events'
+import { useOrganizer } from '@/lib/api/queries/organizer'
+import { heroImage } from '@/lib/hero-image'
 import { BANNER_RULE, imageFileError } from '@/lib/image-upload'
 
 interface EventBannerFieldProps {
@@ -22,8 +24,9 @@ export function EventBannerField({ event, onChange, pendingAction }: EventBanner
   const [clientError, setClientError] = useState('')
   const upload = useMutation(adminEventQueries.uploadBanner())
   const remove = useMutation(adminEventQueries.deleteBanner())
+  const organizer = useOrganizer()
   const busy = upload.isPending || remove.isPending
-  const previewSrc = event?.banner_url || '/mosque.webp'
+  const previewSrc = event?.banner_url || heroImage(organizer)
   const hasCustomBanner = Boolean(event?.banner_url)
 
   function handleSelect(file?: File) {
@@ -65,11 +68,13 @@ export function EventBannerField({ event, onChange, pendingAction }: EventBanner
         <p className="text-xs text-muted-foreground">
           {hasCustomBanner
             ? 'Banner kustom aktif. JPG, PNG, atau WebP maks. 3 MB.'
-            : 'Memakai /mosque.webp jika kosong. Maks. 3 MB.'}
+            : 'Memakai gambar beranda jika kosong. Maks. 3 MB.'}
         </p>
       </div>
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border bg-muted">
-        <img src={previewSrc} alt="Pratinjau banner acara" className="size-full object-cover" />
+        {previewSrc && (
+          <img src={previewSrc} alt="Pratinjau banner acara" className="size-full object-cover" />
+        )}
       </div>
       {event ? (
         <div className="flex flex-wrap items-center gap-2">

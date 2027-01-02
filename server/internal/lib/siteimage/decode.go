@@ -55,12 +55,12 @@ func decode(ctx context.Context, raw []byte) (image.Image, error) {
 
 // checkDecodeCost rejects an image from its header and markers alone, before
 // anything is allocated for its pixels.
-func checkDecodeCost(raw []byte) error {
+func checkDecodeCost(raw []byte, shape limits) error {
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
 	if err != nil {
 		return errBroken()
 	}
-	if err := checkSides(cfg.Width, cfg.Height); err != nil {
+	if err := shape.check(cfg.Width, cfg.Height); err != nil {
 		return err
 	}
 	// Compressed data escapes 0xFF, so this never counts fewer scans than there are.
@@ -70,13 +70,13 @@ func checkDecodeCost(raw []byte) error {
 	return nil
 }
 
-func checkSides(width, height int) error {
+func (l limits) check(width, height int) error {
 	short, long := min(width, height), max(width, height)
-	if short < MinSide || long > MaxSide {
-		return apperr.New(apperr.KindBadRequest, "Lebar dan tinggi gambar harus %d–%d piksel.", MinSide, MaxSide)
+	if short < l.minSide || long > MaxSide {
+		return apperr.New(apperr.KindBadRequest, "Lebar dan tinggi gambar harus %d–%d piksel.", l.minSide, MaxSide)
 	}
-	if long > short*maxRatio {
-		return apperr.New(apperr.KindBadRequest, "Gambar terlalu panjang. Sisi panjang maksimal %d kali sisi pendek.", maxRatio)
+	if long > short*l.maxRatio {
+		return apperr.New(apperr.KindBadRequest, "Gambar terlalu panjang. Sisi panjang maksimal %d kali sisi pendek.", l.maxRatio)
 	}
 	return nil
 }

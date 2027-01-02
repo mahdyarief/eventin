@@ -25,4 +25,7 @@ func registerOrganizerRoutes(v1 fiber.Router, h *handlers.Handlers, m *middlewar
 	v1.Delete("/organizer/logo", m.AuthorizationOrKey(permission.StorefrontPublish), canWrite, writeLimit, h.Organizer.DeleteLogo)
 	v1.Post("/organizer/icon", m.AuthorizationOrKey(permission.StorefrontPublish), canWrite, writeLimit, h.Organizer.UploadIcon)
 	v1.Delete("/organizer/icon", m.AuthorizationOrKey(permission.StorefrontPublish), canWrite, writeLimit, h.Organizer.DeleteIcon)
+	v1.Post("/organizer/hero", m.AuthorizationOrKey(permission.StorefrontPublish), canWrite, writeLimit, h.Organizer.UploadHero)
+	v1.Put("/organizer/hero", m.AuthorizationOrKey(permission.StorefrontPublish), canWrite, writeLimit, h.Organizer.SetHeroHidden)
+	v1.Delete("/organizer/hero", m.AuthorizationOrKey(permission.StorefrontPublish), canWrite, writeLimit, h.Organizer.DeleteHero)
 }

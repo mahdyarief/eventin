@@ -34,24 +34,32 @@ func renderSquare(src image.Image, side int) ([]byte, error) {
 	b := src.Bounds()
 	longest := max(b.Dx(), b.Dy())
 	width, height := max(1, b.Dx()*side/longest), max(1, b.Dy()*side/longest)
-	left, top := (side-width)/2, (side-height)/2
+	offset := image.Pt((side-width)/2, (side-height)/2)
 
 	dst := image.NewRGBA(image.Rect(0, 0, side, side))
 	draw.Draw(dst, dst.Bounds(), image.White, image.Point{}, draw.Src)
+	draw.Draw(dst, image.Rectangle{Min: offset, Max: dst.Rect.Max}, scaleOnWhite(src, width, height), image.Point{}, draw.Src)
+	var out bytes.Buffer
+	if err := png.Encode(&out, dst); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// scaleOnWhite resizes src by averaging the area behind each pixel.
+func scaleOnWhite(src image.Image, width, height int) *image.RGBA {
+	b := src.Bounds()
+	dst := image.NewRGBA(image.Rect(0, 0, width, height))
 	for y := range height {
 		y0 := b.Min.Y + y*b.Dy()/height
 		y1 := max(y0+1, b.Min.Y+(y+1)*b.Dy()/height)
 		for x := range width {
 			x0 := b.Min.X + x*b.Dx()/width
 			x1 := max(x0+1, b.Min.X+(x+1)*b.Dx()/width)
-			dst.SetRGBA(left+x, top+y, averageOnWhite(src, image.Rect(x0, y0, x1, y1)))
+			dst.SetRGBA(x, y, averageOnWhite(src, image.Rect(x0, y0, x1, y1)))
 		}
 	}
-	var out bytes.Buffer
-	if err := png.Encode(&out, dst); err != nil {
-		return nil, err
-	}
-	return out.Bytes(), nil
+	return dst
 }
 
 // averageOnWhite blends one source area into a single opaque pixel.

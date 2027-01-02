@@ -127,6 +127,7 @@ func assertMCPToolList(t *testing.T, session *mcp.ClientSession) {
 		"preview_storefront",
 		"publish_storefront",
 		"rollback_storefront",
+		"set_hero_visibility",
 		"update_seo",
 		"update_site_identity",
 		"update_theme",
