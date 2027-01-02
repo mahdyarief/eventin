@@ -160,6 +160,10 @@ func (sc *parseScope) inspectCall(call *ast.CallExpr, callFunArg map[*ast.CallEx
 	if sc.isUnrecognizedKeyedGroupMethod(call, callFunArg, out) {
 		return
 	}
+	// Assigned Group calls are already tracked by recordGroupOrAliasExpr.
+	if callFunArg[call] {
+		return
+	}
 	sc.inspectForwardedCall(call, out)
 }
 

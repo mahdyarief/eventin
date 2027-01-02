@@ -205,6 +205,24 @@ func registerBypasses(v1 any, m any, h any, pkg any) {
 	assertContainsAll(t, problems, mustContain)
 }
 
+func TestAPIKeyInventoryAllowsRegisteredKeyedGroup(t *testing.T) {
+	const src = `package main
+func registerStorefront(v1 any, m any, h any) {
+	keyed := v1.Group("/storefront", m.AuthorizationOrKey(permission.EventsView))
+	keyed.Get("/a", h.A)
+	sub := keyed.Group("/sub")
+	sub.Get("/b", h.B)
+}`
+	f := parseSyntheticFile(t, "storefront_ok.go", src)
+	problems := checkAPIKeyFiles([]*ast.File{f}, map[string]string{
+		"GET /api/v1/storefront/a":     "events.view",
+		"GET /api/v1/storefront/sub/b": "events.view",
+	})
+	if len(problems) != 0 {
+		t.Fatalf("unexpected problems for registered keyed group: %v", problems)
+	}
+}
+
 func parseSyntheticFile(t *testing.T, name, src string) *ast.File {
 	t.Helper()
 	f, err := parser.ParseFile(token.NewFileSet(), name, src, 0)

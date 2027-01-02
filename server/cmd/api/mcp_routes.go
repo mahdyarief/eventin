@@ -50,13 +50,13 @@ func noStore(c fiber.Ctx) error {
 
 // rejectJSONRPCBatch blocks JSON-RPC array payloads so a single HTTP request
 // cannot fan out into thousands of internal tool calls behind the per-key
-// limiter. MCP removed batching in 2025-06-18, but the SDK still accepts
-// arrays when MCP-Protocol-Version is omitted.
+// limiter. It reads BodyRaw so spoofed Content-Encoding headers cannot hide a
+// plain array from the check while the SDK still parses the raw body.
 func rejectJSONRPCBatch(c fiber.Ctx) error {
 	if c.Method() != fiber.MethodPost {
 		return c.Next()
 	}
-	trimmed := bytes.TrimSpace(bytes.TrimPrefix(bytes.TrimSpace(c.Body()), utf8BOM))
+	trimmed := bytes.TrimSpace(bytes.TrimPrefix(bytes.TrimSpace(c.BodyRaw()), utf8BOM))
 	if len(trimmed) > 0 && trimmed[0] == '[' {
 		return apperr.New(apperr.KindBadRequest, "Batch JSON-RPC tidak didukung di /mcp.")
 	}

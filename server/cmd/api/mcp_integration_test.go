@@ -288,15 +288,32 @@ func testMCPFlow(t *testing.T, application *app.Application, db *sql.DB, server 
 	// 11. key_expires_at for expiring key, never-expiring key, and session.
 	testInstallationKeyExpiry(t, env, viewKey, neverKey, superToken)
 
-	// 12 (T1). JSON-RPC batch payloads without MCP-Protocol-Version must be rejected with 400.
-	batchCases := []string{
-		`[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}},{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
-		`[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
-		"  \n\t\xef\xbb\xbf[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}]",
-		"\xef\xbb\xbf  [{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}]",
+	// 12 (T1/R1). JSON-RPC batch payloads (including spoofed Content-Encoding) must be rejected with 400.
+	batchCases := []struct {
+		payload string
+		headers []string
+	}{
+		{
+			payload: `[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}},{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
+		},
+		{
+			payload: `[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
+		},
+		{
+			payload: "  \n\t\xef\xbb\xbf[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}]",
+		},
+		{
+			payload: `[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
+			headers: []string{"Content-Encoding", "gzip"},
+		},
+		{
+			payload: `[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_events","arguments":{}}}]`,
+			headers: []string{"Content-Encoding", "foo"},
+		},
 	}
-	for i, payload := range batchCases {
-		st, _, body := mcpRawPostPayload(t, server, "127.0.0.1", payload, middlewares.HeaderAPIKey, viewKey)
+	for i, tc := range batchCases {
+		hdrs := append([]string{middlewares.HeaderAPIKey, viewKey}, tc.headers...)
+		st, _, body := mcpRawPostPayload(t, server, "127.0.0.1", tc.payload, hdrs...)
 		if st != http.StatusBadRequest {
 			t.Fatalf("batch case %d: got %d (%s), want 400", i+1, st, body)
 		}
