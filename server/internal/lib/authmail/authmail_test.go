@@ -1,19 +1,27 @@
 package authmail
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	emailtemplate "github.com/Authula/authula/core/email/template"
+	authulamodels "github.com/Authula/authula/models"
 	passwordtypes "github.com/Authula/authula/plugins/email-password/types"
 	magiclinktypes "github.com/Authula/authula/plugins/magic-link/types"
 
 	"eventin/internal/lib/emailqueue"
 	"eventin/internal/lib/emailtpl"
 )
+
+type services map[string]any
+
+func (s services) Register(name string, service any) { s[name] = service }
+func (s services) Get(name string) any               { return s[name] }
 
 type recorder struct{ sent emailqueue.Message }
 
@@ -82,6 +90,32 @@ func TestAccountEmailsAreIndonesianAndBranded(t *testing.T) {
 				t.Errorf("link changed: %s\n%s", out.sent.Text, out.sent.HTML)
 			}
 		})
+	}
+}
+
+func TestIgnoredSettings(t *testing.T) {
+	for _, name := range []string{"EMAIL_PROVIDER", "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS"} {
+		t.Setenv(name, "")
+	}
+	init := func() string {
+		var log bytes.Buffer
+		ctx := &authulamodels.PluginContext{
+			Logger:          slog.New(slog.NewTextHandler(&log, nil)),
+			ServiceRegistry: services{},
+		}
+		if err := NewPlugin(Mailer{}).Init(ctx); err != nil {
+			t.Fatal(err)
+		}
+		return log.String()
+	}
+	if log := init(); log != "" {
+		t.Errorf("warned without any setting: %s", log)
+	}
+	t.Setenv("SMTP_HOST", "smtp.example")
+	t.Setenv("SMTP_PASS", "nilai-rahasia")
+	log := init()
+	if !strings.Contains(log, "level=WARN") || !strings.Contains(log, "SMTP_HOST SMTP_PASS") || strings.Contains(log, "nilai-rahasia") {
+		t.Errorf("log = %s", log)
 	}
 }
 

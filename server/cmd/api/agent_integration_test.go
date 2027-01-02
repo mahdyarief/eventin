@@ -87,6 +87,7 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	assertCreatorRevocationBlocksKey(t, env)
 
 	// 8. API key updates site identity -> persisted and audited with api_key_id/name.
+	assertControlCharactersRefused(t, env, agent, pubOnlyKey)
 	assertIdentityUpdateAuditAndSettingsSession(t, env, db, agent, userToken, userEmail)
 
 	// 9. Carried-over PR #73 regression tests.

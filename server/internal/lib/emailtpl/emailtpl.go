@@ -13,6 +13,7 @@ import (
 
 	"eventin/internal/lib/constant"
 	"eventin/internal/lib/placeholder"
+	"eventin/internal/lib/singleline"
 )
 
 const (
@@ -331,8 +332,7 @@ func substitute(input string, values map[string]string, escapeHTML bool) string 
 // RenderSubject renders a plain-text single-line subject safe from header injection.
 func RenderSubject(subjectTmpl string, data TemplateData) string {
 	rendered := substitute(subjectTmpl, valueMap(data), false)
-	single := strings.NewReplacer("\r", " ", "\n", " ").Replace(rendered)
-	single = strings.TrimSpace(single)
+	single := singleline.Clean(rendered)
 	if single == "" {
 		return "Informasi Tiket"
 	}

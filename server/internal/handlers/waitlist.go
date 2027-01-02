@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
-	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/resend/resend-go/v4"
 
 	"eventin/internal/dtos"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/eventdate"
 	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 )
@@ -44,26 +44,25 @@ func validateWaitlistJoinRequest(req *models.WaitlistJoinRequest) error {
 	return nil
 }
 
+func waitlistOfferText(event models.Event, entry models.WaitlistEntry, link string) string {
+	deadline := ""
+	if entry.OfferExpiresAt != nil {
+		deadline = eventdate.Format(*entry.OfferExpiresAt, event.Timezone, "", "")
+	}
+	return fmt.Sprintf(
+		"Assalamu’alaikum %s,\n\nSatu tempat tersedia untuk %s di %s.\nSilakan klaim tiket Anda sebelum %s melalui tautan berikut:\n%s\n\nJika tidak diklaim hingga batas waktu berakhir, tempat akan ditawarkan kepada antrean berikutnya.",
+		entry.Name, event.Title, event.Location, deadline, link,
+	)
+}
+
 func (h *EventHandler) sendWaitlistOffer(event models.Event, dispatch *models.WaitlistOfferDispatch) bool {
 	if dispatch == nil || dispatch.ClaimToken == "" {
 		return false
 	}
 	link := h.ticketLink(event.Slug, url.Values{"waitlist": {dispatch.ClaimToken}})
-	deadline := ""
-	if dispatch.Entry.OfferExpiresAt != nil {
-		loc, err := time.LoadLocation(event.Timezone)
-		if err != nil {
-			loc = time.UTC
-		}
-		deadline = dispatch.Entry.OfferExpiresAt.In(loc).Format("02 Jan 2006 15:04 MST")
-	}
-	text := fmt.Sprintf(
-		"Assalamu’alaikum %s,\n\nSatu tempat tersedia untuk %s di %s.\nSilakan klaim tiket Anda sebelum %s melalui tautan berikut:\n%s\n\nJika tidak diklaim hingga batas waktu berakhir, tempat akan ditawarkan kepada antrean berikutnya.",
-		dispatch.Entry.Name, event.Title, event.Location, deadline, link,
-	)
 	return h.deliver(dispatch.Entry.Email, &resend.SendEmailRequest{
 		Subject: "Tempat Tersedia — " + event.Title,
-		Text:    text,
+		Text:    waitlistOfferText(event, dispatch.Entry, link),
 	}) == nil
 }
 

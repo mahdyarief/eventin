@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/resend/resend-go/v4"
+
+	"eventin/internal/lib/singleline"
 )
 
 // ResendSender delivers queued emails using Resend.
@@ -26,6 +28,7 @@ func NewResendSender(apiKey, from string, enabled bool, siteName func(context.Co
 // namedSender replaces the display name of from, which stays as configured
 // when there is no name or from is not a valid address.
 func namedSender(from, name string) string {
+	name = singleline.Clean(name)
 	address, err := mail.ParseAddress(from)
 	if name == "" || err != nil {
 		return from
@@ -42,7 +45,7 @@ func (s *ResendSender) Send(ctx context.Context, msg Message) error {
 	req := &resend.SendEmailRequest{
 		From:    namedSender(s.from, s.siteName(ctx)),
 		To:      []string{msg.To},
-		Subject: msg.Subject,
+		Subject: singleline.Clean(msg.Subject),
 		Text:    msg.Text,
 		Html:    msg.HTML,
 	}
