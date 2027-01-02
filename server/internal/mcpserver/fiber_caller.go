@@ -36,8 +36,15 @@ func NewFiberCaller(app *fiber.App, host string) *FiberCaller {
 // Call runs one REST request as an internal call carrying key and returns a
 // copied response body.
 func (f *FiberCaller) Call(ctx context.Context, key, method, path string, body any) (int, []byte, error) {
+	status, resp, _, err := f.CallWithRetryAfter(ctx, key, method, path, body)
+	return status, resp, err
+}
+
+// CallWithRetryAfter runs one REST request as an internal call carrying key
+// and returns a copied response body together with the Retry-After header.
+func (f *FiberCaller) CallWithRetryAfter(ctx context.Context, key, method, path string, body any) (int, []byte, string, error) {
 	if err := ctx.Err(); err != nil {
-		return 0, nil, err
+		return 0, nil, "", err
 	}
 
 	var fctx fasthttp.RequestCtx
@@ -54,7 +61,7 @@ func (f *FiberCaller) Call(ctx context.Context, key, method, path string, body a
 	if body != nil {
 		payload, err := json.Marshal(body)
 		if err != nil {
-			return 0, nil, fmt.Errorf("marshal request body: %w", err)
+			return 0, nil, "", fmt.Errorf("marshal request body: %w", err)
 		}
 		fctx.Request.SetBody(payload)
 	}
@@ -62,5 +69,6 @@ func (f *FiberCaller) Call(ctx context.Context, key, method, path string, body a
 	middlewares.MarkInternalCall(&fctx)
 	f.app.Handler()(&fctx)
 
-	return fctx.Response.StatusCode(), bytes.Clone(fctx.Response.Body()), nil
+	retryAfter := string(fctx.Response.Header.Peek(fiber.HeaderRetryAfter))
+	return fctx.Response.StatusCode(), bytes.Clone(fctx.Response.Body()), retryAfter, nil
 }

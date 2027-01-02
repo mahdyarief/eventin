@@ -30,20 +30,33 @@ type recordedCall struct {
 }
 
 type fakeCaller struct {
-	mu     sync.Mutex
-	calls  []recordedCall
-	handle func(ctx context.Context, key, method, path string, body any) (int, []byte, error)
+	mu               sync.Mutex
+	calls            []recordedCall
+	retryAfter       string
+	handle           func(ctx context.Context, key, method, path string, body any) (int, []byte, error)
+	handleRetryAfter func(ctx context.Context, key, method, path string, body any) (int, []byte, string, error)
 }
 
 func (f *fakeCaller) Call(ctx context.Context, key, method, path string, body any) (int, []byte, error) {
+	status, resp, _, err := f.CallWithRetryAfter(ctx, key, method, path, body)
+	return status, resp, err
+}
+
+func (f *fakeCaller) CallWithRetryAfter(ctx context.Context, key, method, path string, body any) (int, []byte, string, error) {
 	f.mu.Lock()
 	f.calls = append(f.calls, recordedCall{key: key, method: method, path: path, body: body})
 	fn := f.handle
+	fnRetry := f.handleRetryAfter
+	retryAfter := f.retryAfter
 	f.mu.Unlock()
-	if fn == nil {
-		return http.StatusInternalServerError, []byte(`{"message":"unconfigured fake caller"}`), nil
+	if fnRetry != nil {
+		return fnRetry(ctx, key, method, path, body)
 	}
-	return fn(ctx, key, method, path, body)
+	if fn == nil {
+		return http.StatusInternalServerError, []byte(`{"message":"unconfigured fake caller"}`), "", nil
+	}
+	status, resp, err := fn(ctx, key, method, path, body)
+	return status, resp, retryAfter, err
 }
 
 func (f *fakeCaller) snapshot() []recordedCall {
