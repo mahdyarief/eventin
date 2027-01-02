@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { formatHijriDate } from './hijri-date.ts'
+import { formatHijriDate, splitHijriDate } from './hijri-date.ts'
 
 test('formatHijriDate returns empty string for missing or invalid dates', () => {
   assert.equal(formatHijriDate(null), '')
@@ -38,4 +38,15 @@ test('formatHijriDate respects event timezone across midnight boundary', () => {
 test('formatHijriDate falls back safely when timezone is invalid', () => {
   const result = formatHijriDate('2026-12-27T14:35:00Z', 'Invalid/Timezone')
   assert.match(result, /^\d{1,2} .+ \d{4} H$/)
+})
+
+test('splitHijriDate splits plain dates and leaves any other organizer text whole', () => {
+  assert.deepEqual(splitHijriDate('30 Rajab 1448 H'), { day: '30', month: 'Rajab', year: '1448 H' })
+  assert.deepEqual(splitHijriDate("1 Rabi'ul Awwal 1449 H"), {
+    day: '1',
+    month: "Rabi'ul Awwal",
+    year: '1449 H',
+  })
+  for (const text of ['', '30 Rajab 1448', '29–30 Rajab 1448 H', '30 Rajab – 1 Syakban 1448 H'])
+    assert.equal(splitHijriDate(text), null)
 })

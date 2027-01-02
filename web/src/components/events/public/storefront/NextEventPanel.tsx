@@ -14,7 +14,7 @@ export function NextEventPanel({ item }: { item: StorefrontItem }) {
   const { event } = item
   return (
     <div className="grid bg-card sm:grid-cols-[auto_1fr]">
-      <EventDateTile event={event} bucket={item.bucket} className="sm:min-w-52 sm:px-12 sm:py-8">
+      <EventDateTile event={event} bucket={item.bucket} className="sm:min-w-52">
         <StatusBadge item={item} plain />
       </EventDateTile>
       <div className="grid min-w-0 gap-5 px-5 py-6 sm:p-8 lg:grid-cols-[1fr_auto_auto] lg:items-center lg:gap-10">
