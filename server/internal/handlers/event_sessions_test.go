@@ -128,8 +128,8 @@ func TestValidateReplaceSessions(t *testing.T) {
 }
 
 func TestShiftEventSessions(t *testing.T) {
-	if got := shiftEventSessions(nil, 24*time.Hour); got != nil {
-		t.Fatalf("expected nil for empty sessions, got %+v", got)
+	if got, err := shiftEventSessions(nil, 24*time.Hour); got != nil || err != nil {
+		t.Fatalf("expected nil for empty sessions, got %+v, %v", got, err)
 	}
 
 	base := time.Date(2027, 1, 10, 1, 0, 0, 0, time.UTC)
@@ -157,9 +157,9 @@ func TestShiftEventSessions(t *testing.T) {
 	}
 
 	shift := 7 * 24 * time.Hour
-	got := shiftEventSessions(src, shift)
-	if len(got) != 2 {
-		t.Fatalf("got %d shifted sessions, want 2", len(got))
+	got, err := shiftEventSessions(src, shift)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("got %d shifted sessions, %v, want 2", len(got), err)
 	}
 	for i, s := range got {
 		if s.ID != uuid.Nil || s.EventID != uuid.Nil {

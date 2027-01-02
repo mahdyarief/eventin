@@ -151,6 +151,15 @@ func validateEvent(e *models.Event) error {
 	if e.StartsAt.IsZero() || e.RegistrationOpensAt.IsZero() || !e.RegistrationOpensAt.Before(e.RegistrationClosesAt) {
 		return apperr.New(apperr.KindBadRequest, "Periksa waktu pelaksanaan dan periode pendaftaran.")
 	}
+	if err := checkEventDate("Waktu mulai", e.StartsAt); err != nil {
+		return err
+	}
+	if err := checkEventDate("Waktu buka pendaftaran", e.RegistrationOpensAt); err != nil {
+		return err
+	}
+	if err := checkEventDate("Waktu tutup pendaftaran", e.RegistrationClosesAt); err != nil {
+		return err
+	}
 	if _, err := time.LoadLocation(e.Timezone); err != nil || e.Timezone == "" || e.Timezone == "Local" {
 		return apperr.New(apperr.KindBadRequest, "Zona waktu tidak valid.")
 	}
@@ -166,7 +175,7 @@ func normalizeCancelReason(raw string) (string, error) {
 }
 
 func (h *EventHandler) applySpeakerRef(c fiber.Ctx, e *models.Event) error {
-	if e.SpeakerID == nil || *e.SpeakerID == uuid.Nil {
+	if e.SpeakerID == nil {
 		return nil
 	}
 	speaker, err := h.app.Repositories.Speaker.Get(c.Context(), *e.SpeakerID)
@@ -183,7 +192,7 @@ func (h *EventHandler) applySpeakerRef(c fiber.Ctx, e *models.Event) error {
 }
 
 func (h *EventHandler) applyLocationRef(c fiber.Ctx, e *models.Event) error {
-	if e.LocationID == nil || *e.LocationID == uuid.Nil {
+	if e.LocationID == nil {
 		return nil
 	}
 	location, err := h.app.Repositories.Location.Get(c.Context(), *e.LocationID)

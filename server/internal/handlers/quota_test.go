@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -31,6 +32,15 @@ func TestNormalizeAreaQuotaSettings(t *testing.T) {
 	}
 	if err := normalizeAreaQuotaSettings(&enabled); err == nil {
 		t.Fatal("expected error for negative ikhwan capacity")
+	}
+
+	for _, tooBig := range []models.Event{
+		{EnableAreaQuota: true, IkhwanCapacity: intPtr(math.MaxInt32 + 1)},
+		{EnableAreaQuota: true, AkhwatCapacity: intPtr(math.MaxInt32 + 1)},
+	} {
+		if err := normalizeAreaQuotaSettings(&tooBig); err == nil {
+			t.Errorf("expected error for an area capacity above int32: %+v", tooBig)
+		}
 	}
 
 	longGate := models.Event{

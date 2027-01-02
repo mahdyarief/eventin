@@ -111,7 +111,7 @@ func orNull(field map[string]any) map[string]any {
 }
 
 func timeField(description string) map[string]any {
-	return map[string]any{"type": "string", "format": "date-time", "description": description + " RFC 3339 dengan offset, misalnya 2027-03-07T09:00:00+07:00."}
+	return map[string]any{"type": "string", "format": "date-time", "description": description + " RFC 3339 dengan offset, misalnya 2027-03-07T09:00:00+07:00; tahun 2000–2100."}
 }
 
 // eventContentFields describes EventContent to the agent. Limits stay in the

@@ -83,6 +83,7 @@ func TestEventTools(t *testing.T) {
 		{"update keeps the server message", "update_event", map[string]any{"event_id": testEventID, "title": "x"}, 403, `{"message":"butuh events.edit_published"}`, "PATCH " + eventPath, "", "butuh events.edit_published"},
 		{"upload", "upload_event_image", map[string]any{"event_id": testEventID, "image_base64": encoded}, 200, saved, "POST " + eventPath + "/banner", "", ""},
 		{"upload data URL", "upload_event_image", map[string]any{"event_id": testEventID, "image_base64": "data:image/png;base64," + encoded}, 0, "", "", "", "base64 standar"},
+		{"upload too large", "upload_event_image", map[string]any{"event_id": testEventID, "image_base64": strings.Repeat("A", 4_150_000)}, 0, "", "", "", "maks. 2,9 MB"},
 		{"delete image", "delete_event_image", map[string]any{"event_id": testEventID}, 200, saved, "DELETE " + eventPath + "/banner", "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -96,8 +97,8 @@ func TestEventTools(t *testing.T) {
 			}
 			calls := caller.snapshot()
 			if tc.wantCall == "" {
-				if len(calls) != 0 || !res.IsError || !strings.Contains(resultText(t, res), tc.wantError) {
-					t.Fatalf("calls %+v, result %q, want a refusal naming %q", calls, resultText(t, res), tc.wantError)
+				if len(calls) != 0 || !res.IsError || !strings.Contains(resultText(t, res), tc.wantError) || len(resultText(t, res)) > 1000 {
+					t.Fatalf("calls %+v, result %.1000q, want a refusal naming %q", calls, resultText(t, res), tc.wantError)
 				}
 				return
 			}

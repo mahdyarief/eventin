@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"math"
 	"strings"
 
 	"eventin/internal/lib/apperr"
@@ -26,7 +27,15 @@ func normalizeAreaQuotaSettings(e *models.Event) error {
 	if e.AkhwatCapacity != nil && *e.AkhwatCapacity < 0 {
 		return apperr.New(apperr.KindBadRequest, "Kuota area akhwat tidak boleh negatif.")
 	}
+	if exceedsInt32(e.IkhwanCapacity) || exceedsInt32(e.AkhwatCapacity) {
+		return apperr.New(apperr.KindBadRequest, "Kuota area maksimal 2.147.483.647.")
+	}
 	return nil
+}
+
+// exceedsInt32 reports a count that its integer column cannot hold.
+func exceedsInt32(n *int) bool {
+	return n != nil && *n > math.MaxInt32
 }
 
 func formatTicketArea(area string) string {

@@ -44,7 +44,6 @@ var (
 			"image_base64": map[string]any{
 				"type":        "string",
 				"minLength":   1,
-				"maxLength":   base64.StdEncoding.EncodedLen(maxEventImageBytes),
 				"description": "Isi berkas JPG, PNG, atau WebP (maks. 2,9 MB lewat tool ini) dalam base64 standar, tanpa awalan data:.",
 			},
 		},
@@ -134,6 +133,10 @@ func (et *eventTools) updateEvent(ctx context.Context, req *mcp.CallToolRequest,
 }
 
 func (et *eventTools) uploadEventImage(ctx context.Context, req *mcp.CallToolRequest, in uploadEventImageInput) (*mcp.CallToolResult, EventDetailOutput, error) {
+	// Not a schema maxLength: that error repeats the whole image to the agent.
+	if len(in.ImageBase64) > base64.StdEncoding.EncodedLen(maxEventImageBytes) {
+		return errorResult("Gambar terlalu besar untuk tool ini (maks. 2,9 MB). Kirim berkas sampai 3 MB lewat multipart ke POST /api/v1/events/<event_id>/banner."), EventDetailOutput{}, nil
+	}
 	raw, err := base64.StdEncoding.DecodeString(in.ImageBase64)
 	if err != nil {
 		return errorResult("image_base64 harus berupa base64 standar tanpa awalan data:."), EventDetailOutput{}, nil

@@ -86,6 +86,7 @@ Tool ini memanggil rute yang dipakai panel: `POST /api/v1/events`, `PATCH /api/v
 
 - **Isian yang tidak dikirim tidak berubah.** `null` hanya diterima untuk `speaker_id`, `location_id`, `ikhwan_capacity`, dan `akhwat_capacity`. `extra_links` mengganti seluruh daftar.
 - **Status tidak dapat diubah.** Skema tool menolak `status`, dan REST menjawab **403** bila kunci mengirim status lain.
+- **Batas tanggal.** Waktu mulai, buka, dan tutup pendaftaran harus jatuh di tahun 2000–2100 setelah diubah ke UTC. Di luar itu dijawab **400** dengan nama isiannya.
 - **Mencegah perubahan saling menimpa.** Kirim `version` dari `get_event` sebagai `expected_version`. Bila acara sudah berubah sejak dibaca, jawabannya **409**; baca ulang lalu coba lagi. `version` berganti pada setiap penulisan ke acara. Jangan menafsirkan isinya.
 - Status dan versi diperiksa saat baris acara terkunci. Draf yang terbit di tengah permintaan tetap ditolak untuk kunci tanpa `events.edit_published`.
 - `description_html` dibersihkan di server. Periksa hasilnya di keluaran tool.

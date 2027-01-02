@@ -5,6 +5,17 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Ditambahkan
+- **Acara lewat agent AI (migrasi `000042_events_edit_published`)**: empat tool MCP baru, `create_event`, `update_event`, `upload_event_image`, dan `delete_event_image` (kini 22 tool). Kunci API dapat membawa `events.edit` untuk membuat dan mengubah draf, ditambah hak baru `events.edit_published` untuk acara yang sudah terbit. Kunci tidak dapat menerbitkan, menarik, membatalkan, mengarsipkan, atau menghapus acara. Peran yang punya `events.edit` mendapat hak baru itu; kunci lama tidak. Perubahan lewat kunci tercatat di log audit dengan nama kuncinya.
+- `get_event` kini mengembalikan semua isian yang dapat diubah, ditambah `version` dan `banner_url`.
+
+### Diperbaiki
+- **Tanggal acara dibatasi tahun 2000–2100 (UTC)** di panel, REST, dan MCP: waktu mulai, buka dan tutup pendaftaran, sesi, giliran relawan, duplikat, dan jadwal berulang. Sebelumnya tanggal yang dalam UTC jatuh di tahun 10000 tersimpan, lalu membuat daftar acara menjawab 500.
+- Kuota area dan kapasitas sesi di atas 2.147.483.647, serta UUID nol pada `speaker_id` dan `location_id`, kini dijawab 400, bukan 500.
+- Jawaban idempotensi tidak lagi dipakai bersama oleh kunci API berbeda milik pembuat yang sama.
+
+## [1.2.0] — 2027-01-02
+
 ### Diubah
 - **Poster acara tampil utuh di halaman acara.** Gambar dari "Poster atau banner" kini berada di bawah judul tanpa dipotong atau digelapkan, dan dapat ditekan untuk diperbesar. Judul acara berada di panel warna situs, tidak lagi menimpa gambar. Gambar yang sudah diunggah langsung mengikuti tampilan ini. Acara tanpa gambar tidak berubah. Pratinjau di formulir acara juga menampilkan gambar secara utuh.
 
@@ -20,8 +31,6 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 - **Gambar beranda (migrasi `000041_organizer_hero`)**: ganti atau matikan ilustrasi bawaan di **Pengaturan › Gambar beranda**, lewat `POST`/`PUT`/`DELETE /api/v1/organizer/hero`, atau lewat MCP (`kind: "hero"` dan tool baru `set_hero_visibility`; kini 18 tool). Gambar ini juga tampil di halaman masuk dan di acara tanpa banner. Metadata foto dihapus saat diunggah.
 - **Gambar tautan (`og:image`) mengikuti situs**: banner acara, lalu gambar beranda, lalu logo, lalu ilustrasi bawaan. Instalasi yang sudah memasang logo tanpa gambar beranda kini membagikan logonya. `robots.txt` kini mengizinkan perayap membaca gambar situs dan banner acara, sehingga gambarnya tidak terblokir di pratinjau tautan; `/api/` lainnya tetap ditutup.
-- **Acara lewat agent AI (migrasi `000042_events_edit_published`)**: empat tool MCP baru, `create_event`, `update_event`, `upload_event_image`, dan `delete_event_image` (kini 22 tool). Kunci API dapat membawa `events.edit` untuk membuat dan mengubah draf, ditambah hak baru `events.edit_published` untuk acara yang sudah terbit. Kunci tidak dapat menerbitkan, menarik, membatalkan, mengarsipkan, atau menghapus acara. Peran yang punya `events.edit` mendapat hak baru itu; kunci lama tidak. Perubahan lewat kunci tercatat di log audit dengan nama kuncinya.
-- `get_event` kini mengembalikan semua isian yang dapat diubah, ditambah `version` dan `banner_url`.
 
 ### Diubah
 - **Email akun** (verifikasi, atur ulang kata sandi, tautan masuk, perubahan kata sandi dan email) kini berbahasa Indonesia serta memakai kepala dan kaki yang sama dengan email tiket. Tautannya tidak berubah.

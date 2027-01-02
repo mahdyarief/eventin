@@ -60,6 +60,8 @@ func testEventKeyWrites(t *testing.T, application *app.Application, db *sql.DB, 
 	env.testPosterChecks(t)
 	env.testPanelSessionUnchanged(t)
 	env.testMCPEventTools(t)
+	env.testUnstorableValues(t)
+	env.testIdempotencyPerKey(t)
 	env.testCreatorLosesRights(t) // last: it strips the owner's role
 }
 

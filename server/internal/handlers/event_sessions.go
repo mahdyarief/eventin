@@ -62,11 +62,17 @@ func validateSessionInput(in sessionInput, defaultOrder int, label string) (mode
 	if in.Capacity != nil && *in.Capacity < 1 {
 		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: kapasitas sesi minimal 1 peserta.", label)
 	}
+	if exceedsInt32(in.Capacity) {
+		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: kapasitas sesi maksimal 2.147.483.647 peserta.", label)
+	}
 	if in.StartsAt.IsZero() || in.EndsAt.IsZero() {
 		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: waktu mulai dan selesai wajib diisi.", label)
 	}
 	if !in.EndsAt.After(in.StartsAt) {
 		return models.EventSession{}, apperr.New(apperr.KindBadRequest, "%s: waktu selesai harus setelah waktu mulai.", label)
+	}
+	if err := checkPeriodDates(label, in.StartsAt, in.EndsAt); err != nil {
+		return models.EventSession{}, err
 	}
 	order := in.SortOrder
 	if defaultOrder >= 0 {
@@ -115,9 +121,9 @@ func validateReplaceSessions(req replaceSessionsRequest) ([]models.EventSession,
 	return out, nil
 }
 
-func shiftEventSessions(sessions []models.EventSession, shift time.Duration) []models.EventSession {
+func shiftEventSessions(sessions []models.EventSession, shift time.Duration) ([]models.EventSession, error) {
 	if len(sessions) == 0 {
-		return nil
+		return nil, nil
 	}
 	shifted := make([]models.EventSession, len(sessions))
 	for i, s := range sessions {
@@ -131,8 +137,11 @@ func shiftEventSessions(sessions []models.EventSession, shift time.Duration) []m
 			Capacity:  s.Capacity,
 			SortOrder: i,
 		}
+		if err := checkPeriodDates(fmt.Sprintf("Sesi %d", i+1), shifted[i].StartsAt, shifted[i].EndsAt); err != nil {
+			return nil, err
+		}
 	}
-	return shifted
+	return shifted, nil
 }
 
 func sessionPathID(c fiber.Ctx) (uuid.UUID, error) {
