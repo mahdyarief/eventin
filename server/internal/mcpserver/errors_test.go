@@ -23,13 +23,6 @@ func TestStorefrontContractErrorsAndLegacyReadErrors(t *testing.T) {
 		{"403_rollback_names_publish_scope", "rollback_storefront", map[string]any{"revision": 0, "expected_live_revision": 7}, http.StatusForbidden, `{"message":"forbidden"}`, []string{"403:", "storefront.publish"}},
 		{"404_revision_not_found", "get_storefront", map[string]any{"revision": 12}, http.StatusNotFound, `{"message":"Revisi 12 tidak ditemukan."}`, []string{"404:", "Revisi 12 tidak ditemukan."}},
 		{"409_conflict_instructs_get_storefront", "update_theme", map[string]any{"expected_revision": 7, "tokens": map[string]any{"primary": "#1d5f8a"}}, http.StatusConflict, `{"message":"Tampilan sudah berubah. Revisi terbaru 8; muat ulang, lalu coba lagi."}`, []string{"409:", "Revisi terbaru 8", "baca `get_storefront`"}},
-		{
-			"422_two_issues_with_against_measured_required", "update_theme",
-			map[string]any{"expected_revision": 7, "tokens": map[string]any{"primary": "#eeeeaa", "accent": "#ff0000"}},
-			http.StatusUnprocessableEntity,
-			`{"message":"Tema belum bisa disimpan. Perbaiki 2 masalah.","errors":[{"path":"theme.primary","code":"contrast","against":"primary_foreground","measured":1.97,"required":4.5,"message":"Teks putih di atas primary hanya 1,97:1. Minimal 4,5:1; pilih warna lebih gelap."},{"path":"theme.accent","code":"not_pastel","message":"accent harus pastel: terang minimal 0,90 dan kepekatan maksimal 0,05."}]}`,
-			[]string{"422:", "theme.primary", "primary_foreground", "1.97", "4.5", "contrast", "theme.accent", "not_pastel"},
-		},
 		{"429_rate_limited_real_server_body", "get_storefront", map[string]any{}, http.StatusTooManyRequests, `{"message":"too many requests"}`, []string{"429:", "Terlalu banyak permintaan. Coba lagi beberapa saat lagi."}},
 	}
 	for _, tc := range storefrontCases {
@@ -50,6 +43,27 @@ func TestStorefrontContractErrorsAndLegacyReadErrors(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("422_two_issues_exact_message", func(t *testing.T) {
+		body := `{"message":"Tema belum bisa disimpan. Perbaiki 2 masalah.","errors":[{"path":"theme.primary","code":"contrast","against":"primary_foreground","measured":1.97,"required":4.5,"message":"Teks putih di atas primary hanya 1,97:1. Minimal 4,5:1; pilih warna lebih gelap."},{"path":"theme.accent","code":"not_pastel","message":"accent harus pastel: terang minimal 0,90 dan kepekatan maksimal 0,05."}]}`
+		caller := &fakeCaller{handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
+			return http.StatusUnprocessableEntity, []byte(body), nil
+		}}
+		session := newStorefrontTestClient(t, caller, testAPIKey, true)
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+			Name:      "update_theme",
+			Arguments: map[string]any{"expected_revision": 7, "tokens": map[string]any{"primary": "#eeeeaa", "accent": "#ff0000"}},
+		})
+		if err != nil || !res.IsError {
+			t.Fatalf("expected isError=true for 422, got err=%v res=%+v", err, res)
+		}
+		want := "422: Tema belum bisa disimpan. Perbaiki 2 masalah.\n" +
+			"- theme.primary: Teks putih di atas primary hanya 1,97:1. Minimal 4,5:1; pilih warna lebih gelap. [contrast, terhadap primary_foreground, terukur 1.97, minimal 4.5]\n" +
+			"- theme.accent: accent harus pastel: terang minimal 0,90 dan kepekatan maksimal 0,05. [not_pastel]"
+		if got := resultText(t, res); got != want {
+			t.Fatalf("422 error text mismatch:\ngot:  %q\nwant: %q", got, want)
+		}
+	})
 
 	legacyCases := []struct {
 		name   string

@@ -426,7 +426,7 @@ func contrastRulesSummary(checks []storefront.Contrast) string {
 	for i, lvl := range levels {
 		parts[i] = strings.ReplaceAll(strconv.FormatFloat(lvl, 'f', -1, 64), ".", ",") + ":1"
 	}
-	return "Ambang kontras WCAG dari tokens.json: " + strings.Join(parts, ", ") + " (primary_foreground selalu #ffffff)."
+	return "Ambang kontras WCAG dari tokens.json: " + strings.Join(parts, ", ") + " (lihat pasangan dan batas tiap elemen di contrast[]; primary_foreground selalu #ffffff)."
 }
 
 func boolPtr(v bool) *bool { return &v }

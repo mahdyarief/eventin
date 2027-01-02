@@ -240,7 +240,7 @@ func TestStorefrontDraftToolsHappyPaths(t *testing.T) {
 			"surface":  "background, card: OKLCH L >= 0,94 dan C <= 0,03.",
 			"pastel":   "muted, accent: OKLCH L >= 0,90 dan C <= 0,05.",
 			"solid":    "primary, primary_deep: OKLCH L 0,20-0,60 dan selalu buram.",
-			"contrast": "Ambang kontras WCAG dari tokens.json: 3:1, 4,5:1 (primary_foreground selalu #ffffff).",
+			"contrast": "Ambang kontras WCAG dari tokens.json: 3:1, 4,5:1 (lihat pasangan dan batas tiap elemen di contrast[]; primary_foreground selalu #ffffff).",
 			"derived":  "card_foreground, popover_foreground, secondary_foreground = foreground; popover = card; secondary = muted; primary_foreground = #ffffff.",
 		},
 	}
