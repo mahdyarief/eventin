@@ -33,9 +33,7 @@ type EventSeriesBody struct {
 func (dto EventSeriesBody) Validate(v *validator.MapValidator) {
 	v.Field("title").Required().String().MaxLen(maxSeriesTitleLen)
 	v.Field("description").String().MaxLen(maxSeriesDescriptionLen)
-	if dto.Syllabus != nil {
-		v.Field("syllabus").String().MaxLen(maxSeriesSyllabusLen)
-	}
+	v.Field("syllabus").String().MaxLen(maxSeriesSyllabusLen)
 	v.Field("certificate_signer_name").String().MaxLen(maxSeriesSignerLen)
 	v.Field("certificate_signer_title").String().MaxLen(maxSeriesSignerLen)
 	v.Field("theme_color").String().MaxLen(maxSeriesThemeColorLen)

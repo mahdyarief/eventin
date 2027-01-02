@@ -6,18 +6,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"reflect"
 	"strings"
-	"syscall"
 	"testing"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
+	"golang.org/x/sys/unix"
 
 	"eventin/internal/app"
 	"eventin/internal/lib/permission"
@@ -150,12 +151,16 @@ func testStorefrontPreviewFlow(t *testing.T, application *app.Application, db *s
 	var logBuf bytes.Buffer
 	origLogger := application.Logger
 	origDefaultLogger := slog.Default()
+	origLogWriter, origLogFlags := log.Writer(), log.Flags()
 	testLogger := slog.New(slog.NewTextHandler(&logBuf, nil))
 	application.Logger = testLogger
 	slog.SetDefault(testLogger)
 	defer func() {
 		application.Logger = origLogger
 		slog.SetDefault(origDefaultLogger)
+		// slog.SetDefault also rewired package log and does not undo that here.
+		log.SetOutput(origLogWriter)
+		log.SetFlags(origLogFlags)
 	}()
 
 	captureStd := captureProcessOutput(t)
@@ -370,32 +375,32 @@ func captureProcessOutput(t *testing.T) func() string {
 	t.Helper()
 	origOut, origErr := os.Stdout, os.Stderr
 	outFD, errFD := int(os.Stdout.Fd()), int(os.Stderr.Fd())
-	savedOut, err := syscall.Dup(outFD)
+	savedOut, err := unix.Dup(outFD)
 	if err != nil {
 		t.Fatal(err)
 	}
-	savedErr, err := syscall.Dup(errFD)
+	savedErr, err := unix.Dup(errFD)
 	if err != nil {
-		_ = syscall.Close(savedOut)
+		_ = unix.Close(savedOut)
 		t.Fatal(err)
 	}
 	r, w, err := os.Pipe()
 	if err != nil {
-		_ = syscall.Close(savedOut)
-		_ = syscall.Close(savedErr)
+		_ = unix.Close(savedOut)
+		_ = unix.Close(savedErr)
 		t.Fatal(err)
 	}
-	if err := syscall.Dup2(int(w.Fd()), outFD); err != nil {
-		_ = syscall.Close(savedOut)
-		_ = syscall.Close(savedErr)
+	if err := unix.Dup2(int(w.Fd()), outFD); err != nil {
+		_ = unix.Close(savedOut)
+		_ = unix.Close(savedErr)
 		_ = r.Close()
 		_ = w.Close()
 		t.Fatal(err)
 	}
-	if err := syscall.Dup2(int(w.Fd()), errFD); err != nil {
-		_ = syscall.Dup2(savedOut, outFD)
-		_ = syscall.Close(savedOut)
-		_ = syscall.Close(savedErr)
+	if err := unix.Dup2(int(w.Fd()), errFD); err != nil {
+		_ = unix.Dup2(savedOut, outFD)
+		_ = unix.Close(savedOut)
+		_ = unix.Close(savedErr)
 		_ = r.Close()
 		_ = w.Close()
 		t.Fatal(err)
@@ -408,10 +413,10 @@ func captureProcessOutput(t *testing.T) func() string {
 	}()
 	return func() string {
 		os.Stdout, os.Stderr = origOut, origErr
-		_ = syscall.Dup2(savedOut, outFD)
-		_ = syscall.Dup2(savedErr, errFD)
-		_ = syscall.Close(savedOut)
-		_ = syscall.Close(savedErr)
+		_ = unix.Dup2(savedOut, outFD)
+		_ = unix.Dup2(savedErr, errFD)
+		_ = unix.Close(savedOut)
+		_ = unix.Close(savedErr)
 		_ = w.Close()
 		out := <-done
 		_ = r.Close()

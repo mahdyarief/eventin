@@ -332,6 +332,7 @@ func TestIntegration(t *testing.T) {
 		func(email, password string) string { return signIn(email, password)["access_token"].(string) })
 	testTotpCheckin(t, application, server, superToken, userEmail, signIn(userEmail, userPass)["access_token"].(string))
 	testGenderQuotaRegistration(t, application, db, server, superToken)
+	testUnsupportedTextInput(t, db, server, superToken)
 	testAPIKeySecurityFlow(t, application, db, server, superToken, superCookie)
 	testMCPFlow(t, application, db, server, superToken)
 	userSessionToken := signIn(userEmail, userPass)["access_token"].(string)

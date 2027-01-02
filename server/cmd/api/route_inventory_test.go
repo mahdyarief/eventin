@@ -137,6 +137,9 @@ func registerUnrecognized(r any, v1 any, h any) {
 	v1.Head("/headed", h.Headed)
 	v1.Options("/opt", h.Opt)
 	v1.Route("/routed", h.Routed)
+	v1.Trace("/traced", h.Traced)
+	v1.RouteChain("/chained").Get(h.Chained)
+	v1.Group("/x").Add([]string{"GET"}, "/y", h.Y)
 }`
 	res := parseAllFiles([]*ast.File{parseSyntheticFile(t, "unrecognized.go", src)})
 	assertContainsAll(t, res.unmapped, []string{
@@ -145,6 +148,9 @@ func registerUnrecognized(r any, v1 any, h any) {
 		"unmapped route registration method v1.Head",
 		"unmapped route registration method v1.Options",
 		"unmapped route registration method v1.Route",
+		"unmapped route registration method v1.Trace",
+		"unmapped route registration method v1.RouteChain",
+		"unmapped chained route registration v1.Group().Add",
 	})
 	for _, msg := range res.unmapped {
 		if strings.Contains(msg, "r.Use") {

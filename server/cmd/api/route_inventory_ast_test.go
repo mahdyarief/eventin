@@ -170,7 +170,26 @@ func parseGoFiles(t *testing.T, files ...string) []*ast.File {
 
 var unmappedRouteMethods = map[string]bool{
 	"Add": true, "Use": true, "Head": true, "Options": true,
-	"Route": true, "Static": true, "Mount": true,
+	"Route": true, "Static": true, "Mount": true, "Trace": true,
+	"Connect": true, "Query": true, "RouteChain": true, "Domain": true,
+}
+
+// chainedGroupCall names a call chained onto a known group's own call, such as
+// v1.Group("/x").Add(...), whose routes the parser cannot see.
+func (sc *parseScope) chainedGroupCall(call *ast.CallExpr) (string, bool) {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return "", false
+	}
+	inner, ok := sel.X.(*ast.CallExpr)
+	if !ok {
+		return "", false
+	}
+	base, method, ok := receiverCall(inner)
+	if _, known := sc.groups[base]; !ok || !known {
+		return "", false
+	}
+	return base + "." + method + "()." + sel.Sel.Name, true
 }
 
 func (sc *parseScope) isUnrecognizedGroupMethod(call *ast.CallExpr, callFunArg map[*ast.CallExpr]bool, out *parsedFileResult) bool {

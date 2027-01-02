@@ -246,6 +246,7 @@ test('getSidebarMenu exposes only /settings and / for storefront-only accounts',
     })
     assert.ok(managerUrls.includes('/dashboard'))
     assert.ok(managerUrls.includes('/system/docs'))
+    assert.ok(!managerUrls.includes('/settings'))
   } finally {
     hooks.deregister()
   }

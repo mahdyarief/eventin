@@ -394,6 +394,28 @@ test('controller removes token on 404 but preserves it on 5xx, network or 429 er
   assert.deepEqual(storage429.dump(), { [PREVIEW_STORAGE_KEY]: 'good.tok' })
 })
 
+test('controller keeps the visible preview when a background refresh hits 5xx', async () => {
+  const storage = createMemoryStorage()
+  const dom = createFakeDOM()
+  const nav = createFakeLocation('/#preview=good.tok')
+  let failing = false
+  const controller = createPreviewController({
+    location: nav.location,
+    history: nav.history,
+    storage,
+    document: dom.doc,
+    resolve: async () => {
+      if (failing) throw { response: { status: 503 } }
+      return { revision: 3, state: 'draft', css: ':root{}', seo: {} }
+    },
+  })
+  const shown = await controller.sync()
+  assert.equal(shown.status, 'active')
+  failing = true
+  assert.deepEqual(await controller.sync(), shown)
+  assert.ok(dom.doc.getElementById(PREVIEW_STYLE_ID))
+})
+
 test('controller ignores empty #preview= fragment and stale responses after dismiss', async () => {
   const storage = createMemoryStorage()
   const dom = createFakeDOM()

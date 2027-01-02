@@ -93,6 +93,22 @@ func assertStorefrontPerMinuteRateLimits(t *testing.T, env *apiKeyTestEnv, serve
 			wantSess: http.StatusConflict,
 		},
 		{
+			name:     "draft_delete_20_per_min",
+			scopes:   []string{permission.StorefrontEdit},
+			method:   http.MethodDelete,
+			path:     "/api/v1/storefront/draft",
+			body:     map[string]any{"expected_revision": 99999},
+			wantSess: http.StatusConflict,
+		},
+		{
+			name:     "import_20_per_min",
+			scopes:   []string{permission.StorefrontEdit},
+			method:   http.MethodPost,
+			path:     "/api/v1/storefront/import",
+			body:     map[string]any{"expected_revision": 99999},
+			wantSess: http.StatusUnprocessableEntity,
+		},
+		{
 			name:     "organizer_put_20_per_min",
 			scopes:   []string{permission.StorefrontPublish},
 			method:   http.MethodPut,

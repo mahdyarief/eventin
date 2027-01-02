@@ -95,7 +95,7 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	// 10. Publish-only key can publish & rollback via MCP without storefront.edit.
 	assertPublishOnlyKeyRestrictions(t, env, db, endpoint, editOnlyKey, pubOnlyKey)
 
-	// 11. All three per-group 20/min API key rate limits reject call #21 with 429.
+	// 11. Every 20/min API key rate-limited write rejects call #21 with 429.
 	assertStorefrontPerMinuteRateLimits(t, env, server, db, superID, superToken)
 
 	// 12. Shared publish+rollback hourly rate limit: 11th key call -> 429 with Retry-After; session exempt.

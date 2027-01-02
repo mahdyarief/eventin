@@ -161,6 +161,10 @@ func (sc *parseScope) inspectCall(call *ast.CallExpr, callFunArg map[*ast.CallEx
 		out.unmapped = append(out.unmapped, "unmapped chained keyed group call")
 		return
 	}
+	if name, ok := sc.chainedGroupCall(call); ok {
+		out.unmapped = append(out.unmapped, "unmapped chained route registration "+name)
+		return
+	}
 	if sc.isUnrecognizedKeyedGroupMethod(call, callFunArg, out) {
 		return
 	}
