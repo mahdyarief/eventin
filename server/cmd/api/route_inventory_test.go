@@ -279,3 +279,18 @@ func quoteOrAny(s string) string {
 	}
 	return `"` + s + `"`
 }
+
+func TestStorefrontPreviewRouteAuthPosture(t *testing.T) {
+	byKey := map[string]route{}
+	for _, r := range declaredRoutes(t, nonTestGoFiles(t)...) {
+		byKey[r.method+" "+r.path] = r
+	}
+	mint, ok := byKey["POST /api/v1/storefront/revisions/:number/preview"]
+	if !ok || !mint.authenticated || !mint.permissionized || mint.acceptsAPIKey {
+		t.Fatalf("unexpected mint route posture: ok=%v route=%+v", ok, mint)
+	}
+	prev, ok := byKey["POST /api/v1/storefront/preview"]
+	if !ok || prev.authenticated || prev.acceptsAPIKey {
+		t.Fatalf("unexpected public preview route posture: ok=%v route=%+v", ok, prev)
+	}
+}
