@@ -22,6 +22,12 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   'user.enable': 'Mengaktifkan pengguna',
   'api_key.create': 'Membuat kunci API',
   'api_key.revoke': 'Mencabut kunci API',
+  'storefront.update': 'Mengubah draf tampilan',
+  'storefront.discard': 'Membuang draf tampilan',
+  'storefront.publish': 'Menerbitkan tampilan',
+  'storefront.rollback': 'Memulihkan tampilan',
+  'storefront.import': 'Mengimpor tampilan',
+  'organizer.update': 'Mengubah identitas situs',
 }
 
 export const moduleLabel = (module: string) => MODULE_LABELS[module] ?? module
