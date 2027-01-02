@@ -8,6 +8,7 @@ import (
 
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/storefront"
 )
 
 // ErrorHandler renders handler errors: validation failures as 422 with the
@@ -15,6 +16,18 @@ import (
 // generic 500 that is logged but never leaked.
 func ErrorHandler(logger *slog.Logger) fiber.ErrorHandler {
 	return func(c fiber.Ctx, err error) error {
+		var sve *storefront.ValidationError
+		if errors.As(err, &sve) {
+			issues := sve.Issues
+			if issues == nil {
+				issues = []storefront.Issue{}
+			}
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{
+				"message": sve.Message,
+				"errors":  issues,
+			})
+		}
+
 		var ve *lib.ErrValidationFailed
 		if errors.As(err, &ve) {
 			return c.Status(fiber.StatusUnprocessableEntity).JSON(lib.WrapValidationError(ve.MessageRecord))

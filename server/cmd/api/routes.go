@@ -219,5 +219,6 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	registerTicketTransferRoutes(v1, h, m)
 	registerTotpCheckinRoutes(v1, h, m)
 	registerIntegrationRoutes(v1, h, m)
+	registerStorefrontRoutes(v1, h, m)
 	registerMCPRoutes(r, app, m)
 }
