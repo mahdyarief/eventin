@@ -71,6 +71,79 @@ func TestNormalizeEventSeriesThemeColorRejected(t *testing.T) {
 	}
 }
 
+func TestNormalizeEventSeriesPreservesUnchangedInvalidThemeColor(t *testing.T) {
+	cases := []struct {
+		name  string
+		saved string
+		sent  string
+	}{
+		{name: "unreadable yellow unchanged", saved: "#f5c542", sent: "#f5c542"},
+		{name: "unreadable yellow with spaces", saved: "#f5c542", sent: " #f5c542 "},
+		{name: "named color unchanged", saved: "red", sent: "red"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			existing := &models.EventSeries{
+				Title:      "Kajian Lama",
+				ThemeColor: tc.saved,
+			}
+			syllabus := "Silabus diperbarui"
+			got, err := normalizeEventSeries(dtos.EventSeriesBody{
+				Title:      "Kajian Lama",
+				Syllabus:   &syllabus,
+				ThemeColor: tc.sent,
+			}, existing)
+			if err != nil {
+				t.Fatalf("unexpected error keeping legacy color: %v", err)
+			}
+			if got.ThemeColor != tc.saved {
+				t.Fatalf("ThemeColor = %q, want %q", got.ThemeColor, tc.saved)
+			}
+			if got.Syllabus != syllabus {
+				t.Fatalf("Syllabus = %q, want %q", got.Syllabus, syllabus)
+			}
+		})
+	}
+}
+
+func TestNormalizeEventSeriesRejectsChangedInvalidThemeColor(t *testing.T) {
+	cases := []struct {
+		name    string
+		saved   string
+		sent    string
+		wantErr string
+	}{
+		{name: "yellow changed to named color", saved: "#f5c542", sent: "red", wantErr: eventcustom.ErrInvalidThemeColor.Error() + "."},
+		{name: "named color changed to yellow", saved: "red", sent: "#f5c542", wantErr: eventcustom.ErrThemeColorTooLight.Error() + "."},
+		{name: "valid color changed to yellow", saved: "#0f5f73", sent: "#f5c542", wantErr: eventcustom.ErrThemeColorTooLight.Error() + "."},
+		{name: "named color case changed", saved: "red", sent: "RED", wantErr: eventcustom.ErrInvalidThemeColor.Error() + "."},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			existing := &models.EventSeries{
+				Title:      "Kajian Lama",
+				ThemeColor: tc.saved,
+			}
+			_, err := normalizeEventSeries(dtos.EventSeriesBody{
+				Title:      "Kajian Lama",
+				ThemeColor: tc.sent,
+			}, existing)
+			if err == nil {
+				t.Fatalf("expected error %q, got nil", tc.wantErr)
+			}
+			status, msg := apperr.From(err)
+			if status != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400", status)
+			}
+			if msg != tc.wantErr {
+				t.Fatalf("message = %q, want %q", msg, tc.wantErr)
+			}
+		})
+	}
+}
+
 func TestNormalizeEventSeriesReplacesInvalidExistingThemeColor(t *testing.T) {
 	existing := &models.EventSeries{
 		Title:      "Kajian Lama",
