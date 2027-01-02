@@ -388,6 +388,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 - **Tanpa kartu di dalam kartu:** [Berlaku] pisahkan bagian dengan `border-t` dan daftar dengan `divide-y`. Kotak di dalam kartu hanya untuk pratinjau, area unggah atau pindai, dan peringatan.
 - Kartu acara admin menempatkan status, judul, waktu, lokasi, metrik, lalu aksi.
 - **Kartu acara publik** [Berlaku]: lembar tanggal (`EventDateTile`) berisi hari, tanggal Masehi, tanggal Hijriah, dan status; lalu judul, jam, lokasi, pemateri; lalu garis tipis dengan HTM dan kuota. Lembar tanggal berada di atas pada ponsel dan di kiri mulai `sm`.
+- **Tanggal Hijriah** [Berlaku] memakai `HijriDate` di kartu acara, panel acara terdekat, dan fakta acara: garis tipis `foreground/25`, label `Hijriah` 12px, lalu tanggalnya 14px tebal. Teks dari data tampil utuh, tidak dihitung ulang atau dipecah. Tanpa tanggal Hijriah, garis dan labelnya tidak dirender.
 - **Warna lembar tanggal** mengikuti status lewat token `-soft`: `success-soft` terbuka, `info-soft` segera dibuka, `warning-soft` penuh, `muted` ditutup. Teks status tetap tertulis di dalamnya. Warna ini solid, tanpa gradasi.
 - **Hero beranda**: identitas penyelenggara di atas, acara terdekat yang bisa didaftari menyatu di bawahnya dengan satu tombol utama. Selama memuat, `NextEventSkeleton` menahan ruangnya.
 - **Kajian berseri** memakai permukaan `bg-muted` tanpa garis supaya berbeda dari kartu acara.

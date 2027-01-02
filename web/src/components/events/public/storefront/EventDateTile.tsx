@@ -5,6 +5,8 @@ import { eventHijriDate, formatGregorianDate, gregorianDateParts } from '@/lib/e
 import type { StorefrontBucket } from '@/lib/storefront'
 import { cn } from '@/lib/utils'
 
+import { HijriDate } from '../HijriDate'
+
 // Pastel surface per status; the status text inside stays the real signal.
 const surface = {
   open: 'bg-success-soft',
@@ -31,12 +33,12 @@ export function EventDateTile({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 text-foreground sm:flex-col sm:flex-nowrap sm:items-start sm:p-6',
+        'flex items-start justify-between gap-4 px-5 py-4 text-foreground sm:flex-col sm:p-6',
         surface[bucket],
         className,
       )}
     >
-      <time dateTime={event.starts_at}>
+      <time dateTime={event.starts_at} className="min-w-0">
         <span className="sr-only">
           {[formatGregorianDate(event.starts_at, event.timezone), hijri]
             .filter(Boolean)
@@ -46,10 +48,12 @@ export function EventDateTile({
           aria-hidden
           className="grid grid-cols-[auto_1fr] items-center gap-x-3.5 text-sm leading-snug sm:block"
         >
-          <span className="row-span-3 text-date tabular-nums sm:mb-2 sm:block">{day}</span>
-          <span className="font-bold sm:block">{weekday}</span>
-          <span className="sm:block">{monthYear}</span>
-          {hijri && <span className="text-xs sm:mt-1 sm:block">{hijri}</span>}
+          <span className="row-span-2 text-date tabular-nums sm:mb-2 sm:block">{day}</span>
+          <span className="self-end font-bold sm:block">{weekday}</span>
+          <span className="self-start sm:block">{monthYear}</span>
+        </span>
+        <span aria-hidden>
+          <HijriDate text={hijri} />
         </span>
       </time>
       {children}
