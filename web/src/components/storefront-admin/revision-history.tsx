@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, History, RotateCcw, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import EmptyState from '@/components/block/common/empty-state'
@@ -49,8 +49,12 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
   const previewButtonRefs = useRef<Map<number, HTMLButtonElement | null>>(new Map())
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null)
   const loadMorePrevCountRef = useRef<number | null>(null)
+  const liveRetryPendingRef = useRef(false)
 
-  const revisions = historyQuery.data?.pages.flatMap((page) => page.items) ?? []
+  const revisions = useMemo(
+    () => historyQuery.data?.pages.flatMap((page) => page.items) ?? [],
+    [historyQuery.data],
+  )
   const liveView = liveQuery.data ?? null
   const liveRevision = liveView ? liveView.live_revision : null
   const statusLabel = liveRevisionStatus(liveView)
@@ -156,18 +160,47 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
     void historyQuery.fetchNextPage()
   }
 
+  // Move focus back off document.body once retrying live status finishes.
+  useEffect(() => {
+    if (liveQuery.isFetching || !liveRetryPendingRef.current) return
+    liveRetryPendingRef.current = false
+    if (liveQuery.isError && liveRetryButtonRef.current) {
+      liveRetryButtonRef.current.focus()
+      return
+    }
+    if (defaultButtonRef.current && !defaultButtonRef.current.disabled) {
+      defaultButtonRef.current.focus()
+      return
+    }
+    sectionRef.current?.focus()
+  }, [liveQuery.isFetching, liveQuery.isError])
+
+  function handleRetryLive() {
+    liveRetryPendingRef.current = true
+    void liveQuery.refetch()
+  }
+
   function handlePreview(revision: number) {
     if (previewMutation.isPending) return
+    // Open synchronously in the click gesture to avoid popup blockers after awaiting the API.
+    const tab = window.open('', '_blank')
+    if (tab) tab.opener = null
     setPreviewingNumber(revision)
     previewMutation.mutate(revision, {
       onSuccess: ({ url }) => {
         if (!isSafePreviewUrl(url)) {
+          tab?.close()
           toast.error('Tautan pratinjau tidak valid.')
           return
         }
-        window.open(url, '_blank', 'noopener,noreferrer')
+        if (!tab) {
+          toast.error('Tab pratinjau diblokir browser. Izinkan pop-up untuk situs ini.')
+          return
+        }
+        tab.location.replace(url)
       },
       onError: (error) => {
+        tab?.close()
         toast.error(`Gagal membuka pratinjau. ${axiosErrorMessage(error)}`)
       },
       onSettled: () => setPreviewingNumber(null),
@@ -205,7 +238,7 @@ export function RevisionHistory({ canPublish }: { canPublish: boolean }) {
             variant="outline"
             size="sm"
             disabled={liveQuery.isFetching}
-            onClick={() => void liveQuery.refetch()}
+            onClick={handleRetryLive}
           >
             Coba lagi
           </Button>

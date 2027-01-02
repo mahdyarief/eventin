@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import test from 'node:test'
 
@@ -313,4 +314,15 @@ test('storefrontQueries loads live revision independently and disables rollback 
     delete globals.__eventinTestRollback
     delete globals.__eventinTestRevisions
   }
+})
+
+test('revision-history wires rollback payload through dialog snapshot helper', () => {
+  const source = readFileSync(
+    new URL('../components/storefront-admin/revision-history.tsx', import.meta.url),
+    'utf8',
+  )
+  assert.ok(source.includes('createRestoreRequest(target, liveRevision)'))
+  assert.ok(source.includes('buildRollbackPayload(snapshot)'))
+  assert.ok(source.includes('resolveRollbackError(error, axiosErrorMessage(error))'))
+  assert.equal(source.includes('expected_live_revision: liveRevision'), false)
 })
