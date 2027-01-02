@@ -10,6 +10,7 @@ import { adminEventQueries } from '@/lib/api/queries/admin-events'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { heroImage } from '@/lib/hero-image'
 import { BANNER_RULE, imageFileError } from '@/lib/image-upload'
+import { cn } from '@/lib/utils'
 
 interface EventBannerFieldProps {
   event?: ManagedEvent
@@ -67,13 +68,17 @@ export function EventBannerField({ event, onChange, pendingAction }: EventBanner
         <h3 className="text-sm font-medium">Poster atau banner acara</h3>
         <p className="text-xs text-muted-foreground">
           {hasCustomBanner
-            ? 'Banner kustom aktif. JPG, PNG, atau WebP maks. 3 MB.'
+            ? 'Tampil utuh di halaman acara. JPG, PNG, atau WebP maks. 3 MB.'
             : 'Memakai gambar beranda jika kosong. Maks. 3 MB.'}
         </p>
       </div>
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border bg-muted">
         {previewSrc && (
-          <img src={previewSrc} alt="Pratinjau banner acara" className="size-full object-cover" />
+          <img
+            src={previewSrc}
+            alt="Pratinjau poster atau banner acara"
+            className={cn('size-full', hasCustomBanner ? 'object-contain' : 'object-cover')}
+          />
         )}
       </div>
       {event ? (

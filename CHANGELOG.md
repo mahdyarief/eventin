@@ -5,6 +5,11 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
 ## [Unreleased]
 
+### Diubah
+- **Poster acara tampil utuh di halaman acara.** Gambar dari "Poster atau banner" kini berada di bawah judul tanpa dipotong atau digelapkan, dan dapat ditekan untuk diperbesar. Judul acara berada di panel warna situs, tidak lagi menimpa gambar. Gambar yang sudah diunggah langsung mengikuti tampilan ini. Acara tanpa gambar tidak berubah. Pratinjau di formulir acara juga menampilkan gambar secara utuh.
+
+## [1.1.0] — 2027-01-02
+
 ### Perhatian sebelum memperbarui
 - **Pengaturan SMTP bawaan Authula tidak lagi berlaku.** Email akun selalu dikirim lewat Resend dengan `RESEND_API_KEY` dan `FROM_ADDRESS`. Instalasi yang mengisi `EMAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, atau `SMTP_PASS` harus menyiapkan Resend sebelum memperbarui. Server mencatat peringatan saat mulai bila salah satunya terisi. Variabel itu tidak pernah didokumentasikan di sini, dan berkas Compose bawaan tidak meneruskannya.
 
