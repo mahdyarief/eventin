@@ -391,6 +391,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 - **Tanggal Hijriah** [Berlaku] memakai `HijriDate` di kartu acara, panel acara terdekat, dan fakta acara: garis tipis `foreground/25`, label `Hijriah` 12px, lalu tanggalnya 14px tebal. Teks dari data tampil utuh, tidak dihitung ulang atau dipecah. Tanpa tanggal Hijriah, garis dan labelnya tidak dirender.
 - **Warna lembar tanggal** mengikuti status lewat token `-soft`: `success-soft` terbuka, `info-soft` segera dibuka, `warning-soft` penuh, `muted` ditutup. Teks status tetap tertulis di dalamnya. Warna ini solid, tanpa gradasi.
 - **Hero beranda**: identitas penyelenggara di atas, acara terdekat yang bisa didaftari menyatu di bawahnya dengan satu tombol utama. Selama memuat, `NextEventSkeleton` menahan ruangnya.
+- **Arsip "Sudah berlalu"** [Berlaku]: judul `text-section` dengan jumlah acara, lalu tiga acara terakhir sebagai baris padat di satu panel `bg-muted` tanpa bayangan. Isinya tanggal Masehi, Hijriah (`HijriDate compact`), judul, tempat, dan status berwarna `muted-foreground`, supaya tidak bersaing dengan acara mendatang. Tombol `Tampilkan semua` hanya muncul bila ada lebih dari tiga acara. Status acara yang pendaftarannya ditutup ditulis `Selesai`.
 - **Kajian berseri** memakai permukaan `bg-muted` tanpa garis supaya berbeda dari kartu acara.
 - Hover kartu publik hanya mengubah warna garis atau permukaan dan judul.
 - Seluruh kartu publik dapat diklik lewat tautan judul; ring fokus mengelilingi kartu.
