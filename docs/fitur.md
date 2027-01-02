@@ -208,7 +208,7 @@ Rilis ini mencakup tujuh dari [sepuluh fitur khusus kegiatan Islam](#kegiatan-is
 | Peserta | P3 · Transfer kepemilikan tiket, permintaan transportasi dan penginapan. |
 | Pembayaran | Tiket berbayar, donasi, integrasi pembayaran, voucher, kode promo, invoice dan pengembalian dana. |
 | Fasilitas | Pemesanan kursi tertentu, merchandise dan layanan tambahan. |
-| Integrasi | Webhook, kunci API dan widget acara untuk situs masjid. |
+| Integrasi | Webhook (event belum dikirim), [kunci API dan server MCP untuk agent AI](agent-mcp.md) *(sudah tersedia untuk pengelolaan acara baca-saja, tema, SEO, dan identitas situs)*, serta widget agenda. |
 | Akun | Autentikasi dua faktor, izin yang lebih terperinci, penghapusan akun dan anonimisasi data. |
 
 <a id="menu"></a>

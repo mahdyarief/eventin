@@ -71,6 +71,16 @@ const CATALOG: { id: string; title: string; features: CatalogEntry[] }[] = [
         access: 'Publik',
       },
       {
+        title: 'Tema, SEO dan riwayat tampilan',
+        summary:
+          'Ubah draf tema/SEO lewat MCP, pratinjau bertoken 30 menit dan pulihkan revisi sebelumnya. ' +
+          'Akun khusus storefront hanya dapat membuka Pengaturan bagian tampilan; ' +
+          'riwayat butuh storefront.edit dan pemulihan juga butuh storefront.publish.',
+        location: 'Pengaturan › Riwayat tampilan (/settings)',
+        href: '/settings',
+        access: 'storefront.edit (pulihkan: + storefront.publish)',
+      },
+      {
         title: 'SEO dan widget agenda',
         summary: 'Head SEO dari server, robots.txt, sitemap.xml dan widget agenda untuk situs.',
         location: '/embed/agenda, /sitemap.xml',
@@ -372,19 +382,21 @@ const CATALOG: { id: string; title: string; features: CatalogEntry[] }[] = [
       },
       {
         title: 'Kunci API dan webhook',
-        summary: 'Buat dan cabut kunci API serta kelola webhook; event belum dikirim.',
-        status: 'Backend siap',
+        summary:
+          'Buat dan cabut kunci API (irisan scope kunci dan izin pembuat) di Pengaturan. ' +
+          'Webhook baru dapat dikelola; pengiriman event belum aktif.',
+        location: 'Pengaturan › Kunci API (/settings)',
+        href: '/settings',
         access: 'settings.manage',
       },
       {
-        title: 'Endpoint MCP (baca-saja)',
+        title: 'Endpoint MCP (acara & storefront)',
         summary:
-          'Sambungkan klien MCP (Streamable HTTP) ke /mcp dengan header X-API-Key. ' +
-          'Tool tersedia: get_installation_info, get_site_identity, list_events, dan get_event. ' +
-          'Sesi dan cookie ditolak; kunci dengan scope events.view diperlukan untuk membaca acara.',
+          'Streamable HTTP di /mcp dengan header X-API-Key (15 tool: info, identitas, acara, ' +
+          'tema, SEO, pratinjau, terbit, rollback, ekspor/impor). Pembatas laju di memori per replika.',
         status: 'Backend siap',
         location: '/mcp (header X-API-Key)',
-        access: 'Kunci API (events.view untuk acara)',
+        access: 'Kunci API (events.view, storefront.edit, storefront.publish)',
       },
       {
         title: 'APK Android (Tauri)',

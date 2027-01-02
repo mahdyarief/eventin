@@ -1,0 +1,233 @@
+# Panduan Agent AI & MCP Eventin
+
+Eventin menyediakan server **MCP (Model Context Protocol)** bawaan di endpoint `/mcp` (transport **Streamable HTTP**) agar agent AI dapat membaca acara, mengubah draf tema warna dan SEO halaman publik, membuat tautan pratinjau, menerbitkan, memulihkan, serta mengekspor/mengimpor tampilan melalui kunci API.
+
+**Satu instalasi untuk satu penyelenggara.** Semua tool MCP memanggil endpoint REST internal secara langsung menggunakan `FiberCaller` sehingga aturan otorisasi, validasi warna, audit, dan format pesan galat sama persis dengan REST API.
+
+---
+
+## 1. Membuat Kunci API
+
+1. Masuk ke panel admin (`/admin`) menggunakan akun yang memiliki izin `settings.manage` (biasanya Super User).
+2. Buka **Pengaturan** (`/settings`), lalu gulir ke bagian **Kunci API**.
+3. Klik **Buat kunci**.
+4. Isi **Nama** kunci (contoh: `Agent Desain`), lalu pilih **Hak (scope)** sesuai kebutuhan:
+   - **`events.view` (Lihat acara):** membaca daftar dan detail acara, termasuk draf. Data peserta tidak termasuk.
+   - **`storefront.edit` (Ubah draf tampilan):** membaca konfigurasi storefront, mengubah draf tema/SEO, membuang draf, membuat tautan pratinjau, melihat riwayat revisi, serta ekspor/impor dokumen.
+   - **`storefront.publish` (Terbitkan tampilan):** menerbitkan draf, memulihkan (rollback) tampilan, dan mengubah identitas situs (`app_name`, `name`, `description`, `contact`). Perubahan langsung terlihat pengunjung; nama situs juga dipakai di email.
+5. Pilih **Masa berlaku**:
+   - **30 hari**, **90 hari**, **365 hari**, atau **Tanggal tertentu**.
+   - **Tanpa kedaluwarsa:** akan menampilkan peringatan keamanan dan badge **Tanpa kedaluwarsa** di daftar kunci. Gunakan hanya bila benar-benar diperlukan dan cabut begitu tidak dipakai.
+6. Klik **Buat kunci**, lalu langsung salin **Kunci API** (`evk_...`) dan **Alamat MCP** (`https://domain-anda.id/mcp`). Kunci mentah hanya ditampilkan satu kali.
+
+### Aturan hak kunci dan akses akun
+
+- **Hak efektif kunci API = scope kunci irisan izin pembuatnya saat ini.** Jika izin pembuat dicabut, kunci langsung kehilangan hak yang terkait. Jika akun pembuat dinonaktifkan, seluruh permintaan dengan kunci itu ditolak dengan HTTP **403** (`Akun Anda dinonaktifkan.`). Flag `IsSuperuser` selalu `false` untuk kunci API.
+- Izin `settings.manage` **tidak pernah** dapat diberikan sebagai scope kunci API, sehingga agent tidak bisa membuat/mencabut kunci, mengelola pengguna, atau mengubah peran.
+- Autentikasi di `/mcp` hanya menerima header `X-API-Key`. Cookie sesi, bearer token, maupun permintaan anonim selalu ditolak dengan HTTP **401**. Payload batch JSON-RPC array juga ditolak dengan HTTP **400**.
+- Akun admin yang **hanya** memiliki izin `storefront.edit` dan/atau `storefront.publish` (tanpa akses acara maupun `settings.manage`) dibatasi hanya dapat membuka **Pengaturan** (`/settings`) bagian tampilan. **Riwayat tampilan** membutuhkan `storefront.edit`; akun yang hanya punya `storefront.publish` hanya melihat pemberitahuan bahwa izin itu belum dimiliki.
+
+---
+
+## 2. Menyambungkan Klien MCP
+
+### Claude Code
+
+Tambahkan server MCP Eventin dengan transport HTTP dan header `X-API-Key`:
+
+```sh
+claude mcp add --transport http eventin https://acara.contoh.id/mcp \
+  --header "X-API-Key: evk_GANTI_DENGAN_KUNCI_ANDA"
+```
+
+Setelah tersambung, periksa dengan `/mcp` di Claude Code bahwa daftar tool Eventin muncul dan panggil `get_installation_info` untuk memastikan `scopes`, `capabilities`, dan `storefront_schema_version` terbaca.
+
+### Connector Claude (atau klien MCP HTTP lain)
+
+Pada pengaturan MCP/connector yang mendukung **Streamable HTTP**:
+
+- **URL Server MCP:** `https://acara.contoh.id/mcp`
+- **Header autentikasi:** `X-API-Key: evk_GANTI_DENGAN_KUNCI_ANDA`
+- **Format transport:** Streamable HTTP (bukan SSE lama, bukan `Authorization: Bearer`)
+
+> Simpan kunci API di pengelola rahasia atau konfigurasi lokal klien. Jangan pernah menuliskannya di repositori Git, tangkapan layar, atau log publik.
+
+---
+
+## 3. Daftar Tool MCP
+
+Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi halaman publik atau membuang draf diberi `destructiveHint: true`.
+
+### Tahap 0 (informasi & acara)
+
+| Tool | Masukan | Keluaran | Scope | Hint |
+| --- | --- | --- | --- | --- |
+| `get_installation_info` | – | `version`, `commit`, `storefront_schema_version`, `capabilities[]`, `scopes[]`, `key_expires_at` (`null` = tanpa kedaluwarsa) | Kunci sah | Baca |
+| `get_site_identity` | – | `app_name`, `name`, `description`, `contact` | Kunci sah | Baca |
+| `list_events` | `status?`, `query?` (≤100 karakter), `limit?` (1–50, bawaan 20) | `events[]` (`id`, `slug`, `title`, `status`, `starts_at`, `timezone`, `location`, `url`), `total` | `events.view` | Baca |
+| `get_event` | `event_id` (UUID) | Kolom ringkas ditambah `description_html`, `speaker`, `capacity`, `price`, `theme_color`, `is_private` | `events.view` | Baca |
+
+### Tahap 1 (storefront & identitas situs)
+
+| Tool | Masukan | Keluaran | Scope | Hint |
+| --- | --- | --- | --- | --- |
+| `get_storefront` | `revision?`: `"live"`, `"draft"`, atau nomor `>= 0` (bawaan `"live"`) | `config`, `resolved_theme`, `contrast[]`, `live_revision`, `draft_revision`, `head_revision`, `json_schema`, `color_rules` | `storefront.edit` | Baca |
+| `update_theme` | `expected_revision`, `tokens{nama: "#rrggbb" \| null}` (≥1), `note?` (≤200) | `draft_revision`, `resolved_theme`, `contrast[]` | `storefront.edit` | Ubah draf |
+| `update_seo` | `expected_revision`, `title?` (1–70 \| `null`), `description?` (1–200 \| `null`), `note?` | `draft_revision`, `seo` | `storefront.edit` | Ubah draf |
+| `discard_storefront_draft` | `expected_revision` | `live_revision` | `storefront.edit` | Destruktif |
+| `preview_storefront` | `revision` (`>= 0`) | `url`, `expires_at` | `storefront.edit` | Buat tautan |
+| `publish_storefront` | `revision` (`>= 1`) | `live_revision`, `previous_revision`, `url` | `storefront.publish` | Destruktif |
+| `list_storefront_revisions` | `limit?` (1–50, bawaan 20), `before?` (`>= 1`) | `revisions[]`, `next_before` | `storefront.edit` | Baca |
+| `rollback_storefront` | `revision` (`0` = bawaan), `expected_live_revision` | `live_revision`, `restored_from` | `storefront.publish` | Destruktif |
+| `update_site_identity` | Minimal satu kolom: `app_name?`, `name?`, `description?`, `contact?` | Identitas lengkap | `storefront.publish` | Destruktif |
+| `export_storefront` | `revision?`: `"live"`, `"draft"`, atau nomor `>= 0` | Dokumen `eventin.storefront` | `storefront.edit` | Baca |
+| `import_storefront` | `expected_revision`, `document` | `draft_revision`, `contrast[]`, `reminders[]` | `storefront.edit` | Ubah draf |
+
+Kunci yang hanya punya `storefront.publish` dapat memakai `publish_storefront` dan `rollback_storefront`, tetapi tidak dapat membaca, mengubah, atau membuang draf. Nomor revisi harus diberikan oleh pemegang `storefront.edit`, atau diambil dari `live_revision` dan `previous_revision` pada hasil penerbitan sebelumnya.
+
+### Yang sengaja tidak dibuat tool
+
+Eventin sengaja tidak menyediakan tool MCP untuk menghapus atau membatalkan acara, mengirim email/pesan, membaca atau mengubah data peserta, check-in, mengelola pengguna, mengubah peran/izin, maupun membuat/mencabut kunci API.
+
+---
+
+## 4. Perilaku Pratinjau, Tema, dan SEO
+
+### Tautan pratinjau
+
+- `preview_storefront` menghasilkan tautan `/#preview=<token>` yang ditandatangani HMAC-SHA256 (berlaku **30 menit**).
+- **Token pratinjau berlaku sampai habis waktunya (30 menit) dan tidak bisa dicabut lebih awal.**
+- **Pratinjau revisi riwayat (`history`) diperbolehkan**, selain draf aktif dan revisi yang sedang tayang. Pita di bagian atas halaman menunjukkan status revisi tersebut (`belum tayang`, `sedang tayang`, atau `riwayat lama`).
+- Endpoint publik `POST /api/v1/storefront/preview` **hanya membuka `revision`, `state`, `css`, dan `seo`**. Catatan perubahan, nama aktor, nama kunci API, dan ID internal tidak pernah diekspos ke endpoint publik.
+- Setelah dibuka, token dipindahkan dari fragmen URL ke `sessionStorage` tab tersebut sehingga pengunjung di jendela atau perangkat lain tetap melihat tampilan yang sedang tayang.
+- Saat token kedaluwarsa, tab membuang token, melepas tema pratinjau, dan menampilkan `Tautan pratinjau tidak berlaku lagi.` tanpa perlu dimuat ulang.
+- Di tab pratinjau, judul halaman `/` memakai judul SEO dari revisi yang dipratinjau, atau judul bawaan bila revisi itu tidak memuat judul SEO. Halaman lain seperti `/privasi` dan `/e/:slug` tetap memakai judulnya sendiri.
+
+### Validasi warna dan kode galat
+
+- Nilai token berupa hex 6 digit (`#rrggbb`). Huruf besar diterima dan disimpan sebagai huruf kecil. `null` mengembalikan token ke warna bawaan; token yang tidak dikirim tidak diubah.
+- Token turunan dikunci otomatis: `card_foreground`, `popover_foreground`, `secondary_foreground` = `foreground`; `popover` = `card`; `secondary` = `muted`; `primary_foreground` = `#ffffff`.
+- Seluruh kombinasi kontras WCAG dan batas OKLCH (`surface`, `pastel`, `solid`) diperiksa terhadap palet hasil gabungan. Jika melanggar, server menolak dengan HTTP **422** dan mengembalikan semua masalah sekaligus.
+- Daftar kode galat storefront didefinisikan sebagai konstanta di `server/internal/lib/storefront/errors.go`:
+  `contrast`, `not_pastel`, `unknown_field`, `invalid_hex`, `too_long`, `not_solid`, `surface_too_dark`, `unsupported_schema_version`, `invalid_type`, `invalid_text`, `invalid_json`, `duplicate_key`, `trailing_data`, `unsupported_format`.
+- Kode `invalid_hex` dan `unknown_field` tidak muncul lewat `update_theme`. Skema masukan tool menolak hex yang salah dan nama token yang tidak dikenal lebih dulu, dengan pesan berbahasa Inggris berawalan `validating "arguments": …` tanpa status 422. Kedua kode itu muncul lewat REST dan pada isi dokumen `import_storefront`.
+- Nilai token yang bukan teks (misalnya angka) menghasilkan `invalid_type` pada `PATCH /api/v1/storefront/draft`, tetapi `invalid_hex` pada isi dokumen impor. Lewat `update_theme`, nilai itu sudah ditolak skema tool.
+
+### Bagian yang belum mengikuti tema
+
+Ikon dan tombol **Masuk** di `/admin` dan `/sign-in` tetap hijau bawaan pada mode terang maupun gelap. Keterbatasan lain tercatat di [dokumen arsitektur](arsitektur.md#keputusan-desain-dan-keterbatasan-yang-diketahui).
+
+---
+
+## 5. Contoh Permintaan
+
+### Alur aman mengubah tampilan
+
+Gunakan urutan: **baca → ubah draf → pratinjau → periksa → terbitkan**.
+
+1. **Baca status saat ini** (`get_storefront`): catat `head_revision` sebagai nilai `expected_revision`.
+2. **Contoh permintaan bahasa alami ke agent:**
+   - *"Ubah situs menjadi biru laut yang tenang, permukaan pastel, tombol solid."*
+   - *"Coba ganti aksen menjadi hijau pekat `#2e9663`."* (Server akan menolak dengan `422` karena `not_pastel` dan masalah kontras sehingga agent dapat menawarkan warna pastel.)
+   - *"Buatkan tautan pratinjau draf terbaru supaya saya bisa cek di HP."*
+   - *"Terbitkan draf yang baru saya cek."*
+   - *"Kembalikan ke tampilan sebelumnya."*
+   - *"Ekspor tampilan yang sedang tayang agar bisa saya impor ke instalasi uji kedua."*
+
+### Contoh palet biru laut yang lolos validasi
+
+```json
+{
+  "expected_revision": 0,
+  "tokens": {
+    "background": "#f6f9fc",
+    "foreground": "#14304a",
+    "primary": "#1d5f8a",
+    "primary_deep": "#0f3554",
+    "muted": "#e8eff5",
+    "muted_foreground": "#4d6273",
+    "accent": "#e3eff8",
+    "accent_foreground": "#0f3554",
+    "border": "#d5e0e9",
+    "input": "#748899",
+    "ring": "#1d5f8a",
+    "brass": "#7a5a1c",
+    "gold": "#caa65c"
+  },
+  "note": "Palet biru laut yang tenang"
+}
+```
+
+> Saat mengimpor dokumen ke instalasi lain dengan `import_storefront`, tema dan SEO masuk sebagai **draf baru**, sedangkan identitas penyelenggara (`app_name`, `name`, `description`, `contact`) tetap milik instalasi tujuan. Jika dokumen impor memuat SEO, tool mengembalikan `reminders[]` agar agent mengingatkan Anda meninjau ulang judul dan deskripsi SEO.
+
+---
+
+## 6. Pesan Galat dan Batas Laju
+
+### Ringkasan pesan galat
+
+| Status | Arti dan contoh pesan |
+| --- | --- |
+| **400** | `Masukan memuat karakter yang tidak didukung.` (Misalnya `note` memuat byte NUL. Byte NUL pada judul atau deskripsi SEO dijawab 422 dengan kode `invalid_text`.) |
+| **401** | `Kunci API tidak valid, kedaluwarsa, atau dicabut.` (Dikembalikan sebagai HTTP 401 pada `/mcp`.) |
+| **403** | Tool Tahap 1: `Kunci ini tidak punya hak <scope>. Minta admin membuat kunci dengan hak itu.` |
+| **403** | `list_events` dan `get_event`: `403: forbidden` bila kunci tidak punya hak `events.view`. `get_event` juga menjawab `403: forbidden` bila `event_id` tidak dikenal, jadi periksa ID-nya sebelum menambah hak kunci. |
+| **403** | `Akun Anda dinonaktifkan.` (Akun pembuat kunci nonaktif; dikembalikan sebagai HTTP 403 pada `/mcp`.) |
+| **404** | `Revisi <n> tidak ditemukan.` |
+| **409** | `Tampilan sudah berubah. Revisi terbaru <n>; baca get_storefront, lalu coba lagi.` |
+| **422** | Daftar masalah validasi lengkap dengan path dan kode galat, serta nilai terukur dan batasnya bila ada. |
+| Tanpa status | `validating "arguments": …` (Masukan tidak sesuai skema tool, sehingga permintaan belum sampai ke REST.) |
+| **429** | `Terlalu banyak permintaan. Coba lagi dalam N detik.` (Header `Retry-After` diteruskan ke hasil tool MCP.) |
+
+### Batas laju (rate limit)
+
+| Lapisan | Batas | Cakupan |
+| --- | --- | --- |
+| Endpoint `/mcp` | 120 permintaan / menit | Per IP (memperlambat tebakan kunci) |
+| Endpoint `/mcp` | 60 permintaan / menit | Per kunci API |
+| Tulis storefront: ubah/buang draf, impor, terbitkan, rollback | 20 permintaan / menit (gabungan) | Per kunci API |
+| Buat tautan pratinjau (`preview_storefront`) | 20 permintaan / menit | Per kunci API |
+| `PUT /api/v1/organizer` (`update_site_identity`) | 20 permintaan / menit | Per kunci API |
+| `publish_storefront` + `rollback_storefront` | 10 permintaan / jam (gabungan) | Per kunci API |
+
+Ketiga batas 20 permintaan per menit adalah kuota terpisah. Jika kuota tulis storefront habis, `preview_storefront` dan `update_site_identity` tetap bisa dipakai. `publish_storefront` dan `rollback_storefront` memakai kuota tulis storefront sekaligus kuota per jam.
+
+Pada galat **429** untuk tool Tahap 1, `FiberCaller` meneruskan header `Retry-After` ke formatter MCP sehingga agent menerima jumlah detik tunggu secara langsung.
+
+**Keterbatasan yang diketahui:** pembatas laju disimpan **di memori, per replika**. Jika suatu instalasi menjalankan lebih dari satu replika aplikasi, setiap replika menghitung kuota batas lajunya sendiri-sendiri.
+
+---
+
+## 7. Cara Memulihkan Tampilan
+
+### Melalui agent MCP
+
+Membaca status dan riwayat butuh `storefront.edit`, sedangkan `rollback_storefront` butuh `storefront.publish`.
+
+- Panggil `get_storefront` untuk membaca `live_revision`.
+- Panggil `list_storefront_revisions` untuk mencari nomor revisi tujuan (`0` berarti tampilan hijau bawaan).
+- Panggil `rollback_storefront` dengan `revision` dan `expected_live_revision`.
+
+### Melalui panel admin
+
+Akun Anda membutuhkan izin `storefront.edit` untuk melihat riwayat dan `storefront.publish` untuk memulihkan.
+
+1. Buka **Pengaturan** (`/settings`) → bagian **Riwayat tampilan**.
+2. Untuk memeriksa revisi lama terlebih dahulu, klik **Lihat** pada baris revisi (membuka tab pratinjau).
+3. Klik **Pulihkan** pada revisi yang diinginkan (atau **Kembali ke tampilan bawaan**), lalu konfirmasi di dialog.
+4. Rollback menyalin konfigurasi lama menjadi **revisi baru** yang langsung tayang dan membuang draf aktif. Riwayat lama tidak pernah ditimpa.
+
+> **Catatan:** Perubahan identitas situs melalui `update_site_identity` (atau formulir identitas di Pengaturan) **tidak ikut rollback** saat memulihkan revisi tampilan.
+
+Untuk memeriksa siapa yang mengubah atau memulihkan tampilan (termasuk nama kunci API yang dipakai), buka **Pengguna & Hak Akses** (`/system/access`) → tab **Log Audit**.
+
+---
+
+## 8. Tindakan Bila Kunci API Bocor
+
+1. **Cabut kunci segera.** Buka **Pengaturan** (`/settings`) → **Kunci API** → klik **Cabut** pada kunci yang terdampak dan konfirmasi. Permintaan MCP berikutnya langsung ditolak dengan HTTP 401.
+2. **Periksa riwayat tampilan.** Di **Pengaturan** → **Riwayat tampilan**, cek apakah ada revisi tidak dikenal yang dibuat oleh kunci tersebut. Bila perlu, pulihkan ke revisi aman terakhir.
+3. **Periksa log audit.** Di **Pengguna & Hak Akses** (`/system/access`) → **Log Audit**, tinjau seluruh aktivitas `storefront.*` dan pastikan identitas situs (`app_name`, `name`, `description`, `contact`) belum diubah.
+4. **Periksa akun pembuat kunci.** Jika kebocoran juga melibatkan kredensial akun, nonaktifkan akun atau ganti kata sandinya.
+5. **Terbitkan kunci pengganti seperlunya.** Buat kunci baru dengan masa berlaku terbatas (misalnya 30 atau 90 hari) dan hanya berikan scope minimum yang benar-benar diperlukan.
+6. **Catatan token pratinjau.** Tautan pratinjau yang sempat dibuat tetap berlaku sampai batas 30 menit dan hanya membuka `revision`, `state`, `css`, serta `seo` (tidak pernah membuka data peserta atau rahasia).
