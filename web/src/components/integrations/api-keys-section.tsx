@@ -214,7 +214,7 @@ export function APIKeysSection() {
               const stale = isStale(key)
               return (
                 <TableRow key={key.id}>
-                  <TableCell className="min-w-36 max-w-52 font-medium break-words">
+                  <TableCell className="min-w-36 max-w-52 font-medium wrap-anywhere">
                     {key.name}
                   </TableCell>
                   <TableCell>

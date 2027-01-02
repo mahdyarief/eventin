@@ -1,10 +1,12 @@
 export const DEFAULT_HOME_TITLE_PREFIX = 'Agenda acara · '
+const EMBED_PATH = '/embed/agenda'
 
 type MetaReader = {
   getAttribute: (name: string) => string | null
 }
 
 type DocumentLike = {
+  location?: { pathname: string } | null
   querySelector: (selector: string) => MetaReader | null
 }
 
@@ -32,7 +34,8 @@ export function extractHomeSeoTitle(doc: DocumentLike | null | undefined): strin
   const siteName = extractSiteName(doc)
   const ogUrl = metaContent(doc, 'og:url')
   // Unpromoted pages have no og:url. Except for the embed they are titled with the bare app name.
-  if (!ogUrl && ogTitle === siteName) return null
+  const isEmbed = doc.location?.pathname.startsWith(EMBED_PATH) ?? false
+  if (!ogUrl && !isEmbed && ogTitle === siteName) return null
   if (ogUrl && !isHomeUrl(ogUrl)) return null
   if (siteName && ogTitle === DEFAULT_HOME_TITLE_PREFIX + siteName) return ''
   return ogTitle

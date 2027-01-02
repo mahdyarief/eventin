@@ -49,6 +49,7 @@ for (const admin of [true, false]) {
     const html = renderLogin(admin, LIVE_THEME)
     assert.ok(mainClasses(html).includes('light-scope'))
     assert.ok(mainClasses(html).includes('text-foreground'))
+    assert.ok(mainClasses(html).includes('[color-scheme:light]'))
     assert.ok(!html.includes('THEME_TOGGLE'), 'a themed login has a single, light appearance')
   })
 

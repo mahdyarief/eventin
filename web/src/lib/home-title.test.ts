@@ -10,8 +10,9 @@ import {
   setKnownHomeSeoTitle,
 } from './home-title.ts'
 
-function fakeDoc(meta: Record<string, string>) {
+function fakeDoc(meta: Record<string, string>, pathname = '/') {
   return {
+    location: { pathname },
     querySelector(selector: string) {
       const match = selector.match(/^meta\[property="([^"]+)"\]$/)
       const key = match?.[1]
@@ -64,6 +65,10 @@ test('extractHomeSeoTitle reads the embed, which has a home title but no og:url'
   const embed = (title: string) => fakeDoc({ 'og:site_name': 'Eventin', 'og:title': title })
   assert.equal(extractHomeSeoTitle(embed('Judul SEO Uji')), 'Judul SEO Uji')
   assert.equal(extractHomeSeoTitle(embed('Agenda acara · Eventin')), '')
+
+  const sameAsAppName = { 'og:site_name': 'Eventin', 'og:title': 'Eventin' }
+  assert.equal(extractHomeSeoTitle(fakeDoc(sameAsAppName, '/embed/agenda')), 'Eventin')
+  assert.equal(extractHomeSeoTitle(fakeDoc(sameAsAppName, '/sign-in')), null)
 })
 
 test('extractSiteName reads the server-rendered app name', () => {

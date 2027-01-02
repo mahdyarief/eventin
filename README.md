@@ -25,7 +25,7 @@ Masuk dengan akun super admin dan buka **Pengaturan** di `/settings`. Isi nama a
 
 Instalasi yang sudah memakai variabel Vite akan melihat nilai lama sebagai isian awal. Setelah profil pertama disimpan, data PostgreSQL berlaku termasuk saat deskripsi atau kontak dikosongkan.
 
-Kontak dapat berupa email, nomor telepon atau URL HTTPS. Gunakan `AUTH_BASE_URL` yang mengarah ke origin publik tempat API dan web disajikan agar tautan tiket membuka situs yang tepat. Judul tautan halaman publik memakai nama aplikasi (`app_name`) dari **Pengaturan** (atau judul SEO yang diterbitkan pada `/`). Tema warna dan SEO juga dapat diubah melalui agent AI lewat `/mcp` dan dipulihkan dari **Pengaturan › Riwayat tampilan** — lihat [panduan Agent AI & MCP](docs/agent-mcp.md). Gambar masjid di `web/public/mosque.webp` merupakan ilustrasi buatan AI dan dapat diganti dengan foto penyelenggara.
+Kontak dapat berupa email, nomor telepon atau URL HTTPS. Gunakan `AUTH_BASE_URL` yang mengarah ke origin publik tempat API dan web disajikan agar tautan tiket membuka situs yang tepat. Judul tautan halaman publik memakai nama aplikasi (`app_name`) dari **Pengaturan** (atau judul SEO yang diterbitkan pada `/` dan `/embed/agenda`). Tema warna dan SEO juga dapat diubah melalui agent AI lewat `/mcp` dan dipulihkan dari **Pengaturan › Riwayat tampilan** — lihat [panduan Agent AI & MCP](docs/agent-mcp.md). Gambar masjid di `web/public/mosque.webp` merupakan ilustrasi buatan AI dan dapat diganti dengan foto penyelenggara.
 
 - [Panduan Agent AI & MCP (kunci API, tema, SEO, pratinjau, dan pemulihan)](docs/agent-mcp.md)
 - [Roadmap Eventin v0.1–v1.0, prioritas, kriteria penerimaan dan tujuh repo referensi](docs/fitur.md)

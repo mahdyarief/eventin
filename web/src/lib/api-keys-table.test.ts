@@ -50,3 +50,15 @@ test('API key status sits next to the name, away from the sticky action column',
   const statuses = keys.map((_, row) => cells[row * headers.length + 1])
   assert.deepEqual(statuses, ['Aktif', 'Dicabut'])
 })
+
+// Table cells grow to their longest unbreakable text, which would push columns under Aksi.
+test('API key name and last-used cells can wrap instead of widening the table', () => {
+  const html = renderToStaticMarkup(createElement(APIKeysSection))
+  const classes = [...html.matchAll(/<td[^>]* class="([^"]*)"/g)].map(([, value]) =>
+    value.split(' '),
+  )
+  const lastUsed = cellTexts(html, 'th').indexOf('Terakhir dipakai')
+  // break-words leaves the cell's minimum width unchanged; only wrap-anywhere shrinks it.
+  assert.ok(classes[0].includes('wrap-anywhere'))
+  assert.ok(!classes[lastUsed].includes('whitespace-nowrap'))
+})

@@ -7,7 +7,11 @@ import { resetHomeSeoTitleCache } from './home-title.ts'
 import { importApp } from './test-utils/tsx-loader.ts'
 
 type Profile = { app_name: string; name: string }
-const globals = globalThis as { document?: unknown; __eventinTestProfile?: Profile }
+const globals = globalThis as {
+  document?: unknown
+  __eventinTestProfile?: Profile
+  __eventinTestPreview?: unknown
+}
 
 const component = (...names: string[]) =>
   names.map((name) => `export const ${name} = ({ children }) => children ?? null;`).join('\n')
@@ -31,7 +35,8 @@ const STUBS: Record<string, string> = {
   './storefront/StorefrontFooter': component('StorefrontFooter'),
   './storefront/StorefrontHero': component('StorefrontHero'),
   './storefront/StorefrontToolbar': component('StorefrontToolbar'),
-  './storefront/use-preview-state': "export const usePreviewState = () => ({ status: 'idle' });",
+  './storefront/use-preview-state':
+    "export const usePreviewState = () => globalThis.__eventinTestPreview ?? { status: 'idle' };",
 }
 
 const { Agenda } = await importApp<{ Agenda: ComponentType }>(
@@ -84,3 +89,15 @@ for (const { path, Page, ogUrl } of PAGES) {
     }
   })
 }
+
+test('/ shows the previewed seo.title, or the fallback when the draft has none', () => {
+  const homeTitle = () => tabTitle(Agenda, 'Judul SEO Uji', 'https://eventin.test/')
+  try {
+    globals.__eventinTestPreview = { status: 'active', seo: { title: 'Judul Draf' } }
+    assert.equal(homeTitle(), 'Judul Draf')
+    globals.__eventinTestPreview = { status: 'active', seo: {} }
+    assert.equal(homeTitle(), 'Agenda acara · Kajian Uji')
+  } finally {
+    delete globals.__eventinTestPreview
+  }
+})
