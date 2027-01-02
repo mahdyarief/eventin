@@ -200,10 +200,10 @@ docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
   pg_restore -U eventin -d eventin --no-owner --exit-on-error < backups/eventin-YYYYMMDD-HHMMSS.dump
 ```
 
-4. Nyalakan kembali layanan `app` dengan `up -d app` (bukan `start app`, agar image versi tujuan yang dipakai bila sedang mundur versi) dan periksa kesehatan:
+4. Nyalakan kembali layanan `app` dengan `up -d --build app` (bukan `start app` atau `up -d app`, karena `compose.local.yml` memakai image `eventin:local` bernama tetap sehingga image versi tujuan harus dibangun ulang bila sedang mundur versi) dan periksa kesehatan:
 
 ```sh
-docker compose -f compose.local.yml --env-file .env.deploy up -d app
+docker compose -f compose.local.yml --env-file .env.deploy up -d --build app
 curl -fsS http://127.0.0.1:18081/health
 ```
 
@@ -256,7 +256,7 @@ docker run --rm \
   -v "$PWD/backups:/backup:ro" \
   alpine:3.20 sh -c "rm -rf /data/* && tar -xzf /backup/eventin-uploads-YYYYMMDD-HHMMSS.tar.gz -C /data"
 
-docker compose -f compose.local.yml --env-file .env.deploy start app
+docker compose -f compose.local.yml --env-file .env.deploy up -d --build app
 ```
 
 ### 5.5 Pencadangan dan rotasi kunci (`TICKET_ENCRYPTION_KEY` & `APP_SECRET`)
@@ -308,7 +308,7 @@ docker compose -f compose.local.yml --env-file .env.deploy up -d --build
    - Buka landing page `/` dan satu halaman acara `/e/{slug}`.
    - Login admin di `/admin`, buka daftar peserta, dan uji satu pemindaian check-in atau verifikasi riwayat scan.
    - Cek log container: `docker compose -f compose.local.yml --env-file .env.deploy logs --tail=100 app`.
-7. **Rollback bila gagal.** Image lama dengan `MIGRATE_ON_BOOT=true` akan gagal start apabila database sudah memuat migrasi yang tidak dikenalnya. Untuk migrasi yang hanya menambah struktur dan aman bagi versi lama, jalankan image lama dengan `MIGRATE_ON_BOOT=false`. Untuk migrasi yang mengubah atau menghapus struktur, hentikan `app`, checkout tag versi sebelumnya **lebih dulu** (atau turunkan `EVENTIN_VERSION` pada `compose.release.yml`), pulihkan cadangan database sesuai Bagian 5.2, lalu jalankan `up -d --build app` (atau `up -d app` pada `compose.release.yml`). Jangan memakai `start app` sebelum versi dikembalikan, karena container versi baru akan menyala dan menerapkan ulang migrasi baru.
+7. **Rollback bila gagal.** Image lama dengan `MIGRATE_ON_BOOT=true` akan gagal start apabila database sudah memuat migrasi yang tidak dikenalnya. Untuk migrasi yang hanya menambah struktur dan aman bagi versi lama, jalankan image lama dengan `MIGRATE_ON_BOOT=false`. Untuk migrasi yang mengubah atau menghapus struktur, hentikan `app`, checkout tag versi sebelumnya **lebih dulu** (atau turunkan `EVENTIN_VERSION` pada `compose.release.yml`), lalu pulihkan cadangan database sesuai Bagian 5.2 (yang diakhiri `up -d --build app` untuk `compose.local.yml`, atau `up -d app` pada `compose.release.yml`). Jangan memakai `start app` atau `up -d app` tanpa `--build` pada `compose.local.yml`, karena image `eventin:local` versi baru akan menyala dan menerapkan ulang migrasi baru.
 
 ## 7. Catatan Persiapan Build APK Android (Target v0.7)
 
