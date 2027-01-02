@@ -466,7 +466,7 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 [Berlaku] Logo situs ditampilkan lewat `SiteLogo` (`@/components/block/common/site-logo`), yang memakai tanda bawaan bila logo belum diunggah. Tetapkan batas tinggi dan lebar di pemanggil, misalnya `h-11 max-w-44` di kepala situs pada 390px. Teks alt mengikuti nama situs, atau kosong bila nama sudah tertulis di sebelahnya. Di tema gelap, logo mendapat alas putih.
 
-[Berlaku] Gambar beranda, halaman masuk, dan acara tanpa banner memakai `heroImage` (`@/lib/hero-image`). Hasil kosong berarti gambar dimatikan: tata letak harus tetap utuh tanpa gambar, di atas warna `primary-deep`.
+[Berlaku] Gambar beranda, halaman masuk, dan acara tanpa banner memakai `heroImage` (`@/lib/hero-image`). Hasil kosong berarti gambar dimatikan: tata letak harus tetap utuh tanpa gambar, di atas warna `primary-deep`. Unggahan bisa potret atau sangat lebar, jadi wadahnya yang menentukan ukuran dan gambar dipotong dengan `object-cover`.
 
 ### Motion
 

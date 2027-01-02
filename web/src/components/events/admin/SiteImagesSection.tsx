@@ -20,7 +20,7 @@ export function SiteImagesSection({ current }: { current: Organizer }) {
           <SiteImageField
             kind="logo"
             title="Logo"
-            hint="Tampil di kepala situs, halaman masuk, panel admin, dan email. Bila kosong, nama aplikasi yang tampil."
+            hint="Tampil di kepala situs, halaman masuk, panel admin, dan email, serta di pratinjau tautan bila gambar beranda tidak dipasang. Bila kosong, nama aplikasi yang tampil."
             url={current.logo_url}
           />
           <SiteImageField

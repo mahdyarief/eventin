@@ -83,6 +83,10 @@ func exifOrientation(raw []byte) int {
 	}
 	rest := raw[2:]
 	for len(rest) >= 4 && rest[0] == 0xff && rest[1] != markerSOS {
+		if rest[1] == 0xff { // padding before a marker
+			rest = rest[1:]
+			continue
+		}
 		end := 2 + int(binary.BigEndian.Uint16(rest[2:]))
 		if end < 4 || end > len(rest) {
 			return 0

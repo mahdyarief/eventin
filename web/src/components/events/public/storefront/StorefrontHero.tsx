@@ -62,15 +62,18 @@ export function StorefrontHero({
           </div>
         </div>
         {image && (
-          <img
-            src={image}
-            alt=""
-            fetchPriority="high"
-            className={cn(
-              'order-first aspect-[2/1] w-full object-cover md:order-none md:aspect-auto md:h-full md:min-h-[27rem]',
-              image === DEFAULT_HERO && 'object-[68%_60%]',
-            )}
-          />
+          // The frame sets the height: uploads may be portrait and are cropped to it.
+          <div className="relative order-first aspect-[2/1] md:order-none md:aspect-auto md:min-h-[27rem]">
+            <img
+              src={image}
+              alt=""
+              fetchPriority="high"
+              className={cn(
+                'absolute inset-0 size-full object-cover',
+                image === DEFAULT_HERO && 'object-[68%_60%]',
+              )}
+            />
+          </div>
         )}
       </div>
       {children}

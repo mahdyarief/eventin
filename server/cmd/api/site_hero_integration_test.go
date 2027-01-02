@@ -73,4 +73,17 @@ func assertSiteHero(t *testing.T, env *apiKeyTestEnv, super []string) {
 	if status, _ := env.call(env.server, http.MethodGet, heroURL, nil); status != http.StatusNotFound {
 		t.Errorf("deleted hero still served: %d", status)
 	}
+
+	// Hidden twice by PUT; shown again once by the upload and once by PUT.
+	for _, tc := range []struct{ before, after string }{{"false", "true"}, {"true", "false"}} {
+		var changes int
+		if err := env.db.QueryRowContext(t.Context(), `
+			SELECT count(*) FROM access_audit_logs
+			WHERE action = 'organizer.update' AND before->>'hero_hidden' = $1 AND after->>'hero_hidden' = $2`, tc.before, tc.after).Scan(&changes); err != nil {
+			t.Fatal(err)
+		}
+		if changes != 2 {
+			t.Errorf("hero_hidden %s to %s audited %d times, want 2", tc.before, tc.after, changes)
+		}
+	}
 }

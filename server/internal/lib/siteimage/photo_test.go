@@ -97,6 +97,9 @@ func TestExifOrientationSurvivesHostileFiles(t *testing.T) {
 	if got := exifOrientation(valid); got != 6 {
 		t.Fatalf("orientation = %d, want 6", got)
 	}
+	if got := exifOrientation(slices.Insert(slices.Clone(valid), 2, 0xff, 0xff)); got != 6 {
+		t.Fatalf("orientation after padding = %d, want 6", got)
+	}
 	for cut := range len(valid) {
 		exifOrientation(valid[:cut])
 		for _, value := range []byte{0, 0x7f, 0xff} {

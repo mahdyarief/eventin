@@ -392,7 +392,7 @@ const CATALOG: { id: string; title: string; features: CatalogEntry[] }[] = [
       {
         title: 'Endpoint MCP (acara & storefront)',
         summary:
-          'Streamable HTTP di /mcp dengan header X-API-Key (17 tool: info, identitas, acara, ' +
+          'Streamable HTTP di /mcp dengan header X-API-Key (18 tool: info, identitas, acara, ' +
           'tema, SEO, pratinjau, terbit, rollback, ekspor/impor). Pembatas laju di memori per replika.',
         status: 'Backend siap',
         location: '/mcp (header X-API-Key)',

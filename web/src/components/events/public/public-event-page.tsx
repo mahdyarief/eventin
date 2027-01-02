@@ -8,7 +8,8 @@ import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
 import { resolveCtaText, resolveThemeColor } from '@/lib/event-customization'
 import { collectVisibleAnswers, type FormAnswers } from '@/lib/form-rules'
-import { heroImage } from '@/lib/hero-image'
+import { DEFAULT_HERO, heroImage } from '@/lib/hero-image'
+import { cn } from '@/lib/utils'
 
 import { DynamicFormFields } from './DynamicFormFields'
 import { registrationState } from './event-time'
@@ -38,6 +39,8 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
   const picture = event?.banner_url || heroImage(profile)
+  // One photo serves every event without a banner, so long titles must stay readable on a bright one.
+  const isSitePhoto = !event?.banner_url && picture !== DEFAULT_HERO
   useRecordEventView(event?.slug, event?.status)
 
   return (
@@ -60,7 +63,12 @@ export function PublicEventPage({ slug }: { slug: string }) {
                   className="absolute inset-0 -z-20 size-full object-cover"
                 />
               )}
-              <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary-deep/95 to-primary-deep/15" />
+              <div
+                className={cn(
+                  'absolute inset-0 -z-10 bg-linear-to-t from-primary-deep/95',
+                  isSitePhoto ? 'to-primary-deep/60' : 'to-primary-deep/15',
+                )}
+              />
               <div>
                 <h1 className="text-3xl leading-tight font-extrabold tracking-tight wrap-anywhere text-white sm:text-4xl">
                   {event.title}
