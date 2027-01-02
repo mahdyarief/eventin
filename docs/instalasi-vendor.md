@@ -7,7 +7,7 @@ Dokumen ini menjelaskan cara memasang, memperbarui, mencadangkan, dan memulihkan
 - **Satu instalasi untuk satu penyelenggara.** Setiap vendor menjalankan container, database, volume unggahan, domain, rahasia, dan kredensial sendiri.
 - **Image yang sama untuk semua vendor.** Image rilis bersifat publik di `ghcr.io` (tidak memerlukan token baca GitHub). Tidak ada secret, berkas `.env`, dump database, atau data contoh sensitif di dalam image.
 - **Tidak ada tag `latest`.** Selalu pin `EVENTIN_VERSION` ke versi semver tertentu (misalnya `1.2.3`).
-- **Status dan versi.** Endpoint `/health` hanya mengembalikan status kesehatan layanan; versi dan commit build (`buildinfo`) dicatat di log startup (`build info`) dan akan diekspos lewat endpoint terautentikasi pada rilis berikutnya.
+- **Status dan versi.** Endpoint `/health` hanya mengembalikan status kesehatan layanan. Versi dan commit build (`buildinfo`) dicatat di log startup (`build info`) dan diekspos melalui `GET /api/v1/installation` bagi pengguna yang sudah masuk atau kunci API yang sah (bersama `storefront_schema_version`, `capabilities`, `scopes`, dan `key_expires_at`).
 
 ## 1. Instalasi Baru
 
@@ -105,7 +105,11 @@ Untuk `TRUSTED_PROXIES` pada mode tunnel, gunakan subnet jaringan proyek (lihat 
 
 ## 2. Pembaruan Versi
 
-1. Baca [CHANGELOG.md](../CHANGELOG.md) untuk melihat perubahan migrasi, variabel baru, atau langkah khusus.
+1. Baca [CHANGELOG.md](../CHANGELOG.md) untuk melihat perubahan migrasi, variabel baru, atau langkah khusus. **Sebelum memperbarui ke rilis storefront & MCP**, perhatikan:
+   - Cadangkan database terlebih dahulu sebelum menjalankan migrasi (`000038`–`000039`).
+   - Kunci API lama tanpa pemilik dicabut; buat ulang kunci API lewat **Pengaturan** (`/settings`). Panduan agent AI tersedia di [docs/agent-mcp.md](agent-mcp.md).
+   - Judul tautan dan halaman publik kini memakai nama aplikasi (`app_name`) dari **Pengaturan**.
+   - Pembatas laju (termasuk untuk `/mcp` dan storefront) masih disimpan **di memori, per replika**; setiap replika memiliki kuota sendiri bila dijalankan lebih dari satu instance.
 2. Periksa apakah `compose.release.yml` atau `.env.deploy.example` berubah pada tag rilis baru, lalu perbarui bila perlu:
 
 ```sh

@@ -55,3 +55,24 @@ Gunakan data sintetis dan PostgreSQL 18 terpisah. Angka berikut adalah skenario 
 ## Web dan Android
 
 Pisahkan pembaca kamera dari komponen hasil scan. Gunakan kamera browser melalui HTTPS dan input manual sebagai cadangan. Pada rilis Android, buat entry point Vite khusus petugas dengan Tauri 2, gunakan konfigurasi alamat API HTTPS dan uji login, penyegaran sesi serta izin kamera pada perangkat nyata. Muat pustaka pemindai hanya di halaman scan. Bandingkan ukuran APK per ABI pada build rilis. Saat offline, tampilkan status tertunda sampai server memberi keputusan.
+
+## Storefront, Kunci API, dan Server MCP
+
+Fitur kustomisasi tampilan publik dan integrasi agent AI berjalan di atas REST API dan PostgreSQL yang sama (migrasi `000038_api_key_principal` dan `000039_storefront`). Panduan pemakaian untuk operator tersedia di [Panduan Agent AI & MCP](agent-mcp.md).
+
+| Komponen | Lokasi & tanggung jawab |
+| --- | --- |
+| Paket storefront | `server/internal/lib/storefront` — validasi skema JSON versi 1 (maks 16 KB), aturan OKLCH & kontras WCAG dari `tokens.json`, generator CSS `.light-scope`, ekspor/impor `eventin.storefront`, dan penandatangan token pratinjau HMAC-SHA256. |
+| Konstanta kode galat | `server/internal/lib/storefront/errors.go` — satu sumber utama konstanta kode galat `Issue.Code` (`contrast`, `not_pastel`, `unknown_field`, `invalid_hex`, `too_long`, `not_solid`, `surface_too_dark`, `unsupported_schema_version`, `invalid_type`, `invalid_text`, `invalid_json`, `duplicate_key`, `trailing_data`, `unsupported_format`). |
+| Penyimpanan revisi | Tabel `storefront_revisions` (append-only, mencatat `created_by` dan `api_key_id`) dan baris tunggal `storefront_state` yang dikunci `FOR UPDATE` pada setiap mutasi. Setiap perubahan masuk `access_audit_logs` dalam transaksi yang sama. |
+| Render server-side | `server/internal/web` menyuntikkan `<title>`, meta Open Graph, dan `<style>html .light-scope{...}</style>` ke HTML awal agar tidak terjadi kedip warna hijau. |
+| Autentikasi kunci API | `server/internal/middlewares/api_key.go` — hak efektif kunci = **irisan scope kunci dengan izin pembuatnya saat ini** (`IsSuperuser` selalu `false`; `settings.manage` tidak pernah masuk `permission.KeyScopes`). |
+| Server MCP | `server/cmd/api/mcp_routes.go` & `server/internal/mcpserver` — endpoint `/mcp` (Streamable HTTP, khusus `X-API-Key`, menolak sesi/cookie dan batch JSON-RPC array). Memanggil REST internal melalui `FiberCaller` sehingga validasi, otorisasi, dan error envelope tetap satu pintu. |
+
+### Keputusan desain dan keterbatasan yang diketahui
+
+- **Tautan pratinjau:** berlaku selama **30 menit** (`PreviewTokenTTL`) sampai habis waktunya dan **tidak bisa dicabut lebih awal**. Pratinjau revisi riwayat (`history`) diperbolehkan. Endpoint publik `POST /api/v1/storefront/preview` hanya membuka `revision`, `state`, `css`, dan `seo` (tanpa catatan, aktor, maupun ID internal).
+- **Pembatasan akun khusus storefront:** pengguna yang hanya memiliki izin `storefront.edit` dan/atau `storefront.publish` (tanpa `can_manage` maupun `settings.manage`) diarahkan dan dibatasi hanya dapat membuka `/settings` bagian tampilan (**Riwayat tampilan**).
+- **Penerusan `Retry-After`:** `FiberCaller.CallWithRetryAfter` meneruskan header HTTP `Retry-After` ke formatter galat MCP agar respons 429 pada tool Tahap 1 melaporkan jumlah detik tunggu.
+- **Keterbatasan `publish_storefront`:** saat ini tool MCP `publish_storefront` juga membutuhkan kunci yang memiliki `storefront.edit` karena membaca `GET /api/v1/storefront?revision=live` lebih dulu untuk mengisi `previous_revision` (sedang diperbaiki di PR terpisah).
+- **Keterbatasan pembatas laju:** seluruh pembatas laju (`RateLimit`, `ScanRateLimit`, `APIKeyRateLimit`, dsb.) disimpan **di memori, per replika**, sehingga setiap replika memiliki kuota sendiri bila dijalankan lebih dari satu instance.
