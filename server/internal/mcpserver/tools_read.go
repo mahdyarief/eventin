@@ -185,6 +185,9 @@ func (rt *readTools) getInstallationInfo(ctx context.Context, req *mcp.CallToolR
 	if errRes != nil {
 		return errRes, InstallationInfoOutput{}, nil
 	}
+	if isNullJSON(data) {
+		return errorResult("Respons informasi instalasi tidak dapat dibaca."), InstallationInfoOutput{}, nil
+	}
 	var out InstallationInfoOutput
 	if err := json.Unmarshal(data, &out); err != nil {
 		return errorResult("Respons informasi instalasi tidak dapat dibaca."), InstallationInfoOutput{}, nil
@@ -260,6 +263,9 @@ func (rt *readTools) getEvent(ctx context.Context, req *mcp.CallToolRequest, in 
 	data, errRes := extractData(status, resp, err)
 	if errRes != nil {
 		return errRes, EventDetailOutput{}, nil
+	}
+	if isNullJSON(data) {
+		return errorResult("Respons detail acara tidak dapat dibaca."), EventDetailOutput{}, nil
 	}
 	var ev rawEvent
 	if err := json.Unmarshal(data, &ev); err != nil {

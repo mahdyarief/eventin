@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -278,14 +279,16 @@ func TestReadToolsHappyPaths(t *testing.T) {
 			t.Fatalf("get_installation_info failed: err=%v res=%+v", err, res)
 		}
 		got := structuredJSON(t, res)
-		if got["version"] != "1.2.0" || got["commit"] != "abc1234" {
-			t.Fatalf("unexpected installation output: %+v", got)
+		want := map[string]any{
+			"version":                   "1.2.0",
+			"commit":                    "abc1234",
+			"storefront_schema_version": nil,
+			"capabilities":              []any{"events.read"},
+			"scopes":                    []any{"events.view"},
+			"key_expires_at":            nil,
 		}
-		if v, ok := got["storefront_schema_version"]; !ok || v != nil {
-			t.Fatalf("expected storefront_schema_version=null, got exists=%v val=%v", ok, v)
-		}
-		if v, ok := got["key_expires_at"]; !ok || v != nil {
-			t.Fatalf("expected key_expires_at=null, got exists=%v val=%v", ok, v)
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("get_installation_info output mismatch:\ngot:  %#v\nwant: %#v", got, want)
 		}
 	})
 
@@ -295,8 +298,14 @@ func TestReadToolsHappyPaths(t *testing.T) {
 			t.Fatalf("get_site_identity failed: err=%v res=%+v", err, res)
 		}
 		got := structuredJSON(t, res)
-		if got["app_name"] != "Eventin Uji" || got["name"] != "Panitia Uji" || got["contact"] != "uji@example.com" {
-			t.Fatalf("unexpected site identity: %+v", got)
+		want := map[string]any{
+			"app_name":    "Eventin Uji",
+			"name":        "Panitia Uji",
+			"description": "Deskripsi uji",
+			"contact":     "uji@example.com",
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("get_site_identity output mismatch:\ngot:  %#v\nwant: %#v", got, want)
 		}
 	})
 
@@ -310,13 +319,23 @@ func TestReadToolsHappyPaths(t *testing.T) {
 			t.Fatalf("list_events leaked attendees field: %s", raw)
 		}
 		got := structuredJSON(t, res)
-		events := got["events"].([]any)
-		if len(events) != 1 || got["total"] != float64(1) {
-			t.Fatalf("unexpected list_events output: %+v", got)
+		want := map[string]any{
+			"events": []any{
+				map[string]any{
+					"id":        eventID,
+					"slug":      "kajian-pagi",
+					"title":     "Kajian Pagi",
+					"status":    "published",
+					"starts_at": "2027-02-01T01:00:00Z",
+					"timezone":  "Asia/Jakarta",
+					"location":  "Aula Utama",
+					"url":       testPublicURL + "/e/kajian-pagi",
+				},
+			},
+			"total": float64(1),
 		}
-		item := events[0].(map[string]any)
-		if item["url"] != testPublicURL+"/e/kajian-pagi" {
-			t.Fatalf("unexpected event url: %v", item["url"])
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("list_events output mismatch:\ngot:  %#v\nwant: %#v", got, want)
 		}
 	})
 
@@ -333,10 +352,24 @@ func TestReadToolsHappyPaths(t *testing.T) {
 			t.Fatalf("get_event leaked attendees field: %s", raw)
 		}
 		got := structuredJSON(t, res)
-		if got["url"] != testPublicURL+"/e/kajian-pagi" || got["description_html"] != "<p>Materi kajian</p>" ||
-			got["speaker"] != "Ustadz Uji" || got["capacity"] != float64(120) ||
-			got["price"] != float64(0) || got["theme_color"] != "#065f46" || got["is_private"] != true {
-			t.Fatalf("unexpected event detail output: %+v", got)
+		want := map[string]any{
+			"id":               eventID,
+			"slug":             "kajian-pagi",
+			"title":            "Kajian Pagi",
+			"status":           "published",
+			"starts_at":        "2027-02-01T01:00:00Z",
+			"timezone":         "Asia/Jakarta",
+			"location":         "Aula Utama",
+			"url":              testPublicURL + "/e/kajian-pagi",
+			"description_html": "<p>Materi kajian</p>",
+			"speaker":          "Ustadz Uji",
+			"capacity":         float64(120),
+			"price":            float64(0),
+			"theme_color":      "#065f46",
+			"is_private":       true,
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("get_event output mismatch:\ngot:  %#v\nwant: %#v", got, want)
 		}
 	})
 

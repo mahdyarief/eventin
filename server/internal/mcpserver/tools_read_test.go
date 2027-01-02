@@ -89,6 +89,54 @@ func TestListEventsFilteringAndLimits(t *testing.T) {
 		}
 	})
 
+	t.Run("filter_by_status_draft_without_query", func(t *testing.T) {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+			Name:      "list_events",
+			Arguments: map[string]any{"status": "draft"},
+		})
+		if err != nil || res.IsError {
+			t.Fatalf("list_events failed: err=%v res=%+v", err, res)
+		}
+		got := structuredJSON(t, res)
+		if got["total"] != float64(2) {
+			t.Fatalf("expected total=2 for draft, got %v", got["total"])
+		}
+		events := got["events"].([]any)
+		if len(events) != 2 {
+			t.Fatalf("expected 2 draft events, got %d", len(events))
+		}
+		for _, rawItem := range events {
+			item := rawItem.(map[string]any)
+			if item["status"] != "draft" {
+				t.Fatalf("expected draft event, got %#v", item)
+			}
+		}
+	})
+
+	t.Run("filter_by_status_published_without_query", func(t *testing.T) {
+		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+			Name:      "list_events",
+			Arguments: map[string]any{"status": "published"},
+		})
+		if err != nil || res.IsError {
+			t.Fatalf("list_events failed: err=%v res=%+v", err, res)
+		}
+		got := structuredJSON(t, res)
+		if got["total"] != float64(23) {
+			t.Fatalf("expected total=23 for published, got %v", got["total"])
+		}
+		events := got["events"].([]any)
+		if len(events) != 20 {
+			t.Fatalf("expected 20 published events (default limit), got %d", len(events))
+		}
+		for _, rawItem := range events {
+			item := rawItem.(map[string]any)
+			if item["status"] != "published" {
+				t.Fatalf("expected published event, got %#v", item)
+			}
+		}
+	})
+
 	t.Run("filter_by_status_and_location_query_case_insensitive", func(t *testing.T) {
 		res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
 			Name:      "list_events",
@@ -246,6 +294,74 @@ func TestRESTAndNetworkErrors(t *testing.T) {
 				if !strings.Contains(text, sub) {
 					t.Errorf("error text %q missing %q", text, sub)
 				}
+			}
+		})
+	}
+}
+
+func TestAllToolsPropagateREST403(t *testing.T) {
+	const eventID = "019b0000-0000-7000-8000-000000000001"
+	caller := &fakeCaller{
+		handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
+			return http.StatusForbidden, []byte(`{"message":"Akses ditolak."}`), nil
+		},
+	}
+	session, _ := newTestClient(t, caller, testAPIKey)
+
+	for _, tc := range []struct {
+		name string
+		args map[string]any
+	}{
+		{name: "get_installation_info"},
+		{name: "get_site_identity"},
+		{name: "list_events"},
+		{name: "get_event", args: map[string]any{"event_id": eventID}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+				Name:      tc.name,
+				Arguments: tc.args,
+			})
+			if err != nil {
+				t.Fatalf("expected tool error without protocol error, got: %v", err)
+			}
+			if !res.IsError {
+				t.Fatalf("expected isError=true for %s", tc.name)
+			}
+			text := resultText(t, res)
+			if !strings.Contains(text, "403:") || !strings.Contains(text, "Akses ditolak.") {
+				t.Fatalf("unexpected error text for %s: %q", tc.name, text)
+			}
+		})
+	}
+}
+
+func TestNullDataRejectedForNonNullableTools(t *testing.T) {
+	const eventID = "019b0000-0000-7000-8000-000000000001"
+	caller := &fakeCaller{
+		handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
+			return http.StatusOK, []byte(`{"data":null}`), nil
+		},
+	}
+	session, _ := newTestClient(t, caller, testAPIKey)
+
+	for _, tc := range []struct {
+		name string
+		args map[string]any
+	}{
+		{name: "get_installation_info"},
+		{name: "get_event", args: map[string]any{"event_id": eventID}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+				Name:      tc.name,
+				Arguments: tc.args,
+			})
+			if err != nil {
+				t.Fatalf("expected tool error without protocol error, got: %v", err)
+			}
+			if !res.IsError {
+				t.Fatalf("expected isError=true for null data on %s", tc.name)
 			}
 		})
 	}
