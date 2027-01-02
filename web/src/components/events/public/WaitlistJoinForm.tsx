@@ -58,7 +58,7 @@ export function WaitlistJoinForm({
   }
 
   return (
-    <form onSubmit={form.onSubmit} className="space-y-4">
+    <form onSubmit={form.onSubmit} className="space-y-4" data-signup-form="">
       <p className="text-sm text-muted-foreground">
         Kuota saat ini penuh. Masuk daftar tunggu otomatis — kami akan menawarkan tempat kosong
         sesuai urutan antrean dengan batas waktu klaim {event.waitlist_offer_hours ?? 24} jam.
