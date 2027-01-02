@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	_ "time/tzdata" // event timezones must resolve even on hosts without zoneinfo
@@ -10,6 +11,7 @@ import (
 	"eventin/internal/lib/apperr"
 	"eventin/internal/lib/eventcustom"
 	"eventin/internal/lib/eventdate"
+	"eventin/internal/lib/storefront"
 	"eventin/internal/models"
 )
 
@@ -22,12 +24,21 @@ const (
 	cancelledPrefix = "Dibatalkan · "
 )
 
+// Site carries the published organizer identity and storefront config injected
+// into the SPA shell head.
+type Site struct {
+	AppName     string            // organizer.app_name; kosong → "Eventin"
+	Description string            // organizer.description
+	Storefront  storefront.Config // Default() bila belum ada yang tayang
+}
+
 // PageSource reads the public records behind promotable SPA pages. It must
 // return the same visibility as the public API: a 404 apperr for anything a
 // visitor may not see.
 type PageSource interface {
 	PublicEvent(ctx context.Context, slug string) (models.Event, error)
 	PublicSeries(ctx context.Context, slug string) (models.PublicSeriesDetail, error)
+	PublicSite(ctx context.Context) (Site, error)
 }
 
 type metaResolver struct {
@@ -38,17 +49,49 @@ type metaResolver struct {
 // resolve picks the head for a cleaned SPA path. Only /, /e/:slug and
 // /s/:slug are promoted; every other client route stays generic and noindex.
 func (r metaResolver) resolve(ctx context.Context, urlPath string) pageMeta {
+	site := r.loadSite(ctx)
 	if urlPath == "/" {
-		return r.home()
+		return r.home(site)
 	}
 	kind, slug, ok := splitPromotedPath(urlPath)
 	if !ok {
-		return r.generic(http.StatusOK)
+		return r.generic(site, http.StatusOK)
 	}
 	if kind == "e" {
-		return r.event(ctx, slug)
+		return r.event(ctx, site, slug)
 	}
-	return r.series(ctx, slug)
+	return r.series(ctx, site, slug)
+}
+
+func (r metaResolver) loadSite(ctx context.Context) Site {
+	fallback := Site{
+		AppName:    siteName,
+		Storefront: storefront.Default(),
+	}
+	if r.source == nil {
+		return fallback
+	}
+	site, err := r.source.PublicSite(ctx)
+	if err != nil {
+		slog.ErrorContext(ctx, "load public site failed", "err", err)
+		return fallback
+	}
+	site.AppName = strings.TrimSpace(site.AppName)
+	if site.AppName == "" {
+		site.AppName = siteName
+	}
+	site.Description = strings.TrimSpace(site.Description)
+	return site
+}
+
+func siteDescriptionFor(site Site) string {
+	if s := strings.TrimSpace(site.Storefront.SEO.Description); s != "" {
+		return truncate(s)
+	}
+	if s := strings.TrimSpace(site.Description); s != "" {
+		return truncate(s)
+	}
+	return siteDescription
 }
 
 func splitPromotedPath(urlPath string) (kind, slug string, ok bool) {
@@ -59,44 +102,56 @@ func splitPromotedPath(urlPath string) (kind, slug string, ok bool) {
 	return parts[0], parts[1], true
 }
 
-func (r metaResolver) home() pageMeta {
-	m := r.generic(http.StatusOK)
-	m.title = "Agenda acara · " + siteName
+func (r metaResolver) home(site Site) pageMeta {
+	m := r.generic(site, http.StatusOK)
+	title := strings.TrimSpace(site.Storefront.SEO.Title)
+	if title == "" {
+		title = "Agenda acara · " + site.AppName
+	}
+	m.title = title
 	m.url = r.origin + "/"
 	m.noIndex = false
 	return m
 }
 
-func (r metaResolver) generic(status int) pageMeta {
+func (r metaResolver) generic(site Site, status int) pageMeta {
 	return pageMeta{
-		title: siteName, description: siteDescription, image: r.origin + fallbackImage,
-		ogType: "website", noIndex: true, status: status,
+		siteName:    site.AppName,
+		title:       site.AppName,
+		description: siteDescriptionFor(site),
+		image:       r.origin + fallbackImage,
+		ogType:      "website",
+		style:       storefront.CSS(site.Storefront),
+		noIndex:     true,
+		status:      status,
 	}
 }
 
 // failure keeps private data out: a missing slug answers 404, any other error a
 // generic page, both noindex.
-func (r metaResolver) failure(err error) pageMeta {
+func (r metaResolver) failure(site Site, err error) pageMeta {
 	if status, _ := apperr.From(err); status == http.StatusNotFound {
-		return r.generic(http.StatusNotFound)
+		return r.generic(site, http.StatusNotFound)
 	}
-	return r.generic(http.StatusOK)
+	return r.generic(site, http.StatusOK)
 }
 
-func (r metaResolver) event(ctx context.Context, slug string) pageMeta {
+func (r metaResolver) event(ctx context.Context, site Site, slug string) pageMeta {
 	e, err := r.source.PublicEvent(ctx, slug)
 	if err != nil {
-		return r.failure(err)
+		return r.failure(site, err)
 	}
 	if e.IsPrivate {
-		return r.generic(http.StatusOK)
+		return r.generic(site, http.StatusOK)
 	}
 	m := pageMeta{
-		title:       e.Title + " · " + siteName,
+		siteName:    site.AppName,
+		title:       e.Title + " · " + site.AppName,
 		description: truncate(eventSummary(e)),
 		url:         r.origin + "/e/" + e.Slug,
 		image:       r.origin + fallbackImage,
 		ogType:      "article",
+		style:       storefront.CSS(site.Storefront),
 		noIndex:     e.Status == models.EventStatusCancelled,
 		status:      http.StatusOK,
 	}
@@ -109,19 +164,24 @@ func (r metaResolver) event(ctx context.Context, slug string) pageMeta {
 	return m
 }
 
-func (r metaResolver) series(ctx context.Context, slug string) pageMeta {
+func (r metaResolver) series(ctx context.Context, site Site, slug string) pageMeta {
 	s, err := r.source.PublicSeries(ctx, slug)
 	if err != nil {
-		return r.failure(err)
+		return r.failure(site, err)
 	}
 	description := strings.TrimSpace(s.Description)
 	if description == "" {
 		description = fmt.Sprintf("Seri kajian %s: %d pertemuan.", s.Title, len(s.Meetings))
 	}
 	return pageMeta{
-		title: s.Title + " · " + siteName, description: truncate(description),
-		url: r.origin + "/s/" + s.Slug, image: r.origin + fallbackImage,
-		ogType: "website", status: http.StatusOK,
+		siteName:    site.AppName,
+		title:       s.Title + " · " + site.AppName,
+		description: truncate(description),
+		url:         r.origin + "/s/" + s.Slug,
+		image:       r.origin + fallbackImage,
+		ogType:      "website",
+		style:       storefront.CSS(site.Storefront),
+		status:      http.StatusOK,
 	}
 }
 

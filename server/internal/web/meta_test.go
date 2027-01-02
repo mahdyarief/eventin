@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/storefront"
 	"eventin/internal/models"
 )
 
@@ -46,6 +47,10 @@ func (fakePages) PublicSeries(_ context.Context, slug string) (models.PublicSeri
 		return models.PublicSeriesDetail{}, apperr.New(apperr.KindNotFound, "Seri kajian tidak ditemukan.")
 	}
 	return models.PublicSeriesDetail{Slug: slug, Title: "Tafsir Juz Amma", Meetings: make([]models.PublicSeriesMeeting, 3)}, nil
+}
+
+func (fakePages) PublicSite(context.Context) (Site, error) {
+	return Site{Storefront: storefront.Default()}, nil
 }
 
 func getShell(t *testing.T, path string) (int, string) {
