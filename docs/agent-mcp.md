@@ -79,7 +79,7 @@ Tool baca diberi annotation `readOnlyHint: true`. Tool yang langsung memengaruhi
 | `publish_storefront` | `revision` (`>= 1`) | `live_revision`, `previous_revision`, `url` | `storefront.publish` | Destruktif |
 | `list_storefront_revisions` | `limit?` (1–50, bawaan 20), `before?` (`>= 1`) | `revisions[]`, `next_before` | `storefront.edit` | Baca |
 | `rollback_storefront` | `revision` (`0` = bawaan), `expected_live_revision` | `live_revision`, `restored_from` | `storefront.publish` | Destruktif |
-| `update_site_identity` | Minimal satu kolom: `app_name?`, `name?`, `description?`, `contact?` | Identitas lengkap | `storefront.publish` | Destruktif |
+| `update_site_identity` | Minimal satu kolom: `app_name?`, `name?`, `description?`, `contact?`. Kedua nama harus satu baris, tanpa karakter kontrol | Identitas lengkap | `storefront.publish` | Destruktif |
 | `upload_site_image` | `kind` (`logo` atau `icon`), `image_base64` | Identitas lengkap | `storefront.publish` | Destruktif |
 | `delete_site_image` | `kind` (`logo` atau `icon`) | Identitas lengkap | `storefront.publish` | Destruktif |
 | `export_storefront` | `revision?`: `"live"`, `"draft"`, atau nomor `>= 0` | Dokumen `eventin.storefront` | `storefront.edit` | Baca |
