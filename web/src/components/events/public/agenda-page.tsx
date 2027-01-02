@@ -68,9 +68,11 @@ export function Agenda() {
     )
   }
 
+  const homeTitle = serverHomeTitle() ?? 'Agenda acara · ' + (profile.name || profile.app_name)
+
   return (
     <PublicShell>
-      <title>{'Agenda acara · ' + (profile.name || profile.app_name)}</title>
+      <title>{homeTitle}</title>
       <StorefrontHero
         name={profile.name}
         description={profile.description}
@@ -98,6 +100,20 @@ export function Agenda() {
       <PastEvents items={storefront.past} />
       <StorefrontFooter name={profile.name} contact={profile.contact} />
     </PublicShell>
+  )
+}
+
+function serverHomeTitle(): string | null {
+  if (typeof document === 'undefined') return null
+  const ogUrl = document.querySelector('meta[property="og:url"]')?.getAttribute('content')
+  if (!ogUrl) return null
+  try {
+    if (new URL(ogUrl).pathname !== '/') return null
+  } catch {
+    return null
+  }
+  return (
+    document.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim() || null
   )
 }
 
