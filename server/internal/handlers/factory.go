@@ -19,6 +19,7 @@ type Handlers struct {
 	APIKey           *apiKeyHandler
 	Webhook          *webhookHandler
 	Installation     *installationHandler
+	Storefront       *storefrontHandler
 }
 
 func New(app *app.Application) *Handlers {
@@ -39,5 +40,6 @@ func New(app *app.Application) *Handlers {
 		APIKey:           &apiKeyHandler{app: app},
 		Webhook:          &webhookHandler{app: app},
 		Installation:     &installationHandler{app: app},
+		Storefront:       &storefrontHandler{app: app},
 	}
 }
