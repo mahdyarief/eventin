@@ -242,3 +242,23 @@ func TestLowContrastValidHexConfigStillRenders(t *testing.T) {
 	}
 	assertContains(t, body, "<style>html .light-scope{", "--primary:#ffff00;")
 }
+
+func TestEmbedAgendaSharesHomeTitleButStaysNoindex(t *testing.T) {
+	for _, tc := range []struct{ name, seoTitle, want string }{
+		{"fallback", "", "Agenda acara · Majelis Ilmu"},
+		{"seo title", " Judul SEO ", "Judul SEO"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := storefront.Default()
+			cfg.SEO.Title = tc.seoTitle
+			src := sitePages{site: Site{AppName: "Majelis Ilmu", Storefront: cfg}}
+			for _, path := range []string{"/", "/embed/agenda"} {
+				_, body := getShellWith(t, src, path)
+				assertContains(t, body, "<title>"+tc.want+"</title>", `<meta property="og:title" content="`+tc.want+`">`)
+			}
+			_, embed := getShellWith(t, src, "/embed/agenda")
+			assertContains(t, embed, "noindex")
+			assertExcludes(t, embed, "canonical", "og:url")
+		})
+	}
+}

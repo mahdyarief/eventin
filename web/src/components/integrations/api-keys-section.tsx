@@ -196,12 +196,12 @@ export function APIKeysSection() {
           <TableHeader>
             <TableRow>
               <TableHead className="min-w-36">Nama</TableHead>
+              <TableHead>Status</TableHead>
               <TableHead>Awalan</TableHead>
               <TableHead>Hak</TableHead>
               <TableHead>Pembuat</TableHead>
               <TableHead>Terakhir dipakai</TableHead>
               <TableHead>Masa berlaku</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead sticky className="text-right">
                 Aksi
               </TableHead>
@@ -214,8 +214,20 @@ export function APIKeysSection() {
               const stale = isStale(key)
               return (
                 <TableRow key={key.id}>
-                  <TableCell className="min-w-36 max-w-52 font-medium break-words">
+                  <TableCell className="min-w-36 max-w-52 font-medium wrap-anywhere">
                     {key.name}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      <Badge variant={badge.variant} appearance="light" size="sm">
+                        {badge.label}
+                      </Badge>
+                      {stale && (
+                        <Badge variant="warning" appearance="light" size="sm">
+                          Lama tidak dipakai
+                        </Badge>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="font-mono text-xs whitespace-nowrap">
                     {key.key_prefix}
@@ -230,7 +242,7 @@ export function APIKeysSection() {
                     </div>
                   </TableCell>
                   <TableCell className="break-words">{key.created_by_name || '–'}</TableCell>
-                  <TableCell className="text-xs whitespace-nowrap tabular-nums">
+                  <TableCell className="text-xs tabular-nums">
                     {key.last_used_at ? formatDateTime(key.last_used_at) : 'Belum pernah'}
                   </TableCell>
                   <TableCell className="text-xs whitespace-nowrap">
@@ -241,18 +253,6 @@ export function APIKeysSection() {
                         Tanpa kedaluwarsa
                       </Badge>
                     )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-1">
-                      <Badge variant={badge.variant} appearance="light" size="sm">
-                        {badge.label}
-                      </Badge>
-                      {stale && (
-                        <Badge variant="warning" appearance="light" size="sm">
-                          Lama tidak dipakai
-                        </Badge>
-                      )}
-                    </div>
                   </TableCell>
                   <TableCell sticky className="text-right">
                     {status === 'active' ? (

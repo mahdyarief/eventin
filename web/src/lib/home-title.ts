@@ -1,10 +1,12 @@
 export const DEFAULT_HOME_TITLE_PREFIX = 'Agenda acara · '
+const EMBED_PATH = '/embed/agenda'
 
 type MetaReader = {
   getAttribute: (name: string) => string | null
 }
 
 type DocumentLike = {
+  location?: { pathname: string } | null
   querySelector: (selector: string) => MetaReader | null
 }
 
@@ -12,31 +14,46 @@ let cachedSeoTitle: string | null = null
 let cachedFromInitialDocument = false
 let inFlightFetch: Promise<string | null> | null = null
 
-/** Extracts the published seo.title from a home document, or "" when server used fallback. */
+function metaContent(doc: DocumentLike, property: string): string | undefined {
+  return doc.querySelector(`meta[property="${property}"]`)?.getAttribute('content')?.trim()
+}
+
+/** App name the server rendered into the head; every server-rendered page carries it. */
+export function extractSiteName(doc: DocumentLike): string | null {
+  return metaContent(doc, 'og:site_name') || null
+}
+
+/**
+ * Extracts the published seo.title from a document titled by the server's homeTitle
+ * ("/" and "/embed/agenda"), or "" when the server used its fallback.
+ */
 export function extractHomeSeoTitle(doc: DocumentLike | null | undefined): string | null {
   if (!doc) return null
-  const ogUrl = doc.querySelector('meta[property="og:url"]')?.getAttribute('content')
-  if (!ogUrl) return null
-  try {
-    if (new URL(ogUrl).pathname !== '/') return null
-  } catch {
-    return null
-  }
-  const ogTitle = doc.querySelector('meta[property="og:title"]')?.getAttribute('content')?.trim()
+  const ogTitle = metaContent(doc, 'og:title')
   if (!ogTitle) return null
-  const siteName = doc
-    .querySelector('meta[property="og:site_name"]')
-    ?.getAttribute('content')
-    ?.trim()
+  const siteName = extractSiteName(doc)
+  const ogUrl = metaContent(doc, 'og:url')
+  // Unpromoted pages have no og:url. Except for the embed they are titled with the bare app name.
+  const isEmbed = doc.location?.pathname.startsWith(EMBED_PATH) ?? false
+  if (!ogUrl && !isEmbed && ogTitle === siteName) return null
+  if (ogUrl && !isHomeUrl(ogUrl)) return null
   if (siteName && ogTitle === DEFAULT_HOME_TITLE_PREFIX + siteName) return ''
   return ogTitle
 }
 
-/** Resolves the home tab title: published seo.title wins; otherwise follows current organizer. */
-export function resolveHomeTitle(seoTitle: string | null | undefined, profileName: string): string {
+function isHomeUrl(url: string): boolean {
+  try {
+    return new URL(url).pathname === '/'
+  } catch {
+    return false
+  }
+}
+
+/** Mirrors the server's homeTitle: published seo.title wins; otherwise follows the app name. */
+export function resolveHomeTitle(seoTitle: string | null | undefined, appName: string): string {
   const custom = seoTitle?.trim()
   if (custom) return custom
-  return DEFAULT_HOME_TITLE_PREFIX + profileName
+  return DEFAULT_HOME_TITLE_PREFIX + appName
 }
 
 /** Updates the cached seo.title after a storefront change in this SPA session. */
@@ -52,7 +69,7 @@ export function resetHomeSeoTitleCache() {
   inFlightFetch = null
 }
 
-/** Returns the known seo.title from cache or initial SSR head tags when loaded on "/". */
+/** Returns the known seo.title from cache or initial SSR head tags when loaded on "/" or the embed. */
 export function getKnownHomeSeoTitle(): string | null {
   if (cachedSeoTitle !== null) return cachedSeoTitle
   if (cachedFromInitialDocument || typeof document === 'undefined') return cachedSeoTitle

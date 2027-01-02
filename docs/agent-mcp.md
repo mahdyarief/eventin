@@ -113,10 +113,6 @@ Eventin sengaja tidak menyediakan tool MCP untuk menghapus atau membatalkan acar
 - Kode `invalid_hex` dan `unknown_field` tidak muncul lewat `update_theme`. Skema masukan tool menolak hex yang salah dan nama token yang tidak dikenal lebih dulu, dengan pesan berbahasa Inggris berawalan `validating "arguments": …` tanpa status 422. Kedua kode itu muncul lewat REST dan pada isi dokumen `import_storefront`.
 - Nilai token yang bukan teks (misalnya angka) menghasilkan `invalid_type` pada `PATCH /api/v1/storefront/draft`, tetapi `invalid_hex` pada isi dokumen impor. Lewat `update_theme`, nilai itu sudah ditolak skema tool.
 
-### Bagian yang belum mengikuti tema
-
-Ikon dan tombol **Masuk** di `/admin` dan `/sign-in` tetap hijau bawaan pada mode terang maupun gelap. Keterbatasan lain tercatat di [dokumen arsitektur](arsitektur.md#keputusan-desain-dan-keterbatasan-yang-diketahui).
-
 ---
 
 ## 5. Contoh Permintaan

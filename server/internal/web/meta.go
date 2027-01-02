@@ -48,10 +48,16 @@ type metaResolver struct {
 
 // resolve picks the head for a cleaned SPA path. Only /, /e/:slug and
 // /s/:slug are promoted; every other client route stays generic and noindex.
+// The agenda widget shows the same agenda as /, so it shares that title.
 func (r metaResolver) resolve(ctx context.Context, urlPath string) pageMeta {
 	site := r.loadSite(ctx)
 	if urlPath == "/" {
 		return r.home(site)
+	}
+	if urlPath == embedAgendaPath {
+		m := r.generic(site, http.StatusOK)
+		m.title = homeTitle(site)
+		return m
 	}
 	kind, slug, ok := splitPromotedPath(urlPath)
 	if !ok {
@@ -102,13 +108,17 @@ func splitPromotedPath(urlPath string) (kind, slug string, ok bool) {
 	return parts[0], parts[1], true
 }
 
+// homeTitle is mirrored in the browser by web/src/lib/home-title.ts.
+func homeTitle(site Site) string {
+	if title := strings.TrimSpace(site.Storefront.SEO.Title); title != "" {
+		return title
+	}
+	return "Agenda acara · " + site.AppName
+}
+
 func (r metaResolver) home(site Site) pageMeta {
 	m := r.generic(site, http.StatusOK)
-	title := strings.TrimSpace(site.Storefront.SEO.Title)
-	if title == "" {
-		title = "Agenda acara · " + site.AppName
-	}
-	m.title = title
+	m.title = homeTitle(site)
 	m.url = r.origin + "/"
 	m.noIndex = false
 	return m
