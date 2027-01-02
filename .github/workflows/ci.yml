@@ -75,4 +75,4 @@ jobs:
           TEST_DB_DSN: postgres://postgres:postgres@localhost:5432/eventin_test?sslmode=disable
         run: |
           go test ./cmd/api -run TestIntegration -v
-          go test ./internal/repositories -run TestPublicSiteRepositoryGet -v
+          go test ./internal/repositories -v

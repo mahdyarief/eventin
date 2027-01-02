@@ -43,9 +43,9 @@ ESLint, `tsc --noEmit`, `go test ./...`, and the gofi/vine skill audits.
 `make fmt` rewrites formatting instead of checking it. Run it before `make
 check` if Prettier or gofmt complains.
 
-The Go integration test in `server/cmd/api` is skipped unless `TEST_DB_DSN`
-points at a disposable PostgreSQL 18 database. Do not point it at a database
-you care about: the test truncates tables.
+The Go integration tests in `server/cmd/api` and `server/internal/repositories`
+are skipped unless `TEST_DB_DSN` points at a disposable PostgreSQL 18 database.
+Do not point it at a database you care about: the tests wipe tables and schemas.
 
 ## Skill audits
 

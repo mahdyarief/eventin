@@ -453,18 +453,23 @@ func testStorefrontFlow(t *testing.T, application *app.Application, db *sql.DB, 
 func assertPublishedHead(t *testing.T, before, after, wantCSS, wantTitle, wantDesc string) {
 	t.Helper()
 	styleTag := "<style>" + wantCSS + "</style>"
-	if !strings.Contains(after, styleTag) {
-		t.Fatalf("published / missing expected storefront style tag")
-	}
 	defaultTitle := mustExtractBetween(t, before, "<title>", "</title>")
 	defaultDesc := mustExtractBetween(t, before, `<meta name="description" content="`, `">`)
 
-	normalized := strings.Replace(after, styleTag, "", 1)
-	normalized = strings.Replace(normalized, "<title>"+wantTitle+"</title>", "<title>"+defaultTitle+"</title>", 1)
-	normalized = strings.Replace(normalized, `<meta name="description" content="`+wantDesc+`">`, `<meta name="description" content="`+defaultDesc+`">`, 1)
-	normalized = strings.Replace(normalized, `<meta property="og:title" content="`+wantTitle+`">`, `<meta property="og:title" content="`+defaultTitle+`">`, 1)
-	normalized = strings.Replace(normalized, `<meta property="og:description" content="`+wantDesc+`">`, `<meta property="og:description" content="`+defaultDesc+`">`, 1)
-	normalized = strings.Replace(normalized, `<meta property="og:image:alt" content="`+wantTitle+`">`, `<meta property="og:image:alt" content="`+defaultTitle+`">`, 1)
+	normalized := after
+	for _, r := range []struct{ published, original string }{
+		{styleTag, ""},
+		{"<title>" + wantTitle + "</title>", "<title>" + defaultTitle + "</title>"},
+		{`<meta name="description" content="` + wantDesc + `">`, `<meta name="description" content="` + defaultDesc + `">`},
+		{`<meta property="og:title" content="` + wantTitle + `">`, `<meta property="og:title" content="` + defaultTitle + `">`},
+		{`<meta property="og:description" content="` + wantDesc + `">`, `<meta property="og:description" content="` + defaultDesc + `">`},
+		{`<meta property="og:image:alt" content="` + wantTitle + `">`, `<meta property="og:image:alt" content="` + defaultTitle + `">`},
+	} {
+		if strings.Count(normalized, r.published) != 1 {
+			t.Fatalf("published / must contain %q exactly once", r.published)
+		}
+		normalized = strings.Replace(normalized, r.published, r.original, 1)
+	}
 	if normalized != before {
 		t.Fatalf("public / changed outside published storefront style/SEO tags")
 	}
