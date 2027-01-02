@@ -40,10 +40,10 @@ export function themeColorError(value: string): string {
   return 'Warna tema terlalu terang, sehingga teks putih pada tombol sulit dibaca. Pilih warna yang lebih gelap.'
 }
 
-/** Events saved before the contrast rule may hold an unreadable color; they fall back to the default. */
+/** Events without a valid, readable color fall back to the site's primary CSS token. */
 export function resolveThemeColor(value?: string): string {
   const trimmed = value?.trim() ?? ''
-  return trimmed && !themeColorError(trimmed) ? trimmed.toLowerCase() : DEFAULT_EVENT_THEME_COLOR
+  return trimmed && !themeColorError(trimmed) ? trimmed.toLowerCase() : 'var(--primary)'
 }
 
 export function resolveCtaText(value?: string): string {
