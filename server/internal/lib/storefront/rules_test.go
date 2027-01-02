@@ -165,6 +165,23 @@ func TestApplyValidatesBaseWithoutPanic(t *testing.T) {
 		}
 	})
 
+	t.Run("oversized seo description in base is rejected and clearable", func(t *testing.T) {
+		base := Default()
+		base.SEO.Description = strings.Repeat("d", 201)
+		_, err := Apply(base, Patch{})
+		verr := requireValidationError(t, err)
+		if _, ok := findIssue(verr.Issues, "seo.description", CodeTooLong); !ok {
+			t.Fatalf("expected too_long for base seo.description, got %+v", verr.Issues)
+		}
+		fixed, err := Apply(base, Patch{SEO: map[string]*string{"description": nil}})
+		if err != nil {
+			t.Fatalf("expected patch to clear oversized base seo.description, got: %v", err)
+		}
+		if fixed.SEO.Description != "" {
+			t.Fatalf("description should be cleared, got %q", fixed.SEO.Description)
+		}
+	})
+
 	t.Run("patch can repair or clear broken base values", func(t *testing.T) {
 		base := Default()
 		base.Theme["primary"] = "red"
@@ -190,6 +207,23 @@ func TestApplyValidatesBaseWithoutPanic(t *testing.T) {
 			t.Fatalf("gold should have been cleared: %+v", fixed.Theme)
 		}
 	})
+
+	t.Run("unknown key in base can be deleted via patch", func(t *testing.T) {
+		base := Default()
+		base.Theme["zzz"] = "q"
+		fixed, err := Apply(base, Patch{Theme: map[string]*string{"zzz": nil}})
+		if err != nil {
+			t.Fatalf("expected patch nil to remove unknown base key, got: %v", err)
+		}
+		if _, exists := fixed.Theme["zzz"]; exists {
+			t.Fatalf("unknown key zzz should be deleted: %+v", fixed.Theme)
+		}
+		_, err = Apply(Default(), Patch{Theme: map[string]*string{"zzz": nil}})
+		verr := requireValidationError(t, err)
+		if _, ok := findIssue(verr.Issues, "theme.zzz", CodeUnknownField); !ok {
+			t.Fatalf("expected unknown_field for absent key zzz: nil, got %+v", verr.Issues)
+		}
+	})
 }
 
 func TestDuplicateKeyDoesNotHideOtherErrors(t *testing.T) {
@@ -206,18 +240,21 @@ func TestDuplicateKeyDoesNotHideOtherErrors(t *testing.T) {
 
 func TestSEORejectsUnicodeSeparatorsAndBidiControls(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		val  string
+		name  string
+		field string
+		val   string
 	}{
-		{name: "line separator", val: "a\u2028b"},
-		{name: "paragraph separator", val: "a\u2029b"},
-		{name: "bidi override", val: "a\u202eb"},
+		{name: "line separator", field: "title", val: "a\u2028b"},
+		{name: "paragraph separator", field: "title", val: "a\u2029b"},
+		{name: "arabic letter mark title", field: "title", val: "a\u061cb"},
+		{name: "arabic letter mark description", field: "description", val: "a\u061cb"},
+		{name: "bidi override", field: "title", val: "a\u202eb"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			raw := `{"schema_version":1,"theme":{},"seo":{"title":"` + tc.val + `"}}`
+			raw := `{"schema_version":1,"theme":{},"seo":{"` + tc.field + `":"` + tc.val + `"}}`
 			_, err := Parse([]byte(raw))
 			verr := requireValidationError(t, err)
-			if _, ok := findIssue(verr.Issues, "seo.title", CodeInvalidText); !ok {
+			if _, ok := findIssue(verr.Issues, "seo."+tc.field, CodeInvalidText); !ok {
 				t.Fatalf("expected invalid_text for %s, got %+v", tc.name, verr.Issues)
 			}
 		})
