@@ -20,6 +20,12 @@ import { formatDateTime } from '@/lib/date'
 
 import { auditActionLabel } from './labels'
 
+function auditActorLabel(log: AccessAuditLog): string {
+  const actor = log.actor_name || 'Sistem'
+  if (!log.api_key_name) return actor
+  return `${actor} lewat kunci ${log.api_key_name}`
+}
+
 export function AuditTab({
   target,
   onClearTarget,
@@ -67,7 +73,7 @@ export function AuditTab({
           <div className="grid min-w-0 gap-0.5">
             <p className="font-medium">{auditActionLabel(log.action)}</p>
             <p className="text-xs text-muted-foreground wrap-anywhere">
-              {log.actor_name || 'Sistem'} → {log.target_label || log.target_id} ·{' '}
+              {auditActorLabel(log)} → {log.target_label || log.target_id} ·{' '}
               {formatDateTime(log.created_at)}
             </p>
           </div>
@@ -95,7 +101,7 @@ export function AuditTab({
               <SheetHeader>
                 <SheetTitle>{auditActionLabel(detail.action)}</SheetTitle>
                 <SheetDescription>
-                  {detail.actor_name || 'Sistem'} · {formatDateTime(detail.created_at)}
+                  {auditActorLabel(detail)} · {formatDateTime(detail.created_at)}
                 </SheetDescription>
               </SheetHeader>
               <div className="grid gap-4 px-4 pb-4 text-sm">

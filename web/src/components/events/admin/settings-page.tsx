@@ -5,6 +5,7 @@ import { CheckCircle2, Contact, Ticket } from 'lucide-react'
 import { EmailQueuePanel } from '@/components/events/admin/EmailQueuePanel'
 import { DefaultEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
 import { DefaultWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
+import { APIKeysSection } from '@/components/integrations/api-keys-section'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -92,6 +93,16 @@ export function Settings() {
           </p>
         </header>
         <EmailQueuePanel />
+      </section>
+      <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
+        <header>
+          <h2 className="text-lg font-semibold">Kunci API</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Buat dan cabut kunci untuk menghubungkan agent AI atau integrasi eksternal ke server
+            MCP.
+          </p>
+        </header>
+        <APIKeysSection />
       </section>
     </div>
   )

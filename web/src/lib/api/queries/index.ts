@@ -11,6 +11,7 @@ import { speakerQueries } from './speaker'
 import { seriesQueries } from './series'
 import { portalSeriesQueries } from './portal-series'
 import { emailQueries } from './email'
+import { apiKeyQueries } from './api-key'
 import { materialQueries } from './materials'
 import { whatsappTemplateQueries } from './whatsapp'
 
@@ -28,6 +29,7 @@ export const queries = {
   series: seriesQueries,
   portalSeries: portalSeriesQueries,
   email: emailQueries,
+  apiKeys: apiKeyQueries,
   materials: materialQueries,
   whatsapp: whatsappTemplateQueries,
 } as const
