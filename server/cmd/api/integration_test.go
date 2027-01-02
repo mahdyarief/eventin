@@ -333,6 +333,7 @@ func TestIntegration(t *testing.T) {
 	testTotpCheckin(t, application, server, superToken, userEmail, signIn(userEmail, userPass)["access_token"].(string))
 	testGenderQuotaRegistration(t, application, db, server, superToken)
 	testAPIKeySecurityFlow(t, application, db, server, superToken, superCookie)
+	testMCPFlow(t, application, db, server, superToken)
 
 	// Signing out revokes the access token.
 	if status, out := call(http.MethodPost, "/api/v1/auth/sign-out", superToken, map[string]any{}); status != http.StatusOK {

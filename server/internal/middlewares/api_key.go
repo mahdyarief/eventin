@@ -37,6 +37,17 @@ func (m *Middlewares) AuthorizationOrKey(keyScopes ...string) fiber.Handler {
 	}
 }
 
+// RequireAPIKey accepts only X-API-Key and always rejects session cookies,
+// bearer tokens, and anonymous requests with 401.
+func (m *Middlewares) RequireAPIKey(keyScopes ...string) fiber.Handler {
+	return func(c fiber.Ctx) error {
+		if !hasAPIKeyHeader(c) {
+			return errInvalidAPIKey
+		}
+		return m.authorizeAPIKey(c, keyScopes)
+	}
+}
+
 func hasAPIKeyHeader(c fiber.Ctx) bool {
 	return c.Request().Header.Peek(HeaderAPIKey) != nil
 }

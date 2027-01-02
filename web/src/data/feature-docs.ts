@@ -377,6 +377,16 @@ const CATALOG: { id: string; title: string; features: CatalogEntry[] }[] = [
         access: 'settings.manage',
       },
       {
+        title: 'Endpoint MCP (baca-saja)',
+        summary:
+          'Sambungkan klien MCP (Streamable HTTP) ke /mcp dengan header X-API-Key. ' +
+          'Tool tersedia: get_installation_info, get_site_identity, list_events, dan get_event. ' +
+          'Sesi dan cookie ditolak; kunci dengan scope events.view diperlukan untuk membaca acara.',
+        status: 'Backend siap',
+        location: '/mcp (header X-API-Key)',
+        access: 'Kunci API (events.view untuk acara)',
+      },
+      {
         title: 'APK Android (Tauri)',
         summary: 'Workflow Android APK di GitHub Actions, dijalankan manual.',
         status: 'CI siap',
