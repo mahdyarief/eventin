@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"eventin/internal/lib/constant"
 )
 
 const (
@@ -48,7 +50,7 @@ func RenderCertificate(data CertificateData) ([]byte, error) {
 
 func buildCertificateStream(d CertificateData) []byte {
 	accent := ParseHexColor(d.ThemeColor)
-	orgName := firstNonEmpty(d.OrganizerName, d.OrganizerAppName, "Eventin")
+	orgName := firstNonEmpty(d.OrganizerName, d.OrganizerAppName, constant.UnnamedOrganizer)
 	orgBrand := strings.ToUpper(firstNonEmpty(d.OrganizerAppName, orgName))
 	centerX := certPageWidth / 2
 

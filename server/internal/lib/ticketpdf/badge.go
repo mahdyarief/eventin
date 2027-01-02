@@ -8,6 +8,7 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 
+	"eventin/internal/lib/constant"
 	"eventin/internal/lib/eventdate"
 )
 
@@ -75,7 +76,7 @@ func buildBadgePageStream(items []TicketData) ([]byte, error) {
 
 func drawBadge(buf *bytes.Buffer, t TicketData, x, y float64) error {
 	accent := ParseHexColor(t.ThemeColor)
-	orgName := firstNonEmpty(t.OrganizerName, t.OrganizerAppName, "Eventin")
+	orgName := firstNonEmpty(t.OrganizerName, t.OrganizerAppName, constant.UnnamedOrganizer)
 	orgBrand := firstNonEmpty(t.OrganizerAppName, orgName)
 
 	// Card background.

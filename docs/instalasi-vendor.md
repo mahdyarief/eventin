@@ -37,7 +37,7 @@ chmod 600 .env.deploy
 | Wajib | `POSTGRES_PASSWORD` | Kata sandi PostgreSQL berbentuk heksadesimal agar aman di dalam URL `DB_DSN` (`openssl rand -hex 32`). |
 | Wajib | `APP_SECRET` | Rahasia penandatanganan sesi minimal 32 karakter (`openssl rand -hex 32`). |
 | Wajib | `AUTH_BASE_URL` | Origin publik aplikasi tanpa garis miring di akhir (contoh: `https://acara.contoh.id`). |
-| Wajib | `FROM_ADDRESS` | Alamat pengirim email dari domain terverifikasi di Resend. |
+| Wajib | `FROM_ADDRESS` | Alamat pengirim email dari domain terverifikasi di Resend. Nama pengirim mengikuti nama aplikasi di Pengaturan. |
 | Wajib | `RESEND_API_KEY` | Kunci API Resend (server menolak nilai kosong). |
 | Saat pertama kali | `SEED_ON_BOOT=true` | Jalankan seeder dan pembuatan admin pertama saat boot. |
 | Saat pertama kali | `SUPER_USER` | Format `email:kata_sandi` (12–128 karakter). Bila sandi memuat `$`, apit nilai dengan kutip tunggal di `.env.deploy` agar tidak diinterpolasi Compose, atau buat dengan `openssl rand -hex 16`. |
@@ -82,7 +82,7 @@ docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy u
 
 > Bila `SEED_ON_BOOT=true` dibiarkan aktif, kata sandi admin akan direset ke nilai `SUPER_USER` setiap kali container dimulai ulang. Bila jaringan Docker dibuat ulang, periksa kembali nilai `TRUSTED_PROXIES`.
 
-6. Buka **Pengaturan** (`/settings`) di panel admin untuk mengisi nama aplikasi, nama penyelenggara, deskripsi, dan kontak. Setelah identitas tersimpan, unggah logo di bagian **Logo dan ikon**; ikon tab dan layar utama ponsel diturunkan dari logo bila ikon tidak diunggah. Agent AI dapat melakukan hal yang sama dengan kunci API ([panduan](agent-mcp.md#logo-dan-ikon-situs)). Nama pengirim email diatur lewat `FROM_ADDRESS`, misalnya `'Nama Penyelenggara <tiket@domain-anda.id>'`. Beranda bawaan sudah siap tampil sejak awal.
+6. Buka **Pengaturan** (`/settings`) di panel admin untuk mengisi nama aplikasi, nama penyelenggara, deskripsi, dan kontak. Setelah identitas tersimpan, unggah logo di bagian **Logo dan ikon**; ikon tab dan layar utama ponsel diturunkan dari logo bila ikon tidak diunggah. Agent AI dapat melakukan hal yang sama dengan kunci API ([panduan](agent-mcp.md#logo-dan-ikon-situs)). Email memakai nama aplikasi sebagai nama pengirim dan menampilkan logo yang sama; gambarnya diambil dari `AUTH_BASE_URL`, jadi alamat itu harus dapat dibuka dari internet. Beranda bawaan sudah siap tampil sejak awal.
 
 ### Menjalankan beberapa instalasi di satu mesin
 

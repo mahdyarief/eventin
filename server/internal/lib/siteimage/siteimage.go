@@ -23,6 +23,10 @@ const (
 
 	// URLPrefix is where the API serves site images.
 	URLPrefix = "/api/v1/media/site/"
+	// CurrentLogo is the name that always answers with the logo in use, for
+	// emails that outlive an upload.
+	CurrentLogo    = "logo"
+	CurrentLogoURL = URLPrefix + CurrentLogo
 )
 
 const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`

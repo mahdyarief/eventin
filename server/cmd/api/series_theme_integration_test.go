@@ -68,7 +68,7 @@ func TestIntegrationSeriesTheme(t *testing.T) {
 	}
 	repos := repositories.New(db, ticketCipher)
 	mirror := mirrorUser(&repos.User)
-	auth := newAuth(cfg, mirror, logger)
+	auth := newAuth(cfg, mirror, newAuthMailer(cfg, &repos.Organizer, logger), logger)
 	defer auth.CloseSystems()
 	defer auth.ClosePlugins()
 

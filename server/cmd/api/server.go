@@ -44,10 +44,9 @@ func serve(app *app.Application) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	authCfg := app.Config.Auth
 	worker := emailqueue.NewWorker(
 		emailJobStoreAdapter{repo: &app.Repositories.EmailJob},
-		emailqueue.NewResendSender(authCfg.ResendAPIKey, authCfg.EmailFrom, authCfg.EmailEnabled()),
+		newMailSender(app.Config.Auth, siteBranding(app.Config, &app.Repositories.Organizer, app.Logger)),
 		emailqueue.WorkerOptions{Logger: app.Logger},
 	)
 	go worker.Start(ctx)
