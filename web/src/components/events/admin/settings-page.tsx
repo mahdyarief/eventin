@@ -46,13 +46,28 @@ export function Settings() {
           : 'Memuat pengaturan…'}
       </p>
     )
-  if (!canManageSettings && !canEditStorefront)
+  if (!canManageSettings && !canEditStorefront && !canPublishStorefront)
     return (
       <div className="grid justify-items-start gap-3 p-5">
         <p role="alert">Hanya administrator utama yang dapat mengubah pengaturan penyelenggara.</p>
         <Link className="underline" to="/dashboard">
           Kembali ke acara saya
         </Link>
+      </div>
+    )
+  if (!canManageSettings && !canEditStorefront && canPublishStorefront)
+    return (
+      <div className="mx-auto grid w-full min-w-0 max-w-5xl gap-6 py-3 md:px-5 md:py-6">
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Pengaturan</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Riwayat perubahan tampilan halaman publik.
+          </p>
+        </header>
+        <p role="alert" className="rounded-xl border p-4 text-sm text-muted-foreground">
+          Akun ini memiliki izin menerbitkan tampilan, tetapi belum memiliki izin melihat riwayat
+          tampilan (storefront.edit).
+        </p>
       </div>
     )
   return (

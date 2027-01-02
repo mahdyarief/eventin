@@ -3,6 +3,7 @@ import { redirect } from '@tanstack/react-router'
 import type { AuthSession } from '@/types/auth'
 
 import { queries } from '../api/queries'
+import { canAccessAdmin } from '../permissions'
 import { getQueryClient } from '../providers/react-query'
 import { getStoredAccessToken, getStoredRefreshToken } from './token-storage'
 
@@ -47,7 +48,7 @@ export async function requireSession(admin = false): Promise<AuthSession> {
   if (!session) {
     throw redirect({ to: admin ? '/admin' : '/sign-in', replace: true })
   }
-  if (admin && !session.user.can_manage) {
+  if (admin && !canAccessAdmin(session.user)) {
     throw redirect({ to: '/member', replace: true })
   }
   if (!admin && session.user.is_superuser) {
@@ -63,6 +64,6 @@ export async function getSession(): Promise<AuthSession | null> {
 export async function redirectIfAuthenticated(admin = false) {
   const session = await getBackendSession()
   if (!session) return
-  const dashboard = session.user.is_superuser || (admin && session.user.can_manage)
+  const dashboard = session.user.is_superuser || (admin && canAccessAdmin(session.user))
   throw redirect({ to: dashboard ? '/dashboard' : '/member', replace: true })
 }

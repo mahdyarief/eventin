@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { hasAnyPermission, hasPermission } from './permissions.ts'
+import {
+  canAccessAdmin,
+  canOpenSettingsMenu,
+  hasAnyPermission,
+  hasPermission,
+} from './permissions.ts'
 
 const editor = { is_superuser: false, permissions: ['events.view', 'master.manage'] }
 
@@ -27,4 +32,33 @@ test('hasAnyPermission needs one match', () => {
   assert.equal(hasAnyPermission(editor, ['users.view', 'events.view']), true)
   assert.equal(hasAnyPermission(editor, ['users.view', 'audit.view']), false)
   assert.equal(hasAnyPermission(editor, []), false)
+})
+
+test('canAccessAdmin allows event managers and any storefront permission only', () => {
+  assert.equal(canAccessAdmin({ is_superuser: false, can_manage: true, permissions: [] }), true)
+  assert.equal(
+    canAccessAdmin({ is_superuser: false, can_manage: false, permissions: ['storefront.edit'] }),
+    true,
+  )
+  assert.equal(
+    canAccessAdmin({ is_superuser: false, can_manage: false, permissions: ['storefront.publish'] }),
+    true,
+  )
+  assert.equal(
+    canAccessAdmin({ is_superuser: false, can_manage: false, permissions: ['events.view'] }),
+    false,
+  )
+  assert.equal(canAccessAdmin({ is_superuser: false, can_manage: false, permissions: [] }), false)
+  assert.equal(canAccessAdmin(null), false)
+})
+
+test('canOpenSettingsMenu includes settings.manage and any storefront permission', () => {
+  assert.equal(canOpenSettingsMenu({ is_superuser: false, permissions: ['settings.manage'] }), true)
+  assert.equal(canOpenSettingsMenu({ is_superuser: false, permissions: ['storefront.edit'] }), true)
+  assert.equal(
+    canOpenSettingsMenu({ is_superuser: false, permissions: ['storefront.publish'] }),
+    true,
+  )
+  assert.equal(canOpenSettingsMenu({ is_superuser: false, permissions: ['events.view'] }), false)
+  assert.equal(canOpenSettingsMenu({ is_superuser: true, permissions: [] }), true)
 })
