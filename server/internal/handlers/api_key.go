@@ -110,6 +110,9 @@ func validateAPIKeyExpiry(expiresAt *time.Time, neverExpires bool, now time.Time
 	if expiresAt != nil && !expiresAt.After(now) {
 		return apperr.New(apperr.KindBadRequest, "expires_at must be in the future")
 	}
+	if expiresAt != nil && expiresAt.UTC().Year() > 9999 {
+		return apperr.New(apperr.KindBadRequest, "expires_at must be a valid timestamp")
+	}
 	return nil
 }
 

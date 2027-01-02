@@ -89,11 +89,7 @@ func newServer(app *app.Application) (*fiber.App, error) {
 
 	// Sentry reports panics, and only when a DSN is configured.
 	if dsn := app.Config.Sentry.Dsn; dsn != "" {
-		if err := sentry.Init(sentry.ClientOptions{
-			Dsn:         dsn,
-			Environment: app.Config.App.Env,
-			BeforeSend:  scrubSentryEvent,
-		}); err != nil {
+		if err := sentry.Init(sentryClientOptions(dsn, app.Config.App.Env, nil)); err != nil {
 			return nil, fmt.Errorf("init sentry: %w", err)
 		}
 
@@ -146,6 +142,15 @@ func newServer(app *app.Application) (*fiber.App, error) {
 	}
 
 	return server, nil
+}
+
+func sentryClientOptions(dsn, env string, transport sentry.Transport) sentry.ClientOptions {
+	return sentry.ClientOptions{
+		Dsn:         dsn,
+		Environment: env,
+		Transport:   transport,
+		BeforeSend:  scrubSentryEvent,
+	}
 }
 
 var apiKeyPattern = regexp.MustCompile(`evk_[A-Za-z0-9_\-]+`)

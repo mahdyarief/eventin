@@ -106,11 +106,11 @@ func TestSentryMiddlewareDoesNotLeakAPIKey(t *testing.T) {
 	raw := generated.Raw
 
 	transport := &captureTransport{}
-	if err := sentry.Init(sentry.ClientOptions{
-		Dsn:        "https://public@example.invalid/1",
-		Transport:  transport,
-		BeforeSend: scrubSentryEvent,
-	}); err != nil {
+	opts := sentryClientOptions("https://public@example.invalid/1", "test", transport)
+	if opts.BeforeSend == nil {
+		t.Fatal("sentryClientOptions must install BeforeSend")
+	}
+	if err := sentry.Init(opts); err != nil {
 		t.Fatal(err)
 	}
 
@@ -130,8 +130,9 @@ func TestSentryMiddlewareDoesNotLeakAPIKey(t *testing.T) {
 		return c.SendStatus(fiber.StatusInternalServerError)
 	})
 
-	req := httptest.NewRequest(http.MethodGet, "/boom", nil)
+	req := httptest.NewRequest(http.MethodGet, "/boom?echo="+raw, nil)
 	req.Header.Set(middlewares.HeaderAPIKey, raw)
+	req.Header.Set("X-Debug-Echo", raw)
 	resp, err := app.Test(req)
 	if err != nil {
 		t.Fatal(err)

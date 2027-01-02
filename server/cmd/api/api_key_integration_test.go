@@ -130,9 +130,9 @@ func newAPIKeyProbeApp(application *app.Application) *fiber.App {
 	}
 	probe.Get("/test/any", m.AuthorizationOrKey(), inspect)
 	probe.Get("/test/events", m.AuthorizationOrKey(permission.EventsView), inspect)
+	probe.Get("/test/settings", m.AuthorizationOrKey(permission.SettingsManage), inspect)
 	probe.Get("/test/events/:id/summary", m.AuthorizationOrKey(permission.EventsView), h.Event.Summary)
 	probe.Put("/test/events/:id/form", m.AuthorizationOrKey(), h.Event.ReplaceFormFields)
-	probe.Patch("/test/admin/users/:id", m.AuthorizationOrKey(), h.AdminAccess.UpdateUser)
 	return probe
 }
 
@@ -172,10 +172,18 @@ func (e *apiKeyTestEnv) runMigrationRevocationTest() {
 	}
 	defer mig.Close()
 
-	// Step down past 000038, insert an active legacy key, migrate back up, and
-	// confirm the migration revoked it.
+	// Insert an active key before stepping down past 000038 and confirm the
+	// down migration revokes it too.
+	downKey, _ := e.insertRawKey("active-before-down-38", []string{permission.EventsView}, nil, nil, nil)
 	if err := mig.Steps(-1); err != nil {
 		e.t.Fatalf("migrate down 000038: %v", err)
+	}
+	var downRevoked sql.NullTime
+	if err := e.db.QueryRowContext(e.t.Context(), `SELECT revoked_at FROM api_keys WHERE id = $1`, downKey.ID).Scan(&downRevoked); err != nil {
+		e.t.Fatal(err)
+	}
+	if !downRevoked.Valid {
+		e.t.Fatal("migration 000038 down did not revoke active API key")
 	}
 	gen, err := apikey.Generate()
 	if err != nil {
@@ -199,7 +207,7 @@ func (e *apiKeyTestEnv) runMigrationRevocationTest() {
 	if !revoked.Valid {
 		e.t.Fatal("migration 000038 did not revoke pre-existing active API key")
 	}
-	_, _ = e.db.ExecContext(e.t.Context(), `DELETE FROM api_keys WHERE id = $1`, legacyID)
+	_, _ = e.db.ExecContext(e.t.Context(), `DELETE FROM api_keys WHERE id IN ($1, $2)`, legacyID, downKey.ID)
 }
 
 func (e *apiKeyTestEnv) runUnauthorizedAndNoFallbackTests() {
@@ -285,6 +293,7 @@ func (e *apiKeyTestEnv) runCreateValidationTests() {
 		{"never_expires false and no expires_at", map[string]any{"name": "e2", "scopes": []string{permission.EventsView}, "never_expires": false}},
 		{"both expires_at and never_expires true", map[string]any{"name": "e3", "scopes": []string{permission.EventsView}, "expires_at": future, "never_expires": true}},
 		{"past expires_at", map[string]any{"name": "e4", "scopes": []string{permission.EventsView}, "expires_at": past}},
+		{"year 10000 UTC expires_at", map[string]any{"name": "e5", "scopes": []string{permission.EventsView}, "expires_at": "9999-12-31T23:59:59-12:00"}},
 	}
 	for _, tc := range expiryCases {
 		status, out := e.createAPIKey(e.superToken, tc.body)
@@ -322,7 +331,9 @@ func (e *apiKeyTestEnv) runScopeAndEventIsolationTests() {
 	if status != http.StatusCreated {
 		e.t.Fatalf("create super key: %d %v", status, created)
 	}
-	superKeyRaw := created["data"].(map[string]any)["key"].(string)
+	superKeyData := created["data"].(map[string]any)
+	superKeyID := superKeyData["id"].(string)
+	superKeyRaw := superKeyData["key"].(string)
 	status, info := e.call(e.probe, http.MethodGet, "/test/events", nil, middlewares.HeaderAPIKey, superKeyRaw)
 	if status != http.StatusOK {
 		e.t.Fatalf("super key /test/events: %d %v", status, info)
@@ -330,9 +341,29 @@ func (e *apiKeyTestEnv) runScopeAndEventIsolationTests() {
 	if info["is_superuser"] != false {
 		e.t.Fatalf("super key kept is_superuser=true: %v", info)
 	}
+	if info["has_key"] != true || info["api_key_id"] != superKeyID {
+		e.t.Fatalf("super key context missing api_key_id: got has_key=%v api_key_id=%v want %s",
+			info["has_key"], info["api_key_id"], superKeyID)
+	}
 	perms := toStrings(info["perms"].([]any))
 	if !slices.Equal(perms, []string{permission.EventsView}) {
 		e.t.Fatalf("super key perms = %v, want [%s]", perms, permission.EventsView)
+	}
+
+	// Tampered DB row granting settings.manage to a superuser key is still
+	// filtered out by allowedKeyScopes at runtime.
+	var superID uuid.UUID
+	if err := e.db.QueryRowContext(e.t.Context(), `SELECT id FROM users WHERE role_id = $1`, permission.RoleSuperUserID).Scan(&superID); err != nil {
+		e.t.Fatal(err)
+	}
+	_, tamperedRaw := e.insertRawKey("tampered-settings", []string{permission.SettingsManage, permission.EventsView}, nil, nil, &superID)
+	if st, out := e.call(e.probe, http.MethodGet, "/test/settings", nil, middlewares.HeaderAPIKey, tamperedRaw); st != http.StatusForbidden {
+		e.t.Fatalf("tampered settings.manage DB key: got %d %v, want 403", st, out)
+	}
+
+	// Session cookie on the same route must not record an API key id.
+	if st, sessInfo := e.call(e.probe, http.MethodGet, "/test/events", nil, "Cookie", e.superCookie); st != http.StatusOK || sessInfo["has_key"] != false {
+		e.t.Fatalf("session /test/events: status=%d has_key=%v", st, sessInfo["has_key"])
 	}
 
 	// Event manager holding global events.view creates an events.view key; the

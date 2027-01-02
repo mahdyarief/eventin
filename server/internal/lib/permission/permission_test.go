@@ -62,10 +62,11 @@ func TestAccess(t *testing.T) {
 }
 
 func TestKeyScopesExcludeSettingsManage(t *testing.T) {
-	catalog := NewSet(AllKeys()...)
-	if len(KeyScopes) == 0 {
-		t.Fatal("KeyScopes must not be empty")
+	want := []string{EventsView}
+	if !slices.Equal(KeyScopes, want) {
+		t.Fatalf("KeyScopes = %v, want %v", KeyScopes, want)
 	}
+	catalog := NewSet(AllKeys()...)
 	for _, k := range KeyScopes {
 		if k == SettingsManage {
 			t.Fatal("settings.manage must never be an API key scope")
