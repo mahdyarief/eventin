@@ -6,6 +6,7 @@ import { LoadingState } from '@/components/block/common/loading-state'
 import { Button } from '@/components/ui/button'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 
+import { PreviewBanner } from './storefront/PreviewBanner'
 import { usePublicUser } from './use-public-user'
 
 export function PublicShell({
@@ -28,6 +29,7 @@ export function PublicShell({
       lang="id"
       className="min-h-svh bg-background font-sans text-foreground light-scope [color-scheme:light]"
     >
+      <PreviewBanner />
       <div className="mx-auto max-w-6xl px-5 pb-16 md:px-10">
         <header className="flex items-center justify-between gap-2 py-4 md:py-6">
           <Link
