@@ -16,6 +16,7 @@ import { registrationState } from './event-time'
 import { EventDescription } from './EventDescription'
 import { EventExtraLinks, EventSeriesLink } from './EventExtraLinks'
 import { EventFacts } from './EventFacts'
+import { EventPoster } from './EventPoster'
 import { EventRundown } from './EventRundown'
 import { FamilyMembersField, type FamilyMemberDraft } from './FamilyMembersField'
 import { FamilyTicketsView } from './FamilyTicketsView'
@@ -38,9 +39,11 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const event = detail.data
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
-  const picture = event?.banner_url || heroImage(profile)
-  // One photo serves every event without a banner, so long titles must stay readable on a bright one.
-  const isSitePhoto = !event?.banner_url && picture !== DEFAULT_HERO
+  const poster = event?.banner_url
+  // A poster carries its own text, so the title never sits on top of it.
+  const picture = poster ? '' : heroImage(profile)
+  // One photo serves every event without a poster, so long titles must stay readable on a bright one.
+  const isSitePhoto = picture !== DEFAULT_HERO
   useRecordEventView(event?.slug, event?.status)
 
   return (
@@ -55,7 +58,12 @@ export function PublicEventPage({ slug }: { slug: string }) {
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
           <section>
-            <div className="relative isolate flex min-h-52 items-end overflow-hidden rounded-3xl bg-primary-deep p-6 sm:min-h-72 sm:p-9">
+            <div
+              className={cn(
+                'relative isolate flex items-end overflow-hidden rounded-3xl bg-primary-deep p-6 sm:p-9',
+                !poster && 'min-h-52 sm:min-h-72',
+              )}
+            >
               {picture && (
                 <img
                   src={picture}
@@ -80,6 +88,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
                 )}
               </div>
             </div>
+            {poster && <EventPoster src={poster} eventTitle={event.title} />}
             <EventFacts event={event} />
             <EventSeriesLink series={event.series} />
             <EventDescription html={event.description_html} />

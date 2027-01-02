@@ -468,6 +468,8 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 [Berlaku] Gambar beranda, halaman masuk, dan acara tanpa banner memakai `heroImage` (`@/lib/hero-image`). Hasil kosong berarti gambar dimatikan: tata letak harus tetap utuh tanpa gambar, di atas warna `primary-deep`. Unggahan bisa potret atau sangat lebar, jadi wadahnya yang menentukan ukuran dan gambar dipotong dengan `object-cover`.
 
+[Berlaku] Poster atau banner acara (`banner_url`) selalu tampil utuh lewat `EventPoster`: `object-contain` di bingkai `bg-muted` setinggi 288px (384px mulai `sm`), di antara judul dan fakta acara. Tinggi bingkai tetap supaya tata letak tidak melompat saat gambar dimuat. Menekannya membuka `Dialog` berisi gambar yang lebih besar. Jangan menaruh teks atau lapisan warna di atas poster, dan jangan memakainya sebagai latar; kepala halaman acara berposter memakai `primary-deep` polos.
+
 ### Motion
 
 - Gerak hanya menjelaskan perubahan state. Warna dan bayangan memakai transisi bawaan; dialog 200ms.
