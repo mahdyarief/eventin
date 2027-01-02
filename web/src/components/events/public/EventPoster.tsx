@@ -1,8 +1,9 @@
-import { ZoomIn } from 'lucide-react'
+import { XIcon, ZoomIn } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -29,10 +30,11 @@ export function EventPoster({ src, eventTitle }: { src: string; eventTitle: stri
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="w-max max-w-[calc(100%-1rem)] gap-3 p-3 sm:max-w-[calc(100%-2rem)]"
+        showCloseButton={false}
+        className="w-max min-w-[min(20rem,calc(100%-1rem))] max-w-[calc(100%-1rem)] gap-3 p-3 sm:max-w-[calc(100%-2rem)]"
       >
         {/* w-0 min-w-full: the picture sets the width of the dialog, not a long title. */}
-        <DialogHeader className="w-0 min-w-full pr-12 text-left">
+        <DialogHeader className="min-h-11 w-0 min-w-full justify-center pr-14 text-left">
           <DialogTitle className="line-clamp-2 leading-snug wrap-anywhere" dir="auto">
             {label}
           </DialogTitle>
@@ -42,6 +44,13 @@ export function EventPoster({ src, eventTitle }: { src: string; eventTitle: stri
           alt={label}
           className="mx-auto h-auto max-h-[calc(100dvh-8rem)] w-auto max-w-full"
         />
+        {/* The shared close button is 36px; public pages need a 44px target. */}
+        <DialogClose asChild>
+          <Button variant="ghost" size="icon" className="absolute top-3 right-3 size-11">
+            <XIcon />
+            <span className="sr-only">Tutup</span>
+          </Button>
+        </DialogClose>
       </DialogContent>
     </Dialog>
   )
