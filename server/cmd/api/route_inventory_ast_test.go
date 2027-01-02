@@ -168,6 +168,30 @@ func parseGoFiles(t *testing.T, files ...string) []*ast.File {
 	return out
 }
 
+var unmappedRouteMethods = map[string]bool{
+	"Add": true, "Use": true, "Head": true, "Options": true,
+	"Route": true, "Static": true, "Mount": true,
+}
+
+func (sc *parseScope) isUnrecognizedGroupMethod(call *ast.CallExpr, callFunArg map[*ast.CallExpr]bool, out *parsedFileResult) bool {
+	base, method, ok := receiverCall(call)
+	if !ok || !unmappedRouteMethods[method] {
+		return false
+	}
+	if _, known := sc.groups[base]; !known {
+		return false
+	}
+	if callFunArg[call] {
+		return false
+	}
+	// Authula mounts its handler directly under authBasePath on the root app.
+	if base == "r" && method == "Use" && len(call.Args) >= 1 && exprString(call.Args[0]) == "authBasePath" {
+		return false
+	}
+	out.unmapped = append(out.unmapped, "unmapped route registration method "+base+"."+method)
+	return true
+}
+
 func declaredRoutes(t *testing.T, files ...string) []route {
 	t.Helper()
 	return parseAllFiles(parseGoFiles(t, files...)).routes

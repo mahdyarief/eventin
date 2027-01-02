@@ -20,7 +20,7 @@ func TestStorefrontContractErrorsAndLegacyReadErrors(t *testing.T) {
 		wantContains []string
 	}{
 		{"401_unauthorized_generic", "get_storefront", map[string]any{}, http.StatusUnauthorized, `{"message":"unauthorized"}`, []string{"401:", "Kunci API tidak valid, kedaluwarsa, atau dicabut."}},
-		{"403_publish_missing_edit_scope", "publish_storefront", map[string]any{"revision": 8}, http.StatusForbidden, `{"message":"forbidden"}`, []string{"403:", "storefront.edit"}},
+		{"403_publish_names_publish_scope", "publish_storefront", map[string]any{"revision": 8}, http.StatusForbidden, `{"message":"forbidden"}`, []string{"403:", "storefront.publish"}},
 		{"403_rollback_names_publish_scope", "rollback_storefront", map[string]any{"revision": 0, "expected_live_revision": 7}, http.StatusForbidden, `{"message":"forbidden"}`, []string{"403:", "storefront.publish"}},
 		{"404_revision_not_found", "get_storefront", map[string]any{"revision": 12}, http.StatusNotFound, `{"message":"Revisi 12 tidak ditemukan."}`, []string{"404:", "Revisi 12 tidak ditemukan."}},
 		{"409_conflict_instructs_get_storefront", "update_theme", map[string]any{"expected_revision": 7, "tokens": map[string]any{"primary": "#1d5f8a"}}, http.StatusConflict, `{"message":"Tampilan sudah berubah. Revisi terbaru 8; muat ulang, lalu coba lagi."}`, []string{"409:", "Revisi terbaru 8", "baca `get_storefront`"}},

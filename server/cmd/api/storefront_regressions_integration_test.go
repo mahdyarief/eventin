@@ -31,20 +31,21 @@ func assertStorefrontPR73Regressions(t *testing.T, env *apiKeyTestEnv, db *sql.D
 	assertRevisionActors(t, db, revNum, superID, false, "")
 	_, _ = env.call(env.server, http.MethodDelete, "/api/v1/storefront/draft", map[string]any{"expected_revision": revNum}, "Authorization", "Bearer "+superToken)
 
-	// 2. PATCH with non-string value reports ALL validation errors together.
+	// 2. PATCH with non-string value reports ALL validation errors together and uses invalid_type (not invalid_hex).
 	st, badOut := env.call(env.server, http.MethodPatch, "/api/v1/storefront/draft", map[string]any{
 		"expected_revision": 4,
-		"theme":             map[string]any{"primary": 123, "accent": "#000000"},
+		"theme":             map[string]any{"primary": 123, "asing": 5, "accent": "#000000"},
 	}, middlewares.HeaderAPIKey, apiKey)
 	if st != http.StatusUnprocessableEntity {
 		t.Fatalf("non-string PATCH: %d %v, want 422", st, badOut)
 	}
-	paths := map[string]bool{}
+	codesByPath := map[string]string{}
 	for _, raw := range badOut["errors"].([]any) {
-		paths[raw.(map[string]any)["path"].(string)] = true
+		m := raw.(map[string]any)
+		codesByPath[m["path"].(string)] = m["code"].(string)
 	}
-	if !paths["theme.primary"] || !paths["theme.accent"] {
-		t.Fatalf("incomplete PATCH errors: %v", badOut["errors"])
+	if codesByPath["theme.primary"] != "invalid_type" || codesByPath["theme.asing"] != "invalid_type" || codesByPath["theme.accent"] == "" {
+		t.Fatalf("unexpected PATCH error codes: %v", badOut["errors"])
 	}
 
 	// 3. Revision number above 2147483647 returns 4xx, never 500.

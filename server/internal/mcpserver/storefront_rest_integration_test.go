@@ -58,6 +58,7 @@ func TestStorefrontToolsAgainstRealREST(t *testing.T) {
 
 	ctx := context.Background()
 	adminID := uuid.New()
+	pubOnlyID := uuid.New()
 	if _, err := db.ExecContext(ctx, `
 		UPDATE storefront_state SET live_number = NULL, draft_number = NULL;
 		DELETE FROM storefront_revisions;
@@ -65,11 +66,16 @@ func TestStorefrontToolsAgainstRealREST(t *testing.T) {
 	`); err != nil {
 		t.Fatalf("reset storefront tables: %v", err)
 	}
-	if _, err := db.ExecContext(ctx, `INSERT INTO users (id, name, email, role) VALUES ($1, 'Admin Uji', $2, 'admin')`, adminID, "admin-"+adminID.String()+"@example.com"); err != nil {
-		t.Fatalf("insert test user: %v", err)
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO users (id, name, email, role) VALUES
+			($1, 'Admin Uji', $2, 'admin'),
+			($3, 'Publisher Uji', $4, 'user')`,
+		adminID, "admin-"+adminID.String()+"@example.com",
+		pubOnlyID, "pub-"+pubOnlyID.String()+"@example.com"); err != nil {
+		t.Fatalf("insert test users: %v", err)
 	}
 	t.Cleanup(func() {
-		_, _ = db.ExecContext(context.Background(), `UPDATE storefront_state SET live_number = NULL, draft_number = NULL; DELETE FROM storefront_revisions; DELETE FROM organizer; DELETE FROM users WHERE id = $1`, adminID)
+		_, _ = db.ExecContext(context.Background(), `UPDATE storefront_state SET live_number = NULL, draft_number = NULL; DELETE FROM storefront_revisions; DELETE FROM organizer; DELETE FROM users WHERE id IN ($1, $2)`, adminID, pubOnlyID)
 	})
 
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -87,6 +93,10 @@ func TestStorefrontToolsAgainstRealREST(t *testing.T) {
 		case "admin-synth-key":
 			lib.ContextSetUID(c, adminID)
 			lib.ContextSetAccess(c, permission.Access{UserID: adminID, IsSuperuser: true})
+			return c.Next()
+		case "publish-only-synth-key":
+			lib.ContextSetUID(c, pubOnlyID)
+			lib.ContextSetAccess(c, permission.Access{UserID: pubOnlyID, Perms: permission.NewSet(permission.StorefrontPublish)})
 			return c.Next()
 		case "plain-synth-key":
 			plainID := uuid.New()
@@ -116,6 +126,7 @@ func TestStorefrontToolsAgainstRealREST(t *testing.T) {
 
 	caller := mcpserver.NewFiberCaller(fiberApp, "acara.example.test")
 	admin := newStorefrontTestClient(t, caller, "admin-synth-key", true)
+	pubOnly := newStorefrontTestClient(t, caller, "publish-only-synth-key", true)
 	plain := newStorefrontTestClient(t, caller, "plain-synth-key", true)
 	anon := newStorefrontTestClient(t, caller, "", true)
 
@@ -187,8 +198,23 @@ func TestStorefrontToolsAgainstRealREST(t *testing.T) {
 		t.Fatalf("unexpected identity output: %#v", created)
 	}
 
+	// Publish-only key can publish and rollback via MCP without storefront.edit,
+	// while draft/read tools remain denied with 403 storefront.edit.
+	draftForPubOnly := callOK(admin, "update_theme", map[string]any{"expected_revision": 4, "tokens": map[string]any{"primary": "#1d5f8a"}})
+	pubOnlyDraftRev := draftForPubOnly["draft_revision"].(float64)
+	callErrContains(pubOnly, "get_storefront", map[string]any{}, "403:", "storefront.edit")
+	callErrContains(pubOnly, "update_theme", map[string]any{"expected_revision": pubOnlyDraftRev, "tokens": map[string]any{"primary": "#265c4b"}}, "403:", "storefront.edit")
+	pubOnlyOut := callOK(pubOnly, "publish_storefront", map[string]any{"revision": pubOnlyDraftRev})
+	if pubOnlyOut["previous_revision"] != float64(4) || pubOnlyOut["live_revision"] != pubOnlyDraftRev {
+		t.Fatalf("publish-only publish_storefront output: %#v", pubOnlyOut)
+	}
+	rbPubOnly := callOK(pubOnly, "rollback_storefront", map[string]any{"revision": 0, "expected_live_revision": pubOnlyDraftRev})
+	if rbPubOnly["live_revision"] != float64(6) || rbPubOnly["restored_from"] != float64(0) {
+		t.Fatalf("publish-only rollback_storefront output: %#v", rbPubOnly)
+	}
+
 	callErrContains(anon, "get_storefront", map[string]any{}, "401:")
-	callErrContains(plain, "update_theme", map[string]any{"expected_revision": 4, "tokens": map[string]any{"primary": "#1d5f8a"}}, "403:", "storefront.edit")
-	callErrContains(plain, "publish_storefront", map[string]any{"revision": 4}, "403:", "storefront.edit")
+	callErrContains(plain, "update_theme", map[string]any{"expected_revision": 6, "tokens": map[string]any{"primary": "#1d5f8a"}}, "403:", "storefront.edit")
+	callErrContains(plain, "publish_storefront", map[string]any{"revision": 6}, "403:", "storefront.publish")
 	callErrContains(plain, "update_site_identity", map[string]any{"name": "X"}, "403:", "storefront.publish")
 }

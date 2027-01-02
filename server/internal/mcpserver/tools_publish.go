@@ -230,19 +230,17 @@ func (pt *publishTools) publishStorefront(ctx context.Context, req *mcp.CallTool
 	if in.Revision < 1 {
 		return errorResult("revision harus bernilai >= 1."), PublishStorefrontOutput{}, nil
 	}
-	key := apiKeyFromRequest(req)
-	liveView, errRes := fetchStorefrontView(ctx, pt.call, key, http.MethodGet, "/api/v1/storefront?revision=live", nil, scopeStorefrontEdit)
+	body := map[string]int{"revision": in.Revision}
+	pubView, errRes := fetchStorefrontView(ctx, pt.call, apiKeyFromRequest(req), http.MethodPost, "/api/v1/storefront/publish", body, scopeStorefrontPublish)
 	if errRes != nil {
 		return errRes, PublishStorefrontOutput{}, nil
 	}
-	body := map[string]int{"revision": in.Revision}
-	pubView, errRes := fetchStorefrontView(ctx, pt.call, key, http.MethodPost, "/api/v1/storefront/publish", body, scopeStorefrontPublish)
-	if errRes != nil {
-		return errRes, PublishStorefrontOutput{}, nil
+	if pubView.PreviousRevision == nil {
+		return errorResult("Respons penerbitan tampilan tidak memuat previous_revision."), PublishStorefrontOutput{}, nil
 	}
 	return nil, PublishStorefrontOutput{
 		LiveRevision:     pubView.LiveRevision,
-		PreviousRevision: liveView.LiveRevision,
+		PreviousRevision: *pubView.PreviousRevision,
 		URL:              pt.publicURL + "/",
 	}, nil
 }

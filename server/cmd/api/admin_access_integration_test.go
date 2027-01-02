@@ -92,6 +92,10 @@ func testAdminAccessFlow(t *testing.T, server *fiber.App, db *sql.DB, access *re
 	})["data"].(map[string]any)
 	rolePath := "/api/v1/admin/roles/" + role["id"].(string)
 	expect("duplicate key", 409, "POST", "/api/v1/admin/roles", superToken, map[string]any{"key": "kurator", "name": "Lain"})
+	expect("role name with NUL byte", 422, "POST", "/api/v1/admin/roles", superToken, map[string]any{"key": "nul_role", "name": "a\x00b", "permissions": []string{}})
+	expect("role patch name with NUL byte", 422, "PATCH", rolePath, superToken, map[string]any{"name": "a\x00b"})
+	expect("api key name with NUL byte", 422, "POST", "/api/v1/admin/api-keys", superToken, map[string]any{"name": "a\x00b", "scopes": []string{permission.EventsView}, "never_expires": true})
+	expect("category name with NUL byte", 422, "POST", "/api/v1/categories", superToken, map[string]any{"name": "a\x00b"})
 	expect("assign role", 200, "PATCH", userPath, superToken, map[string]any{"role_id": role["id"]})
 	if me := expect("me", 200, "GET", "/api/v1/me", userToken, nil)["data"].(map[string]any); me["role_name"] != "Kurator" {
 		t.Fatalf("/me after assign: %v", me)

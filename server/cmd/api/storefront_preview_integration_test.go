@@ -12,6 +12,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -202,7 +203,7 @@ func testStorefrontPreviewFlow(t *testing.T, application *app.Application, db *s
 	}
 
 	// Editor role (storefront.edit only) can mint preview links.
-	cleanupRole := grantStorefrontEditRole(t, application, db, superToken, userEmail)
+	cleanupRole := grantStorefrontEditRole(t, application, db, userEmail)
 	defer cleanupRole()
 
 	beforeMint := time.Now().UTC()
@@ -341,7 +342,7 @@ func resetStorefrontTables(t *testing.T, db *sql.DB) {
 	}
 }
 
-func grantStorefrontEditRole(t *testing.T, application *app.Application, db *sql.DB, superToken, userEmail string) func() {
+func grantStorefrontEditRole(t *testing.T, application *app.Application, db *sql.DB, userEmail string) func() {
 	t.Helper()
 	var userID uuid.UUID
 	if err := db.QueryRow(`SELECT id FROM users WHERE email = $1`, userEmail).Scan(&userID); err != nil {
@@ -357,18 +358,46 @@ func grantStorefrontEditRole(t *testing.T, application *app.Application, db *sql
 	if err := application.Repositories.Access.SetRole(t.Context(), userID, roleID); err != nil {
 		t.Fatal(err)
 	}
-	_ = superToken
 	return func() {
 		_ = application.Repositories.Access.SetRole(t.Context(), userID, permission.RoleMemberID)
 		_, _ = db.Exec(`DELETE FROM roles WHERE id = $1`, roleID)
 	}
 }
 
+// captureProcessOutput redirects OS file descriptors 1 and 2 as well as os.Stdout/os.Stderr
+// so Go runtime builtin println/print writes are captured alongside fmt and slog output.
 func captureProcessOutput(t *testing.T) func() string {
 	t.Helper()
 	origOut, origErr := os.Stdout, os.Stderr
+	outFD, errFD := int(os.Stdout.Fd()), int(os.Stderr.Fd())
+	savedOut, err := syscall.Dup(outFD)
+	if err != nil {
+		t.Fatal(err)
+	}
+	savedErr, err := syscall.Dup(errFD)
+	if err != nil {
+		_ = syscall.Close(savedOut)
+		t.Fatal(err)
+	}
 	r, w, err := os.Pipe()
 	if err != nil {
+		_ = syscall.Close(savedOut)
+		_ = syscall.Close(savedErr)
+		t.Fatal(err)
+	}
+	if err := syscall.Dup2(int(w.Fd()), outFD); err != nil {
+		_ = syscall.Close(savedOut)
+		_ = syscall.Close(savedErr)
+		_ = r.Close()
+		_ = w.Close()
+		t.Fatal(err)
+	}
+	if err := syscall.Dup2(int(w.Fd()), errFD); err != nil {
+		_ = syscall.Dup2(savedOut, outFD)
+		_ = syscall.Close(savedOut)
+		_ = syscall.Close(savedErr)
+		_ = r.Close()
+		_ = w.Close()
 		t.Fatal(err)
 	}
 	os.Stdout, os.Stderr = w, w
@@ -379,10 +408,26 @@ func captureProcessOutput(t *testing.T) func() string {
 	}()
 	return func() string {
 		os.Stdout, os.Stderr = origOut, origErr
+		_ = syscall.Dup2(savedOut, outFD)
+		_ = syscall.Dup2(savedErr, errFD)
+		_ = syscall.Close(savedOut)
+		_ = syscall.Close(savedErr)
 		_ = w.Close()
 		out := <-done
 		_ = r.Close()
 		return out
+	}
+}
+
+func TestCaptureProcessOutputCatchesBuiltinPrintlnAndSlog(t *testing.T) {
+	capture := captureProcessOutput(t)
+	println("builtin-println-sentinel")
+	slog.Info("default-slog-sentinel")
+	got := capture()
+	for _, want := range []string{"builtin-println-sentinel", "default-slog-sentinel"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("captured output missing %q: %q", want, got)
+		}
 	}
 }
 

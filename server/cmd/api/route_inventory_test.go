@@ -119,9 +119,37 @@ func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
 }
 
 func TestEveryPublicRouteIsListed(t *testing.T) {
-	routes := declaredRoutes(t, nonTestGoFiles(t)...)
-	for _, problem := range checkPublicRoutes(routes, publicRoutes) {
+	res := parseAllFiles(parseGoFiles(t, nonTestGoFiles(t)...))
+	for _, problem := range res.unmapped {
 		t.Error(problem)
+	}
+	for _, problem := range checkPublicRoutes(res.routes, publicRoutes) {
+		t.Error(problem)
+	}
+}
+
+func TestRouteInventoryRejectsUnrecognizedGroupMethods(t *testing.T) {
+	const src = `package main
+func registerUnrecognized(r any, v1 any, h any) {
+	r.Use(authBasePath, h.Auth)
+	v1.Add([]string{"GET"}, "/added", h.Added)
+	v1.Use("/used", h.Used)
+	v1.Head("/headed", h.Headed)
+	v1.Options("/opt", h.Opt)
+	v1.Route("/routed", h.Routed)
+}`
+	res := parseAllFiles([]*ast.File{parseSyntheticFile(t, "unrecognized.go", src)})
+	assertContainsAll(t, res.unmapped, []string{
+		"unmapped route registration method v1.Add",
+		"unmapped route registration method v1.Use",
+		"unmapped route registration method v1.Head",
+		"unmapped route registration method v1.Options",
+		"unmapped route registration method v1.Route",
+	})
+	for _, msg := range res.unmapped {
+		if strings.Contains(msg, "r.Use") {
+			t.Fatalf("allowed authBasePath mount was flagged: %v", res.unmapped)
+		}
 	}
 }
 

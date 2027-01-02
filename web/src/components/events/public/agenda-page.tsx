@@ -18,6 +18,7 @@ import { SeriesShelf } from './storefront/SeriesShelf'
 import { StorefrontFooter } from './storefront/StorefrontFooter'
 import { StorefrontHero } from './storefront/StorefrontHero'
 import { StorefrontToolbar } from './storefront/StorefrontToolbar'
+import { usePreviewState } from './storefront/use-preview-state'
 
 export function Agenda() {
   const profile = useOrganizer()
@@ -80,7 +81,10 @@ export function Agenda() {
     )
   }
 
-  const homeTitle = resolveHomeTitle(seoTitle, profile.name || profile.app_name)
+  const preview = usePreviewState()
+  // Only "/" renders the storefront SEO title; other routes own their own <title>.
+  const effectiveSeoTitle = preview.status === 'active' ? (preview.seo.title ?? '') : seoTitle
+  const homeTitle = resolveHomeTitle(effectiveSeoTitle, profile.name || profile.app_name)
 
   return (
     <PublicShell>

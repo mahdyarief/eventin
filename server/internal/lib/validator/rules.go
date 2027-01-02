@@ -3,6 +3,7 @@ package validator
 import (
 	"fmt"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -22,8 +23,16 @@ func (v *FieldValidator) Required() *FieldValidator {
 
 func (v *FieldValidator) String() *FieldValidator {
 	v.registerRule(func(key string, data interface{}) (string, bool) {
-		if _, ok := data.(string); data != nil && !ok {
+		if data == nil {
+			return "", true
+		}
+		s, ok := data.(string)
+		if !ok {
 			return fmt.Sprintf("%s must be a string", key), false
+		}
+		// PostgreSQL UTF-8 text columns reject NUL bytes with SQLSTATE 22021 (500).
+		if strings.ContainsRune(s, 0) {
+			return fmt.Sprintf("%s must not contain NUL bytes", key), false
 		}
 		return "", true
 	})
