@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "theme": {
+    "background": "#f6f9fc",
+    "foreground": "#14304a",
+    "primary": "#1d5f8a",
+    "primary_deep": "#0f3554",
+    "muted": "#e8eff5",
+    "muted_foreground": "#4d6273",
+    "accent": "#e3eff8",
+    "accent_foreground": "#0f3554",
+    "border": "#d5e0e9",
+    "input": "#748899",
+    "ring": "#1d5f8a",
+    "brass": "#7a5a1c",
+    "gold": "#caa65c"
+  },
+  "seo": {
+    "title": "Kajian Akhir Pekan",
+    "description": "Jadwal kajian dan pendaftaran peserta resmi."
+  }
+}

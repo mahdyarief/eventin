@@ -21,6 +21,8 @@ export const PERMISSIONS = {
   COMMS_SEND: 'comms.send',
   COMMS_TEMPLATES: 'comms.templates',
   REPORTS_VIEW: 'reports.view',
+  STOREFRONT_EDIT: 'storefront.edit',
+  STOREFRONT_PUBLISH: 'storefront.publish',
   SETTINGS_MANAGE: 'settings.manage',
   USERS_VIEW: 'users.view',
   USERS_MANAGE: 'users.manage',

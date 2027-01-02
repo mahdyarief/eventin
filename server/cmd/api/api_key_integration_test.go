@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +15,7 @@ import (
 
 	authulamodels "github.com/Authula/authula/models"
 	"github.com/gofiber/fiber/v3"
+	"github.com/golang-migrate/migrate/v4"
 	"github.com/google/uuid"
 
 	"eventin/internal/app"
@@ -172,10 +174,14 @@ func (e *apiKeyTestEnv) runMigrationRevocationTest() {
 	}
 	defer mig.Close()
 
+	// Step to 38 explicitly so newer migrations do not shift what down/up runs.
+	if err := mig.Migrate(38); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		e.t.Fatalf("migrate to 000038: %v", err)
+	}
 	// Insert an active key before stepping down past 000038 and confirm the
 	// down migration revokes it too.
 	downKey, _ := e.insertRawKey("active-before-down-38", []string{permission.EventsView}, nil, nil, nil)
-	if err := mig.Steps(-1); err != nil {
+	if err := mig.Migrate(37); err != nil {
 		e.t.Fatalf("migrate down 000038: %v", err)
 	}
 	var downRevoked sql.NullTime
@@ -197,7 +203,7 @@ func (e *apiKeyTestEnv) runMigrationRevocationTest() {
 	if err != nil {
 		e.t.Fatalf("insert legacy key: %v", err)
 	}
-	if err := mig.Steps(1); err != nil {
+	if err := mig.Migrate(38); err != nil {
 		e.t.Fatalf("migrate up 000038: %v", err)
 	}
 	var revoked sql.NullTime
@@ -206,6 +212,9 @@ func (e *apiKeyTestEnv) runMigrationRevocationTest() {
 	}
 	if !revoked.Valid {
 		e.t.Fatal("migration 000038 did not revoke pre-existing active API key")
+	}
+	if err := mig.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		e.t.Fatalf("migrate up to latest: %v", err)
 	}
 	_, _ = e.db.ExecContext(e.t.Context(), `DELETE FROM api_keys WHERE id IN ($1, $2)`, legacyID, downKey.ID)
 }

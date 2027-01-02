@@ -90,3 +90,79 @@ for (const [scope, tokens] of Object.entries(scopes)) {
     }
   })
 }
+
+type StorefrontTokens = {
+  tokens: { name: string; default: string; group: string }[]
+  derived: { name: string; from?: string; value?: string }[]
+  css_order: string[]
+  status: Record<string, string>
+}
+
+const storefrontTokens = JSON.parse(
+  readFileSync(
+    new URL('../../../server/internal/lib/storefront/tokens.json', import.meta.url),
+    'utf8',
+  ),
+) as StorefrontTokens
+
+function toHex(color: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(color)) return color.toLowerCase()
+  const oklch = color.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/)
+  assert.ok(oklch, `cannot convert ${color} to hex`)
+  const channels = oklchToLinear(Number(oklch[1]), Number(oklch[2]), Number(oklch[3])).map(
+    (linear) => {
+      const srgb = linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055
+      return Math.round(Math.min(1, Math.max(0, srgb)) * 255)
+        .toString(16)
+        .padStart(2, '0')
+    },
+  )
+  return `#${channels.join('')}`
+}
+
+test('storefront tokens.json matches public scope defaults and status colors', () => {
+  const expected: Record<string, string> = {}
+  for (const token of storefrontTokens.tokens) {
+    expected[token.name] = token.default.toLowerCase()
+  }
+  for (const derived of storefrontTokens.derived) {
+    expected[derived.name] = derived.value ? derived.value.toLowerCase() : expected[derived.from!]
+  }
+
+  for (const [name, hex] of Object.entries(expected)) {
+    const cssName = name.replaceAll('_', '-')
+    assert.equal(scopes.public[cssName]?.toLowerCase(), hex, `default mismatch for ${cssName}`)
+  }
+
+  assert.deepEqual(
+    [...storefrontTokens.css_order].sort(),
+    Object.keys(expected).sort(),
+    'css_order must list every editable and derived token exactly once',
+  )
+
+  // Standalone .light-scope block (excluding the shared :root, .light-scope rule).
+  const standalone = [
+    ...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g),
+  ].filter(([, selectors]) => selectors.trim() === '.light-scope')
+  assert.equal(standalone.length, 1, 'expected exactly one standalone .light-scope rule')
+  const lightScopeEntries = [...standalone[0][2].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
+    ([, name, value]) => [name.replaceAll('-', '_'), value.toLowerCase()] as const,
+  )
+  assert.deepEqual(
+    lightScopeEntries.map(([name]) => name),
+    storefrontTokens.css_order,
+    'standalone .light-scope tokens and order must match tokens.json css_order',
+  )
+  assert.deepEqual(
+    Object.fromEntries(lightScopeEntries),
+    expected,
+    'standalone .light-scope values must match tokens.json',
+  )
+
+  for (const [name, hex] of Object.entries(storefrontTokens.status)) {
+    const cssName = name.replaceAll('_', '-')
+    const cssValue = scopes.public[cssName]
+    assert.ok(cssValue, `missing status token ${cssName} in public scope`)
+    assert.equal(toHex(cssValue), hex.toLowerCase(), `status mismatch for ${cssName}`)
+  }
+})
