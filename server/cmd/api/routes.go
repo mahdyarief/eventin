@@ -74,7 +74,8 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	v1.Post("/email-jobs/:jobId/retry", m.Authorization, m.RequirePermission(permission.CommsSend), idempotent, h.EmailJob.Retry)
 	v1.Get("/media/events/:filename", h.Event.ServeBanner)
 
-	v1.Get("/manage/events", m.Authorization, h.Event.Manage)
+	v1.Get("/installation", m.AuthorizationOrKey(), h.Installation.Get)
+	v1.Get("/manage/events", m.AuthorizationOrKey(permission.EventsView), h.Event.Manage)
 	v1.Get("/attendees", m.Authorization, h.Event.AttendeeDirectory)
 	v1.Get("/attendees/history", m.Authorization, h.Event.AttendeeHistory)
 	events := v1.Group("/events")
@@ -100,7 +101,7 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	events.Post("/:id/volunteer-shifts", m.Authorization, idempotent, h.Event.CreateVolunteerShift)
 	events.Patch("/:id/volunteer-shifts/:shiftId", m.Authorization, idempotent, h.Event.UpdateVolunteerShift)
 	events.Delete("/:id/volunteer-shifts/:shiftId", m.Authorization, idempotent, h.Event.DeleteVolunteerShift)
-	events.Get("/:id/summary", m.Authorization, h.Event.Summary)
+	events.Get("/:id/summary", m.AuthorizationOrKey(permission.EventsView), h.Event.Summary)
 	events.Get("/:id/reports", m.Authorization, h.Event.Reports)
 	events.Get("/:id/monitor", m.Authorization, h.Event.Monitor)
 	events.Get("/:id/consumption", m.Authorization, h.Event.Consumption)
@@ -218,4 +219,5 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	registerTicketTransferRoutes(v1, h, m)
 	registerTotpCheckinRoutes(v1, h, m)
 	registerIntegrationRoutes(v1, h, m)
+	registerMCPRoutes(r, app, m)
 }

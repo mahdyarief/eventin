@@ -14,7 +14,7 @@ import (
 func RateLimit(max int, exemptLoopback bool, exemptIPs []string) fiber.Handler {
 	return limiter.New(limiter.Config{
 		Next: func(c fiber.Ctx) bool {
-			return slices.Contains(exemptIPs, c.IP()) || (exemptLoopback && c.IP() == "127.0.0.1")
+			return isInternalCall(c) || slices.Contains(exemptIPs, c.IP()) || (exemptLoopback && c.IP() == "127.0.0.1")
 		},
 		Max:        max,
 		Expiration: time.Minute,

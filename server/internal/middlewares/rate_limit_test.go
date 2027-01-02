@@ -9,6 +9,7 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
+	"github.com/valyala/fasthttp"
 
 	"eventin/internal/lib"
 )
@@ -94,5 +95,64 @@ func TestAPIKeyRateLimit(t *testing.T) {
 	// Another key has its own independent budget.
 	if code := send(keyB); code != fiber.StatusOK {
 		t.Fatalf("keyB 1st request: expected 200, got %d", code)
+	}
+}
+
+func TestRateLimitSkipsInternalCallsOnly(t *testing.T) {
+	app := fiber.New(fiber.Config{ErrorHandler: ErrorHandler(slog.Default())})
+	app.Get("/ip-limited", RateLimit(2, false, nil), func(c fiber.Ctx) error {
+		return c.SendStatus(fiber.StatusOK)
+	})
+	app.Get("/both-limited", RateLimit(1, false, nil), func(c fiber.Ctx) error {
+		lib.ContextSetAPIKeyID(c, uuid.MustParse("019b0000-0000-7000-8000-000000000099"))
+		return c.Next()
+	}, APIKeyRateLimit(1, time.Minute), func(c fiber.Ctx) error {
+		return c.SendStatus(fiber.StatusOK)
+	})
+
+	callInternal := func(path string) int {
+		t.Helper()
+		var fctx fasthttp.RequestCtx
+		fctx.Request.Header.SetMethod(http.MethodGet)
+		fctx.Request.SetRequestURI(path)
+		MarkInternalCall(&fctx)
+		app.Handler()(&fctx)
+		return fctx.Response.StatusCode()
+	}
+
+	// Internal calls bypass the IP limiter even beyond max=2.
+	for i := range 5 {
+		if code := callInternal("/ip-limited"); code != fiber.StatusOK {
+			t.Fatalf("internal call %d: expected 200, got %d", i+1, code)
+		}
+	}
+
+	// External calls with spoofed headers still hit the IP limiter.
+	callExternal := func() int {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/ip-limited", nil)
+		req.Header.Set("X-Internal-Call", "true")
+		resp, err := app.Test(req)
+		if err != nil {
+			t.Fatalf("app.Test failed: %v", err)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+	for i := range 2 {
+		if code := callExternal(); code != fiber.StatusOK {
+			t.Fatalf("external call %d: expected 200, got %d", i+1, code)
+		}
+	}
+	if code := callExternal(); code != fiber.StatusTooManyRequests {
+		t.Fatalf("external 3rd call with spoofed header: expected 429, got %d", code)
+	}
+
+	// Internal calls must NOT bypass APIKeyRateLimit.
+	if code := callInternal("/both-limited"); code != fiber.StatusOK {
+		t.Fatalf("first internal key-limited call: expected 200, got %d", code)
+	}
+	if code := callInternal("/both-limited"); code != fiber.StatusTooManyRequests {
+		t.Fatalf("second internal key-limited call: expected 429, got %d", code)
 	}
 }

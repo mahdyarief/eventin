@@ -88,3 +88,39 @@ func TestAllowedKeyScopesDropsDisallowed(t *testing.T) {
 		t.Fatalf("allowedKeyScopes() = %v, want %v", got, want)
 	}
 }
+
+func TestRequireAPIKeyRejectsMissingAndSessionCredentials(t *testing.T) {
+	m := New(&app.Application{})
+	server := fiber.New(fiber.Config{ErrorHandler: ErrorHandler(slog.Default())})
+	server.Get("/mcp", m.RequireAPIKey(), func(c fiber.Ctx) error {
+		return c.SendStatus(fiber.StatusOK)
+	})
+
+	cases := []struct {
+		name    string
+		headers map[string]string
+	}{
+		{"anonymous", nil},
+		{"bearer token only", map[string]string{"Authorization": "Bearer fake-session-token"}},
+		{"session cookie only", map[string]string{"Cookie": "eventin_session=fake"}},
+		{"empty api key header", map[string]string{HeaderAPIKey: ""}},
+		{"malformed api key header", map[string]string{HeaderAPIKey: "not-a-key"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodGet, "/mcp", nil)
+			for k, v := range tc.headers {
+				req.Header.Set(k, v)
+			}
+			resp, err := server.Test(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != fiber.StatusUnauthorized {
+				t.Fatalf("%s: got %d, want 401", tc.name, resp.StatusCode)
+			}
+		})
+	}
+}
