@@ -42,7 +42,7 @@ chmod 600 .env.deploy
 | Saat pertama kali | `SEED_ON_BOOT=true` | Jalankan seeder dan pembuatan admin pertama saat boot. |
 | Saat pertama kali | `SUPER_USER` | Format `email:kata_sandi` (12–128 karakter). Bila sandi memuat `$`, apit nilai dengan kutip tunggal di `.env.deploy` agar tidak diinterpolasi Compose, atau buat dengan `openssl rand -hex 16`. |
 | Sangat disarankan | `TICKET_ENCRYPTION_KEY` | Kunci AES-256 terpisah untuk enkripsi kredensial tiket (`openssl rand -base64 32`). |
-| Sangat disarankan | `TRUSTED_PROXIES` | IP/CIDR yang dilihat container `app`, **bukan `127.0.0.1`**. Untuk Caddy/Nginx di host, isi gateway jaringan Docker proyek (`docker network inspect <proyek>_default -f '{{(index .IPAM.Config 0).Gateway}}'`). Untuk `--profile tunnel`, isi subnet proyek (`'{{(index .IPAM.Config 0).Subnet}}'`). |
+| Sangat disarankan | `TRUSTED_PROXIES` | IP/CIDR yang dilihat container `app`, **bukan `127.0.0.1`**. Jaringan proyek baru terbentuk setelah `up -d` pertama, dan nilainya bisa berubah bila jaringan dibuat ulang. Untuk Caddy/Nginx di host, isi gateway jaringan Docker proyek (`docker network inspect <proyek>_default -f '{{(index .IPAM.Config 0).Gateway}}'`). Untuk `--profile tunnel`, isi subnet proyek (`'{{(index .IPAM.Config 0).Subnet}}'`). |
 | Opsional | `EVENTIN_PORT` | Port loopback di host (bawaan `8080`). |
 | Opsional | `MIGRATE_ON_BOOT` | Bawaan `true`; ubah ke `false` hanya saat mundur ke image lama. |
 | Opsional | `CORS_ALLOWED_ORIGINS` | Origin browser lintas-situs yang diizinkan (kosong = same-origin saja). |
@@ -68,13 +68,19 @@ curl -fsS http://127.0.0.1:8080/health
 ```
 
 4. Masuk sebagai admin pertama melalui browser.
-5. **Matikan seeder bootstrap.** Ubah `SEED_ON_BOOT=false` dan kosongkan `SUPER_USER` di `.env.deploy`, lalu terapkan ulang:
+5. **Matikan seeder bootstrap dan atur `TRUSTED_PROXIES`.** Ubah `SEED_ON_BOOT=false` dan kosongkan `SUPER_USER` di `.env.deploy`. Karena jaringan proyek baru ada setelah `up -d` pertama, baca gateway (atau subnet untuk mode tunnel) lalu isi `TRUSTED_PROXIES`:
+
+```sh
+docker network inspect eventin-vendor_default -f '{{(index .IPAM.Config 0).Gateway}}'
+```
+
+Setelah `.env.deploy` diperbarui, terapkan ulang container `app`:
 
 ```sh
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy up -d app
 ```
 
-> Bila `SEED_ON_BOOT=true` dibiarkan aktif, kata sandi admin akan direset ke nilai `SUPER_USER` setiap kali container dimulai ulang.
+> Bila `SEED_ON_BOOT=true` dibiarkan aktif, kata sandi admin akan direset ke nilai `SUPER_USER` setiap kali container dimulai ulang. Bila jaringan Docker dibuat ulang, periksa kembali nilai `TRUSTED_PROXIES`.
 
 6. Buka **Pengaturan** (`/settings`) di panel admin untuk mengisi nama aplikasi, nama penyelenggara, deskripsi, dan kontak. Beranda bawaan sudah siap tampil sejak awal.
 
@@ -129,7 +135,7 @@ docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy l
 Migrasi database berjalan maju saat boot. Image lama dengan `MIGRATE_ON_BOOT=true` **gagal start** apabila database sudah memuat versi migrasi yang tidak dikenalnya.
 
 - Jika rilis baru **hanya menambah** kolom/tabel yang kompatibel ke belakang: ubah `EVENTIN_VERSION` ke versi sebelumnya, set `MIGRATE_ON_BOOT=false`, lalu jalankan ulang `up -d app`.
-- Jika rilis baru mengubah atau menghapus struktur yang dipakai versi lama: hentikan `app`, pulihkan cadangan database dari sebelum pembaruan, kembalikan `EVENTIN_VERSION`, lalu jalankan ulang `up -d app`.
+- Jika rilis baru mengubah atau menghapus struktur yang dipakai versi lama: hentikan `app`, kembalikan `EVENTIN_VERSION` ke versi sebelumnya **lebih dulu**, lalu jalankan prosedur **Pulihkan cadangan** di bawah (yang diakhiri `up -d app`). Jangan memakai `start app` sebelum `EVENTIN_VERSION` dikembalikan, karena container versi baru akan menyala dan menerapkan ulang migrasi barunya.
 
 ## 3. Pencadangan dan Pemulihan
 
@@ -154,14 +160,16 @@ Ganti `eventin-vendor_uploads` dengan nama volume proyek Anda (`docker volume ls
 
 Selalu uji pemulihan di database terpisah terlebih dahulu. **Jangan** memakai `pg_restore --clean` untuk pemulihan lintas versi, karena objek dari migrasi yang lebih baru tidak ikut terhapus dan membuat pembaruan berikutnya gagal dengan status skema dirty.
 
-1. Pastikan berkas cadangan utuh dan terbaca sebelum menghapus database:
+1. Sebelum menghapus database, periksa seluruh isi berkas cadangan dengan `pg_restore -f /dev/null` (jangan memakai `--list`, karena hanya membaca daftar isi dan bisa meloloskan berkas yang terpotong):
 
 ```sh
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy exec -T db \
-  pg_restore --list < backups/eventin-YYYYMMDD-HHMMSS.dump > /dev/null
+  pg_restore -f /dev/null < backups/eventin-YYYYMMDD-HHMMSS.dump
 ```
 
-2. Hentikan `app`, buat ulang database kosong, pulihkan database dan volume `uploads`, lalu jalankan kembali `app`:
+2. Bila memulihkan ke versi lebih lama, **kembalikan `EVENTIN_VERSION` di `.env.deploy` terlebih dahulu** agar `up -d app` tidak menyalakan ulang image baru dan menerapkan kembali migrasi baru.
+
+3. Hentikan `app`, buat ulang database kosong, pulihkan database dan volume `uploads`, lalu jalankan kembali `app` dengan `up -d app` (bukan `start app`):
 
 ```sh
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy stop app
@@ -178,7 +186,7 @@ docker run --rm \
   -v "$PWD/backups:/backup:ro" \
   alpine:3.20 sh -c "rm -rf /data/* && tar -xzf /backup/eventin-uploads-YYYYMMDD-HHMMSS.tar.gz -C /data"
 
-docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy start app
+docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy up -d app
 ```
 
 ## 4. Catatan Rilis untuk Pemilik Repositori

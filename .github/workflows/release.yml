@@ -68,8 +68,13 @@ jobs:
         env:
           IMAGE_REF: ${{ needs.validate.outputs.image }}:${{ needs.validate.outputs.version }}
         run: |
-          if docker buildx imagetools inspect "${IMAGE_REF}" >/dev/null 2>&1; then
+          if output="$(docker buildx imagetools inspect "${IMAGE_REF}" 2>&1)"; then
             echo "Image ${IMAGE_REF} sudah ada di registry; tag rilis tidak boleh ditimpa." >&2
+            exit 1
+          fi
+          if ! echo "${output}" | grep -qiE 'not found|manifest unknown|name unknown'; then
+            echo "Gagal memeriksa ketersediaan ${IMAGE_REF} di registry:" >&2
+            echo "${output}" >&2
             exit 1
           fi
 

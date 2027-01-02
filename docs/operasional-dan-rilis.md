@@ -176,14 +176,14 @@ Jadwalkan pencadangan harian (misal via cron atau systemd timer) dan simpan sali
 
 > **Selalu uji pemulihan** di database terpisah terlebih dahulu sebelum menimpa database produksi.
 
-1. Pastikan berkas cadangan utuh dan terbaca sebelum menghapus database:
+1. Sebelum menghapus database, periksa seluruh isi berkas cadangan dengan `pg_restore -f /dev/null` (jangan memakai `--list`, karena hanya membaca daftar isi dan bisa meloloskan berkas yang terpotong):
 
 ```sh
 docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
-  pg_restore --list < backups/eventin-YYYYMMDD-HHMMSS.dump > /dev/null
+  pg_restore -f /dev/null < backups/eventin-YYYYMMDD-HHMMSS.dump
 ```
 
-2. Hentikan sementara layanan `app` agar tidak ada transaksi baru saat pemulihan:
+2. Hentikan sementara layanan `app` agar tidak ada transaksi baru saat pemulihan. Bila sedang mundur versi, pastikan tag/image versi tujuan sudah dipilih terlebih dahulu sebelum langkah 4:
 
 ```sh
 docker compose -f compose.local.yml --env-file .env.deploy stop app
@@ -200,10 +200,10 @@ docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
   pg_restore -U eventin -d eventin --no-owner --exit-on-error < backups/eventin-YYYYMMDD-HHMMSS.dump
 ```
 
-4. Nyalakan kembali layanan `app` dan periksa kesehatan:
+4. Nyalakan kembali layanan `app` dengan `up -d app` (bukan `start app`, agar image versi tujuan yang dipakai bila sedang mundur versi) dan periksa kesehatan:
 
 ```sh
-docker compose -f compose.local.yml --env-file .env.deploy start app
+docker compose -f compose.local.yml --env-file .env.deploy up -d app
 curl -fsS http://127.0.0.1:18081/health
 ```
 
@@ -308,7 +308,7 @@ docker compose -f compose.local.yml --env-file .env.deploy up -d --build
    - Buka landing page `/` dan satu halaman acara `/e/{slug}`.
    - Login admin di `/admin`, buka daftar peserta, dan uji satu pemindaian check-in atau verifikasi riwayat scan.
    - Cek log container: `docker compose -f compose.local.yml --env-file .env.deploy logs --tail=100 app`.
-7. **Rollback bila gagal.** Image lama dengan `MIGRATE_ON_BOOT=true` akan gagal start apabila database sudah memuat migrasi yang tidak dikenalnya. Untuk migrasi yang hanya menambah struktur dan aman bagi versi lama, jalankan image lama dengan `MIGRATE_ON_BOOT=false`. Untuk migrasi yang mengubah atau menghapus struktur, hentikan `app`, pulihkan cadangan database dari langkah 2, checkout tag versi sebelumnya (atau turunkan `EVENTIN_VERSION` pada `compose.release.yml`), lalu jalankan ulang.
+7. **Rollback bila gagal.** Image lama dengan `MIGRATE_ON_BOOT=true` akan gagal start apabila database sudah memuat migrasi yang tidak dikenalnya. Untuk migrasi yang hanya menambah struktur dan aman bagi versi lama, jalankan image lama dengan `MIGRATE_ON_BOOT=false`. Untuk migrasi yang mengubah atau menghapus struktur, hentikan `app`, checkout tag versi sebelumnya **lebih dulu** (atau turunkan `EVENTIN_VERSION` pada `compose.release.yml`), pulihkan cadangan database sesuai Bagian 5.2, lalu jalankan `up -d --build app` (atau `up -d app` pada `compose.release.yml`). Jangan memakai `start app` sebelum versi dikembalikan, karena container versi baru akan menyala dan menerapkan ulang migrasi baru.
 
 ## 7. Catatan Persiapan Build APK Android (Target v0.7)
 
