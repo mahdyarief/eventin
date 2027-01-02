@@ -30,11 +30,13 @@ func CheckTokens(field string, tokens []string) error {
 	return nil
 }
 
-// APIKeyCreateBody creates an integration key; ExpiresAt is optional and must be in the future.
+// APIKeyCreateBody creates an integration key; callers must send exactly one
+// of a future expires_at or never_expires: true.
 type APIKeyCreateBody struct {
-	Name      string     `json:"name"`
-	Scopes    []string   `json:"scopes"`
-	ExpiresAt *time.Time `json:"expires_at"`
+	Name         string     `json:"name"`
+	Scopes       []string   `json:"scopes"`
+	ExpiresAt    *time.Time `json:"expires_at"`
+	NeverExpires bool       `json:"never_expires"`
 }
 
 func (dto APIKeyCreateBody) Validate(v *validator.MapValidator) {

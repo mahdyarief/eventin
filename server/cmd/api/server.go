@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -88,7 +89,11 @@ func newServer(app *app.Application) (*fiber.App, error) {
 
 	// Sentry reports panics, and only when a DSN is configured.
 	if dsn := app.Config.Sentry.Dsn; dsn != "" {
-		if err := sentry.Init(sentry.ClientOptions{Dsn: dsn, Environment: app.Config.App.Env}); err != nil {
+		if err := sentry.Init(sentry.ClientOptions{
+			Dsn:         dsn,
+			Environment: app.Config.App.Env,
+			BeforeSend:  scrubSentryEvent,
+		}); err != nil {
 			return nil, fmt.Errorf("init sentry: %w", err)
 		}
 
@@ -141,6 +146,65 @@ func newServer(app *app.Application) (*fiber.App, error) {
 	}
 
 	return server, nil
+}
+
+var apiKeyPattern = regexp.MustCompile(`evk_[A-Za-z0-9_\-]+`)
+
+func redactAPIKey(s string) string {
+	return apiKeyPattern.ReplaceAllString(s, "[redacted-api-key]")
+}
+
+func scrubAPIKeyMap(m map[string]any) {
+	for k, v := range m {
+		if strings.EqualFold(k, middlewares.HeaderAPIKey) {
+			delete(m, k)
+			continue
+		}
+		if s, ok := v.(string); ok {
+			m[k] = redactAPIKey(s)
+		}
+	}
+}
+
+func scrubSentryRequest(req *sentry.Request) {
+	if req == nil {
+		return
+	}
+	for k, v := range req.Headers {
+		if strings.EqualFold(k, middlewares.HeaderAPIKey) {
+			delete(req.Headers, k)
+			continue
+		}
+		req.Headers[k] = redactAPIKey(v)
+	}
+	req.URL = redactAPIKey(req.URL)
+	req.QueryString = redactAPIKey(req.QueryString)
+	req.Cookies = redactAPIKey(req.Cookies)
+	req.Data = redactAPIKey(req.Data)
+}
+
+// scrubSentryEvent strips X-API-Key headers and raw evk_... keys from Sentry
+// events before they leave the process.
+func scrubSentryEvent(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
+	if event == nil {
+		return nil
+	}
+	event.Message = redactAPIKey(event.Message)
+	scrubSentryRequest(event.Request)
+	for i := range event.Exception {
+		event.Exception[i].Value = redactAPIKey(event.Exception[i].Value)
+	}
+	for _, ctx := range event.Contexts {
+		scrubAPIKeyMap(ctx)
+	}
+	for _, b := range event.Breadcrumbs {
+		if b == nil {
+			continue
+		}
+		b.Message = redactAPIKey(b.Message)
+		scrubAPIKeyMap(b.Data)
+	}
+	return event
 }
 
 // spaPageSource gives the SPA head the same visibility rules as the public API.

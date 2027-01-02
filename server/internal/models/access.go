@@ -42,6 +42,8 @@ type AccessAuditLog struct {
 	ID          uuid.UUID       `json:"id"`
 	ActorID     *uuid.UUID      `json:"actor_id"`
 	ActorName   *string         `json:"actor_name"`
+	APIKeyID    *uuid.UUID      `json:"api_key_id"`
+	APIKeyName  *string         `json:"api_key_name"`
 	Action      string          `json:"action"`
 	TargetType  string          `json:"target_type"`
 	TargetID    uuid.UUID       `json:"target_id"`

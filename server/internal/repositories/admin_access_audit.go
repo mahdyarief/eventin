@@ -12,8 +12,10 @@ import (
 )
 
 // AuditMeta identifies who made an access change and in which request.
+// APIKeyID is set when the request authenticated with an integration key.
 type AuditMeta struct {
 	ActorID   uuid.UUID
+	APIKeyID  *uuid.UUID
 	RequestID string
 }
 
@@ -26,8 +28,11 @@ const (
 	auditRoleUpdate      = "role.update"
 	auditRoleDelete      = "role.delete"
 	auditRolePermissions = "role.permissions"
+	auditAPIKeyCreate    = "api_key.create"
+	auditAPIKeyRevoke    = "api_key.revoke"
 	auditTargetUser      = "user"
 	auditTargetRole      = "role"
+	auditTargetAPIKey    = "api_key"
 )
 
 // inTx runs fn in a transaction, committing only when fn succeeds.
@@ -56,9 +61,9 @@ func insertAudit(ctx context.Context, tx *sql.Tx, meta AuditMeta, action, target
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `
-		INSERT INTO access_audit_logs (actor_id, action, target_type, target_id, before, after, request_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		meta.ActorID, action, targetType, targetID, b, a, meta.RequestID)
+		INSERT INTO access_audit_logs (actor_id, api_key_id, action, target_type, target_id, before, after, request_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		meta.ActorID, meta.APIKeyID, action, targetType, targetID, b, a, meta.RequestID)
 	return err
 }
 
@@ -98,12 +103,14 @@ func (r *AccessRepository) ListAudit(ctx context.Context, f AuditFilter) ([]mode
 	where, args, limit, offset := w.page(ListParams{Limit: f.Limit})
 
 	rows, err := r.queryContext(ctx, fmt.Sprintf(`
-		SELECT l.id, l.actor_id, a.name, l.action, l.target_type, l.target_id,
-		       COALESCE(tu.name, tr.name), l.before, l.after, l.request_id, l.created_at
+		SELECT l.id, l.actor_id, a.name, l.api_key_id, ak.name, l.action, l.target_type, l.target_id,
+		       COALESCE(tu.name, tr.name, tak.name), l.before, l.after, l.request_id, l.created_at
 		FROM access_audit_logs l
 		LEFT JOIN users a ON a.id = l.actor_id
+		LEFT JOIN api_keys ak ON ak.id = l.api_key_id
 		LEFT JOIN users tu ON l.target_type = 'user' AND tu.id = l.target_id
 		LEFT JOIN roles tr ON l.target_type = 'role' AND tr.id = l.target_id
+		LEFT JOIN api_keys tak ON l.target_type = 'api_key' AND tak.id = l.target_id
 		WHERE %s
 		ORDER BY l.created_at DESC, l.id DESC
 		LIMIT $%d OFFSET $%d`, where, limit, offset), args...)
@@ -113,7 +120,7 @@ func (r *AccessRepository) ListAudit(ctx context.Context, f AuditFilter) ([]mode
 	return collectRows(rows, func(s rowScanner) (models.AccessAuditLog, error) {
 		var l models.AccessAuditLog
 		var before, after []byte
-		err := s.Scan(&l.ID, &l.ActorID, &l.ActorName, &l.Action, &l.TargetType, &l.TargetID,
+		err := s.Scan(&l.ID, &l.ActorID, &l.ActorName, &l.APIKeyID, &l.APIKeyName, &l.Action, &l.TargetType, &l.TargetID,
 			&l.TargetLabel, &before, &after, &l.RequestID, &l.CreatedAt)
 		l.Before, l.After = rawOrNil(before), rawOrNil(after)
 		return l, err

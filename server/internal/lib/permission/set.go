@@ -35,6 +35,7 @@ func (s Set) Keys() []string {
 }
 
 // Access is what a user may do globally, as loaded from its role.
+// When Scope is non-nil, the request runs under an API key restricted to Scope.
 type Access struct {
 	UserID      uuid.UUID
 	RoleID      uuid.UUID
@@ -43,6 +44,34 @@ type Access struct {
 	IsSuperuser bool
 	Disabled    bool
 	Perms       Set
+	Scope       Set
+}
+
+// Restrict returns a copy of a limited to the intersection of a's current
+// permissions and scopes. A superuser is expanded to the catalog first, and
+// IsSuperuser is always cleared.
+func (a Access) Restrict(scopes []string) Access {
+	allowed := NewSet(scopes...)
+	base := a.Perms
+	if a.IsSuperuser {
+		base = NewSet(AllKeys()...)
+	}
+	effective := make(Set)
+	for k := range allowed {
+		if base.Has(k) {
+			effective[k] = struct{}{}
+		}
+	}
+	a.IsSuperuser = false
+	a.Perms = effective
+	a.Scope = allowed
+	return a
+}
+
+// InScope reports whether key is inside the API key's scope.
+// Non-key access (Scope == nil) allows every key.
+func (a Access) InScope(key string) bool {
+	return a.Scope == nil || a.Scope.Has(key)
 }
 
 // Has reports whether the user holds key globally; a superuser holds all.

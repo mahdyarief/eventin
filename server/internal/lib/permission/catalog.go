@@ -95,6 +95,12 @@ func EventStaffPerms(eventRole string) Set {
 	return eventStaffPerms[eventRole]
 }
 
+// KeyScopes lists the permission keys an integration API key may carry.
+// settings.manage is never included because it can mint new keys.
+var KeyScopes = []string{
+	EventsView,
+}
+
 // AllKeys returns every catalog key.
 func AllKeys() []string {
 	keys := make([]string, len(Catalog))

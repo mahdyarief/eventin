@@ -31,7 +31,11 @@ func actor(c fiber.Ctx) (permission.Access, repositories.AuditMeta, error) {
 	if !ok {
 		return access, repositories.AuditMeta{}, apperr.ErrForbidden
 	}
-	return access, repositories.AuditMeta{ActorID: access.UserID, RequestID: lib.RequestID(c)}, nil
+	meta, err := auditMeta(c)
+	if err != nil {
+		return access, repositories.AuditMeta{}, apperr.ErrForbidden
+	}
+	return access, meta, nil
 }
 
 // ListUsers answers GET /admin/users?q=&role=&status=&page=.

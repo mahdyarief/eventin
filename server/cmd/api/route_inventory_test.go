@@ -34,11 +34,17 @@ var signedInOnly = map[string]string{
 	"POST /api/v1/events/:id/consumption/redeem":                                    "loadStaffAccessTx: event_staff or global check-in role",
 }
 
+// apiKeyRoutes lists every route that accepts X-API-Key via
+// m.AuthorizationOrKey, with its scope requirement. PR 0.2 ships none; PR 0.3
+// adds the first read routes.
+var apiKeyRoutes = map[string]string{}
+
 var eventGuards = map[string]bool{"authorizeEvent": true, "authorizeEventID": true, "authorizeEventIn": true}
 
 type routeGroup struct {
 	prefix         string
 	authenticated  bool
+	acceptsAPIKey  bool
 	permissionized bool
 }
 
@@ -73,6 +79,65 @@ func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
 	}
 }
 
+func TestEveryAPIKeyRouteIsListed(t *testing.T) {
+	routes := declaredRoutes(t, "routes.go", "series_portal_routes.go", "admin_access_routes.go", "privacy_routes.go", "offline_routes.go", "ticket_transfer_routes.go", "totp_checkin_routes.go", "integration_routes.go")
+	for _, problem := range checkAPIKeyRoutes(routes, apiKeyRoutes) {
+		t.Error(problem)
+	}
+}
+
+func TestAPIKeyInventoryRejectsUnlistedRoute(t *testing.T) {
+	const src = `package main
+func register(v1 any, m any, h any) {
+	v1.Get("/secret", m.AuthorizationOrKey("events.view"), h.Secret)
+	keyAuth := m.AuthorizationOrKey()
+	v1.Get("/alias", keyAuth, h.Alias)
+	v1.Get("/session-only", m.Authorization, h.Session)
+}`
+	f, err := parser.ParseFile(token.NewFileSet(), "synthetic.go", src, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes := parseRoutes(f)
+	problems := checkAPIKeyRoutes(routes, map[string]string{"GET /api/v1/session-only": "stale"})
+	if len(problems) != 3 {
+		t.Fatalf("got %d problems (%v), want 3 (2 unlisted + 1 stale)", len(problems), problems)
+	}
+	ok := checkAPIKeyRoutes(routes, map[string]string{
+		"GET /api/v1/secret": "events.view",
+		"GET /api/v1/alias":  "any valid key",
+	})
+	if len(ok) != 0 {
+		t.Fatalf("unexpected problems for matching list: %v", ok)
+	}
+}
+
+func checkAPIKeyRoutes(routes []route, allow map[string]string) []string {
+	var problems []string
+	keyed := map[string]bool{}
+	for _, r := range routes {
+		if !r.acceptsAPIKey {
+			continue
+		}
+		key := r.method + " " + r.path
+		keyed[key] = true
+		problems = appendIfMissing(problems, allow, key)
+	}
+	for key := range allow {
+		if !keyed[key] {
+			problems = append(problems, "apiKeyRoutes lists "+key+", which does not use m.AuthorizationOrKey")
+		}
+	}
+	return problems
+}
+
+func appendIfMissing(problems []string, allow map[string]string, key string) []string {
+	if _, ok := allow[key]; ok {
+		return problems
+	}
+	return append(problems, key+" accepts X-API-Key but is not listed in apiKeyRoutes")
+}
+
 // declaredRoutes reads the route registrations: calls like
 // x.Get("/path", mw..., handler) and groups like x.Group("/p", mw...).
 func declaredRoutes(t *testing.T, files ...string) []route {
@@ -83,32 +148,45 @@ func declaredRoutes(t *testing.T, files ...string) []route {
 		if err != nil {
 			t.Fatal(err)
 		}
-		groups := map[string]routeGroup{"r": {}, "v1": {prefix: "/api/v1"}}
-		guards := map[string]bool{}
-		ast.Inspect(f, func(n ast.Node) bool {
-			if assign, ok := n.(*ast.AssignStmt); ok {
-				recordGuard(guards, assign)
-				recordGroup(groups, guards, assign)
-			}
-			call, ok := n.(*ast.CallExpr)
-			if !ok {
-				return true
-			}
-			if r, ok := routeFromCall(groups, guards, call); ok {
-				routes = append(routes, r)
-			}
-			return true
-		})
+		routes = append(routes, parseRoutes(f)...)
 	}
 	return routes
 }
 
-// recordGuard remembers variables holding a permission middleware, such as
-// usersView := m.RequirePermission(permission.UsersView).
-func recordGuard(guards map[string]bool, assign *ast.AssignStmt) {
+func parseRoutes(f *ast.File) []route {
+	var routes []route
+	groups := map[string]routeGroup{"r": {}, "v1": {prefix: "/api/v1"}}
+	guards := map[string]bool{}
+	keyAuthVars := map[string]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		if assign, ok := n.(*ast.AssignStmt); ok {
+			recordGuard(guards, keyAuthVars, assign)
+			recordGroup(groups, guards, keyAuthVars, assign)
+		}
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		if r, ok := routeFromCall(groups, guards, keyAuthVars, call); ok {
+			routes = append(routes, r)
+		}
+		return true
+	})
+	return routes
+}
+
+// recordGuard remembers variables holding a permission or key-auth middleware,
+// such as usersView := m.RequirePermission(permission.UsersView).
+func recordGuard(guards, keyAuthVars map[string]bool, assign *ast.AssignStmt) {
 	ident, ok := assign.Lhs[0].(*ast.Ident)
-	if ok && len(assign.Rhs) == 1 && isPermissionCall(assign.Rhs[0]) {
+	if !ok || len(assign.Rhs) != 1 {
+		return
+	}
+	if isPermissionCall(assign.Rhs[0]) {
 		guards[ident.Name] = true
+	}
+	if isAPIKeyAuthCall(assign.Rhs[0]) {
+		keyAuthVars[ident.Name] = true
 	}
 }
 
@@ -116,7 +194,11 @@ func isPermissionCall(e ast.Expr) bool {
 	return strings.HasPrefix(exprString(e), "m.RequirePermission(")
 }
 
-func recordGroup(groups map[string]routeGroup, guards map[string]bool, assign *ast.AssignStmt) {
+func isAPIKeyAuthCall(e ast.Expr) bool {
+	return strings.HasPrefix(exprString(e), "m.AuthorizationOrKey(")
+}
+
+func recordGroup(groups map[string]routeGroup, guards, keyAuthVars map[string]bool, assign *ast.AssignStmt) {
 	ident, ok := assign.Lhs[0].(*ast.Ident)
 	if !ok || len(assign.Rhs) != 1 {
 		return
@@ -130,12 +212,12 @@ func recordGroup(groups map[string]routeGroup, guards map[string]bool, assign *a
 	if !ok || !known || method != "Group" {
 		return
 	}
-	g := withMiddleware(parent, guards, call.Args[1:])
+	g := withMiddleware(parent, guards, keyAuthVars, call.Args[1:])
 	g.prefix = parent.prefix + stringArg(call.Args[0])
 	groups[ident.Name] = g
 }
 
-func routeFromCall(groups map[string]routeGroup, guards map[string]bool, call *ast.CallExpr) (route, bool) {
+func routeFromCall(groups map[string]routeGroup, guards, keyAuthVars map[string]bool, call *ast.CallExpr) (route, bool) {
 	base, method, ok := receiverCall(call)
 	parent, known := groups[base]
 	httpMethods := map[string]bool{"Get": true, "Post": true, "Put": true, "Patch": true, "Delete": true}
@@ -143,17 +225,19 @@ func routeFromCall(groups map[string]routeGroup, guards map[string]bool, call *a
 		return route{}, false
 	}
 	path := strings.TrimSuffix(parent.prefix+stringArg(call.Args[0]), "/")
-	r := route{method: strings.ToUpper(method), path: path, routeGroup: withMiddleware(parent, guards, call.Args[1:])}
+	r := route{method: strings.ToUpper(method), path: path, routeGroup: withMiddleware(parent, guards, keyAuthVars, call.Args[1:])}
 	if sel, ok := call.Args[len(call.Args)-1].(*ast.SelectorExpr); ok && exprString(sel.X) == "h.Event" {
 		r.handler = sel.Sel.Name
 	}
 	return r, true
 }
 
-func withMiddleware(g routeGroup, guards map[string]bool, args []ast.Expr) routeGroup {
+func withMiddleware(g routeGroup, guards, keyAuthVars map[string]bool, args []ast.Expr) routeGroup {
 	for _, arg := range args {
 		s := exprString(arg)
-		g.authenticated = g.authenticated || s == "m.Authorization"
+		isKeyAuth := isAPIKeyAuthCall(arg) || keyAuthVars[s]
+		g.acceptsAPIKey = g.acceptsAPIKey || isKeyAuth
+		g.authenticated = g.authenticated || s == "m.Authorization" || isKeyAuth
 		g.permissionized = g.permissionized || isPermissionCall(arg) || guards[s]
 	}
 	return g

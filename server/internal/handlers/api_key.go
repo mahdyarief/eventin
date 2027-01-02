@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"slices"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -10,6 +11,7 @@ import (
 	"eventin/internal/lib"
 	"eventin/internal/lib/apikey"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/permission"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
 )
@@ -38,23 +40,31 @@ func (h *apiKeyHandler) Create(c fiber.Ctx) error {
 	if err := lib.ValidateRequestBody(c, &body); err != nil {
 		return err
 	}
-	if err := dtos.CheckTokens("scopes", body.Scopes); err != nil {
+	scopes, err := validateAPIKeyScopes(body.Scopes)
+	if err != nil {
 		return err
 	}
-	if body.ExpiresAt != nil && !body.ExpiresAt.After(time.Now()) {
-		return apperr.New(apperr.KindBadRequest, "expires_at must be in the future")
+	if err := validateAPIKeyExpiry(body.ExpiresAt, body.NeverExpires, time.Now()); err != nil {
+		return err
 	}
-	uid, err := lib.ContextGetUID(c)
+	access, meta, err := actor(c)
 	if err != nil {
-		return apperr.ErrUnauthorized
+		return err
+	}
+	if err := permission.CanGrant(access, scopes...); err != nil {
+		return err
 	}
 	generated, err := apikey.Generate()
 	if err != nil {
 		return err
 	}
-	key, err := h.repo().Insert(c.Context(), models.APIKey{
-		Name: body.Name, KeyPrefix: generated.Prefix, Scopes: body.Scopes,
-		ExpiresAt: body.ExpiresAt, CreatedBy: &uid,
+	var expiresAt *time.Time
+	if !body.NeverExpires {
+		expiresAt = body.ExpiresAt
+	}
+	key, err := h.repo().Insert(c.Context(), meta, models.APIKey{
+		Name: body.Name, KeyPrefix: generated.Prefix, Scopes: scopes,
+		ExpiresAt: expiresAt, CreatedBy: &access.UserID,
 	}, generated.Hash)
 	if err != nil {
 		return err
@@ -64,7 +74,43 @@ func (h *apiKeyHandler) Create(c fiber.Ctx) error {
 
 // Revoke answers DELETE /admin/api-keys/:id; the row stays for the record.
 func (h *apiKeyHandler) Revoke(c fiber.Ctx) error {
-	return mutateByID(c, "api key", h.repo().Revoke, "api key revoked")
+	id, err := pathID(c, "api key")
+	if err != nil {
+		return err
+	}
+	_, meta, err := actor(c)
+	if err != nil {
+		return err
+	}
+	if err := h.repo().Revoke(c.Context(), meta, id); err != nil {
+		return err
+	}
+	return dtos.Message(c, fiber.StatusOK, "api key revoked")
+}
+
+func validateAPIKeyScopes(raw []string) ([]string, error) {
+	if err := dtos.CheckTokens("scopes", raw); err != nil {
+		return nil, err
+	}
+	for _, s := range raw {
+		if !slices.Contains(permission.KeyScopes, s) {
+			return nil, apperr.New(apperr.KindBadRequest, "scope %q is not allowed for api keys", s)
+		}
+	}
+	return permission.NewSet(raw...).Keys(), nil
+}
+
+func validateAPIKeyExpiry(expiresAt *time.Time, neverExpires bool, now time.Time) error {
+	if expiresAt == nil && !neverExpires {
+		return apperr.New(apperr.KindBadRequest, "expires_at or never_expires is required")
+	}
+	if expiresAt != nil && neverExpires {
+		return apperr.New(apperr.KindBadRequest, "expires_at and never_expires cannot both be set")
+	}
+	if expiresAt != nil && !expiresAt.After(now) {
+		return apperr.New(apperr.KindBadRequest, "expires_at must be in the future")
+	}
+	return nil
 }
 
 // apiKeyCreated is the only response that carries the raw key.

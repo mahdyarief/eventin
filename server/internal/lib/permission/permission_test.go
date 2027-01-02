@@ -60,3 +60,54 @@ func TestAccess(t *testing.T) {
 		t.Errorf("superuser must hold the whole catalog, got %d", len(super.Keys()))
 	}
 }
+
+func TestKeyScopesExcludeSettingsManage(t *testing.T) {
+	catalog := NewSet(AllKeys()...)
+	if len(KeyScopes) == 0 {
+		t.Fatal("KeyScopes must not be empty")
+	}
+	for _, k := range KeyScopes {
+		if k == SettingsManage {
+			t.Fatal("settings.manage must never be an API key scope")
+		}
+		if !catalog.Has(k) {
+			t.Errorf("KeyScopes contains unknown key %q", k)
+		}
+	}
+}
+
+func TestAccessRestrictAndInScope(t *testing.T) {
+	super := Access{IsSuperuser: true}
+	if !super.InScope(EventsEdit) {
+		t.Fatal("non-key access (Scope == nil) must be in scope for every permission")
+	}
+
+	// Superuser is expanded to the catalog first, intersected with scopes, and
+	// IsSuperuser is always cleared.
+	scoped := super.Restrict([]string{EventsView, "not.in.catalog"})
+	if scoped.IsSuperuser {
+		t.Fatal("Restrict must clear IsSuperuser")
+	}
+	if !scoped.Has(EventsView) || scoped.Has(EventsEdit) || scoped.Has("not.in.catalog") {
+		t.Fatalf("restricted superuser perms = %v, want [%s]", scoped.Keys(), EventsView)
+	}
+	if !scoped.InScope(EventsView) || scoped.InScope(EventsEdit) {
+		t.Fatalf("restricted superuser InScope mismatch: scope=%v", scoped.Scope.Keys())
+	}
+
+	// Original creator perms are not mutated, and revoked creator perms drop out.
+	creator := Access{Perms: NewSet(EventsView, EventsEdit)}
+	keyAccess := creator.Restrict([]string{EventsView, AttendeesView})
+	if !slices.Equal(keyAccess.Keys(), []string{EventsView}) {
+		t.Fatalf("intersection perms = %v, want [%s]", keyAccess.Keys(), EventsView)
+	}
+	if !creator.Has(EventsEdit) {
+		t.Fatal("Restrict must not mutate original Access.Perms")
+	}
+
+	// Empty scopes produce a non-nil Scope set that allows nothing.
+	empty := creator.Restrict(nil)
+	if empty.Scope == nil || empty.InScope(EventsView) || len(empty.Keys()) != 0 {
+		t.Fatalf("empty Restrict must deny everything, scope=%v keys=%v", empty.Scope, empty.Keys())
+	}
+}
