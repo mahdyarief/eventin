@@ -21,7 +21,7 @@ Container `eventin-postgres` diekspos di `127.0.0.1:5432` dengan volume `eventin
 
 ### 1.2 Deployment mandiri penuh (`compose.local.yml`)
 
-Untuk menjalankan Eventin lengkap (database + aplikasi) dalam Docker, gunakan [compose.local.yml](../compose.local.yml).
+Untuk pengembangan lokal penuh dengan membangun image dari kode sumber, gunakan [compose.local.yml](../compose.local.yml). Untuk instalasi vendor menggunakan image rilis publik bernomor versi (`ghcr.io/mahdyarief/eventin`), lihat [instalasi-vendor.md](instalasi-vendor.md) dan [compose.release.yml](../compose.release.yml).
 
 1. Siapkan berkas `.env.deploy` di root repo:
 
@@ -110,9 +110,9 @@ https://<domain-anda>/api/v1/auth/oauth2/callback/google
 
 3. Simpan `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` ke `.env.deploy` atau `server/.env`, lalu restart aplikasi.
 
-## 4. Migrasi Database (000001–000028)
+## 4. Migrasi Database (000001–000037)
 
-Eventin menyertakan 28 migrasi SQL berpasangan (`up`/`down`) di [server/migrations](../server/migrations) yang disematkan ke dalam biner server. Saat `MIGRATE_ON_BOOT=true` (nilai bawaan di `compose.local.yml`), migrasi berjalan otomatis setiap kali aplikasi dinyalakan.
+Eventin menyertakan 37 migrasi SQL berpasangan (`up`/`down`) di [server/migrations](../server/migrations) yang disematkan ke dalam biner server. Saat `MIGRATE_ON_BOOT=true` (nilai bawaan di `compose.local.yml` dan `compose.release.yml`), migrasi berjalan otomatis setiap kali aplikasi dinyalakan.
 
 ### Daftar kelompok migrasi
 
@@ -124,6 +124,9 @@ Eventin menyertakan 28 migrasi SQL berpasangan (`up`/`down`) di [server/migratio
 | `000018`–`000021` | v0.5: templat WhatsApp, templat & antrean email latar belakang, pengingat & pengumuman perubahan, kredensial QR tersimpan untuk PDF/ZIP massal. |
 | `000022`–`000023` | v0.6: penugasan petugas per gerbang/sesi & log scan, koreksi check-in beraudit, check-out, dan izin masuk kembali. |
 | `000024`–`000028` | v0.8: manajemen konsumsi, penukaran QR konsumsi atomik, relawan & jadwal shift, materi kajian (PDF/rekaman), kajian berseri & sertifikat kehadiran PDF. |
+| `000029`–`000032` | Penyempurnaan daftar tunggu, sertifikat seri & portal seri (`answers`, `invite_id`, `syllabus`, `is_public`, `is_series`). |
+| `000033`–`000035` | RBAC dinamis, QR TOTP bergulir & check-in publik, webhook serta kunci API (`api_keys`). |
+| `000036`–`000037` | Informasi tambahan acara (`hijri_date`, `end_time_label`) dan harga tiket informasi (`price`). |
 
 ### Perintah migrasi manual
 
@@ -294,7 +297,7 @@ docker compose -f compose.local.yml --env-file .env.deploy up -d --build
    - Buka landing page `/` dan satu halaman acara `/e/{slug}`.
    - Login admin di `/admin`, buka daftar peserta, dan uji satu pemindaian check-in atau verifikasi riwayat scan.
    - Cek log container: `docker compose -f compose.local.yml logs --tail=100 app`.
-7. **Rollback bila gagal.** Jika rilis bermasalah setelah migrasi skema berjalan, hentikan `app`, pulihkan cadangan database dari langkah 2, checkout tag versi sebelumnya, lalu jalankan ulang `up -d --build`.
+7. **Rollback bila gagal.** Image lama dengan `MIGRATE_ON_BOOT=true` akan gagal start apabila database sudah memuat migrasi yang tidak dikenalnya. Untuk migrasi yang hanya menambah struktur dan aman bagi versi lama, jalankan image lama dengan `MIGRATE_ON_BOOT=false`. Untuk migrasi yang mengubah atau menghapus struktur, hentikan `app`, pulihkan cadangan database dari langkah 2, checkout tag versi sebelumnya (atau turunkan `EVENTIN_VERSION` pada `compose.release.yml`), lalu jalankan ulang.
 
 ## 7. Catatan Persiapan Build APK Android (Target v0.7)
 

@@ -3,7 +3,7 @@
 # Build context is the repository root, so the web app is reachable:
 #   docker build -f server/Dockerfile .
 
-FROM node:22-alpine AS web
+FROM --platform=$BUILDPLATFORM node:22-alpine AS web
 WORKDIR /web
 RUN corepack enable
 COPY web/package.json web/pnpm-lock.yaml ./
@@ -25,10 +25,14 @@ COPY server/ ./
 COPY --from=web /web/dist ./internal/web/dist
 
 ARG TARGETOS TARGETARCH
+ARG APP_VERSION=dev
+ARG APP_COMMIT=
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/api ./cmd/migrate && \
+    go build -trimpath \
+      -ldflags="-s -w -X 'eventin/internal/lib/buildinfo.Version=${APP_VERSION:-dev}' -X 'eventin/internal/lib/buildinfo.Commit=${APP_COMMIT}'" \
+      -o /out/ ./cmd/api ./cmd/migrate && \
     mkdir -p /out/uploads
 
 # Static image with CA certificates and tzdata, no shell, running as nonroot.

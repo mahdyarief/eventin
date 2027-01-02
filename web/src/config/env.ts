@@ -10,9 +10,13 @@ const parsed = createEnv({
   clientPrefix: 'VITE_',
   client: {
     VITE_API_URL: z.url().optional(),
+    /** @deprecated Baked at build time; unusable for shared release images. Set in /settings. */
     VITE_ORGANIZER_NAME: z.string().trim().optional(),
+    /** @deprecated Baked at build time; unusable for shared release images. Set in /settings. */
     VITE_ORGANIZER_DESCRIPTION: z.string().trim().optional(),
+    /** @deprecated Baked at build time; unusable for shared release images. Set in /settings. */
     VITE_ORGANIZER_CONTACT: z.string().trim().optional(),
+    /** @deprecated Baked at build time; unusable for shared release images. Set in /settings. */
     VITE_APP_NAME: z.string().optional(),
   },
   runtimeEnv: import.meta.env,
