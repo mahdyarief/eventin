@@ -8,6 +8,7 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 ### Ditambahkan
 - **Acara lewat agent AI (migrasi `000042_events_edit_published`)**: empat tool MCP baru, `create_event`, `update_event`, `upload_event_image`, dan `delete_event_image` (kini 22 tool). Kunci API dapat membawa `events.edit` untuk membuat dan mengubah draf, ditambah hak baru `events.edit_published` untuk acara yang sudah terbit. Kunci tidak dapat menerbitkan, menarik, membatalkan, mengarsipkan, atau menghapus acara. Peran yang punya `events.edit` mendapat hak baru itu; kunci lama tidak. Perubahan lewat kunci tercatat di log audit dengan nama kuncinya.
 - `get_event` kini mengembalikan semua isian yang dapat diubah, ditambah `version` dan `banner_url`.
+- **Tombol daftar di dekat judul acara pada layar sempit.** Di bawah 1024px, formulir pendaftaran berada di bawah poster dan deskripsi. Tombol di bawah judul kini langsung membawa pengunjung ke sana. Teksnya mengikuti teks tombol acara, atau "Masuk daftar tunggu" bila kuota penuh. Tombol tidak tampil bila pendaftaran belum dibuka, sudah ditutup, atau dibatalkan, dan bila panel sedang menampilkan tiket. Tampilan desktop tidak berubah.
 
 ### Diperbaiki
 - **Tanggal acara dibatasi tahun 2000–2100 (UTC)** di panel, REST, dan MCP: waktu mulai, buka dan tutup pendaftaran, sesi, giliran relawan, duplikat, dan jadwal berulang. Sebelumnya tanggal yang dalam UTC jatuh di tahun 10000 tersimpan, lalu membuat daftar acara menjawab 500.

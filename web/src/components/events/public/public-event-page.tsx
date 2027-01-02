@@ -25,6 +25,7 @@ import { PendingApprovalView } from './PendingApprovalView'
 import { PublicAction, PublicTextAction } from './public-action'
 import { LoadState, PublicShell } from './public-shell'
 import { SessionAreaSelector } from './SessionAreaSelector'
+import { SignupJump } from './SignupJump'
 import { TicketView } from './ticket-view'
 import { RequestError, TicketPreview } from './TicketPreview'
 import { usePublicUser } from './use-public-user'
@@ -36,6 +37,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
   const profile = useOrganizer()
   const detail = useQuery(publicEventQueries.detail(slug))
   const hash = useLocation({ select: (location) => location.hash })
+  const panel = useRef<HTMLElement>(null)
   const event = detail.data
   const missing =
     (detail.error as { response?: { status: number } } | null)?.response?.status === 404
@@ -56,7 +58,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
           retry={() => void detail.refetch()}
         />
       ) : (
-        <div className="grid items-start gap-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
+        <div className="group/event grid items-start gap-6 lg:grid-cols-[1.2fr_1fr] lg:gap-12">
           <section>
             <div
               className={cn(
@@ -88,6 +90,7 @@ export function PublicEventPage({ slug }: { slug: string }) {
                 )}
               </div>
             </div>
+            <SignupJump event={event} panel={panel} />
             {poster && <EventPoster src={poster} eventTitle={event.title} />}
             <EventFacts event={event} />
             <EventSeriesLink series={event.series} />
@@ -97,8 +100,10 @@ export function PublicEventPage({ slug }: { slug: string }) {
           </section>
           <section
             key={hash}
+            ref={panel}
+            tabIndex={-1}
             aria-label="Tiket acara"
-            className="min-w-0 space-y-4 rounded-3xl border border-border bg-card p-5 shadow-[0_8px_30px_#0b342709] sm:p-8"
+            className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border border-border bg-card p-5 shadow-[0_8px_30px_#0b342709] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:p-8"
           >
             <TicketPanel event={event} fragment={new URLSearchParams(hash.replace(/^#/, ''))} />
           </section>
@@ -321,7 +326,11 @@ function TicketPanel({ event, fragment }: { event: PublicEvent; fragment: URLSea
       )
     if (recovering || open)
       return (
-        <form onSubmit={attendee.onSubmit} className="space-y-4">
+        <form
+          onSubmit={attendee.onSubmit}
+          className="space-y-4"
+          data-signup-form={recovering ? undefined : ''}
+        >
           <p className="text-sm text-muted-foreground">
             {recovering
               ? 'Masukkan email yang digunakan saat mendaftar.'

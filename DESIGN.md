@@ -470,6 +470,8 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 [Berlaku] Poster atau banner acara (`banner_url`) selalu tampil utuh lewat `EventPoster`: `object-contain` di bingkai `bg-muted` setinggi 288px (384px mulai `sm`), di antara judul dan fakta acara. Tinggi bingkai tetap supaya tata letak tidak melompat saat gambar dimuat. Menekannya membuka `Dialog` berisi gambar yang lebih besar. Jangan menaruh teks atau lapisan warna di atas poster, dan jangan memakainya sebagai latar; kepala halaman acara berposter memakai `primary-deep` polos.
 
+[Berlaku] Di bawah `lg`, `SignupJump` berada tepat di bawah judul halaman acara dan membawa pengunjung ke panel tiket. Tombol ini hanya tampil selama panel berisi formulir bertanda `data-signup-form`, dan tidak boleh mengubah hash URL karena hash membawa token tiket.
+
 ### Motion
 
 - Gerak hanya menjelaskan perubahan state. Warna dan bayangan memakai transisi bawaan; dialog 200ms.
