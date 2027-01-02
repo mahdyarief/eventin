@@ -13,7 +13,14 @@ import {
 } from 'lucide-react'
 
 import { PERMISSIONS } from '@/lib/constants/permissions'
-import { hasPermission, type UserAccess } from '@/lib/permissions'
+import {
+  hasAnyPermission,
+  hasPermission,
+  isStorefrontOnlyUser,
+  SETTINGS_MENU_PERMISSIONS,
+  STOREFRONT_ONLY_NAV_URLS,
+  type AdminUserAccess,
+} from '@/lib/permissions'
 import type { NavGroup, NavMainItem, SidebarMenuData } from '@/types/menu'
 
 const NAV_DASHBOARD: NavMainItem = {
@@ -94,9 +101,16 @@ const NAV_DOCS: NavMainItem = {
   items: [],
 }
 
-/** A menu item and the permission it needs; no permission means every user. */
-type GatedItem = { item: NavMainItem; permission?: string }
+/** A menu item and the permission(s) it needs; omitted means every user. */
+type GatedItem = { item: NavMainItem; permission?: string; anyPermission?: readonly string[] }
 type GatedGroup = { title: string; items: GatedItem[] }
+
+function isMenuAllowed(user: AdminUserAccess | null | undefined, entry: GatedItem): boolean {
+  if (isStorefrontOnlyUser(user) && !STOREFRONT_ONLY_NAV_URLS.has(entry.item.url)) return false
+  if (entry.anyPermission) return hasAnyPermission(user, entry.anyPermission)
+  if (entry.permission) return hasPermission(user, entry.permission)
+  return true
+}
 
 const GATED_GROUPS: GatedGroup[] = [
   {
@@ -121,7 +135,7 @@ const GATED_GROUPS: GatedGroup[] = [
   {
     title: 'Sistem',
     items: [
-      { item: NAV_SETTINGS, permission: PERMISSIONS.SETTINGS_MANAGE },
+      { item: NAV_SETTINGS, anyPermission: SETTINGS_MENU_PERMISSIONS },
       { item: NAV_ACCESS, permission: PERMISSIONS.USERS_VIEW },
       { item: NAV_DOCS },
       { item: NAV_PUBLIC },
@@ -130,12 +144,10 @@ const GATED_GROUPS: GatedGroup[] = [
 ]
 
 /** Menu items the user may open; groups left empty are dropped. */
-export function getSidebarMenu(user?: UserAccess | null): SidebarMenuData {
+export function getSidebarMenu(user?: AdminUserAccess | null): SidebarMenuData {
   const groups: NavGroup[] = GATED_GROUPS.map((group) => ({
     title: group.title,
-    items: group.items
-      .filter(({ permission }) => !permission || hasPermission(user, permission))
-      .map(({ item }) => item),
+    items: group.items.filter((entry) => isMenuAllowed(user, entry)).map(({ item }) => item),
   })).filter((group) => group.items.length > 0)
   return { groups }
 }

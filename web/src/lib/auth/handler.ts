@@ -3,6 +3,7 @@ import { redirect } from '@tanstack/react-router'
 import type { AuthSession } from '@/types/auth'
 
 import { queries } from '../api/queries'
+import { appRouteRedirectPath, authenticatedRedirectPath } from '../permissions'
 import { getQueryClient } from '../providers/react-query'
 import { getStoredAccessToken, getStoredRefreshToken } from './token-storage'
 
@@ -42,13 +43,14 @@ async function getBackendSession(): Promise<AuthSession | null> {
   }
 }
 
-export async function requireSession(admin = false): Promise<AuthSession> {
+export async function requireSession(admin = false, pathname = '/'): Promise<AuthSession> {
   const session = await getBackendSession()
   if (!session) {
     throw redirect({ to: admin ? '/admin' : '/sign-in', replace: true })
   }
-  if (admin && !session.user.can_manage) {
-    throw redirect({ to: '/member', replace: true })
+  const target = admin ? appRouteRedirectPath(session.user, pathname) : null
+  if (target) {
+    throw redirect({ to: target, replace: true })
   }
   if (!admin && session.user.is_superuser) {
     throw redirect({ to: '/dashboard', replace: true })
@@ -63,6 +65,5 @@ export async function getSession(): Promise<AuthSession | null> {
 export async function redirectIfAuthenticated(admin = false) {
   const session = await getBackendSession()
   if (!session) return
-  const dashboard = session.user.is_superuser || (admin && session.user.can_manage)
-  throw redirect({ to: dashboard ? '/dashboard' : '/member', replace: true })
+  throw redirect({ to: authenticatedRedirectPath(session.user, admin), replace: true })
 }

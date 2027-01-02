@@ -9,6 +9,7 @@ import { healthQueries } from './health'
 import { locationQueries } from './location'
 import { speakerQueries } from './speaker'
 import { seriesQueries } from './series'
+import { storefrontQueries } from './storefront'
 import { portalSeriesQueries } from './portal-series'
 import { emailQueries } from './email'
 import { apiKeyQueries } from './api-key'
@@ -27,6 +28,7 @@ export const queries = {
   speakers: speakerQueries,
   locations: locationQueries,
   series: seriesQueries,
+  storefront: storefrontQueries,
   portalSeries: portalSeriesQueries,
   email: emailQueries,
   apiKeys: apiKeyQueries,

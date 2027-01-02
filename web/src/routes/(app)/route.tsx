@@ -5,8 +5,8 @@ import { requireSession } from '@/lib/auth/handler'
 
 /** Every route under (app) requires a live session. */
 export const Route = createFileRoute('/(app)')({
-  beforeLoad: async () => {
-    await requireSession(true)
+  beforeLoad: async ({ location }) => {
+    await requireSession(true, location.pathname)
   },
   component: RouteComponent,
 })

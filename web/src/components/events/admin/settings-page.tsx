@@ -6,6 +6,7 @@ import { EmailQueuePanel } from '@/components/events/admin/EmailQueuePanel'
 import { DefaultEmailTemplateEditor } from '@/components/events/admin/EmailTemplateEditor'
 import { DefaultWhatsAppTemplateEditor } from '@/components/events/admin/WhatsAppTemplateEditor'
 import { APIKeysSection } from '@/components/integrations/api-keys-section'
+import { RevisionHistory } from '@/components/storefront-admin/revision-history'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -13,14 +14,16 @@ import { useTextForm } from '@/hooks/use-text-form'
 import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { organizerQueries, type Organizer } from '@/lib/api/queries/organizer'
-import { PERMISSIONS } from '@/lib/constants/permissions'
-import { hasPermission } from '@/lib/permissions'
+import { settingsSectionsFor } from '@/lib/permissions'
 
 export function Settings() {
   const profile = useQuery(queries.auth.profile())
-  const allowed = hasPermission(profile.data?.data, PERMISSIONS.SETTINGS_MANAGE)
-  const organizer = useQuery({ ...organizerQueries.detail, enabled: allowed })
-  if (profile.isError || (allowed && organizer.isError && !organizer.data)) {
+  const sections = settingsSectionsFor(profile.data?.data)
+  const canManageSettings = sections.manageSettings
+  const canEditStorefront = sections.storefrontEdit
+  const canPublishStorefront = sections.storefrontPublish
+  const organizer = useQuery({ ...organizerQueries.detail, enabled: canManageSettings })
+  if (profile.isError || (canManageSettings && organizer.isError && !organizer.data)) {
     const failed = profile.isError ? profile : organizer
     return (
       <div role="alert" className="grid justify-items-start gap-3 p-5">
@@ -35,7 +38,7 @@ export function Settings() {
       </div>
     )
   }
-  if (profile.isPending || (allowed && !organizer.data))
+  if (profile.isPending || (canManageSettings && !organizer.data))
     return (
       <p role="status" className="p-5">
         {profile.isPaused || organizer.isPaused
@@ -43,7 +46,7 @@ export function Settings() {
           : 'Memuat pengaturan…'}
       </p>
     )
-  if (!allowed || !organizer.data)
+  if (!canManageSettings && !canEditStorefront && !canPublishStorefront)
     return (
       <div className="grid justify-items-start gap-3 p-5">
         <p role="alert">Hanya administrator utama yang dapat mengubah pengaturan penyelenggara.</p>
@@ -52,58 +55,91 @@ export function Settings() {
         </Link>
       </div>
     )
+  if (!canManageSettings && !canEditStorefront && canPublishStorefront)
+    return (
+      <div className="mx-auto grid w-full min-w-0 max-w-5xl gap-6 py-3 md:px-5 md:py-6">
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Pengaturan</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Riwayat perubahan tampilan halaman publik.
+          </p>
+        </header>
+        <p role="alert" className="rounded-xl border p-4 text-sm text-muted-foreground">
+          Akun ini memiliki izin menerbitkan tampilan, tetapi belum memiliki izin melihat riwayat
+          tampilan (storefront.edit).
+        </p>
+      </div>
+    )
   return (
     <div className="mx-auto grid w-full min-w-0 max-w-5xl gap-6 py-3 md:px-5 md:py-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Pengaturan</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Identitas penyelenggara ini berlaku untuk seluruh acara.
+          {canManageSettings
+            ? 'Identitas penyelenggara ini berlaku untuk seluruh acara.'
+            : 'Riwayat perubahan tampilan halaman publik.'}
         </p>
       </header>
-      {organizer.isRefetchError && (
-        <p role="alert">Gagal memperbarui tampilan. Data terakhir masih ditampilkan.</p>
+      {canManageSettings && organizer.data && (
+        <>
+          {organizer.isRefetchError && (
+            <p role="alert">Gagal memperbarui tampilan. Data terakhir masih ditampilkan.</p>
+          )}
+          <OrganizerForm current={organizer.data} />
+          <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
+            <header>
+              <h2 className="text-lg font-semibold">Templat WhatsApp Default</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Digunakan saat membagikan tiket melalui WhatsApp jika acara belum memiliki templat
+                khusus.
+              </p>
+            </header>
+            <DefaultWhatsAppTemplateEditor />
+          </section>
+          <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
+            <header>
+              <h2 className="text-lg font-semibold">Templat Email HTML Default</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Menggunakan identitas penyelenggara dengan sanitasi HTML otomatis terhadap XSS dan
+                injeksi header.
+              </p>
+            </header>
+            <DefaultEmailTemplateEditor />
+          </section>
+          <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
+            <header>
+              <h2 className="text-lg font-semibold">Antrean Pengiriman Email</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Pantau status pengiriman email latar belakang dan coba ulang email gagal tanpa
+                membuat tiket baru.
+              </p>
+            </header>
+            <EmailQueuePanel />
+          </section>
+          <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
+            <header>
+              <h2 className="text-lg font-semibold">Kunci API</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Buat dan cabut kunci untuk menghubungkan agent AI atau integrasi eksternal ke server
+                MCP.
+              </p>
+            </header>
+            <APIKeysSection />
+          </section>
+        </>
       )}
-      <OrganizerForm current={organizer.data} />
-      <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
-        <header>
-          <h2 className="text-lg font-semibold">Templat WhatsApp Default</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Digunakan saat membagikan tiket melalui WhatsApp jika acara belum memiliki templat
-            khusus.
-          </p>
-        </header>
-        <DefaultWhatsAppTemplateEditor />
-      </section>
-      <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
-        <header>
-          <h2 className="text-lg font-semibold">Templat Email HTML Default</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Menggunakan identitas penyelenggara dengan sanitasi HTML otomatis terhadap XSS dan
-            injeksi header.
-          </p>
-        </header>
-        <DefaultEmailTemplateEditor />
-      </section>
-      <section className="grid gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
-        <header>
-          <h2 className="text-lg font-semibold">Antrean Pengiriman Email</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Pantau status pengiriman email latar belakang dan coba ulang email gagal tanpa membuat
-            tiket baru.
-          </p>
-        </header>
-        <EmailQueuePanel />
-      </section>
-      <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
-        <header>
-          <h2 className="text-lg font-semibold">Kunci API</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Buat dan cabut kunci untuk menghubungkan agent AI atau integrasi eksternal ke server
-            MCP.
-          </p>
-        </header>
-        <APIKeysSection />
-      </section>
+      {canEditStorefront && (
+        <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-5 shadow-xs md:p-6">
+          <header>
+            <h2 className="text-lg font-semibold">Riwayat tampilan</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Lihat siapa mengubah tampilan halaman publik dan pulihkan revisi sebelumnya bila
+              diperlukan.
+            </p>
+          </header>
+          <RevisionHistory canPublish={canPublishStorefront} />
+        </section>
+      )}
     </div>
   )
 }

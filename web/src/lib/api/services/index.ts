@@ -9,6 +9,7 @@ import { healthServices } from './health'
 import { locationServices } from './location'
 import { speakerServices } from './speaker'
 import { seriesServices } from './series'
+import { storefrontServices } from './storefront'
 import { portalSeriesServices } from './portal-series'
 import { emailService } from './email'
 import { apiKeyServices } from './api-key'
@@ -27,6 +28,7 @@ export const services = {
   speakers: speakerServices,
   locations: locationServices,
   series: seriesServices,
+  storefront: storefrontServices,
   portalSeries: portalSeriesServices,
   email: emailService,
   apiKeys: apiKeyServices,

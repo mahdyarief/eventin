@@ -55,18 +55,29 @@ export function APIKeysSection() {
   const [createdKey, setCreatedKey] = useState<APIKeyCreated | null>(null)
   const [revokeTarget, setRevokeTarget] = useState<APIKey | null>(null)
   const [revokeError, setRevokeError] = useState<string | null>(null)
+  const sectionRef = useRef<HTMLDivElement | null>(null)
   const lastTriggerRef = useRef<HTMLButtonElement | null>(null)
   const createButtonRef = useRef<HTMLButtonElement | null>(null)
+  const retryButtonRef = useRef<HTMLButtonElement | null>(null)
   const openedCreatedRef = useRef(false)
 
   const keys = keysQuery.data ?? []
 
   function restoreFocus(event: Event) {
     event.preventDefault()
-    const target = lastTriggerRef.current?.isConnected
-      ? lastTriggerRef.current
-      : createButtonRef.current
-    target?.focus()
+    if (lastTriggerRef.current?.isConnected && !lastTriggerRef.current.disabled) {
+      lastTriggerRef.current.focus()
+      return
+    }
+    if (createButtonRef.current && !createButtonRef.current.disabled) {
+      createButtonRef.current.focus()
+      return
+    }
+    if (retryButtonRef.current && !retryButtonRef.current.disabled) {
+      retryButtonRef.current.focus()
+      return
+    }
+    sectionRef.current?.focus()
   }
 
   function handleOpenForm(trigger: HTMLButtonElement) {
@@ -121,7 +132,7 @@ export function APIKeysSection() {
   }
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <div ref={sectionRef} tabIndex={-1} className="grid min-w-0 gap-4 focus:outline-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
           {keysQuery.isSuccess ? `${keys.length} kunci terdaftar` : 'Mengelola akses server MCP.'}
@@ -148,6 +159,7 @@ export function APIKeysSection() {
         >
           <p>Gagal memuat kunci API. {axiosErrorMessage(keysQuery.error)}</p>
           <Button
+            ref={retryButtonRef}
             type="button"
             variant="outline"
             size="sm"
