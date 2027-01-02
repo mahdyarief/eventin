@@ -179,7 +179,7 @@ components:
 
 # Design System: Eventin
 
-Dokumen ini menjadi acuan tampilan untuk semua perubahan di `web/`. Sumber nilai token adalah `web/src/styles.css`. Jika angka di sini berbeda dari file itu, `styles.css` yang berlaku dan dokumen ini harus diperbaiki.
+Dokumen ini menjadi acuan tampilan untuk semua perubahan di `web/`. Sumber nilai token bawaan adalah `web/src/styles.css`, dan sumber aturan tema publik yang dapat dikustomisasi adalah `server/internal/lib/storefront/tokens.json`. Jika angka di sini berbeda dari file tersebut, file sumber yang berlaku dan dokumen ini harus diperbaiki.
 
 **Cara membaca status aturan**
 
@@ -192,34 +192,34 @@ Pelanggaran yang sudah ada tercatat di [laporan review](docs/review-desain-2027-
 
 **Creative North Star: "Event Agama Islam" [Berlaku]**
 
-Eventin adalah platform acara keagamaan Islam: kajian, dauroh, dan tabligh. Jamaah datang untuk membaca agenda, mendaftar, lalu hadir. Halaman publik terasa hangat dan tenang: kanvas gading, tinta hijau tua, panel zamrud, aksen kuningan. Panel panitia adalah meja kerja di balik acara: netral, padat, cepat dipindai. Keduanya memakai huruf dan hijau utama yang sama.
+Eventin adalah platform acara keagamaan Islam: kajian, dauroh, dan tabligh. Jamaah datang untuk membaca agenda, mendaftar, lalu hadir. Halaman publik terasa hangat dan tenang dengan palet bawaan kanvas gading, tinta hijau tua, panel zamrud, dan aksen kuningan; palet ini dapat disesuaikan per situs melalui tema storefront. Panel panitia adalah meja kerja di balik acara: netral, padat, cepat dipindai, dan tetap memakai hijau zamrud. Keduanya memakai keluarga huruf yang sama.
 
 | Permukaan | Tugas | Tema | Kepadatan |
 | --- | --- | --- | --- |
-| Publik: `/`, `/e/*`, `/s/*`, `/member`, halaman legal, embed | Membaca agenda, mendaftar, menunjukkan QR | Selalu terang lewat `.light-scope` | Longgar, target sentuh minimal 44px |
-| Admin: `/dashboard`, `/events/*`, `/series/*`, `/master/*`, `/settings`, `/system/*` | Mengelola acara dan peserta | Terang, gelap, sistem; bawaan gelap | Padat, kontrol 32–36px |
+| Publik: `/`, `/e/*`, `/s/*`, `/member`, halaman legal, embed | Membaca agenda, mendaftar, menunjukkan QR | Selalu terang lewat `.light-scope` (bawaan atau tema storefront tayang) | Longgar, target sentuh minimal 44px |
+| Admin: `/dashboard`, `/events/*`, `/series/*`, `/master/*`, `/settings`, `/system/*` | Mengelola acara dan peserta | Terang, gelap, sistem; bawaan gelap; aksen hijau terkunci | Padat, kontrol 32–36px |
 | Operasional lapangan: tab Check-in dan Mode Kios | Memindai tiket di pintu, sering di bawah matahari | Mengikuti admin | Target sentuh 44px [Berlaku]: bungkus layar dengan `field-controls` |
 
 **Key Characteristics:**
 
-- Satu hijau untuk aksi utama: `primary`.
+- Satu warna utama per situs untuk aksi utama: `primary` (bawaan zamrud; panel admin tetap hijau).
 - Satu keluarga huruf: Nunito Sans, disajikan dari `web/src/assets/fonts`, bukan dari Google Fonts. Hierarki dibentuk ukuran dan ketebalan.
 - Status selalu memakai teks; warna hanya memperkuat.
 - Kedalaman berasal dari garis tepi dan perbedaan nada, bukan bayangan besar.
 
 ## Colors
 
-Hijau zamrud menandai aksi. Admin memakai abu-abu netral, sedangkan publik memakai gading dan tinta hijau.
+Palet gading, tinta hijau, dan zamrud adalah **bawaan** untuk halaman publik (`.light-scope`). Penyelenggara dapat mengganti token tema publik tertentu lewat konfigurasi storefront (`server/internal/lib/storefront/tokens.json`), sedangkan panel admin selalu memakai abu-abu netral dengan hijau zamrud yang terkunci.
 
 ### Primary
 
-- **Zamrud** (`primary`): tombol utama, tautan, tab filter aktif, progres, centang. Di tema gelap nilainya menjadi `dark-primary` dengan teks `dark-primary-foreground`.
-- **Zamrud tua** (`public-primary-deep`): panel hero dan logo publik. Token ini hanya ada di `.light-scope`; jangan dipakai di admin.
+- **Warna utama** (`primary`, bawaan zamrud): tombol utama, tautan, tab filter aktif, progres, centang. Di tema gelap admin nilainya menjadi `dark-primary` dengan teks `dark-primary-foreground`.
+- **Warna utama tua** (`public-primary-deep`, bawaan zamrud tua): panel hero dan logo publik. Token ini hanya ada di `.light-scope`; jangan dipakai di admin.
 
 ### Secondary
 
-- **Kuningan** (`public-brass`): teks atau ikon aksen kecil di halaman publik.
-- **Emas** (`public-gold`): garis hias dan ring fokus di atas zamrud tua. Kontrasnya hanya 2,18:1 di atas gading, jadi tidak boleh menjadi teks atau ikon bermakna di sana.
+- **Kuningan** (`public-brass`, bawaan `#866320`): teks atau ikon aksen kecil di halaman publik.
+- **Emas** (`public-gold`, bawaan `#caa65c`): garis hias dan ring fokus di atas `primary-deep`. Kontrasnya hanya 2,18:1 di atas gading bawaan, jadi tidak boleh menjadi teks atau ikon bermakna di sana.
 
 ### Neutral
 
@@ -239,7 +239,36 @@ Hijau zamrud menandai aksi. Admin memakai abu-abu netral, sedangkan publik memak
 | `input` / `background` | 3,23 | 4,24 | 3,27 | 3 |
 | `ring` / `background` | 3,71 | 8,16 | 6,15 | 3 |
 
-Pasangan ini dijaga oleh `web/src/lib/design-tokens.test.ts`, yang membaca `styles.css` langsung.
+Pasangan bawaan ini dijaga oleh `web/src/lib/design-tokens.test.ts`, yang membaca `styles.css` langsung.
+
+### Aturan tema storefront
+
+Token publik yang dapat diubah, nilai bawaan, kelompok warna, dan seluruh pasangan kontras diatur terpusat di `server/internal/lib/storefront/tokens.json`. Tema tayang disuntikkan ke `<head>` lewat selector `html .light-scope` sejak byte HTML pertama agar tidak terjadi kedip warna bawaan.
+
+**Kelompok pastel dan solid (OKLCH):**
+
+| Kelompok | Token | Batas terukur |
+| --- | --- | --- |
+| Permukaan halaman | `background`, `card` | `L ≥ 0,94` dan `C ≤ 0,03` |
+| Pastel | `muted`, `accent` | `L ≥ 0,90` dan `C ≤ 0,05` |
+| Solid | `primary`, `primary_deep` | `L` antara `0,20` dan `0,60`; selalu buram (hex 6 digit) |
+
+**Pasangan kontras wajib (WCAG):**
+
+| Teks atau elemen | Di atas | Minimum |
+| --- | --- | --- |
+| `foreground` | `background`, `card`, `muted`, `accent`, `success_soft`, `info_soft`, `warning_soft` | 4,5:1 |
+| `muted_foreground`, `primary`, `accent_foreground` | `background`, `card`, `muted`, `accent` | 4,5:1 |
+| `primary_foreground` (putih terkunci) | `primary`, `primary_deep`, `primary` 90% di atas `background`/`card` | 4,5:1 |
+| `primary_foreground` 80% | `primary_deep` | 4,5:1 |
+| `accent` | `primary_deep` | 4,5:1 |
+| `brass`, `success`, `warning`, `info` | `background`, `card` | 4,5:1 |
+| `destructive` | `background`, `card`, `muted` | 4,5:1 |
+| `ring` | `background`, `card`, `muted` | 3:1 |
+| `input` | `background`, `card` | 3:1 |
+| `gold` | `primary_deep` | 3:1 |
+
+**Terkunci:** warna status (`success`, `warning`, `info`, `destructive` beserta `-soft` dan `-foreground`), teks putih di atas warna utama (`primary_foreground: #ffffff`), token turunan (`card_foreground`, `popover`, `popover_foreground`, `secondary`, `secondary_foreground`), dan tema admin tidak dapat diubah oleh tema storefront.
 
 ### Warna status
 
@@ -257,13 +286,13 @@ Badge status memakai `appearance="light"`. `success` sama dengan `primary` supay
 
 ### Named Rules
 
-**The One Green Rule.** [Berlaku] Aksi utama memakai `bg-primary`. `teal-*`, `emerald-*`, dan `#086451` tidak dipakai untuk antarmuka baru. Uji: tidak ada dua hijau berbeda pada tombol di satu layar.
+**Satu warna utama per situs (dulu One Green Rule).** [Berlaku] Aksi utama memakai `bg-primary`. Halaman publik memakai satu warna `primary` per situs (bawaan zamrud, dapat diubah lewat tema storefront). Panel admin tetap hijau zamrud. `teal-*`, `emerald-*`, dan `#086451` tidak dipakai untuk antarmuka baru. Uji: tidak ada dua warna utama berbeda pada tombol di satu layar.
 
 **The Token Only Rule.** [Berlaku] Tidak ada hex atau warna palet Tailwind di `className`. Pengecualian: `bg-white` di belakang QR, overlay foto, dan warna tema acara dari data.
 
 **The Full Ink Rule.** [Berlaku] Jangan menurunkan opasitas `muted-foreground` untuk teks. Nilai penuhnya sudah mendekati ambang, jadi pudar sedikit saja membuatnya gagal.
 
-**The Event Color Rule.** Warna tema acara berasal dari penyelenggara lewat `resolveThemeColor()` dan hanya mewarnai tombol serta tautan acara. [Berlaku] Server dan formulir menolak warna yang kontrasnya terhadap putih di bawah 4,5:1. Acara lama dengan warna seperti itu tampil dengan warna bawaan sampai penyelenggara menggantinya.
+**The Event Color Rule.** Warna bawaan acara mengikuti `primary` situs. Warna kustom acara berasal dari penyelenggara lewat `resolveThemeColor()` dan hanya mewarnai tombol serta tautan acara. [Berlaku] Server dan formulir menolak warna yang kontrasnya terhadap putih di bawah 4,5:1 karena `primary_foreground` terkunci putih. Acara lama dengan warna seperti itu tampil dengan warna bawaan sampai penyelenggara menggantinya.
 
 ## Typography
 

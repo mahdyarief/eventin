@@ -10,11 +10,13 @@ import (
 // pageMeta is the server-rendered <head> of one SPA response, so link previews
 // and crawlers get real content without running JavaScript.
 type pageMeta struct {
+	siteName    string
 	title       string
 	description string
 	url         string // absolute canonical URL; empty for pages that must not be promoted
 	image       string // absolute image URL
 	ogType      string
+	style       string // validated storefront CSS rule; empty when using defaults
 	noIndex     bool
 	status      int
 }
@@ -37,6 +39,10 @@ func renderHead(index []byte, m pageMeta) []byte {
 }
 
 func headTags(m pageMeta) string {
+	name := m.siteName
+	if name == "" {
+		name = siteName
+	}
 	var b strings.Builder
 	b.WriteString("<title>" + html.EscapeString(m.title) + "</title>")
 	writeMeta(&b, "name", "description", m.description)
@@ -46,7 +52,7 @@ func headTags(m pageMeta) string {
 	if m.url != "" {
 		b.WriteString(`<link rel="canonical" href="` + html.EscapeString(m.url) + `">`)
 	}
-	writeMeta(&b, "property", "og:site_name", siteName)
+	writeMeta(&b, "property", "og:site_name", name)
 	writeMeta(&b, "property", "og:locale", "id_ID")
 	writeMeta(&b, "property", "og:title", m.title)
 	writeMeta(&b, "property", "og:type", m.ogType)
@@ -57,6 +63,9 @@ func headTags(m pageMeta) string {
 	writeMeta(&b, "property", "og:image", m.image)
 	writeMeta(&b, "property", "og:image:alt", m.title)
 	writeMeta(&b, "name", "twitter:card", "summary_large_image")
+	if m.style != "" {
+		b.WriteString("<style>" + m.style + "</style>")
+	}
 	return b.String()
 }
 

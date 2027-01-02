@@ -167,17 +167,22 @@ func testStorefrontFlow(t *testing.T, application *app.Application, db *sql.DB, 
 		t.Fatalf("invalid palette inserted rows: count=%d err=%v", revCount, err)
 	}
 
-	// 4. Patch -> publish -> patch -> rollback to rev 1 (discards draft).
+	// 4. Patch -> verify draft isolated -> publish -> verify head updated -> rollback to rev 1 (discards draft).
 	blue := map[string]any{"primary": "#1d5f8a", "primary_deep": "#123f5c", "accent": "#e8f2f9"}
+	blueSEO := map[string]any{"title": "Kajian Biru", "description": "Deskripsi kajian biru"}
 	v1 := mustView(call(http.MethodPatch, "/api/v1/storefront/draft", superToken, map[string]any{
 		"expected_revision": 0,
 		"theme":             blue,
+		"seo":               blueSEO,
 		"note":              "Palet biru",
 	}))
 	if int(v1["revision"].(float64)) != 1 || int(v1["draft_revision"].(float64)) != 1 || int(v1["live_revision"].(float64)) != 0 {
 		t.Fatalf("after patch 1: %v", v1)
 	}
 	assertAudit("storefront.update", revUUID(1), 1)
+	if got := rawHTML(); got != htmlBefore {
+		t.Fatalf("unpublished draft 1 leaked to public /")
+	}
 
 	pub1 := mustView(call(http.MethodPost, "/api/v1/storefront/publish", superToken, map[string]any{"revision": 1}))
 	if int(pub1["live_revision"].(float64)) != 1 || pub1["draft_revision"] != nil {
@@ -185,24 +190,31 @@ func testStorefrontFlow(t *testing.T, application *app.Application, db *sql.DB, 
 	}
 	assertAudit("storefront.publish", revUUID(1), 1)
 
-	// Public landing page HTML must remain identical after publish.
-	if htmlAfter := rawHTML(); htmlAfter != htmlBefore {
-		t.Fatalf("public / changed after storefront publish")
-	}
+	htmlPub1 := rawHTML()
+	blueCSS := storefront.CSS(storefront.Config{
+		SchemaVersion: storefront.SchemaVersion,
+		Theme:         map[string]string{"primary": "#1d5f8a", "primary_deep": "#123f5c", "accent": "#e8f2f9"},
+		SEO:           storefront.SEO{Title: "Kajian Biru", Description: "Deskripsi kajian biru"},
+	})
+	assertPublishedHead(t, htmlBefore, htmlPub1, blueCSS, "Kajian Biru", "Deskripsi kajian biru")
 
 	// Publishing again or non-draft revision returns 409.
 	if st, out := call(http.MethodPost, "/api/v1/storefront/publish", superToken, map[string]any{"revision": 1}); st != http.StatusConflict {
 		t.Fatalf("publish twice: %d %v, want 409", st, out)
 	}
 
-	// Second draft (rev 2); publishing rev 1 (not draft) returns 409.
+	// Second draft (rev 2); draft must not change public / and publishing rev 1 returns 409.
 	v2 := mustView(call(http.MethodPatch, "/api/v1/storefront/draft", superToken, map[string]any{
 		"expected_revision": 1,
 		"theme":             map[string]any{"primary": "#265c4b", "primary_deep": "#14382d"},
+		"seo":               map[string]any{"title": "Draf Hijau"},
 		"note":              "Draf hijau",
 	}))
 	if int(v2["revision"].(float64)) != 2 {
 		t.Fatalf("expected rev 2, got %v", v2["revision"])
+	}
+	if got := rawHTML(); got != htmlPub1 {
+		t.Fatalf("unpublished draft 2 leaked to public /")
 	}
 	if st, out := call(http.MethodPost, "/api/v1/storefront/publish", superToken, map[string]any{"revision": 1}); st != http.StatusConflict {
 		t.Fatalf("publish non-draft: %d %v, want 409", st, out)
@@ -237,6 +249,9 @@ func testStorefrontFlow(t *testing.T, application *app.Application, db *sql.DB, 
 		t.Fatalf("rollback theme mismatch: %v", rbTheme)
 	}
 	assertAudit("storefront.rollback", revUUID(3), 1)
+	if got := rawHTML(); got != htmlPub1 {
+		t.Fatalf("public / after rollback to rev 1 does not match published rev 1")
+	}
 
 	// 5. Rollback to 0 records rev 4 with empty theme and null restored_from.
 	rb0 := mustView(call(http.MethodPost, "/api/v1/storefront/rollback", superToken, map[string]any{
@@ -254,6 +269,9 @@ func testStorefrontFlow(t *testing.T, application *app.Application, db *sql.DB, 
 		t.Fatalf("expected NULL restored_from for rollback to 0, got %v err=%v", restoredFrom, err)
 	}
 	assertAudit("storefront.rollback", revUUID(4), 1)
+	if got := rawHTML(); got != htmlBefore {
+		t.Fatalf("public / after rollback to 0 does not match default HTML")
+	}
 
 	// 6. Concurrent PATCH with same expected_revision: one 200, one 409.
 	var wg sync.WaitGroup
@@ -430,4 +448,42 @@ func testStorefrontFlow(t *testing.T, application *app.Application, db *sql.DB, 
 	if len(seen) != 25 || pageSizes[0] != 10 || pageSizes[1] != 10 || pageSizes[2] != 5 {
 		t.Fatalf("history pagination unexpected: sizes=%v unique=%d", pageSizes, len(seen))
 	}
+}
+
+func assertPublishedHead(t *testing.T, before, after, wantCSS, wantTitle, wantDesc string) {
+	t.Helper()
+	styleTag := "<style>" + wantCSS + "</style>"
+	defaultTitle := mustExtractBetween(t, before, "<title>", "</title>")
+	defaultDesc := mustExtractBetween(t, before, `<meta name="description" content="`, `">`)
+
+	normalized := after
+	for _, r := range []struct{ published, original string }{
+		{styleTag, ""},
+		{"<title>" + wantTitle + "</title>", "<title>" + defaultTitle + "</title>"},
+		{`<meta name="description" content="` + wantDesc + `">`, `<meta name="description" content="` + defaultDesc + `">`},
+		{`<meta property="og:title" content="` + wantTitle + `">`, `<meta property="og:title" content="` + defaultTitle + `">`},
+		{`<meta property="og:description" content="` + wantDesc + `">`, `<meta property="og:description" content="` + defaultDesc + `">`},
+		{`<meta property="og:image:alt" content="` + wantTitle + `">`, `<meta property="og:image:alt" content="` + defaultTitle + `">`},
+	} {
+		if strings.Count(normalized, r.published) != 1 {
+			t.Fatalf("published / must contain %q exactly once", r.published)
+		}
+		normalized = strings.Replace(normalized, r.published, r.original, 1)
+	}
+	if normalized != before {
+		t.Fatalf("public / changed outside published storefront style/SEO tags")
+	}
+}
+
+func mustExtractBetween(t *testing.T, s, open, close string) string {
+	t.Helper()
+	_, rest, ok := strings.Cut(s, open)
+	if !ok {
+		t.Fatalf("missing %q in HTML head", open)
+	}
+	val, _, ok := strings.Cut(rest, close)
+	if !ok {
+		t.Fatalf("missing closing %q in HTML head", close)
+	}
+	return val
 }

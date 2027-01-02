@@ -124,6 +124,7 @@ func newServer(app *app.Application) (*fiber.App, error) {
 	pages := spaPageSource{
 		events: &app.Repositories.Event,
 		series: &repositories.PublicSeriesRepository{BaseRepository: repositories.BaseRepository{DB: app.DB}},
+		site:   &repositories.PublicSiteRepository{BaseRepository: repositories.BaseRepository{DB: app.DB}},
 	}
 	// Crawler files are served even by an API-only binary.
 	server.Get("/robots.txt", web.Robots(app.Config.TicketOrigin()))
@@ -216,6 +217,7 @@ func scrubSentryEvent(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 type spaPageSource struct {
 	events *repositories.EventRepository
 	series *repositories.PublicSeriesRepository
+	site   *repositories.PublicSiteRepository
 }
 
 func (s spaPageSource) PublicEvent(ctx context.Context, slug string) (models.Event, error) {
@@ -224,6 +226,18 @@ func (s spaPageSource) PublicEvent(ctx context.Context, slug string) (models.Eve
 
 func (s spaPageSource) PublicSeries(ctx context.Context, slug string) (models.PublicSeriesDetail, error) {
 	return s.series.GetPublicBySlug(ctx, slug)
+}
+
+func (s spaPageSource) PublicSite(ctx context.Context) (web.Site, error) {
+	site, err := s.site.Get(ctx)
+	if err != nil {
+		return web.Site{}, err
+	}
+	return web.Site{
+		AppName:     site.AppName,
+		Description: site.Description,
+		Storefront:  site.Storefront,
+	}, nil
 }
 
 func (s spaPageSource) PublicEventSlugs(ctx context.Context) ([]string, error) {
