@@ -9,15 +9,16 @@ import (
 
 // APIKey is an integration key. The raw key and its hash never leave the server.
 type APIKey struct {
-	ID         uuid.UUID  `json:"id"`
-	Name       string     `json:"name"`
-	KeyPrefix  string     `json:"key_prefix"`
-	Scopes     []string   `json:"scopes"`
-	LastUsedAt *time.Time `json:"last_used_at"`
-	ExpiresAt  *time.Time `json:"expires_at"`
-	RevokedAt  *time.Time `json:"revoked_at"`
-	CreatedBy  *uuid.UUID `json:"created_by"`
-	CreatedAt  time.Time  `json:"created_at"`
+	ID            uuid.UUID  `json:"id"`
+	Name          string     `json:"name"`
+	KeyPrefix     string     `json:"key_prefix"`
+	Scopes        []string   `json:"scopes"`
+	LastUsedAt    *time.Time `json:"last_used_at"`
+	ExpiresAt     *time.Time `json:"expires_at"`
+	RevokedAt     *time.Time `json:"revoked_at"`
+	CreatedBy     *uuid.UUID `json:"created_by"`
+	CreatedByName *string    `json:"created_by_name"`
+	CreatedAt     time.Time  `json:"created_at"`
 }
 
 // APIKeyProblem names why a key may not be used; "" means it may.

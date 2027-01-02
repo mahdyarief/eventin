@@ -33,7 +33,11 @@ func auditMeta(c fiber.Ctx) (repositories.AuditMeta, error) {
 	if err != nil {
 		return repositories.AuditMeta{}, apperr.ErrUnauthorized
 	}
-	return repositories.AuditMeta{ActorID: uid, RequestID: lib.RequestID(c)}, nil
+	meta := repositories.AuditMeta{ActorID: uid, RequestID: lib.RequestID(c)}
+	if keyID, ok := lib.ContextGetAPIKeyID(c); ok {
+		meta.APIKeyID = &keyID
+	}
+	return meta, nil
 }
 
 // transfer runs a transfer for an already authorized caller and answers

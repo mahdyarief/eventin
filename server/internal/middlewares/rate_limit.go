@@ -51,6 +51,25 @@ func PageViewRateLimit(exemptLoopback bool, exemptIPs []string) fiber.Handler {
 	})
 }
 
+// APIKeyRateLimit limits requests authenticated by an API key, keyed by the
+// key's id. Requests without an authenticated API key are skipped so session
+// users are never throttled by key budgets.
+func APIKeyRateLimit(max int, window time.Duration) fiber.Handler {
+	return limiter.New(limiter.Config{
+		Next: func(c fiber.Ctx) bool {
+			_, ok := APIKeyID(c)
+			return !ok
+		},
+		Max:        max,
+		Expiration: window,
+		KeyGenerator: func(c fiber.Ctx) string {
+			id, _ := APIKeyID(c)
+			return id.String()
+		},
+		LimitReached: func(c fiber.Ctx) error { return apperr.ErrTooManyRequests },
+	})
+}
+
 // TicketRecoveryRateLimit limits public ticket recovery requests per IP and event slug.
 func TicketRecoveryRateLimit(exemptLoopback bool, exemptIPs []string) fiber.Handler {
 	return limiter.New(limiter.Config{

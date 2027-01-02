@@ -28,9 +28,11 @@ func seesAllEvents(access permission.Access) bool {
 }
 
 // canInEvent is the single per-event rule: a global permission, or what the
-// user's event_staff role grants inside that event.
+// user's event_staff role grants inside that event, bounded by the API key's
+// scope when the request uses a key.
 func canInEvent(access permission.Access, staffRole, perm string) bool {
-	return access.Has(perm) || permission.EventStaffPerms(staffRole).Has(perm)
+	return access.InScope(perm) &&
+		(access.Has(perm) || permission.EventStaffPerms(staffRole).Has(perm))
 }
 
 // globalCheckinRole is the event role a caller without an event_staff row acts
