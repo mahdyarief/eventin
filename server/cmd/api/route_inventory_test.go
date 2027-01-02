@@ -40,19 +40,20 @@ var signedInOnly = map[string]string{
 // or RequireAPIKey, mapped to its canonical sorted comma-separated scope list
 // ("" when any valid key is accepted).
 var apiKeyRoutes = map[string]string{
-	"ALL /mcp":                         "",
-	"GET /api/v1/installation":         "",
-	"GET /api/v1/manage/events":        permission.EventsView,
-	"GET /api/v1/events/:id/summary":   permission.EventsView,
-	"GET /api/v1/storefront":           permission.StorefrontEdit,
-	"PATCH /api/v1/storefront/draft":   permission.StorefrontEdit,
-	"DELETE /api/v1/storefront/draft":  permission.StorefrontEdit,
-	"POST /api/v1/storefront/publish":  permission.StorefrontPublish,
-	"POST /api/v1/storefront/rollback": permission.StorefrontPublish,
-	"GET /api/v1/storefront/revisions": permission.StorefrontEdit,
-	"GET /api/v1/storefront/export":    permission.StorefrontEdit,
-	"POST /api/v1/storefront/import":   permission.StorefrontEdit,
-	"PUT /api/v1/organizer":            permission.StorefrontPublish,
+	"ALL /mcp":                                          "",
+	"GET /api/v1/installation":                          "",
+	"GET /api/v1/manage/events":                         permission.EventsView,
+	"GET /api/v1/events/:id/summary":                    permission.EventsView,
+	"GET /api/v1/storefront":                            permission.StorefrontEdit,
+	"PATCH /api/v1/storefront/draft":                    permission.StorefrontEdit,
+	"DELETE /api/v1/storefront/draft":                   permission.StorefrontEdit,
+	"POST /api/v1/storefront/publish":                   permission.StorefrontPublish,
+	"POST /api/v1/storefront/rollback":                  permission.StorefrontPublish,
+	"GET /api/v1/storefront/revisions":                  permission.StorefrontEdit,
+	"GET /api/v1/storefront/export":                     permission.StorefrontEdit,
+	"POST /api/v1/storefront/import":                    permission.StorefrontEdit,
+	"POST /api/v1/storefront/revisions/:number/preview": permission.StorefrontEdit,
+	"PUT /api/v1/organizer":                             permission.StorefrontPublish,
 }
 
 // publicRoutes lists every route intentionally registered without
@@ -89,6 +90,7 @@ var publicRoutes = map[string]string{
 	"GET /api/v1/public/series/:slug":                             "public series portal detail",
 	"GET /api/v1/public/series/:slug/materials/:material_id/open": "public series material open",
 	"POST /api/v1/public/checkin-links/:token/scan":               "check-in link token authorized scan",
+	"POST /api/v1/storefront/preview":                             "signed preview token authorized read (CSS, SEO, revision, state only)",
 }
 
 func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
@@ -376,4 +378,70 @@ func quoteOrAny(s string) string {
 		return `""`
 	}
 	return `"` + s + `"`
+}
+
+func TestStorefrontPreviewRouteAuthPosture(t *testing.T) {
+	routes := declaredRoutes(t, nonTestGoFiles(t)...)
+	for _, p := range storefrontAuthProblems(routes) {
+		t.Error(p)
+	}
+}
+
+func TestStorefrontPreviewGuardCatchesBypasses(t *testing.T) {
+	const src = `package main
+func registerExtra(v1 any, m any, h any) {
+	v1.Get("/STOREFRONT/revisions", h.Storefront.ListRevisions)
+	v1.Post("/storefront/preview", h.Storefront.Preview)
+	v1.Post("/storefront/preview", h.Storefront.Preview)
+	v1.Post("/storefront/revisions/:number/preview", m.Authorization, m.RequirePermission(permission.StorefrontEdit), h.Storefront.CreatePreview)
+}`
+	res := parseAllFiles([]*ast.File{parseSyntheticFile(t, "extra_sf.go", src)})
+	problems := storefrontAuthProblems(res.routes)
+	assertContainsAll(t, problems, []string{
+		"GET /api/v1/STOREFRONT/revisions",
+		"POST /api/v1/storefront/preview is registered more than once",
+		"unexpected posture for POST /api/v1/storefront/revisions/:number/preview",
+	})
+}
+
+func storefrontAuthProblems(routes []route) []string {
+	const (
+		publicPreview = "POST /api/v1/storefront/preview"
+		mintPreview   = "POST /api/v1/storefront/revisions/:number/preview"
+	)
+	var problems []string
+	counts := map[string]int{}
+	byKey := map[string]route{}
+	for _, r := range routes {
+		lowerPath := strings.ToLower(r.path)
+		if lowerPath != "/api/v1/storefront" && !strings.HasPrefix(lowerPath, "/api/v1/storefront/") {
+			continue
+		}
+		key := r.method + " " + r.path
+		lowerKey := r.method + " " + lowerPath
+		counts[lowerKey]++
+		byKey[lowerKey] = r
+		if lowerKey == publicPreview {
+			if r.authenticated || r.acceptsAPIKey {
+				problems = append(problems, key+" must remain public without session or API key auth")
+			}
+			continue
+		}
+		if !r.authenticated {
+			problems = append(problems, key+" is an unauthenticated storefront route; only "+publicPreview+" may be public")
+		}
+	}
+	for lowerKey, count := range counts {
+		if count > 1 {
+			problems = append(problems, byKey[lowerKey].method+" "+byKey[lowerKey].path+" is registered more than once under /api/v1/storefront")
+		}
+	}
+	if _, ok := byKey[publicPreview]; !ok {
+		problems = append(problems, "missing expected route "+publicPreview)
+	}
+	mint, ok := byKey[mintPreview]
+	if !ok || !mint.authenticated || !mint.permissionized || !mint.acceptsAPIKey || mint.apiKeyScopes != permission.StorefrontEdit {
+		problems = append(problems, "unexpected posture for "+mintPreview)
+	}
+	return problems
 }

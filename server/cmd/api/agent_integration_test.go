@@ -46,6 +46,9 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	}
 
 	resetStorefrontTables(t, db)
+	if _, err := db.ExecContext(t.Context(), `DELETE FROM access_audit_logs WHERE target_type = 'organizer'`); err != nil {
+		t.Fatal(err)
+	}
 	htmlDefault := fetchRootHTML(t, server)
 
 	bothKey := insertMCPTestKey(t, db, "agent-both", []string{permission.StorefrontEdit, permission.StorefrontPublish}, nil, superID)
@@ -63,11 +66,10 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	// 2. get_installation_info reports schema version 1 and full stage-1 capabilities.
 	assertAgentInstallationInfo(t, agent)
 
-	// 3. Full theme -> publish -> update -> rollback flow changes and restores /.
-	// Note: preview_storefront awaits PR 1.6 (storefront_preview_routes.go).
-	assertAgentThemePublishRollback(t, db, server, agent, htmlDefault, superID, bothKey)
+	// 3. Full theme -> preview -> publish -> update -> rollback flow changes and restores /.
+	assertAgentThemePublishRollback(t, env, db, server, agent, htmlDefault, superID)
 
-	// 4. storefront.edit-only key can manage drafts but cannot publish, rollback, or edit identity.
+	// 4. storefront.edit-only key can manage drafts and previews but cannot publish, rollback, or edit identity.
 	assertEditOnlyKeyRestrictions(t, editOnly)
 
 	// 5. events.view-only key gets 403 on every storefront tool.
@@ -82,7 +84,7 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	}
 
 	// 7. Creator loses storefront.publish permission -> key gets 403.
-	assertCreatorRevocationBlocksKey(t, env, superID)
+	assertCreatorRevocationBlocksKey(t, env)
 
 	// 8. API key updates site identity -> persisted and audited with api_key_id/name.
 	assertIdentityUpdateAuditAndSettingsSession(t, env, db, agent, userToken, userEmail)
@@ -148,7 +150,7 @@ func assertAgentInstallationInfo(t *testing.T, session *mcp.ClientSession) {
 	}
 }
 
-func assertAgentThemePublishRollback(t *testing.T, db *sql.DB, server *fiber.App, agent *mcp.ClientSession, htmlDefault string, superID uuid.UUID, bothKey string) {
+func assertAgentThemePublishRollback(t *testing.T, env *apiKeyTestEnv, db *sql.DB, server *fiber.App, agent *mcp.ClientSession, htmlDefault string, superID uuid.UUID) {
 	t.Helper()
 	rev1 := callMCPToolOK(t, agent, "update_theme", map[string]any{
 		"expected_revision": 0,
@@ -160,15 +162,25 @@ func assertAgentThemePublishRollback(t *testing.T, db *sql.DB, server *fiber.App
 	}
 	assertRevisionActors(t, db, 1, superID, true, "agent-both")
 
-	pub1 := callMCPToolOK(t, agent, "publish_storefront", map[string]any{"revision": 1})
-	if int(pub1["live_revision"].(float64)) != 1 || int(pub1["previous_revision"].(float64)) != 0 {
-		t.Fatalf("pub1 = %#v", pub1)
-	}
-	htmlBlue := fetchRootHTML(t, server)
 	blueCSS := storefront.CSS(storefront.Config{
 		SchemaVersion: storefront.SchemaVersion,
 		Theme:         map[string]string{"primary": "#1d5f8a", "primary_deep": "#123f5c"},
 	})
+	preview1 := callMCPToolOK(t, agent, "preview_storefront", map[string]any{"revision": 1})
+	previewURL, _ := preview1["url"].(string)
+	prefix := strings.TrimRight(env.application.Config.TicketOrigin(), "/") + "/#preview="
+	if !strings.HasPrefix(previewURL, prefix) || preview1["expires_at"] == "" {
+		t.Fatalf("unexpected preview_storefront output: %#v", preview1)
+	}
+	tok1 := strings.TrimPrefix(previewURL, prefix)
+	assertAgentPreviewState(t, env, tok1, 1, "draft", blueCSS)
+
+	pub1 := callMCPToolOK(t, agent, "publish_storefront", map[string]any{"revision": 1})
+	if int(pub1["live_revision"].(float64)) != 1 || int(pub1["previous_revision"].(float64)) != 0 {
+		t.Fatalf("pub1 = %#v", pub1)
+	}
+	assertAgentPreviewState(t, env, tok1, 1, "live", blueCSS)
+	htmlBlue := fetchRootHTML(t, server)
 	if !strings.Contains(htmlBlue, "<style>"+blueCSS+"</style>") {
 		t.Fatal("published blue theme CSS missing from public /")
 	}
@@ -182,6 +194,7 @@ func assertAgentThemePublishRollback(t *testing.T, db *sql.DB, server *fiber.App
 		t.Fatalf("rev2 draft_revision = %#v, want 2", rev2["draft_revision"])
 	}
 	callMCPToolOK(t, agent, "publish_storefront", map[string]any{"revision": 2})
+	assertAgentPreviewState(t, env, tok1, 1, "history", blueCSS)
 	if fetchRootHTML(t, server) == htmlBlue {
 		t.Fatal("second publish did not change public /")
 	}
@@ -208,7 +221,19 @@ func assertAgentThemePublishRollback(t *testing.T, db *sql.DB, server *fiber.App
 	if fetchRootHTML(t, server) != htmlDefault {
 		t.Fatal("public / after rollback to 0 does not match default HTML")
 	}
-	_ = bothKey
+}
+
+func assertAgentPreviewState(t *testing.T, env *apiKeyTestEnv, tok string, wantRev int, wantState, wantCSS string) {
+	t.Helper()
+	st, out := env.call(env.server, http.MethodPost, "/api/v1/storefront/preview", map[string]any{"token": tok})
+	if st != http.StatusOK {
+		t.Fatalf("POST /storefront/preview (%s): %d %v, want 200", wantState, st, out)
+	}
+	data := out["data"].(map[string]any)
+	assertExactKeys(t, data, "revision", "state", "css", "seo")
+	if int(data["revision"].(float64)) != wantRev || data["state"] != wantState || data["css"] != wantCSS {
+		t.Fatalf("preview %s mismatch: %#v", wantState, data)
+	}
 }
 
 func assertEditOnlyKeyRestrictions(t *testing.T, editOnly *mcp.ClientSession) {
@@ -218,6 +243,7 @@ func assertEditOnlyKeyRestrictions(t *testing.T, editOnly *mcp.ClientSession) {
 		"tokens":            map[string]any{"primary": "#1d5f8a"},
 	})
 	draftRev := int(draft["draft_revision"].(float64))
+	callMCPToolOK(t, editOnly, "preview_storefront", map[string]any{"revision": draftRev})
 	callMCPToolErr(t, editOnly, "publish_storefront", map[string]any{"revision": draftRev}, "403")
 	callMCPToolErr(t, editOnly, "rollback_storefront", map[string]any{"revision": 0, "expected_live_revision": 4}, "403")
 	callMCPToolErr(t, editOnly, "update_site_identity", map[string]any{"name": "Blocked"}, "403")
@@ -234,6 +260,7 @@ func assertViewOnlyKeyDenied(t *testing.T, viewOnly *mcp.ClientSession) {
 		{"update_theme", map[string]any{"expected_revision": 4, "tokens": map[string]any{"primary": "#1d5f8a"}}},
 		{"update_seo", map[string]any{"expected_revision": 4, "title": "X"}},
 		{"discard_storefront_draft", map[string]any{"expected_revision": 4}},
+		{"preview_storefront", map[string]any{"revision": 1}},
 		{"list_storefront_revisions", map[string]any{}},
 		{"export_storefront", map[string]any{}},
 		{"import_storefront", map[string]any{"expected_revision": 4, "document": map[string]any{"format": storefront.DocumentFormat}}},
@@ -246,7 +273,7 @@ func assertViewOnlyKeyDenied(t *testing.T, viewOnly *mcp.ClientSession) {
 	}
 }
 
-func assertCreatorRevocationBlocksKey(t *testing.T, env *apiKeyTestEnv, superID uuid.UUID) {
+func assertCreatorRevocationBlocksKey(t *testing.T, env *apiKeyTestEnv) {
 	t.Helper()
 	roleSt, roleOut := env.call(env.server, http.MethodPost, "/api/v1/admin/roles", map[string]any{
 		"key": "sf_pub_revoke_test", "name": "SF Pub Revoke",
@@ -271,7 +298,14 @@ func assertCreatorRevocationBlocksKey(t *testing.T, env *apiKeyTestEnv, superID 
 		map[string]any{"revision": 1}, middlewares.HeaderAPIKey, key); st != http.StatusForbidden {
 		t.Fatalf("owner key publish after permission revoked: %d, want 403", st)
 	}
-	_ = superID
+	if st, out := env.call(env.server, http.MethodPut, "/api/v1/admin/roles/"+roleID.String()+"/permissions",
+		map[string]any{"permissions": []string{}}, "Authorization", "Bearer "+env.superToken); st != http.StatusOK {
+		t.Fatalf("revoke storefront.edit: %d %v", st, out)
+	}
+	if st, _ := env.call(env.server, http.MethodPost, "/api/v1/storefront/revisions/1/preview",
+		nil, middlewares.HeaderAPIKey, key); st != http.StatusForbidden {
+		t.Fatalf("owner key preview mint after storefront.edit revoked: %d, want 403", st)
+	}
 }
 
 func assertIdentityUpdateAuditAndSettingsSession(t *testing.T, env *apiKeyTestEnv, db *sql.DB, agent *mcp.ClientSession, userToken, userEmail string) {
@@ -375,39 +409,6 @@ func assertPublishRollbackHourlyLimit(t *testing.T, env *apiKeyTestEnv, server *
 		map[string]any{"revision": 0, "expected_live_revision": 4}, "Authorization", "Bearer "+superToken)
 	if st != http.StatusOK {
 		t.Fatalf("session rollback unaffected by key limit: %d %v, want 200", st, out)
-	}
-}
-
-func assertRevisionActors(t *testing.T, db *sql.DB, revNum int, wantUser uuid.UUID, wantKey bool, wantKeyName string) {
-	t.Helper()
-	var createdBy uuid.NullUUID
-	var apiKeyID uuid.NullUUID
-	var apiKeyName sql.NullString
-	err := db.QueryRowContext(t.Context(), `
-		SELECT r.created_by, r.api_key_id, ak.name
-		FROM storefront_revisions r
-		LEFT JOIN api_keys ak ON ak.id = r.api_key_id
-		WHERE r.number = $1`, revNum).Scan(&createdBy, &apiKeyID, &apiKeyName)
-	if err != nil {
-		t.Fatalf("query rev %d actors: %v", revNum, err)
-	}
-	if !createdBy.Valid || createdBy.UUID != wantUser {
-		t.Fatalf("rev %d created_by = %v, want %s", revNum, createdBy, wantUser)
-	}
-	if apiKeyID.Valid != wantKey || apiKeyName.String != wantKeyName {
-		t.Fatalf("rev %d api_key_id.Valid=%v name=%q, want valid=%v name=%q",
-			revNum, apiKeyID.Valid, apiKeyName.String, wantKey, wantKeyName)
-	}
-}
-
-func resetStorefrontTables(t *testing.T, db *sql.DB) {
-	t.Helper()
-	if _, err := db.ExecContext(t.Context(), `
-		DELETE FROM access_audit_logs WHERE target_type IN ('storefront', 'organizer');
-		UPDATE storefront_state SET live_number = NULL, draft_number = NULL;
-		DELETE FROM storefront_revisions;
-	`); err != nil {
-		t.Fatal(err)
 	}
 }
 

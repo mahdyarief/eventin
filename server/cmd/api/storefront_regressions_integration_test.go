@@ -84,3 +84,24 @@ func assertStorefrontPR73Regressions(t *testing.T, env *apiKeyTestEnv, db *sql.D
 		t.Fatalf("rollback 422 mutated live_number: %v err=%v", liveAfterFail, err)
 	}
 }
+
+func assertRevisionActors(t *testing.T, db *sql.DB, revNum int, wantUser uuid.UUID, wantKey bool, wantKeyName string) {
+	t.Helper()
+	var createdBy, apiKeyID uuid.NullUUID
+	var apiKeyName sql.NullString
+	err := db.QueryRowContext(t.Context(), `
+		SELECT r.created_by, r.api_key_id, ak.name
+		FROM storefront_revisions r
+		LEFT JOIN api_keys ak ON ak.id = r.api_key_id
+		WHERE r.number = $1`, revNum).Scan(&createdBy, &apiKeyID, &apiKeyName)
+	if err != nil {
+		t.Fatalf("query rev %d actors: %v", revNum, err)
+	}
+	if !createdBy.Valid || createdBy.UUID != wantUser {
+		t.Fatalf("rev %d created_by = %v, want %s", revNum, createdBy, wantUser)
+	}
+	if apiKeyID.Valid != wantKey || apiKeyName.String != wantKeyName {
+		t.Fatalf("rev %d api_key_id.Valid=%v name=%q, want valid=%v name=%q",
+			revNum, apiKeyID.Valid, apiKeyName.String, wantKey, wantKeyName)
+	}
+}

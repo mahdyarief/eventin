@@ -227,6 +227,8 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	registerTicketTransferRoutes(v1, h, m)
 	registerTotpCheckinRoutes(v1, h, m)
 	registerIntegrationRoutes(v1, h, m)
+	// Register preview before storefront's auth-scoped group so public POST /storefront/preview stays reachable.
+	registerStorefrontPreviewRoutes(v1, h, m)
 	registerStorefrontRoutes(v1, h, m)
 	registerMCPRoutes(r, app, m)
 }

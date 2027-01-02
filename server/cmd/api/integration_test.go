@@ -336,6 +336,7 @@ func TestIntegration(t *testing.T) {
 	testMCPFlow(t, application, db, server, superToken)
 	userSessionToken := signIn(userEmail, userPass)["access_token"].(string)
 	testStorefrontFlow(t, application, db, server, superToken, userSessionToken, userEmail)
+	testStorefrontPreviewFlow(t, application, db, server, superToken, userSessionToken, userEmail)
 	testAgentStorefrontFlow(t, application, db, superToken, userSessionToken, userEmail)
 
 	// Signing out revokes the access token.
