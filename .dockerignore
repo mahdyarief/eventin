@@ -6,6 +6,7 @@
 .ignore
 *.md
 **/.env
+**/*.env
 **/.env.*
 !**/.env.example
 
@@ -30,6 +31,7 @@ uploads
 **/*.jks
 **/*.keystore
 **/*.sqlite*
+web/public/**/*.sql
 
 # Dependencies and build output are rebuilt inside the image.
 web/node_modules

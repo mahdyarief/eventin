@@ -32,7 +32,7 @@ AUTH_BASE_URL=https://acara.contohmasjid.id
 FROM_ADDRESS=noreply@contohmasjid.id
 RESEND_API_KEY=re_xxxxxxxxx
 SEED_ON_BOOT=true
-SUPER_USER=admin@contohmasjid.id:KataSandiKuat123!
+SUPER_USER='admin@contohmasjid.id:<kata-sandi-anda>'
 ```
 
 Buat nilai `APP_SECRET` yang acak:
@@ -176,20 +176,31 @@ Jadwalkan pencadangan harian (misal via cron atau systemd timer) dan simpan sali
 
 > **Selalu uji pemulihan** di database terpisah terlebih dahulu sebelum menimpa database produksi.
 
-1. Hentikan sementara layanan `app` agar tidak ada transaksi baru saat pemulihan:
+1. Pastikan berkas cadangan utuh dan terbaca sebelum menghapus database:
+
+```sh
+docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
+  pg_restore --list < backups/eventin-YYYYMMDD-HHMMSS.dump > /dev/null
+```
+
+2. Hentikan sementara layanan `app` agar tidak ada transaksi baru saat pemulihan:
 
 ```sh
 docker compose -f compose.local.yml --env-file .env.deploy stop app
 ```
 
-2. Pulihkan dari berkas `.dump`:
+3. Buat ulang database kosong lalu pulihkan dari berkas `.dump` (hindari `pg_restore --clean` agar tabel dari migrasi yang lebih baru tidak tertinggal dan merusak pembaruan berikutnya):
 
 ```sh
 docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
-  pg_restore -U eventin -d eventin --clean --if-exists --no-owner < backups/eventin-YYYYMMDD-HHMMSS.dump
+  dropdb -U eventin --force eventin
+docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
+  createdb -U eventin eventin
+docker compose -f compose.local.yml --env-file .env.deploy exec -T db \
+  pg_restore -U eventin -d eventin --no-owner --exit-on-error < backups/eventin-YYYYMMDD-HHMMSS.dump
 ```
 
-3. Nyalakan kembali layanan `app` dan periksa kesehatan:
+4. Nyalakan kembali layanan `app` dan periksa kesehatan:
 
 ```sh
 docker compose -f compose.local.yml --env-file .env.deploy start app
@@ -296,7 +307,7 @@ docker compose -f compose.local.yml --env-file .env.deploy up -d --build
    - Periksa `GET /health`.
    - Buka landing page `/` dan satu halaman acara `/e/{slug}`.
    - Login admin di `/admin`, buka daftar peserta, dan uji satu pemindaian check-in atau verifikasi riwayat scan.
-   - Cek log container: `docker compose -f compose.local.yml logs --tail=100 app`.
+   - Cek log container: `docker compose -f compose.local.yml --env-file .env.deploy logs --tail=100 app`.
 7. **Rollback bila gagal.** Image lama dengan `MIGRATE_ON_BOOT=true` akan gagal start apabila database sudah memuat migrasi yang tidak dikenalnya. Untuk migrasi yang hanya menambah struktur dan aman bagi versi lama, jalankan image lama dengan `MIGRATE_ON_BOOT=false`. Untuk migrasi yang mengubah atau menghapus struktur, hentikan `app`, pulihkan cadangan database dari langkah 2, checkout tag versi sebelumnya (atau turunkan `EVENTIN_VERSION` pada `compose.release.yml`), lalu jalankan ulang.
 
 ## 7. Catatan Persiapan Build APK Android (Target v0.7)

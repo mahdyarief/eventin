@@ -48,9 +48,7 @@ services:
     restart: unless-stopped
     depends_on: [app]
     command: tunnel --no-autoupdate run
-    env_file:
-      - path: .env.tunnel
-        required: false
+    env_file: .env.tunnel
 
 volumes:
   data:

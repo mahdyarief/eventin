@@ -19,9 +19,12 @@ Dokumen ini menjelaskan cara memasang, memperbarui, mencadangkan, dan memulihkan
 
 ### Siapkan berkas
 
-Salin [compose.release.yml](../compose.release.yml) dan [.env.deploy.example](../.env.deploy.example) ke direktori kerja di server vendor (satu direktori per instalasi):
+Unduh `compose.release.yml` dan `.env.deploy.example` dari tag rilis yang akan dipasang ke direktori kerja khusus instalasi tersebut (satu direktori per instalasi):
 
 ```sh
+EVENTIN_TAG=v1.2.3 # ganti dengan tag rilis terbaru
+curl -fsSLO "https://raw.githubusercontent.com/mahdyarief/eventin/${EVENTIN_TAG}/compose.release.yml"
+curl -fsSLO "https://raw.githubusercontent.com/mahdyarief/eventin/${EVENTIN_TAG}/.env.deploy.example"
 cp .env.deploy.example .env.deploy
 chmod 600 .env.deploy
 ```
@@ -37,9 +40,9 @@ chmod 600 .env.deploy
 | Wajib | `FROM_ADDRESS` | Alamat pengirim email dari domain terverifikasi di Resend. |
 | Wajib | `RESEND_API_KEY` | Kunci API Resend (server menolak nilai kosong). |
 | Saat pertama kali | `SEED_ON_BOOT=true` | Jalankan seeder dan pembuatan admin pertama saat boot. |
-| Saat pertama kali | `SUPER_USER` | Format `email:kata_sandi` dengan kata sandi 12–128 karakter. |
+| Saat pertama kali | `SUPER_USER` | Format `email:kata_sandi` (12–128 karakter). Bila sandi memuat `$`, apit nilai dengan kutip tunggal di `.env.deploy` agar tidak diinterpolasi Compose, atau buat dengan `openssl rand -hex 16`. |
 | Sangat disarankan | `TICKET_ENCRYPTION_KEY` | Kunci AES-256 terpisah untuk enkripsi kredensial tiket (`openssl rand -base64 32`). |
-| Sangat disarankan | `TRUSTED_PROXIES` | IP/CIDR reverse proxy (dipisah koma) agar pembatasan laju membaca IP klien asli. |
+| Sangat disarankan | `TRUSTED_PROXIES` | IP/CIDR yang dilihat container `app`, **bukan `127.0.0.1`**. Untuk Caddy/Nginx di host, isi gateway jaringan Docker proyek (`docker network inspect <proyek>_default -f '{{(index .IPAM.Config 0).Gateway}}'`). Untuk `--profile tunnel`, isi subnet proyek (`'{{(index .IPAM.Config 0).Subnet}}'`). |
 | Opsional | `EVENTIN_PORT` | Port loopback di host (bawaan `8080`). |
 | Opsional | `MIGRATE_ON_BOOT` | Bawaan `true`; ubah ke `false` hanya saat mundur ke image lama. |
 | Opsional | `CORS_ALLOWED_ORIGINS` | Origin browser lintas-situs yang diizinkan (kosong = same-origin saja). |
@@ -48,7 +51,7 @@ chmod 600 .env.deploy
 
 ### Jalankan instalasi
 
-1. Isi `.env.deploy` (termasuk `SEED_ON_BOOT=true` dan `SUPER_USER=admin@domain-anda.id:KataSandiKuat123!`).
+1. Isi `.env.deploy` (termasuk `SEED_ON_BOOT=true` dan `SUPER_USER='admin@domain-anda.id:<kata-sandi-anda>'`; buat sandi acak aman dengan `openssl rand -hex 16`).
 2. Tarik image dan jalankan container:
 
 ```sh
@@ -77,38 +80,48 @@ docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy u
 
 ### Menjalankan beberapa instalasi di satu mesin
 
-`compose.release.yml` tidak menetapkan `name` tetap. Gunakan nama proyek Compose (`-p`) dan `EVENTIN_PORT` yang berbeda untuk setiap vendor agar container, jaringan, dan volume (`data` serta `uploads`) terpisah penuh:
+`compose.release.yml` tidak menetapkan `name` tetap. Gunakan direktori terpisah, nama proyek Compose (`-p`), dan `EVENTIN_PORT` yang berbeda untuk setiap vendor agar container, jaringan, `.env.deploy`, `.env.tunnel`, serta volume (`data` dan `uploads`) terpisah penuh:
 
 ```sh
-docker compose -p vendor-a -f compose.release.yml --env-file .env.vendor-a up -d
-docker compose -p vendor-b -f compose.release.yml --env-file .env.vendor-b up -d
+(cd vendor-a && docker compose -p vendor-a -f compose.release.yml --env-file .env.deploy up -d)
+(cd vendor-b && docker compose -p vendor-b -f compose.release.yml --env-file .env.deploy up -d)
 ```
 
 ### Cloudflare Tunnel (opsional)
 
-Jika tidak memakai Caddy/Nginx, siapkan `.env.tunnel` berisi `TUNNEL_TOKEN=...`, lalu jalankan dengan `--profile tunnel`:
+Jika tidak memakai Caddy/Nginx, siapkan berkas wajib `.env.tunnel` di direktori instalasi berisi `TUNNEL_TOKEN=...`, lalu jalankan dengan `--profile tunnel`:
 
 ```sh
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy --profile tunnel up -d
 ```
 
+Untuk `TRUSTED_PROXIES` pada mode tunnel, gunakan subnet jaringan proyek (lihat tabel variabel di atas).
+
 ## 2. Pembaruan Versi
 
 1. Baca [CHANGELOG.md](../CHANGELOG.md) untuk melihat perubahan migrasi, variabel baru, atau langkah khusus.
-2. Cadangkan database dan volume `uploads` (lihat Bagian 3).
-3. Pastikan `SEED_ON_BOOT=false` di `.env.deploy`.
-4. Ganti `EVENTIN_VERSION` di `.env.deploy` ke versi semver baru.
-5. Tarik image baru dan jalankan ulang:
+2. Periksa apakah `compose.release.yml` atau `.env.deploy.example` berubah pada tag rilis baru, lalu perbarui bila perlu:
+
+```sh
+EVENTIN_TAG=v1.2.4 # ganti dengan tag rilis tujuan
+curl -fsSLO "https://raw.githubusercontent.com/mahdyarief/eventin/${EVENTIN_TAG}/compose.release.yml"
+curl -fsSLO "https://raw.githubusercontent.com/mahdyarief/eventin/${EVENTIN_TAG}/.env.deploy.example"
+```
+
+3. Cadangkan database dan volume `uploads` (lihat Bagian 3).
+4. Pastikan `SEED_ON_BOOT=false` di `.env.deploy`.
+5. Ganti `EVENTIN_VERSION` di `.env.deploy` ke versi semver baru.
+6. Tarik image baru dan jalankan ulang:
 
 ```sh
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy pull app
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy up -d app
 ```
 
-6. Periksa `GET /health`, beranda `/`, login admin, serta log container:
+7. Periksa `GET /health`, beranda `/`, login admin, serta log container:
 
 ```sh
-docker compose -p eventin-vendor -f compose.release.yml logs --tail=100 app
+docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy logs --tail=100 app
 ```
 
 ### Mundur ke image lama
@@ -139,13 +152,26 @@ Ganti `eventin-vendor_uploads` dengan nama volume proyek Anda (`docker volume ls
 
 ### Pulihkan cadangan
 
-Selalu uji pemulihan di database terpisah terlebih dahulu.
+Selalu uji pemulihan di database terpisah terlebih dahulu. **Jangan** memakai `pg_restore --clean` untuk pemulihan lintas versi, karena objek dari migrasi yang lebih baru tidak ikut terhapus dan membuat pembaruan berikutnya gagal dengan status skema dirty.
+
+1. Pastikan berkas cadangan utuh dan terbaca sebelum menghapus database:
+
+```sh
+docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy exec -T db \
+  pg_restore --list < backups/eventin-YYYYMMDD-HHMMSS.dump > /dev/null
+```
+
+2. Hentikan `app`, buat ulang database kosong, pulihkan database dan volume `uploads`, lalu jalankan kembali `app`:
 
 ```sh
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy stop app
 
 docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy exec -T db \
-  pg_restore -U eventin -d eventin --clean --if-exists --no-owner < backups/eventin-YYYYMMDD-HHMMSS.dump
+  dropdb -U eventin --force eventin
+docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy exec -T db \
+  createdb -U eventin eventin
+docker compose -p eventin-vendor -f compose.release.yml --env-file .env.deploy exec -T db \
+  pg_restore -U eventin -d eventin --no-owner --exit-on-error < backups/eventin-YYYYMMDD-HHMMSS.dump
 
 docker run --rm \
   -v eventin-vendor_uploads:/data \
