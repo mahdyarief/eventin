@@ -9,11 +9,15 @@ import { EventDate, EventTitleLink, StatusBadge } from './EventCard'
 export function PastEvents({ items }: { items: StorefrontItem[] }) {
   if (items.length === 0) return null
   return (
-    <section aria-labelledby="past-heading" className="mt-12">
+    <section aria-labelledby="past-heading" className="mt-16 sm:mt-20">
       <Collapsible>
         <h2 id="past-heading">
           <CollapsibleTrigger asChild>
-            <Button variant="ghost" size="lg" className="group min-h-11 px-0 text-lg font-bold">
+            <Button
+              variant="ghost"
+              size="lg"
+              className="group -ms-4 min-h-11 text-lg font-extrabold tracking-tight"
+            >
               Sudah berlalu ({items.length})
               <ChevronDown
                 aria-hidden
@@ -25,7 +29,7 @@ export function PastEvents({ items }: { items: StorefrontItem[] }) {
         <CollapsibleContent>
           <ul className="mt-3 divide-y border-y">
             {items.map((item) => (
-              <li key={item.event.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 py-3">
+              <li key={item.event.id} className="flex flex-wrap items-start gap-x-4 gap-y-2 py-4">
                 <div className="min-w-0 grow">
                   <h3 className="font-bold">
                     <EventTitleLink event={item.event} />

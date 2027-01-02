@@ -1,12 +1,13 @@
-import { ArrowUpRight, CalendarDays } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Clock, MapPin, Mic, Ticket } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 
 import { LoadState } from '@/components/events/public/public-shell'
-import { EventMeta, StatusBadge } from '@/components/events/public/storefront/EventCard'
+import { EventDate, MetaItem, StatusBadge } from '@/components/events/public/storefront/EventCard'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useOrganizer } from '@/lib/api/queries/organizer'
-import { publicEventQueries } from '@/lib/api/queries/public-events'
+import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-events'
+import { formatPrice } from '@/lib/price'
 import { buildStorefront, type StorefrontItem } from '@/lib/storefront'
 
 const MAX_ITEMS = 6
@@ -70,6 +71,19 @@ function EmbedItem({ item }: { item: StorefrontItem }) {
       <span className="font-bold wrap-anywhere">{item.event.title}</span>
       <EventMeta event={item.event} />
     </a>
+  )
+}
+
+function EventMeta({ event }: { event: PublicEvent }) {
+  return (
+    <ul className="grid gap-1.5 text-sm text-muted-foreground">
+      <MetaItem Icon={Clock}>
+        <EventDate event={event} strong />
+      </MetaItem>
+      {event.speaker && <MetaItem Icon={Mic}>{event.speaker}</MetaItem>}
+      {event.location && <MetaItem Icon={MapPin}>{event.location}</MetaItem>}
+      <MetaItem Icon={Ticket}>HTM: {formatPrice(event.price)}</MetaItem>
+    </ul>
   )
 }
 

@@ -1,9 +1,8 @@
-import { ArrowRight, Check, Link2 } from 'lucide-react'
+import { Check, Link2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
 import type { StorefrontSeriesGroup } from '@/lib/storefront'
 
 import { EventDate, StatusBadge } from './EventCard'
@@ -11,13 +10,13 @@ import { EventDate, StatusBadge } from './EventCard'
 export function SeriesShelf({ groups }: { groups: StorefrontSeriesGroup[] }) {
   if (groups.length === 0) return null
   return (
-    <section aria-labelledby="series-heading" className="mt-12">
-      <h2 id="series-heading" className="mb-5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+    <section aria-labelledby="series-heading" className="mt-16 sm:mt-24">
+      <h2 id="series-heading" className="mb-6 text-section">
         Kajian berseri
       </h2>
-      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-5 lg:grid-cols-2 lg:gap-6">
         {groups.map((group) => (
-          <li key={group.slug}>
+          <li key={group.slug} className="min-w-0 lg:last:odd:col-span-2">
             <SeriesCard group={group} />
           </li>
         ))}
@@ -29,35 +28,28 @@ export function SeriesShelf({ groups }: { groups: StorefrontSeriesGroup[] }) {
 function SeriesCard({ group }: { group: StorefrontSeriesGroup }) {
   const next = group.nextItem
   return (
-    <Card className="relative h-full transition-shadow hover:shadow-md">
-      <CardContent className="flex grow flex-col gap-3 p-5 sm:p-6">
-        <p className="text-sm font-semibold text-brass">{group.items.length} pertemuan</p>
-        <h3 className="text-lg leading-snug font-extrabold tracking-tight sm:min-h-[2lh] sm:text-xl">
+    <div className="relative flex h-full flex-col gap-6 rounded-xl bg-muted p-5 transition-colors hover:bg-accent sm:flex-row sm:items-end sm:justify-between sm:p-6">
+      <div className="min-w-0">
+        <h3 className="text-xl leading-snug font-extrabold tracking-tight text-balance">
           <Link
             to="/s/$slug"
             params={{ slug: group.slug }}
-            className="group/title wrap-anywhere underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-xl hover:text-primary hover:underline focus-visible:text-primary focus-visible:after:ring-[3px] focus-visible:after:ring-ring/60 focus-visible:after:ring-inset"
+            className="wrap-anywhere underline-offset-4 outline-none after:absolute after:inset-0 after:rounded-xl hover:text-primary hover:underline focus-visible:text-primary focus-visible:after:ring-[3px] focus-visible:after:ring-ring/60 focus-visible:after:ring-inset"
           >
             {group.title}
-            <ArrowRight
-              aria-hidden
-              size={18}
-              className="ms-1.5 inline-block align-[-0.15em] transition-transform group-hover/title:translate-x-0.5"
-            />
           </Link>
         </h3>
-        <div className="grid gap-1.5 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">{group.items.length} pertemuan</p>
+        <div className="mt-5 grid gap-1.5 text-sm text-muted-foreground">
           <p className="wrap-anywhere">
             Pertemuan berikutnya: <span className="text-foreground">{next.event.title}</span>
           </p>
           <EventDate event={next.event} strong />
           <StatusBadge item={next} />
         </div>
-        <div className="mt-auto pt-2">
-          <CopySeriesLink slug={group.slug} />
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+      <CopySeriesLink slug={group.slug} />
+    </div>
   )
 }
 
@@ -79,7 +71,7 @@ function CopySeriesLink({ slug }: { slug: string }) {
       variant="outline"
       size="sm"
       radius="full"
-      className="relative z-10 min-h-11"
+      className="relative z-10 min-h-11 shrink-0 self-start sm:self-auto"
       onClick={() => void copy()}
     >
       {label === 'Tautan disalin' ? <Check aria-hidden /> : <Link2 aria-hidden />}

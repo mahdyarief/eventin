@@ -44,7 +44,7 @@ export function LegalPage({
           </section>
         ))}
       </article>
-      <StorefrontFooter contact={organizer.contact} />
+      <StorefrontFooter name={organizer.name} contact={organizer.contact} />
     </PublicShell>
   )
 }

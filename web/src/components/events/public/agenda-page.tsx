@@ -11,6 +11,7 @@ import { publicEventQueries } from '@/lib/api/queries/public-events'
 import { buildStorefront, filterStorefront, type StorefrontChip } from '@/lib/storefront'
 
 import { EventGrid } from './storefront/EventGrid'
+import { NextEventNote, NextEventPanel, NextEventSkeleton } from './storefront/NextEventPanel'
 import { PastEvents } from './storefront/PastEvents'
 import { SeriesShelf } from './storefront/SeriesShelf'
 import { StorefrontFooter } from './storefront/StorefrontFooter'
@@ -41,8 +42,14 @@ export function Agenda() {
     searchRef.current?.focus()
   }
 
+  function renderHeroPanel() {
+    if (events.isPending) return <NextEventSkeleton />
+    if (storefront.nextOpen) return <NextEventPanel item={storefront.nextOpen} />
+    if (!events.data) return null
+    return <NextEventNote note={heroNote()} showAgenda={scheduled} />
+  }
+
   function heroNote() {
-    if (!events.data || storefront.nextOpen) return undefined
     if (!scheduled) return 'Jadwal pendaftaran berikutnya segera tampil.'
     if (allFull) return 'Semua acara mendatang sedang penuh atau ditutup.'
     return 'Pendaftaran acara berikutnya segera dibuka.'
@@ -68,11 +75,11 @@ export function Agenda() {
         name={profile.name}
         description={profile.description}
         contact={profile.contact}
-        nextOpen={storefront.nextOpen}
-        note={heroNote()}
-      />
-      <section aria-labelledby="agenda-heading" className="mt-12">
-        <h2 id="agenda-heading" className="mb-5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+      >
+        {renderHeroPanel()}
+      </StorefrontHero>
+      <section aria-labelledby="agenda-heading" className="mt-16 sm:mt-24">
+        <h2 id="agenda-heading" className="mb-6 scroll-mt-6 text-section">
           Agenda acara
         </h2>
         {scheduled && (
@@ -89,21 +96,34 @@ export function Agenda() {
       </section>
       {browsing && <SeriesShelf groups={storefront.seriesGroups} />}
       <PastEvents items={storefront.past} />
-      <StorefrontFooter contact={profile.contact} />
+      <StorefrontFooter name={profile.name} contact={profile.contact} />
     </PublicShell>
   )
 }
 
 function AgendaSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="Memuat acara"
-      className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      {[0, 1, 2].map((key) => (
-        <Skeleton key={key} className="h-72 rounded-xl" />
-      ))}
+    <div role="status" aria-label="Memuat acara">
+      <Skeleton className="mb-8 h-48 rounded-lg sm:h-36 lg:h-12" />
+      <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
+        {[0, 1, 2, 3].map((key) => (
+          <AgendaCardSkeleton key={key} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AgendaCardSkeleton() {
+  return (
+    <div className="flex flex-col overflow-hidden rounded-xl border bg-card sm:h-64 sm:flex-row">
+      <div className="h-24 bg-muted sm:h-auto sm:w-42" />
+      <div className="flex grow flex-col gap-3 p-5 sm:p-6">
+        <Skeleton className="h-7 w-4/5" />
+        <Skeleton className="h-4 w-2/5" />
+        <Skeleton className="h-4 w-3/5" />
+        <Skeleton className="mt-auto h-9 w-full" />
+      </div>
     </div>
   )
 }

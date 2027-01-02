@@ -29,8 +29,8 @@ export function StorefrontToolbar({
   inputRef?: Ref<HTMLInputElement>
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-      <InputWrapper variant="lg" className="sm:max-w-sm lg:w-72 lg:shrink-0">
+    <div className="mb-8 grid gap-4 lg:grid-cols-[20rem_1fr_auto] lg:items-center">
+      <InputWrapper variant="xl" className="sm:max-w-sm lg:max-w-none">
         <Search aria-hidden />
         <Input
           ref={inputRef}
@@ -49,7 +49,7 @@ export function StorefrontToolbar({
             radius="full"
             size="lg"
             className="min-h-11"
-            variant={chip === value ? 'primary' : 'outline'}
+            variant={chip === value ? 'primary' : 'secondary'}
             aria-pressed={chip === value}
             onClick={() => onChipChange(value)}
           >
