@@ -65,10 +65,22 @@ colors:
 typography:
   display:
     fontFamily: "'Nunito Sans', sans-serif"
-    fontSize: "clamp(2.1rem, 5vw, 3.25rem)"
+    fontSize: "clamp(2.5rem, 5.6vw, 4.25rem)"
     fontWeight: 800
-    lineHeight: 1.06
-    letterSpacing: "-0.04em"
+    lineHeight: 1.04
+    letterSpacing: "-0.035em"
+  section-public:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "clamp(1.75rem, 3vw, 2.25rem)"
+    fontWeight: 800
+    lineHeight: 1.15
+    letterSpacing: "-0.03em"
+  date:
+    fontFamily: "'Nunito Sans', sans-serif"
+    fontSize: "3rem"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "-0.035em"
   headline-public:
     fontFamily: "'Nunito Sans', sans-serif"
     fontSize: "1.875rem"
@@ -262,7 +274,9 @@ Badge status memakai `appearance="light"`. `success` sama dengan `primary` supay
 
 | Peran | Kelas | Dipakai untuk |
 | --- | --- | --- |
-| Display | `text-[clamp(2.1rem,5vw,3.25rem)] font-extrabold` | Judul hero beranda, satu per situs |
+| Display | `text-display` | Judul hero beranda, satu per situs; nama di atas 32 karakter turun ke `text-section` |
+| Bagian publik | `text-section` | `h2` bagian beranda, misalnya `Agenda acara` |
+| Tanggal | `text-date tabular-nums` | Angka hari di `EventDateTile` |
 | Headline publik | `text-3xl sm:text-4xl font-extrabold tracking-tight` | `h1` halaman publik |
 | Headline admin | `text-2xl sm:text-3xl font-semibold tracking-tight` | `h1` halaman admin |
 | Title | `text-lg font-semibold tracking-tight` | Judul kartu dan bagian |
@@ -270,6 +284,8 @@ Badge status memakai `appearance="light"`. `success` sama dengan `primary` supay
 | Body admin | `text-sm` | Isi, tabel, isian |
 | Body publik | `text-base leading-relaxed` | Deskripsi dan isian jamaah |
 | Caption | `text-xs text-muted-foreground` | Metadata dan bantuan |
+
+Token `text-display`, `text-section`, dan `text-date` sudah membawa tinggi baris, jarak huruf, dan ketebalan. Pakai di `className` biasa, bukan lewat `cn()`, karena `tailwind-merge` tidak mengenal nama ini.
 
 ### Named Rules
 
@@ -293,6 +309,8 @@ Badge status memakai `appearance="light"`. `success` sama dengan `primary` supay
 | Breakpoint | Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280 |
 
 Irama jarak [Berlaku]: `gap-2` antar kontrol, `gap-3` atau `gap-4` di dalam kelompok, `gap-6` antar bagian. Isi kartu `p-4` di ponsel dan `p-5` di desktop.
+
+Beranda memakai jarak lebih lega [Berlaku]: `mt-16 sm:mt-24` antar bagian, `mb-6` di bawah judul bagian, dan kisi dua kolom mulai `lg` dengan `gap-5 lg:gap-6`. Kartu terakhir yang ganjil mengisi dua kolom agar kisi tidak berlubang.
 
 - Mulai dari 390px. Tidak boleh ada gulir horizontal pada halaman; hanya tabel yang boleh menggulir di wadahnya.
 - Satu `<main>` per halaman. `SidebarInset` sudah merender `<main>`, jadi halaman admin memakai `<div>` atau `<section>`.
@@ -368,7 +386,12 @@ Tombol tegas dan ringkas, dengan satu aksi utama per area.
 
 - **Bawaan:** `Card` dengan `CardHeader`, `CardTitle`, `CardContent`. `SectionCard` untuk bagian halaman dengan toolbar.
 - **Tanpa kartu di dalam kartu:** [Berlaku] pisahkan bagian dengan `border-t` dan daftar dengan `divide-y`. Kotak di dalam kartu hanya untuk pratinjau, area unggah atau pindai, dan peringatan.
-- Kartu acara menempatkan status, judul, waktu, lokasi, metrik, lalu aksi.
+- Kartu acara admin menempatkan status, judul, waktu, lokasi, metrik, lalu aksi.
+- **Kartu acara publik** [Berlaku]: lembar tanggal (`EventDateTile`) berisi hari, tanggal Masehi, tanggal Hijriah, dan status; lalu judul, jam, lokasi, pemateri; lalu garis tipis dengan HTM dan kuota. Lembar tanggal berada di atas pada ponsel dan di kiri mulai `sm`.
+- **Warna lembar tanggal** mengikuti status lewat token `-soft`: `success-soft` terbuka, `info-soft` segera dibuka, `warning-soft` penuh, `muted` ditutup. Teks status tetap tertulis di dalamnya. Warna ini solid, tanpa gradasi.
+- **Hero beranda**: identitas penyelenggara di atas, acara terdekat yang bisa didaftari menyatu di bawahnya dengan satu tombol utama. Selama memuat, `NextEventSkeleton` menahan ruangnya.
+- **Kajian berseri** memakai permukaan `bg-muted` tanpa garis supaya berbeda dari kartu acara.
+- Hover kartu publik hanya mengubah warna garis atau permukaan dan judul.
 - Seluruh kartu publik dapat diklik lewat tautan judul; ring fokus mengelilingi kartu.
 
 ### Badges

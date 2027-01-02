@@ -25,18 +25,30 @@ export function eventHijriDate(event: EventSchedule): string {
   return event.hijri_date || formatHijriDate(event.starts_at, event.timezone)
 }
 
-/** Both calendars, e.g. "Ahad, 31 Januari 2027 / 30 Rajab 1448 H · 09.00 WIB – Dzuhur". */
-export function formatEventSchedule(event: EventSchedule): string {
-  const date = [formatGregorianDate(event.starts_at, event.timezone), eventHijriDate(event)]
-    .filter(Boolean)
-    .join(' / ')
+/** Start time with zone plus the organizer's end label, e.g. "09.00 WIB – Dzuhur". */
+export function formatEventTime(event: EventSchedule): string {
   const time = new Intl.DateTimeFormat('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
     timeZoneName: 'short',
     timeZone: event.timezone,
   }).format(new Date(event.starts_at))
-  return `${date} · ${time}${event.end_time_label ? ` – ${event.end_time_label}` : ''}`
+  return event.end_time_label ? `${time} – ${event.end_time_label}` : time
+}
+
+/** The Gregorian date split for a calendar tile: "Ahad", "31", "Januari 2027". */
+export function gregorianDateParts(event: EventSchedule) {
+  const [weekday, date] = formatGregorianDate(event.starts_at, event.timezone).split(', ')
+  const [day, ...monthYear] = date.split(' ')
+  return { weekday, day, monthYear: monthYear.join(' ') }
+}
+
+/** Both calendars, e.g. "Ahad, 31 Januari 2027 / 30 Rajab 1448 H · 09.00 WIB – Dzuhur". */
+export function formatEventSchedule(event: EventSchedule): string {
+  const date = [formatGregorianDate(event.starts_at, event.timezone), eventHijriDate(event)]
+    .filter(Boolean)
+    .join(' / ')
+  return `${date} · ${formatEventTime(event)}`
 }
 
 /**

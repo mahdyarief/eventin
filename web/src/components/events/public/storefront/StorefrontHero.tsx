@@ -1,98 +1,64 @@
-import { ArrowDown, ArrowRight } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 
-import { Button } from '@/components/ui/button'
 import { contactLink } from '@/lib/contact-link'
-import { formatEventSchedule } from '@/lib/event-date'
-import type { StorefrontItem } from '@/lib/storefront'
 
+// Longer organizer names step down one size so the next event stays near the first screen.
+const LONG_TITLE = 32
+
+/** Organizer identity. `children` is the panel joined to the bottom edge. */
 export function StorefrontHero({
   name,
   description,
   contact,
-  nextOpen,
-  note,
+  children,
 }: {
   name?: string
   description?: string
   contact?: string
-  nextOpen?: StorefrontItem
-  note?: string
+  children?: ReactNode
 }) {
+  const title = name || 'Kajian dan kegiatan kami'
+  const titleSize = title.length > LONG_TITLE ? 'text-section' : 'text-display'
   const contactURL = contact && contactLink(contact)
   const linkClass =
-    'rounded-sm text-sm font-bold underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-gold focus-visible:outline-none'
+    'inline-flex min-h-11 items-center rounded-sm text-sm font-bold underline decoration-gold underline-offset-8 hover:decoration-2 focus-visible:ring-[3px] focus-visible:ring-gold focus-visible:outline-none'
   return (
-    <section
-      aria-labelledby="hero-heading"
-      className="grid overflow-hidden rounded-3xl bg-primary-deep text-primary-foreground md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
-    >
-      <div className="relative isolate flex min-w-0 flex-col justify-end px-6 py-9 sm:p-12">
-        <Rosette className="absolute -top-16 -left-16 -z-10 size-56 opacity-[0.06]" />
-        <Rosette className="absolute -right-20 -bottom-20 -z-10 size-64 opacity-[0.05]" />
-        <span aria-hidden className="mb-6 block h-px w-16 bg-gold" />
-        <h1
-          id="hero-heading"
-          className="text-[clamp(2.1rem,5vw,3.25rem)] leading-[1.06] font-extrabold tracking-[-0.04em] text-balance wrap-anywhere"
-        >
-          {name || 'Kajian dan kegiatan kami'}
-        </h1>
-        {description && (
-          <p className="mt-4 max-w-md text-base leading-relaxed text-pretty wrap-anywhere whitespace-pre-wrap opacity-90 sm:text-lg">
-            {description}
-          </p>
-        )}
-        {note && <p className="mt-4 max-w-md text-sm leading-relaxed">{note}</p>}
-        <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Button
-            asChild
-            variant="secondary"
-            size="lg"
-            radius="full"
-            className="h-auto min-h-11 max-w-full py-2 text-start whitespace-normal"
-          >
-            {nextOpen ? (
-              <Link to="/e/$slug" params={{ slug: nextOpen.event.slug }}>
-                <span className="min-w-0 wrap-anywhere">Daftar: {nextOpen.event.title}</span>
-                <ArrowRight aria-hidden />
-              </Link>
-            ) : (
-              <a href="#agenda-heading">
-                Lihat agenda <ArrowDown aria-hidden />
-              </a>
-            )}
-          </Button>
-          {nextOpen && (
-            <time
-              dateTime={nextOpen.event.starts_at}
-              className="text-sm font-semibold tabular-nums opacity-90"
-            >
-              {formatEventSchedule(nextOpen.event)}
-            </time>
+    <section aria-labelledby="hero-heading" className="overflow-hidden rounded-3xl border">
+      <div className="grid bg-primary-deep text-primary-foreground md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="relative isolate flex min-w-0 flex-col justify-end overflow-hidden px-5 pt-10 pb-6 sm:px-12 sm:pt-20 sm:pb-10">
+          <Rosette className="absolute -top-32 -right-32 -z-10 size-72 opacity-[0.07]" />
+          <h1 id="hero-heading" className={'text-balance wrap-anywhere ' + titleSize}>
+            {title}
+          </h1>
+          {description && (
+            <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-pretty wrap-anywhere whitespace-pre-wrap opacity-90 sm:text-lg">
+              {description}
+            </p>
           )}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
-          {nextOpen && (
+          <div className="mt-6 flex flex-wrap gap-x-6">
             <a className={linkClass} href="#agenda-heading">
               Ke agenda
             </a>
-          )}
-          {contact &&
-            (contactURL ? (
+            {contactURL && (
               <a className={linkClass} href={contactURL}>
                 Hubungi panitia
               </a>
-            ) : (
-              <span className="text-sm font-bold wrap-anywhere">Kontak panitia · {contact}</span>
-            ))}
+            )}
+            {contact && !contactURL && (
+              <span className="inline-flex min-h-11 items-center text-sm font-bold wrap-anywhere">
+                Kontak panitia · {contact}
+              </span>
+            )}
+          </div>
         </div>
+        <img
+          src="/mosque.webp"
+          alt=""
+          fetchPriority="high"
+          className="order-first aspect-[2/1] w-full object-cover object-[68%_60%] md:order-none md:aspect-auto md:h-full md:min-h-[27rem]"
+        />
       </div>
-      <img
-        src="/mosque.webp"
-        alt=""
-        fetchPriority="high"
-        className="aspect-[16/10] w-full object-cover object-[68%_center] md:aspect-auto md:h-full md:min-h-80"
-      />
+      {children}
     </section>
   )
 }
