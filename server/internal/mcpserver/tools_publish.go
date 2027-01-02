@@ -185,8 +185,8 @@ func (pt *publishTools) previewStorefront(ctx context.Context, req *mcp.CallTool
 		return errorResult("revision tidak boleh negatif."), PreviewStorefrontOutput{}, nil
 	}
 	path := "/api/v1/storefront/revisions/" + strconv.Itoa(in.Revision) + "/preview"
-	status, resp, err := pt.call.Call(ctx, apiKeyFromRequest(req), http.MethodPost, path, nil)
-	data, errRes := extractDataForScope(status, resp, err, scopeStorefrontEdit)
+	status, resp, retryAfter, err := callREST(ctx, pt.call, apiKeyFromRequest(req), http.MethodPost, path, nil)
+	data, errRes := extractDataForScope(status, resp, retryAfter, err, scopeStorefrontEdit)
 	if errRes != nil {
 		return errRes, PreviewStorefrontOutput{}, nil
 	}
@@ -205,8 +205,8 @@ func (pt *publishTools) listRevisions(ctx context.Context, req *mcp.CallToolRequ
 	if errMsg != "" {
 		return errorResult(errMsg), ListStorefrontRevisionsOutput{}, nil
 	}
-	status, resp, err := pt.call.Call(ctx, apiKeyFromRequest(req), http.MethodGet, path, nil)
-	data, metaRaw, errRes := extractDataWithMetadata(status, resp, err, scopeStorefrontEdit)
+	status, resp, retryAfter, err := callREST(ctx, pt.call, apiKeyFromRequest(req), http.MethodGet, path, nil)
+	data, metaRaw, errRes := extractDataWithMetadata(status, resp, retryAfter, err, scopeStorefrontEdit)
 	if errRes != nil {
 		return errRes, ListStorefrontRevisionsOutput{}, nil
 	}

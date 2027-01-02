@@ -80,8 +80,8 @@ func (tt *transferTools) exportStorefront(ctx context.Context, req *mcp.CallTool
 		return errorResult(errMsg), storefront.Document{}, nil
 	}
 	path := "/api/v1/storefront/export?revision=" + rev
-	status, resp, err := tt.call.Call(ctx, apiKeyFromRequest(req), http.MethodGet, path, nil)
-	data, errRes := extractDataForScope(status, resp, err, scopeStorefrontEdit)
+	status, resp, retryAfter, err := callREST(ctx, tt.call, apiKeyFromRequest(req), http.MethodGet, path, nil)
+	data, errRes := extractDataForScope(status, resp, retryAfter, err, scopeStorefrontEdit)
 	if errRes != nil {
 		return errRes, storefront.Document{}, nil
 	}

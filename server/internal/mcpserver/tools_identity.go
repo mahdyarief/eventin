@@ -62,8 +62,8 @@ func (it *identityTools) updateSiteIdentity(ctx context.Context, req *mcp.CallTo
 	}
 
 	key := apiKeyFromRequest(req)
-	status, resp, err := it.call.Call(ctx, key, http.MethodGet, "/api/v1/organizer", nil)
-	data, errRes := extractDataForScope(status, resp, err, scopeStorefrontPublish)
+	status, resp, retryAfter, err := callREST(ctx, it.call, key, http.MethodGet, "/api/v1/organizer", nil)
+	data, errRes := extractDataForScope(status, resp, retryAfter, err, scopeStorefrontPublish)
 	if errRes != nil {
 		return errRes, SiteIdentityOutput{}, nil
 	}
@@ -80,8 +80,8 @@ func (it *identityTools) updateSiteIdentity(ctx context.Context, req *mcp.CallTo
 		return errorResult("Identitas situs belum diatur; app_name dan name wajib diisi."), SiteIdentityOutput{}, nil
 	}
 
-	putStatus, putResp, putErr := it.call.Call(ctx, key, http.MethodPut, "/api/v1/organizer", merged)
-	putData, errRes := extractDataForScope(putStatus, putResp, putErr, scopeStorefrontPublish)
+	putStatus, putResp, putRetryAfter, putErr := callREST(ctx, it.call, key, http.MethodPut, "/api/v1/organizer", merged)
+	putData, errRes := extractDataForScope(putStatus, putResp, putRetryAfter, putErr, scopeStorefrontPublish)
 	if errRes != nil {
 		return errRes, SiteIdentityOutput{}, nil
 	}

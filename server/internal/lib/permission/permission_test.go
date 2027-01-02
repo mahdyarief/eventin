@@ -62,7 +62,7 @@ func TestAccess(t *testing.T) {
 }
 
 func TestKeyScopesExcludeSettingsManage(t *testing.T) {
-	want := []string{EventsView}
+	want := []string{EventsView, StorefrontEdit, StorefrontPublish}
 	if !slices.Equal(KeyScopes, want) {
 		t.Fatalf("KeyScopes = %v, want %v", KeyScopes, want)
 	}

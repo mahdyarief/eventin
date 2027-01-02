@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -57,17 +59,17 @@ func extractData(status int, response []byte, callErr error) (json.RawMessage, *
 	return env.Data, nil
 }
 
-func extractDataForScope(status int, response []byte, callErr error, scope string) (json.RawMessage, *mcp.CallToolResult) {
-	data, _, errRes := extractDataWithMetadata(status, response, callErr, scope)
+func extractDataForScope(status int, response []byte, retryAfter string, callErr error, scope string) (json.RawMessage, *mcp.CallToolResult) {
+	data, _, errRes := extractDataWithMetadata(status, response, retryAfter, callErr, scope)
 	return data, errRes
 }
 
-func extractDataWithMetadata(status int, response []byte, callErr error, scope string) (json.RawMessage, json.RawMessage, *mcp.CallToolResult) {
+func extractDataWithMetadata(status int, response []byte, retryAfter string, callErr error, scope string) (json.RawMessage, json.RawMessage, *mcp.CallToolResult) {
 	if callErr != nil {
 		return nil, nil, errorResult(errCallerUnreachable)
 	}
 	if status < http.StatusOK || status >= http.StatusMultipleChoices {
-		return nil, nil, errorResult(formatStorefrontRESTError(status, response, scope))
+		return nil, nil, errorResult(formatStorefrontRESTError(status, response, retryAfter, scope))
 	}
 	var env restDataEnvelope
 	if err := json.Unmarshal(response, &env); err != nil {
@@ -108,11 +110,11 @@ func appendErrorItem(b *strings.Builder, item restErrorItem) {
 	}
 }
 
-func formatStorefrontRESTError(status int, response []byte, scope string) string {
+func formatStorefrontRESTError(status int, response []byte, retryAfter, scope string) string {
 	var env restErrorEnvelope
 	_ = json.Unmarshal(response, &env)
 
-	msg := normalizeStorefrontErrorMessage(status, strings.TrimSpace(env.Message), scope)
+	msg := normalizeStorefrontErrorMessage(status, strings.TrimSpace(env.Message), retryAfter, scope)
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d: %s", status, msg)
@@ -122,7 +124,7 @@ func formatStorefrontRESTError(status int, response []byte, scope string) string
 	return b.String()
 }
 
-func normalizeStorefrontErrorMessage(status int, msg string, scope string) string {
+func normalizeStorefrontErrorMessage(status int, msg, retryAfter, scope string) string {
 	switch status {
 	case http.StatusUnauthorized:
 		if msg == "" || strings.EqualFold(msg, "unauthorized") {
@@ -140,6 +142,9 @@ func normalizeStorefrontErrorMessage(status int, msg string, scope string) strin
 		}
 		return fallbackStatusMessage(status, msg)
 	case http.StatusTooManyRequests:
+		if secs, ok := parseRetryAfterSeconds(retryAfter); ok {
+			return fmt.Sprintf("Terlalu banyak permintaan. Coba lagi dalam %d detik.", secs)
+		}
 		if msg == "" || strings.EqualFold(msg, "too many requests") {
 			return errRateLimited
 		}
@@ -147,6 +152,25 @@ func normalizeStorefrontErrorMessage(status int, msg string, scope string) strin
 	default:
 		return fallbackStatusMessage(status, msg)
 	}
+}
+
+func parseRetryAfterSeconds(raw string) (int, bool) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return 0, false
+	}
+	if n, err := strconv.Atoi(s); err == nil {
+		return n, n > 0
+	}
+	t, err := http.ParseTime(s)
+	if err != nil {
+		return 0, false
+	}
+	secs := int(math.Ceil(time.Until(t).Seconds()))
+	if secs < 1 {
+		secs = 1
+	}
+	return secs, true
 }
 
 func forbiddenMessage(scope string) string {

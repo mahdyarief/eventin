@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"unicode/utf8"
 
@@ -43,28 +45,29 @@ func (h *storefrontHandler) PatchDraft(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	var preIssues []storefront.Issue
 	note := strings.TrimSpace(body.Note)
 	if utf8.RuneCountInString(note) > dtos.StorefrontMaxNoteRunes {
-		return &storefront.ValidationError{
-			Message: "Tema belum bisa disimpan. Perbaiki 1 masalah.",
-			Issues: []storefront.Issue{{
-				Path:    "note",
-				Code:    storefront.CodeTooLong,
-				Message: fmt.Sprintf("Catatan maksimal %d karakter.", dtos.StorefrontMaxNoteRunes),
-			}},
-		}
+		preIssues = append(preIssues, storefront.Issue{
+			Path:    "note",
+			Code:    storefront.CodeTooLong,
+			Message: fmt.Sprintf("Catatan maksimal %d karakter.", dtos.StorefrontMaxNoteRunes),
+		})
 	}
-	patch, err := parseStorefrontPatch(body.Theme, body.SEO)
-	if err != nil {
-		return err
-	}
+	patch, patchIssues := parseStorefrontPatch(body.Theme, body.SEO)
+	preIssues = append(preIssues, patchIssues...)
 	meta, err := auditMeta(c)
 	if err != nil {
 		return err
 	}
-	// Apply runs inside the repository transaction after locking storefront_state.
+	// Apply runs inside the repository transaction after locking storefront_state,
+	// so non-string patch decode errors are reported together with palette/SEO errors.
 	view, err := h.repo().UpdateDraft(c.Context(), meta, expected, note, func(base storefront.Config) (storefront.Config, error) {
-		return storefront.Apply(base, patch)
+		next, applyErr := storefront.Apply(base, patch)
+		if len(preIssues) > 0 {
+			return storefront.Config{}, mergeStorefrontIssues(preIssues, applyErr)
+		}
+		return next, applyErr
 	})
 	if err != nil {
 		return err
@@ -175,8 +178,29 @@ func readStorefrontJSON(c fiber.Ctx, dst any) error {
 }
 
 func requireNonNegativeInt(v *int, field string) (int, error) {
-	if v == nil || *v < 0 {
-		return 0, apperr.New(apperr.KindBadRequest, "%s wajib diisi dengan angka >= 0.", field)
+	if v == nil || *v < 0 || *v > math.MaxInt32 {
+		return 0, apperr.New(apperr.KindBadRequest, "%s wajib diisi dengan angka antara 0 dan %d.", field, math.MaxInt32)
 	}
 	return *v, nil
+}
+
+func mergeStorefrontIssues(pre []storefront.Issue, applyErr error) error {
+	merged := append([]storefront.Issue(nil), pre...)
+	seen := make(map[string]bool, len(pre))
+	for _, iss := range pre {
+		seen[iss.Path] = true
+	}
+	var sve *storefront.ValidationError
+	if errors.As(applyErr, &sve) {
+		for _, iss := range sve.Issues {
+			if seen[iss.Path] {
+				continue
+			}
+			merged = append(merged, iss)
+		}
+	}
+	return &storefront.ValidationError{
+		Message: fmt.Sprintf("Tema belum bisa disimpan. Perbaiki %d masalah.", len(merged)),
+		Issues:  merged,
+	}
 }

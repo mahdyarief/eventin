@@ -2,6 +2,7 @@ package dtos
 
 import (
 	"encoding/json"
+	"math"
 	"strconv"
 	"strings"
 
@@ -61,13 +62,13 @@ func ParseStorefrontRevisionQuery(raw string) (kind string, number int, err erro
 		return "", 0, apperr.New(apperr.KindBadRequest, "Parameter revision harus live, draft, atau angka >= 0.")
 	}
 	n, err := strconv.Atoi(trimmed)
-	if err != nil || n < 0 {
-		return "", 0, apperr.New(apperr.KindBadRequest, "Parameter revision harus live, draft, atau angka >= 0.")
+	if err != nil || n < 0 || n > math.MaxInt32 {
+		return "", 0, apperr.New(apperr.KindBadRequest, "Parameter revision harus live, draft, atau angka antara 0 dan %d.", math.MaxInt32)
 	}
 	return StorefrontRevisionKindNumbered, n, nil
 }
 
-// ParseStorefrontHistoryQuery validates limit (1-50, default 20) and optional before cursor (>= 1).
+// ParseStorefrontHistoryQuery validates limit (1-50, default 20) and optional before cursor (1..MaxInt32).
 func ParseStorefrontHistoryQuery(limitRaw, beforeRaw string) (limit int, before *int, err error) {
 	limit = StorefrontDefaultHistoryLimit
 	if trimmed := strings.TrimSpace(limitRaw); trimmed != "" {
@@ -86,11 +87,11 @@ func ParseStorefrontHistoryQuery(limitRaw, beforeRaw string) (limit int, before 
 		return limit, nil, nil
 	}
 	if !isASCIIUnsignedInt(trimmedBefore) {
-		return 0, nil, apperr.New(apperr.KindBadRequest, "Parameter before harus angka >= 1.")
+		return 0, nil, apperr.New(apperr.KindBadRequest, "Parameter before harus angka antara 1 dan %d.", math.MaxInt32)
 	}
 	n, parseErr := strconv.Atoi(trimmedBefore)
-	if parseErr != nil || n < 1 {
-		return 0, nil, apperr.New(apperr.KindBadRequest, "Parameter before harus angka >= 1.")
+	if parseErr != nil || n < 1 || n > math.MaxInt32 {
+		return 0, nil, apperr.New(apperr.KindBadRequest, "Parameter before harus angka antara 1 dan %d.", math.MaxInt32)
 	}
 	return limit, &n, nil
 }

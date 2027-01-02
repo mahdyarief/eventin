@@ -145,11 +145,17 @@ func testStorefrontPreviewFlow(t *testing.T, application *app.Application, db *s
 		Theme:         storefront.Resolve(storefront.Default()),
 	})
 
-	// Capture application.Logger and process stdout/stderr to prove tokens are never logged.
+	// Capture application.Logger, default slog, and process stdout/stderr to prove tokens are never logged.
 	var logBuf bytes.Buffer
 	origLogger := application.Logger
-	application.Logger = slog.New(slog.NewTextHandler(&logBuf, nil))
-	defer func() { application.Logger = origLogger }()
+	origDefaultLogger := slog.Default()
+	testLogger := slog.New(slog.NewTextHandler(&logBuf, nil))
+	application.Logger = testLogger
+	slog.SetDefault(testLogger)
+	defer func() {
+		application.Logger = origLogger
+		slog.SetDefault(origDefaultLogger)
+	}()
 
 	captureStd := captureProcessOutput(t)
 

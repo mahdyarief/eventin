@@ -40,10 +40,57 @@ var signedInOnly = map[string]string{
 // or RequireAPIKey, mapped to its canonical sorted comma-separated scope list
 // ("" when any valid key is accepted).
 var apiKeyRoutes = map[string]string{
-	"ALL /mcp":                       "",
-	"GET /api/v1/installation":       "",
-	"GET /api/v1/manage/events":      permission.EventsView,
-	"GET /api/v1/events/:id/summary": permission.EventsView,
+	"ALL /mcp":                                          "",
+	"GET /api/v1/installation":                          "",
+	"GET /api/v1/manage/events":                         permission.EventsView,
+	"GET /api/v1/events/:id/summary":                    permission.EventsView,
+	"GET /api/v1/storefront":                            permission.StorefrontEdit,
+	"PATCH /api/v1/storefront/draft":                    permission.StorefrontEdit,
+	"DELETE /api/v1/storefront/draft":                   permission.StorefrontEdit,
+	"POST /api/v1/storefront/publish":                   permission.StorefrontPublish,
+	"POST /api/v1/storefront/rollback":                  permission.StorefrontPublish,
+	"GET /api/v1/storefront/revisions":                  permission.StorefrontEdit,
+	"GET /api/v1/storefront/export":                     permission.StorefrontEdit,
+	"POST /api/v1/storefront/import":                    permission.StorefrontEdit,
+	"POST /api/v1/storefront/revisions/:number/preview": permission.StorefrontEdit,
+	"PUT /api/v1/organizer":                             permission.StorefrontPublish,
+}
+
+// publicRoutes lists every route intentionally registered without
+// Authorization, AuthorizationOrKey, or RequireAPIKey.
+var publicRoutes = map[string]string{
+	"GET /health":                                                 "liveness probe",
+	"GET /api/v1/member-options":                                  "public registration options",
+	"GET /api/v1/organizer":                                       "public site identity",
+	"GET /api/v1/whatsapp-template":                               "public default template for event preview",
+	"GET /api/v1/media/events/:filename":                          "public event banner media",
+	"GET /api/v1/events":                                          "public event listing",
+	"GET /api/v1/events/:slug":                                    "public event detail",
+	"POST /api/v1/events/:slug/views":                             "public page view counter (rate-limited)",
+	"POST /api/v1/events/:slug/registrations":                     "public event registration",
+	"POST /api/v1/events/:slug/family-registrations":              "public family registration",
+	"POST /api/v1/events/:slug/invite-preview":                    "invite-token gated preview",
+	"POST /api/v1/events/:slug/waitlist":                          "public waitlist join",
+	"POST /api/v1/events/:slug/waitlist/preview":                  "waitlist-token gated preview",
+	"POST /api/v1/events/:slug/waitlist/claim":                    "waitlist-token gated claim",
+	"POST /api/v1/events/:slug/ticket-requests":                   "public ticket recovery (rate-limited)",
+	"POST /api/v1/events/:slug/ticket-replacements":               "ticket-token gated replacement",
+	"POST /api/v1/events/:slug/ticket-preview":                    "ticket-token gated preview",
+	"POST /api/v1/events/:slug/ticket-pdf":                        "ticket-token gated PDF download",
+	"POST /api/v1/events/:slug/ticket-rsvp":                       "ticket-token gated RSVP",
+	"POST /api/v1/events/:slug/ticket-cancel":                     "ticket-token gated cancellation",
+	"POST /api/v1/events/:slug/materials":                         "ticket-token gated event materials list",
+	"POST /api/v1/events/:slug/materials/:materialId/file":        "ticket-token gated material file",
+	"GET /api/v1/categories":                                      "public master data read",
+	"GET /api/v1/categories/:id":                                  "public master data read",
+	"GET /api/v1/speakers":                                        "public master data read",
+	"GET /api/v1/speakers/:id":                                    "public master data read",
+	"GET /api/v1/locations":                                       "public master data read",
+	"GET /api/v1/locations/:id":                                   "public master data read",
+	"GET /api/v1/public/series/:slug":                             "public series portal detail",
+	"GET /api/v1/public/series/:slug/materials/:material_id/open": "public series material open",
+	"POST /api/v1/public/checkin-links/:token/scan":               "check-in link token authorized scan",
+	"POST /api/v1/storefront/preview":                             "signed preview token authorized read (CSS, SEO, revision, state only)",
 }
 
 func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
@@ -69,6 +116,59 @@ func TestEveryPrivateRouteChecksAPermission(t *testing.T) {
 			t.Errorf("signedInOnly lists %s, which no longer exists", key)
 		}
 	}
+}
+
+func TestEveryPublicRouteIsListed(t *testing.T) {
+	routes := declaredRoutes(t, nonTestGoFiles(t)...)
+	for _, problem := range checkPublicRoutes(routes, publicRoutes) {
+		t.Error(problem)
+	}
+}
+
+func TestRouteInventoryRejectsUnlistedPublicRoute(t *testing.T) {
+	const src = `package main
+func registerMixed(v1 any, m any, h any) {
+	v1.Get("/public-ok", h.PublicOK)
+	v1.Post("/forgot-auth", h.ForgotAuth)
+	v1.Get("/now-private", m.Authorization, h.NowPrivate)
+}`
+	res := parseAllFiles([]*ast.File{parseSyntheticFile(t, "mixed.go", src)})
+	problems := checkPublicRoutes(res.routes, map[string]string{
+		"GET /api/v1/public-ok":   "allowed public read",
+		"GET /api/v1/now-private": "stale entry",
+		"GET /api/v1/gone":        "missing entry",
+	})
+	assertContainsAll(t, problems, []string{
+		"POST /api/v1/forgot-auth has no authentication middleware",
+		"publicRoutes lists GET /api/v1/now-private, which is now authenticated",
+		"publicRoutes lists GET /api/v1/gone, which no longer exists",
+	})
+}
+
+func checkPublicRoutes(routes []route, allow map[string]string) []string {
+	var problems []string
+	seen := map[string]route{}
+	for _, r := range routes {
+		key := r.method + " " + r.path
+		seen[key] = r
+		if r.authenticated {
+			continue
+		}
+		if _, ok := allow[key]; !ok {
+			problems = append(problems, key+" has no authentication middleware and is not listed in publicRoutes")
+		}
+	}
+	for key := range allow {
+		r, exists := seen[key]
+		if !exists {
+			problems = append(problems, "publicRoutes lists "+key+", which no longer exists")
+			continue
+		}
+		if r.authenticated {
+			problems = append(problems, "publicRoutes lists "+key+", which is now authenticated")
+		}
+	}
+	return problems
 }
 
 func TestEveryAPIKeyRouteIsListed(t *testing.T) {
@@ -282,27 +382,26 @@ func quoteOrAny(s string) string {
 
 func TestStorefrontPreviewRouteAuthPosture(t *testing.T) {
 	routes := declaredRoutes(t, nonTestGoFiles(t)...)
-	assertStorefrontRoutesGuard(t, routes)
+	for _, p := range storefrontAuthProblems(routes) {
+		t.Error(p)
+	}
 }
 
-func TestStorefrontPreviewGuardCatchesExtraPublicRoute(t *testing.T) {
+func TestStorefrontPreviewGuardCatchesBypasses(t *testing.T) {
 	const src = `package main
-func registerExtra(v1 any, h any) {
-	v1.Get("/storefront/revisions", h.Storefront.ListRevisions)
+func registerExtra(v1 any, m any, h any) {
+	v1.Get("/STOREFRONT/revisions", h.Storefront.ListRevisions)
 	v1.Post("/storefront/preview", h.Storefront.Preview)
+	v1.Post("/storefront/preview", h.Storefront.Preview)
+	v1.Post("/storefront/revisions/:number/preview", m.Authorization, m.RequirePermission(permission.StorefrontEdit), h.Storefront.CreatePreview)
 }`
 	res := parseAllFiles([]*ast.File{parseSyntheticFile(t, "extra_sf.go", src)})
 	problems := storefrontAuthProblems(res.routes)
-	assertContainsAll(t, problems, []string{"GET /api/v1/storefront/revisions"})
-}
-
-func assertStorefrontRoutesGuard(t *testing.T, routes []route) {
-	t.Helper()
-	if problems := storefrontAuthProblems(routes); len(problems) > 0 {
-		for _, p := range problems {
-			t.Error(p)
-		}
-	}
+	assertContainsAll(t, problems, []string{
+		"GET /api/v1/STOREFRONT/revisions",
+		"POST /api/v1/storefront/preview is registered more than once",
+		"unexpected posture for POST /api/v1/storefront/revisions/:number/preview",
+	})
 }
 
 func storefrontAuthProblems(routes []route) []string {
@@ -314,13 +413,15 @@ func storefrontAuthProblems(routes []route) []string {
 	counts := map[string]int{}
 	byKey := map[string]route{}
 	for _, r := range routes {
-		if r.path != "/api/v1/storefront" && !strings.HasPrefix(r.path, "/api/v1/storefront/") {
+		lowerPath := strings.ToLower(r.path)
+		if lowerPath != "/api/v1/storefront" && !strings.HasPrefix(lowerPath, "/api/v1/storefront/") {
 			continue
 		}
 		key := r.method + " " + r.path
-		counts[key]++
-		byKey[key] = r
-		if key == publicPreview {
+		lowerKey := r.method + " " + lowerPath
+		counts[lowerKey]++
+		byKey[lowerKey] = r
+		if lowerKey == publicPreview {
 			if r.authenticated || r.acceptsAPIKey {
 				problems = append(problems, key+" must remain public without session or API key auth")
 			}
@@ -330,16 +431,16 @@ func storefrontAuthProblems(routes []route) []string {
 			problems = append(problems, key+" is an unauthenticated storefront route; only "+publicPreview+" may be public")
 		}
 	}
-	for key, count := range counts {
+	for lowerKey, count := range counts {
 		if count > 1 {
-			problems = append(problems, key+" is registered more than once under /api/v1/storefront")
+			problems = append(problems, byKey[lowerKey].method+" "+byKey[lowerKey].path+" is registered more than once under /api/v1/storefront")
 		}
 	}
 	if _, ok := byKey[publicPreview]; !ok {
 		problems = append(problems, "missing expected route "+publicPreview)
 	}
 	mint, ok := byKey[mintPreview]
-	if !ok || !mint.authenticated || !mint.permissionized || mint.acceptsAPIKey {
+	if !ok || !mint.authenticated || !mint.permissionized || !mint.acceptsAPIKey || mint.apiKeyScopes != permission.StorefrontEdit {
 		problems = append(problems, "unexpected posture for "+mintPreview)
 	}
 	return problems
