@@ -1,8 +1,11 @@
 import { AlertCircle, Eye } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useLocation } from '@tanstack/react-router'
+import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { getBrowserPreviewController, type PreviewState } from '@/lib/storefront-preview'
+
+import { usePreviewState } from './use-preview-state'
 
 function previewBannerMessage(state: PreviewState): string {
   if (state.status === 'invalid') return state.message
@@ -18,26 +21,24 @@ function previewBannerMessage(state: PreviewState): string {
 }
 
 export function PreviewBanner() {
-  const [state, setState] = useState<PreviewState>(() =>
-    getBrowserPreviewController().getSnapshot(),
-  )
+  const state = usePreviewState()
+  const pathname = useLocation({ select: (location) => location.pathname })
 
   useEffect(() => {
-    let active = true
     const syncPreview = () => {
-      void getBrowserPreviewController()
-        .sync()
-        .then((next) => {
-          if (active) setState(next)
-        })
+      void getBrowserPreviewController().sync()
+    }
+    const syncWhenVisible = () => {
+      if (document.visibilityState === 'visible') syncPreview()
     }
     syncPreview()
     window.addEventListener('hashchange', syncPreview)
+    document.addEventListener('visibilitychange', syncWhenVisible)
     return () => {
-      active = false
       window.removeEventListener('hashchange', syncPreview)
+      document.removeEventListener('visibilitychange', syncWhenVisible)
     }
-  }, [])
+  }, [pathname])
 
   if (state.status === 'idle') return null
 
@@ -47,7 +48,7 @@ export function PreviewBanner() {
     ? 'border-destructive/30 bg-destructive-soft text-destructive'
     : 'border-warning/30 bg-warning-soft text-warning'
   const handleDismiss = () => {
-    setState(getBrowserPreviewController().dismiss())
+    getBrowserPreviewController().dismiss()
   }
 
   return (

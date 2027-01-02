@@ -7,6 +7,9 @@ export const PREVIEW_TRANSIENT_MESSAGE =
 export const PREVIEW_RATE_LIMIT_MESSAGE =
   'Terlalu banyak permintaan pratinjau. Tunggu sebentar, lalu muat ulang halaman.'
 
+const PREVIEW_TOKEN_PAYLOAD_BYTES = 20
+const MAX_TIMEOUT_MS = 0x7fffffff
+
 export type StorefrontPreviewState = 'draft' | 'live' | 'history'
 
 export interface StorefrontPreviewSEO {
@@ -55,7 +58,6 @@ export interface StyleElementLike {
 }
 
 export interface PreviewDocumentLike {
-  title: string
   head: { appendChild: (el: StyleElementLike) => unknown }
   getElementById: (id: string) => StyleElementLike | null
   createElement: (tag: 'style') => StyleElementLike
@@ -67,12 +69,49 @@ export interface PreviewControllerDeps {
   storage: StorageLike
   document: PreviewDocumentLike
   resolve: (token: string) => Promise<StorefrontPreviewData>
+  now?: () => number
+  setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>
+  clearTimer?: (handle: ReturnType<typeof setTimeout>) => void
 }
 
 export interface PreviewController {
   getSnapshot: () => PreviewState
+  subscribe: (listener: () => void) => () => void
   sync: () => Promise<PreviewState>
   dismiss: () => PreviewState
+}
+
+function decodeBase64Url(input: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9\-_]+$/.test(input)) return null
+  const normalized = input.replace(/-/g, '+').replace(/_/g, '/')
+  const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), '=')
+  try {
+    const binary = atob(padded)
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    return bytes
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Reads the advisory expiry timestamp embedded in a preview token payload
+ * solely to purge expired tokens from sessionStorage client-side. The server
+ * remains the sole authority for signature and expiry verification.
+ */
+export function parsePreviewTokenExpiryMs(token: string): number | null {
+  const parts = token.split('.')
+  if (parts.length !== 2) return null
+  const payload = decodeBase64Url(parts[0])
+  if (!payload || payload.length !== PREVIEW_TOKEN_PAYLOAD_BYTES) return null
+  const view = new DataView(payload.buffer, payload.byteOffset, payload.byteLength)
+  const unixSec = view.getBigInt64(8, false)
+  const unixNsec = view.getUint32(16, false)
+  if (unixNsec >= 1_000_000_000) return null
+  return Number(unixSec) * 1000 + Math.floor(unixNsec / 1_000_000)
 }
 
 export function extractPreviewToken(hash: string): { found: boolean; token: string | null } {
@@ -88,23 +127,41 @@ export function extractPreviewToken(hash: string): { found: boolean; token: stri
   }
 }
 
+function isTokenExpired(token: string, nowMs: number): boolean {
+  const exp = parsePreviewTokenExpiryMs(token)
+  return exp !== null && exp <= nowMs
+}
+
 export function consumePreviewToken(
   location: LocationLike,
   history: HistoryLike,
   storage: StorageLike,
+  nowMs: number = Date.now(),
 ): { token: string | null; fromFragment: boolean } {
   const extracted = extractPreviewToken(location.hash)
   if (!extracted.found) {
-    const stored = safeGetItem(storage, PREVIEW_STORAGE_KEY)
-    return { token: stored && stored.length > 0 ? stored : null, fromFragment: false }
+    return readStoredPreviewToken(storage, nowMs)
   }
   history.replaceState(null, '', location.pathname + location.search)
-  if (!extracted.token) {
+  if (!extracted.token || isTokenExpired(extracted.token, nowMs)) {
     safeRemoveItem(storage, PREVIEW_STORAGE_KEY)
     return { token: '', fromFragment: true }
   }
   safeSetItem(storage, PREVIEW_STORAGE_KEY, extracted.token)
   return { token: extracted.token, fromFragment: true }
+}
+
+function readStoredPreviewToken(
+  storage: StorageLike,
+  nowMs: number,
+): { token: string | null; fromFragment: boolean } {
+  const stored = safeGetItem(storage, PREVIEW_STORAGE_KEY)
+  if (!stored || stored.length === 0) return { token: null, fromFragment: false }
+  if (isTokenExpired(stored, nowMs)) {
+    safeRemoveItem(storage, PREVIEW_STORAGE_KEY)
+    return { token: '', fromFragment: true }
+  }
+  return { token: stored, fromFragment: false }
 }
 
 export function applyPreviewStyle(doc: PreviewDocumentLike, css: string): StyleElementLike | null {
@@ -124,16 +181,9 @@ export function removePreviewStyle(doc: PreviewDocumentLike): void {
   doc.getElementById(PREVIEW_STYLE_ID)?.remove()
 }
 
-export function clearPreview(
-  storage: StorageLike,
-  doc: PreviewDocumentLike,
-  previousTitle: string | null,
-): void {
+export function clearPreview(storage: StorageLike, doc: PreviewDocumentLike): void {
   safeRemoveItem(storage, PREVIEW_STORAGE_KEY)
   removePreviewStyle(doc)
-  if (previousTitle !== null) {
-    doc.title = previousTitle
-  }
 }
 
 interface PreviewErrorClassification {
@@ -179,22 +229,14 @@ function isValidPreviewPayload(value: unknown): value is StorefrontPreviewData {
   return true
 }
 
-// Home SEO title mirrors server/internal/web/meta.go: only "/" uses storefront SEO title.
-function applyPreviewTitle(
-  doc: PreviewDocumentLike,
-  pathname: string,
-  title: string | undefined,
-  previousTitle: string | null,
-): string | null {
-  if (pathname === '/' && title && title.trim() !== '') {
-    const saved = previousTitle ?? doc.title
-    doc.title = title
-    return saved
-  }
-  if (previousTitle !== null) {
-    doc.title = previousTitle
-  }
-  return null
+function isSameActiveData(a: StorefrontPreviewData, b: StorefrontPreviewData): boolean {
+  return (
+    a.revision === b.revision &&
+    a.state === b.state &&
+    a.css === b.css &&
+    (a.seo?.title ?? '') === (b.seo?.title ?? '') &&
+    (a.seo?.description ?? '') === (b.seo?.description ?? '')
+  )
 }
 
 function safeGetItem(storage: StorageLike, key: string): string | null {
@@ -222,74 +264,107 @@ function safeRemoveItem(storage: StorageLike, key: string): void {
 }
 
 export function createPreviewController(deps: PreviewControllerDeps): PreviewController {
+  const now = deps.now ?? Date.now
+  const setTimer = deps.setTimer ?? setTimeout
+  const clearTimer = deps.clearTimer ?? clearTimeout
+  const listeners = new Set<() => void>()
+
   let state: PreviewState = { status: 'idle' }
   let cache: { token: string; data: StorefrontPreviewData } | null = null
-  let previousTitle: string | null = null
   let inFlight: { token: string; promise: Promise<PreviewState> } | null = null
+  let expiryTimer: ReturnType<typeof setTimeout> | null = null
   let generation = 0
 
-  const applyActive = (token: string, data: StorefrontPreviewData): PreviewState => {
-    const seo = data.seo ?? {}
-    applyPreviewStyle(deps.document, data.css)
-    previousTitle = applyPreviewTitle(
-      deps.document,
-      deps.location.pathname,
-      seo.title,
-      previousTitle,
-    )
-    cache = { token, data: { revision: data.revision, state: data.state, css: data.css, seo } }
-    state = {
-      status: 'active',
-      revision: data.revision,
-      revisionState: data.state,
-      css: data.css,
-      seo,
+  const emit = () => {
+    for (const listener of listeners) {
+      listener()
     }
+  }
+
+  const cancelExpiry = () => {
+    if (expiryTimer === null) return
+    clearTimer(expiryTimer)
+    expiryTimer = null
+  }
+
+  const setState = (next: PreviewState): PreviewState => {
+    state = next
+    emit()
     return state
   }
 
   const invalidate = (message: string, removeToken: boolean): PreviewState => {
     if (removeToken) {
-      clearPreview(deps.storage, deps.document, previousTitle)
-      cache = null
-      previousTitle = null
-      state = { status: 'invalid', message }
+      cancelExpiry()
+      clearPreview(deps.storage, deps.document)
+    } else {
+      removePreviewStyle(deps.document)
+    }
+    cache = null
+    return setState({ status: 'invalid', message })
+  }
+
+  const scheduleExpiry = (token: string) => {
+    cancelExpiry()
+    const expiryMs = parsePreviewTokenExpiryMs(token)
+    if (expiryMs === null) return
+    const delay = expiryMs - now()
+    if (delay <= 0) {
+      generation += 1
+      inFlight = null
+      invalidate(PREVIEW_INVALID_MESSAGE, true)
+      return
+    }
+    expiryTimer = setTimer(
+      () => {
+        expiryTimer = null
+        if (now() < expiryMs) {
+          scheduleExpiry(token)
+          return
+        }
+        generation += 1
+        inFlight = null
+        invalidate(PREVIEW_INVALID_MESSAGE, true)
+      },
+      Math.min(delay, MAX_TIMEOUT_MS),
+    )
+  }
+
+  const applyActive = (token: string, data: StorefrontPreviewData): PreviewState => {
+    const seo = data.seo ?? {}
+    const normalized: StorefrontPreviewData = {
+      revision: data.revision,
+      state: data.state,
+      css: data.css,
+      seo,
+    }
+    if (
+      state.status === 'active' &&
+      cache?.token === token &&
+      isSameActiveData(cache.data, normalized)
+    ) {
       return state
     }
-    removePreviewStyle(deps.document)
-    if (previousTitle !== null) deps.document.title = previousTitle
-    cache = null
-    previousTitle = null
-    state = { status: 'invalid', message }
-    return state
+    applyPreviewStyle(deps.document, normalized.css)
+    cache = { token, data: normalized }
+    return setState({
+      status: 'active',
+      revision: normalized.revision,
+      revisionState: normalized.state,
+      css: normalized.css,
+      seo: normalized.seo,
+    })
   }
 
   const resetIdle = (): PreviewState => {
     if (cache === null) return state
-    clearPreview(deps.storage, deps.document, previousTitle)
+    cancelExpiry()
+    clearPreview(deps.storage, deps.document)
     cache = null
-    previousTitle = null
-    state = { status: 'idle' }
-    return state
+    return setState({ status: 'idle' })
   }
 
-  const sync = async (): Promise<PreviewState> => {
-    const { token, fromFragment } = consumePreviewToken(deps.location, deps.history, deps.storage)
-    if (fromFragment && !token) {
-      generation += 1
-      inFlight = null
-      return invalidate(PREVIEW_INVALID_MESSAGE, true)
-    }
-    if (!token) {
-      return resetIdle()
-    }
-    if (!fromFragment && cache !== null && cache.token === token) {
-      return applyActive(token, cache.data)
-    }
-    if (!fromFragment && inFlight !== null && inFlight.token === token) {
-      return inFlight.promise
-    }
-
+  const startResolve = (token: string, backgroundRefresh: boolean): Promise<PreviewState> => {
     const requestGen = ++generation
     const promise = deps
       .resolve(token)
@@ -298,12 +373,22 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
         if (!isValidPreviewPayload(data)) {
           return invalidate(PREVIEW_INVALID_MESSAGE, true)
         }
-        return applyActive(token, data)
+        const applied = applyActive(token, data)
+        scheduleExpiry(token)
+        return applied
       })
       .catch((err: unknown) => {
         if (requestGen !== generation) return state
         const classified = classifyPreviewError(err)
-        return invalidate(classified.message, classified.permanent)
+        if (classified.permanent) {
+          return invalidate(classified.message, true)
+        }
+        scheduleExpiry(token)
+        // Keep an already-visible preview steady during transient refresh blips.
+        if (backgroundRefresh && cache?.token === token && state.status === 'active') {
+          return state
+        }
+        return invalidate(classified.message, false)
       })
       .finally(() => {
         if (inFlight?.promise === promise) {
@@ -315,18 +400,50 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
     return promise
   }
 
+  const sync = async (): Promise<PreviewState> => {
+    const { token, fromFragment } = consumePreviewToken(
+      deps.location,
+      deps.history,
+      deps.storage,
+      now(),
+    )
+    if (fromFragment && !token) {
+      generation += 1
+      inFlight = null
+      return invalidate(PREVIEW_INVALID_MESSAGE, true)
+    }
+    if (!token) {
+      return resetIdle()
+    }
+    if (!fromFragment && inFlight !== null && inFlight.token === token) {
+      return inFlight.promise
+    }
+    const backgroundRefresh = !fromFragment && cache !== null && cache.token === token
+    scheduleExpiry(token)
+    if (backgroundRefresh) {
+      // Refresh in the background so banner state (draft/live/history) never stays stale.
+      return startResolve(token, true)
+    }
+    return startResolve(token, false)
+  }
+
   const dismiss = (): PreviewState => {
     generation += 1
     inFlight = null
-    clearPreview(deps.storage, deps.document, previousTitle)
+    cancelExpiry()
+    clearPreview(deps.storage, deps.document)
     cache = null
-    previousTitle = null
-    state = { status: 'idle' }
-    return state
+    return setState({ status: 'idle' })
   }
 
   return {
     getSnapshot: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
     sync,
     dismiss,
   }

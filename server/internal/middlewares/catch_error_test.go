@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
@@ -124,6 +125,26 @@ func TestErrorHandler(t *testing.T) {
 			check: func(t *testing.T, body map[string]any) {
 				if body["message"] != "Tampilan sudah berubah." || len(body) != 1 {
 					t.Fatalf("unexpected apperr body: %v", body)
+				}
+			},
+		},
+		{
+			name:       "text PostgreSQL cannot store is a client error",
+			err:        fmt.Errorf("insert registration: %w", &pgconn.PgError{Code: "22021", Message: "secret db detail"}),
+			wantStatus: http.StatusBadRequest,
+			check: func(t *testing.T, body map[string]any) {
+				if body["message"] != "Masukan memuat karakter yang tidak didukung." || len(body) != 1 {
+					t.Fatalf("unexpected unsupported text body: %v", body)
+				}
+			},
+		},
+		{
+			name:       "other PostgreSQL errors stay a generic 500",
+			err:        &pgconn.PgError{Code: "22P02", Message: "secret db detail"},
+			wantStatus: http.StatusInternalServerError,
+			check: func(t *testing.T, body map[string]any) {
+				if body["message"] != apperr.ErrInternal.Message || len(body) != 1 {
+					t.Fatalf("unexpected PostgreSQL error body: %v", body)
 				}
 			},
 		},

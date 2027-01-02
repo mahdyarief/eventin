@@ -168,6 +168,49 @@ func parseGoFiles(t *testing.T, files ...string) []*ast.File {
 	return out
 }
 
+var unmappedRouteMethods = map[string]bool{
+	"Add": true, "Use": true, "Head": true, "Options": true,
+	"Route": true, "Static": true, "Mount": true, "Trace": true,
+	"Connect": true, "Query": true, "RouteChain": true, "Domain": true,
+}
+
+// chainedGroupCall names a call chained onto a known group's own call, such as
+// v1.Group("/x").Add(...), whose routes the parser cannot see.
+func (sc *parseScope) chainedGroupCall(call *ast.CallExpr) (string, bool) {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return "", false
+	}
+	inner, ok := sel.X.(*ast.CallExpr)
+	if !ok {
+		return "", false
+	}
+	base, method, ok := receiverCall(inner)
+	if _, known := sc.groups[base]; !ok || !known {
+		return "", false
+	}
+	return base + "." + method + "()." + sel.Sel.Name, true
+}
+
+func (sc *parseScope) isUnrecognizedGroupMethod(call *ast.CallExpr, callFunArg map[*ast.CallExpr]bool, out *parsedFileResult) bool {
+	base, method, ok := receiverCall(call)
+	if !ok || !unmappedRouteMethods[method] {
+		return false
+	}
+	if _, known := sc.groups[base]; !known {
+		return false
+	}
+	if callFunArg[call] {
+		return false
+	}
+	// Authula mounts its handler directly under authBasePath on the root app.
+	if base == "r" && method == "Use" && len(call.Args) >= 1 && exprString(call.Args[0]) == "authBasePath" {
+		return false
+	}
+	out.unmapped = append(out.unmapped, "unmapped route registration method "+base+"."+method)
+	return true
+}
+
 func declaredRoutes(t *testing.T, files ...string) []route {
 	t.Helper()
 	return parseAllFiles(parseGoFiles(t, files...)).routes

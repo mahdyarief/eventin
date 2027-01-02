@@ -86,13 +86,14 @@ type StorefrontRevisionRow struct {
 
 // StorefrontView is the REST payload for viewing a storefront revision.
 type StorefrontView struct {
-	Revision      int                  `json:"revision"`
-	Config        StorefrontConfig     `json:"config"`
-	ResolvedTheme map[string]string    `json:"resolved_theme"`
-	Contrast      []StorefrontContrast `json:"contrast"`
-	LiveRevision  int                  `json:"live_revision"`
-	DraftRevision *int                 `json:"draft_revision"`
-	HeadRevision  int                  `json:"head_revision"`
+	Revision         int                  `json:"revision"`
+	Config           StorefrontConfig     `json:"config"`
+	ResolvedTheme    map[string]string    `json:"resolved_theme"`
+	Contrast         []StorefrontContrast `json:"contrast"`
+	LiveRevision     int                  `json:"live_revision"`
+	PreviousRevision *int                 `json:"previous_revision,omitempty"`
+	DraftRevision    *int                 `json:"draft_revision"`
+	HeadRevision     int                  `json:"head_revision"`
 }
 
 // NewStorefrontView assembles the REST payload from resolved theme values and state pointers.

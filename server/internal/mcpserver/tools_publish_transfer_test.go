@@ -15,10 +15,8 @@ func TestPublishAndRollbackTools(t *testing.T) {
 	caller := &fakeCaller{
 		handle: func(_ context.Context, _, method, path string, _ any) (int, []byte, error) {
 			switch method + " " + path {
-			case "GET /api/v1/storefront?revision=live":
-				return http.StatusOK, []byte(`{"data":{"revision":7,"config":{"schema_version":1,"theme":{},"seo":{}},"resolved_theme":{},"contrast":[],"live_revision":7,"draft_revision":8,"head_revision":8}}`), nil
 			case "POST /api/v1/storefront/publish":
-				return http.StatusOK, []byte(`{"data":{"revision":8,"config":{"schema_version":1,"theme":{},"seo":{}},"resolved_theme":{},"contrast":[],"live_revision":8,"draft_revision":null,"head_revision":8}}`), nil
+				return http.StatusOK, []byte(`{"data":{"revision":8,"config":{"schema_version":1,"theme":{},"seo":{}},"resolved_theme":{},"contrast":[],"live_revision":8,"previous_revision":7,"draft_revision":null,"head_revision":8}}`), nil
 			case "POST /api/v1/storefront/rollback":
 				return http.StatusOK, []byte(`{"data":{"revision":9,"config":{"schema_version":1,"theme":{},"seo":{}},"resolved_theme":{},"contrast":[],"live_revision":9,"draft_revision":null,"head_revision":9}}`), nil
 			default:
@@ -68,41 +66,14 @@ func TestPublishAndRollbackTools(t *testing.T) {
 	})
 
 	assertCallsEqual(t, caller.snapshot(), []recordedCall{
-		{key: testAPIKey, method: http.MethodGet, path: "/api/v1/storefront?revision=live"},
 		{key: testAPIKey, method: http.MethodPost, path: "/api/v1/storefront/publish", body: map[string]any{"revision": 8}},
 		{key: testAPIKey, method: http.MethodPost, path: "/api/v1/storefront/rollback", body: map[string]any{"revision": 5, "expected_live_revision": 8}},
 		{key: testAPIKey, method: http.MethodPost, path: "/api/v1/storefront/rollback", body: map[string]any{"revision": 0, "expected_live_revision": 9}},
 	})
 
-	t.Run("publish_stops_when_live_lookup_fails", func(t *testing.T) {
-		failCaller := &fakeCaller{
-			handle: func(_ context.Context, _, method, _ string, _ any) (int, []byte, error) {
-				if method == http.MethodPost {
-					t.Error("POST /publish must not run when GET live fails")
-					return http.StatusInternalServerError, []byte(`{"message":"unexpected post"}`), nil
-				}
-				return http.StatusForbidden, []byte(`{"message":"forbidden"}`), nil
-			},
-		}
-		s := newStorefrontTestClient(t, failCaller, testAPIKey, true)
-		res, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: "publish_storefront", Arguments: map[string]any{"revision": 8}})
-		if err != nil || !res.IsError {
-			t.Fatalf("expected isError=true, got err=%v res=%+v", err, res)
-		}
-		if text := resultText(t, res); !strings.Contains(text, "storefront.edit") {
-			t.Fatalf("unexpected error text: %q", text)
-		}
-		assertCallsEqual(t, failCaller.snapshot(), []recordedCall{
-			{key: testAPIKey, method: http.MethodGet, path: "/api/v1/storefront?revision=live"},
-		})
-	})
-
 	t.Run("publish_403_on_post_names_publish_scope", func(t *testing.T) {
 		postFailCaller := &fakeCaller{
-			handle: func(_ context.Context, _, method, _ string, _ any) (int, []byte, error) {
-				if method == http.MethodGet {
-					return http.StatusOK, []byte(`{"data":{"revision":7,"config":{"schema_version":1,"theme":{},"seo":{}},"resolved_theme":{},"contrast":[],"live_revision":7,"draft_revision":8,"head_revision":8}}`), nil
-				}
+			handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
 				return http.StatusForbidden, []byte(`{"message":"forbidden"}`), nil
 			},
 		}
@@ -115,9 +86,24 @@ func TestPublishAndRollbackTools(t *testing.T) {
 			t.Fatalf("unexpected error text: %q", text)
 		}
 		assertCallsEqual(t, postFailCaller.snapshot(), []recordedCall{
-			{key: testAPIKey, method: http.MethodGet, path: "/api/v1/storefront?revision=live"},
 			{key: testAPIKey, method: http.MethodPost, path: "/api/v1/storefront/publish", body: map[string]any{"revision": 8}},
 		})
+	})
+
+	t.Run("publish_rejects_missing_previous_revision", func(t *testing.T) {
+		missingPrevCaller := &fakeCaller{
+			handle: func(_ context.Context, _, _, _ string, _ any) (int, []byte, error) {
+				return http.StatusOK, []byte(`{"data":{"revision":8,"config":{"schema_version":1,"theme":{},"seo":{}},"resolved_theme":{},"contrast":[],"live_revision":8,"draft_revision":null,"head_revision":8}}`), nil
+			},
+		}
+		s := newStorefrontTestClient(t, missingPrevCaller, testAPIKey, true)
+		res, err := s.CallTool(context.Background(), &mcp.CallToolParams{Name: "publish_storefront", Arguments: map[string]any{"revision": 8}})
+		if err != nil || !res.IsError {
+			t.Fatalf("expected isError=true when previous_revision is missing, got err=%v res=%+v", err, res)
+		}
+		if text := resultText(t, res); !strings.Contains(text, "previous_revision") {
+			t.Fatalf("unexpected error text: %q", text)
+		}
 	})
 }
 

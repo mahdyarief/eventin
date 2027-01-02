@@ -92,7 +92,13 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	// 9. Carried-over PR #73 regression tests.
 	assertStorefrontPR73Regressions(t, env, db, superToken, bothKey)
 
-	// 10. Shared publish+rollback hourly rate limit: 11th key call -> 429 with Retry-After; session exempt.
+	// 10. Publish-only key can publish & rollback via MCP without storefront.edit.
+	assertPublishOnlyKeyRestrictions(t, env, db, endpoint, editOnlyKey, pubOnlyKey)
+
+	// 11. Every 20/min API key rate-limited write rejects call #21 with 429.
+	assertStorefrontPerMinuteRateLimits(t, env, server, db, superID, superToken)
+
+	// 12. Shared publish+rollback hourly rate limit: 11th key call -> 429 with Retry-After; session exempt.
 	assertPublishRollbackHourlyLimit(t, env, server, endpoint, db, superID, superToken)
 }
 
@@ -405,8 +411,12 @@ func assertPublishRollbackHourlyLimit(t *testing.T, env *apiKeyTestEnv, server *
 	}
 
 	// Session user is NOT throttled by the API key hourly limiter.
+	var liveRev int
+	if err := db.QueryRowContext(t.Context(), `SELECT COALESCE(live_number, 0) FROM storefront_state WHERE singleton = true`).Scan(&liveRev); err != nil {
+		t.Fatal(err)
+	}
 	st, out := env.call(server, http.MethodPost, "/api/v1/storefront/rollback",
-		map[string]any{"revision": 0, "expected_live_revision": 4}, "Authorization", "Bearer "+superToken)
+		map[string]any{"revision": 0, "expected_live_revision": liveRev}, "Authorization", "Bearer "+superToken)
 	if st != http.StatusOK {
 		t.Fatalf("session rollback unaffected by key limit: %d %v, want 200", st, out)
 	}
