@@ -2,12 +2,12 @@ package eventcustom
 
 import (
 	"errors"
-	"math"
 	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"eventin/internal/lib/colors"
 )
 
 const (
@@ -44,7 +44,7 @@ func NormalizeThemeColor(raw string) (string, error) {
 	if !hexColorPattern.MatchString(trimmed) {
 		return "", ErrInvalidThemeColor
 	}
-	if contrastWithWhite(trimmed) < minThemeContrast {
+	if colors.Contrast("#ffffff", trimmed) < minThemeContrast {
 		return "", ErrThemeColorTooLight
 	}
 	return strings.ToLower(trimmed), nil
@@ -58,22 +58,6 @@ func UsableThemeColor(saved string) string {
 		return ""
 	}
 	return color
-}
-
-// contrastWithWhite returns the WCAG contrast ratio between white and a valid #RRGGBB color.
-func contrastWithWhite(hex string) float64 {
-	const white = 1.0
-	luminance := 0.2126*linearChannel(hex[1:3]) + 0.7152*linearChannel(hex[3:5]) + 0.0722*linearChannel(hex[5:7])
-	return (white + 0.05) / (luminance + 0.05)
-}
-
-func linearChannel(hexPair string) float64 {
-	value, _ := strconv.ParseUint(hexPair, 16, 8) // hexColorPattern already accepted the digits
-	channel := float64(value) / 255
-	if channel <= 0.04045 {
-		return channel / 12.92
-	}
-	return math.Pow((channel+0.055)/1.055, 2.4)
 }
 
 // NormalizeCTAText trims raw and enforces MaxCTATextLength runes.

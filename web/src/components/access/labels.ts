@@ -8,6 +8,7 @@ const MODULE_LABELS: Record<string, string> = {
   master: 'Data master',
   comms: 'Komunikasi',
   reports: 'Laporan',
+  storefront: 'Tampilan',
   system: 'Sistem',
 }
 

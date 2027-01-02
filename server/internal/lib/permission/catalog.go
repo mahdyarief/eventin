@@ -7,29 +7,31 @@ import "github.com/google/uuid"
 
 // Permission keys. Handlers ask for these, never for role names.
 const (
-	EventsView      = "events.view"
-	EventsCreate    = "events.create"
-	EventsEdit      = "events.edit"
-	EventsDelete    = "events.delete"
-	EventsPublish   = "events.publish"
-	EventsStaff     = "events.staff"
-	AttendeesView   = "attendees.view"
-	AttendeesExport = "attendees.export"
-	AttendeesManage = "attendees.manage"
-	CheckinScan     = "checkin.scan"
-	CheckinOverride = "checkin.override"
-	SeriesManage    = "series.manage"
-	SeriesCertIssue = "series.cert_issue"
-	MaterialsPolicy = "materials.policy"
-	MasterManage    = "master.manage"
-	CommsSend       = "comms.send"
-	CommsTemplates  = "comms.templates"
-	ReportsView     = "reports.view"
-	SettingsManage  = "settings.manage"
-	UsersView       = "users.view"
-	UsersManage     = "users.manage"
-	RolesManage     = "roles.manage"
-	AuditView       = "audit.view"
+	EventsView        = "events.view"
+	EventsCreate      = "events.create"
+	EventsEdit        = "events.edit"
+	EventsDelete      = "events.delete"
+	EventsPublish     = "events.publish"
+	EventsStaff       = "events.staff"
+	AttendeesView     = "attendees.view"
+	AttendeesExport   = "attendees.export"
+	AttendeesManage   = "attendees.manage"
+	CheckinScan       = "checkin.scan"
+	CheckinOverride   = "checkin.override"
+	SeriesManage      = "series.manage"
+	SeriesCertIssue   = "series.cert_issue"
+	MaterialsPolicy   = "materials.policy"
+	MasterManage      = "master.manage"
+	CommsSend         = "comms.send"
+	CommsTemplates    = "comms.templates"
+	ReportsView       = "reports.view"
+	StorefrontEdit    = "storefront.edit"
+	StorefrontPublish = "storefront.publish"
+	SettingsManage    = "settings.manage"
+	UsersView         = "users.view"
+	UsersManage       = "users.manage"
+	RolesManage       = "roles.manage"
+	AuditView         = "audit.view"
 )
 
 // Definition describes one permission for the permissions table and the UI.
@@ -61,6 +63,8 @@ var Catalog = []Definition{
 	{CommsSend, "comms", "Kirim komunikasi", "Mengirim dan mengulang email atau WhatsApp."},
 	{CommsTemplates, "comms", "Kelola template komunikasi", "Template email dan WhatsApp."},
 	{ReportsView, "reports", "Lihat laporan", "Monitor, log pindai dan riwayat kirim."},
+	{StorefrontEdit, "storefront", "Ubah draf tampilan", "Mengubah draf tema dan SEO halaman publik."},
+	{StorefrontPublish, "storefront", "Terbitkan tampilan", "Menerbitkan, memulihkan tampilan dan mengubah identitas situs."},
 	{SettingsManage, "system", "Kelola pengaturan", "Penyelenggara dan metrik sistem."},
 	{UsersView, "system", "Lihat pengguna", "Melihat pengguna, peran dan katalog izin."},
 	{UsersManage, "system", "Kelola pengguna", "Mengubah peran dan status pengguna."},
