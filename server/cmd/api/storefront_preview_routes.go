@@ -17,6 +17,7 @@ func registerStorefrontPreviewRoutes(v1 fiber.Router, h *handlers.Handlers, m *m
 	v1.Post("/storefront/revisions/:number/preview",
 		m.AuthorizationOrKey(permission.StorefrontEdit),
 		m.RequirePermission(permission.StorefrontEdit),
+		// Dedicated 20/min bucket so preview minting cannot exhaust draft-write budget.
 		middlewares.APIKeyRateLimit(storefrontWriteRateLimit, time.Minute),
 		h.Storefront.CreatePreview,
 	)

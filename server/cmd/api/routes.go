@@ -68,6 +68,7 @@ func routes(r *fiber.App, app *app.Application, metrics *middlewares.RouteMetric
 	v1.Put("/organizer",
 		m.AuthorizationOrKey(permission.StorefrontPublish),
 		m.RequireAnyPermission(permission.SettingsManage, permission.StorefrontPublish),
+		// Dedicated 20/min bucket for identity updates, separate from storefront revision writes.
 		middlewares.APIKeyRateLimit(storefrontWriteRateLimit, time.Minute),
 		idempotent,
 		h.Organizer.Save,

@@ -24,6 +24,10 @@ func registerStorefrontRoutes(v1 fiber.Router, h *handlers.Handlers, m *middlewa
 	canEdit := m.RequirePermission(permission.StorefrontEdit)
 	canPublish := m.RequirePermission(permission.StorefrontPublish)
 
+	// Separate 20/min per-key buckets by design: storefront writes share one
+	// budget here, preview link minting has its own budget, and PUT /organizer
+	// has its own budget so previewing or editing identity never starves draft
+	// writes (combined ceiling: 60/min per key).
 	writeLimit := middlewares.APIKeyRateLimit(storefrontWriteRateLimit, time.Minute)
 	// Publish and rollback share one hourly API key budget.
 	publishLimit := middlewares.APIKeyRateLimit(storefrontPublishRateLimit, time.Hour)

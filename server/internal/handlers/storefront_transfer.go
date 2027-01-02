@@ -89,18 +89,18 @@ func parseStorefrontPatch(rawTheme, rawSEO json.RawMessage) (storefront.Patch, [
 	var patch storefront.Patch
 	var issues []storefront.Issue
 
-	theme, themeIssues := decodeStorefrontPatchMap(rawTheme, "theme", storefront.CodeInvalidHex)
+	theme, themeIssues := decodeStorefrontPatchMap(rawTheme, "theme")
 	patch.Theme = theme
 	issues = append(issues, themeIssues...)
 
-	seo, seoIssues := decodeStorefrontPatchMap(rawSEO, "seo", storefront.CodeInvalidType)
+	seo, seoIssues := decodeStorefrontPatchMap(rawSEO, "seo")
 	patch.SEO = seo
 	issues = append(issues, seoIssues...)
 
 	return patch, issues
 }
 
-func decodeStorefrontPatchMap(raw json.RawMessage, prefix, badValueCode string) (map[string]*string, []storefront.Issue) {
+func decodeStorefrontPatchMap(raw json.RawMessage, prefix string) (map[string]*string, []storefront.Issue) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return nil, nil
@@ -136,7 +136,7 @@ func decodeStorefrontPatchMap(raw json.RawMessage, prefix, badValueCode string) 
 			})
 			continue
 		}
-		parsed, issue := decodePatchEntry(val, path, badValueCode)
+		parsed, issue := decodePatchEntry(val, path)
 		if issue != nil {
 			issues = append(issues, *issue)
 			continue
@@ -153,18 +153,18 @@ func decodeStorefrontPatchMap(raw json.RawMessage, prefix, badValueCode string) 
 	return out, issues
 }
 
-func decodePatchEntry(raw json.RawMessage, path, badValueCode string) (*string, *storefront.Issue) {
+func decodePatchEntry(raw json.RawMessage, path string) (*string, *storefront.Issue) {
 	trimmed := bytes.TrimSpace(raw)
 	if bytes.Equal(trimmed, []byte("null")) {
 		return nil, nil
 	}
 	var value string
 	if err := json.Unmarshal(trimmed, &value); err != nil {
-		msg := fmt.Sprintf("%s wajib berupa teks.", path)
-		if badValueCode == storefront.CodeInvalidHex {
-			msg = fmt.Sprintf("%s harus berupa warna hex 6 digit seperti #1c6b45.", path)
+		return nil, &storefront.Issue{
+			Path:    path,
+			Code:    storefront.CodeInvalidType,
+			Message: fmt.Sprintf("%s wajib berupa teks.", path),
 		}
-		return nil, &storefront.Issue{Path: path, Code: badValueCode, Message: msg}
 	}
 	return &value, nil
 }

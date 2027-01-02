@@ -15,6 +15,8 @@ func TestRules(t *testing.T) {
 		{"required zero passes", func(fv *FieldValidator) { fv.Required() }, float64(0), true},
 		{"string absent passes", func(fv *FieldValidator) { fv.String() }, nil, true},
 		{"string rejects number", func(fv *FieldValidator) { fv.String() }, float64(1), false},
+		{"string rejects NUL byte", func(fv *FieldValidator) { fv.String() }, "a\x00b", false},
+		{"string rejects leading NUL byte", func(fv *FieldValidator) { fv.String() }, "\x00", false},
 		{"maxlen long fails", func(fv *FieldValidator) { fv.MaxLen(3) }, "abcd", false},
 		{"maxlen exact passes", func(fv *FieldValidator) { fv.MaxLen(3) }, "abc", true},
 		{"maxlen absent passes", func(fv *FieldValidator) { fv.MaxLen(3) }, nil, true},

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -160,6 +161,25 @@ func TestIntegrationSeriesTheme(t *testing.T) {
 		createdIDs = append(createdIDs, emptyData["id"].(string))
 		if emptyData["theme_color"] != "" {
 			t.Fatalf("POST empty theme_color = %v, want empty", emptyData["theme_color"])
+		}
+	})
+
+	t.Run("syllabus rules apply on create and update", func(t *testing.T) {
+		status, created := createSeries("Seri Silabus", "")
+		if status != http.StatusCreated {
+			t.Fatalf("setup create = %d %v", status, created)
+		}
+		id := created["data"].(map[string]any)["id"].(string)
+		createdIDs = append(createdIDs, id)
+
+		for name, syllabus := range map[string]string{"NUL byte": "a\x00b", "too long": strings.Repeat("a", 10001)} {
+			body := map[string]any{"title": "Seri Silabus", "syllabus": syllabus}
+			if status, out := call(http.MethodPost, "/api/v1/series", token, body); status != http.StatusUnprocessableEntity {
+				t.Fatalf("POST syllabus with %s = %d %v, want 422", name, status, out)
+			}
+			if status, out := call(http.MethodPut, "/api/v1/series/"+id, token, body); status != http.StatusUnprocessableEntity {
+				t.Fatalf("PUT syllabus with %s = %d %v, want 422", name, status, out)
+			}
 		}
 	})
 

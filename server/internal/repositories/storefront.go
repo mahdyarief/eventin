@@ -393,6 +393,7 @@ func (r *StorefrontRepository) Publish(ctx context.Context, meta AuditMeta, revi
 		state.LiveNumber = &revision
 		state.DraftNumber = nil
 		view = buildStorefrontView(revision, cfg, state)
+		view.PreviousRevision = &prevLive
 		return nil
 	})
 	return view, err

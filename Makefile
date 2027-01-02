@@ -59,7 +59,7 @@ test:
 ## test-integration: run Go integration tests against PostgreSQL (requires TEST_DB_DSN)
 .PHONY: test-integration
 test-integration:
-	cd $(SERVER_DIR) && REQUIRE_INTEGRATION=1 go test ./cmd/api -run TestIntegration -v
+	cd $(SERVER_DIR) && REQUIRE_INTEGRATION=1 go test ./cmd/api -v
 	cd $(SERVER_DIR) && REQUIRE_INTEGRATION=1 go test ./internal/mcpserver -run TestStorefrontToolsAgainstRealREST -v
 	cd $(SERVER_DIR) && REQUIRE_INTEGRATION=1 go test ./internal/repositories -v
 
@@ -67,6 +67,8 @@ test-integration:
 .PHONY: lint
 lint:
 	cd $(SERVER_DIR) && go vet ./...
+	# linux/arm64 lacks some syscalls of amd64 (e.g. dup2), so check that tests compile there too.
+	cd $(SERVER_DIR) && GOOS=linux GOARCH=arm64 go vet ./cmd/api
 	cd $(WEB_DIR) && $(PNPM) lint
 	cd $(WEB_DIR) && $(PNPM) exec tsc --noEmit
 

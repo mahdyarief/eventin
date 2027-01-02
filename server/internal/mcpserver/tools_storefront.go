@@ -83,13 +83,14 @@ var (
 )
 
 type storefrontViewResponse struct {
-	Revision      int                   `json:"revision"`
-	Config        storefront.Config     `json:"config"`
-	ResolvedTheme map[string]string     `json:"resolved_theme"`
-	Contrast      []storefront.Contrast `json:"contrast"`
-	LiveRevision  int                   `json:"live_revision"`
-	DraftRevision *int                  `json:"draft_revision"`
-	HeadRevision  int                   `json:"head_revision"`
+	Revision         int                   `json:"revision"`
+	Config           storefront.Config     `json:"config"`
+	ResolvedTheme    map[string]string     `json:"resolved_theme"`
+	Contrast         []storefront.Contrast `json:"contrast"`
+	LiveRevision     int                   `json:"live_revision"`
+	PreviousRevision *int                  `json:"previous_revision,omitempty"`
+	DraftRevision    *int                  `json:"draft_revision"`
+	HeadRevision     int                   `json:"head_revision"`
 }
 
 // ColorRules summarizes storefront palette constraints returned by get_storefront.
