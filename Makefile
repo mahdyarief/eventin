@@ -60,6 +60,7 @@ test:
 .PHONY: test-integration
 test-integration:
 	cd $(SERVER_DIR) && REQUIRE_INTEGRATION=1 go test ./cmd/api -run TestIntegration -v
+	cd $(SERVER_DIR) && REQUIRE_INTEGRATION=1 go test ./internal/repositories -run TestPublicSiteRepositoryGet -v
 
 ## lint: vet the Go code, lint and typecheck the web app
 .PHONY: lint
