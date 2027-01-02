@@ -1,6 +1,6 @@
 import { CalendarDays, Info } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { LoadState, PublicShell } from '@/components/events/public/public-shell'
 import { Button } from '@/components/ui/button'
@@ -8,7 +8,6 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Skeleton } from '@/components/ui/skeleton'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries } from '@/lib/api/queries/public-events'
-import { getKnownHomeSeoTitle, loadHomeSeoTitle, resolveHomeTitle } from '@/lib/home-title'
 import { buildStorefront, filterStorefront, type StorefrontChip } from '@/lib/storefront'
 
 import { EventGrid } from './storefront/EventGrid'
@@ -18,7 +17,7 @@ import { SeriesShelf } from './storefront/SeriesShelf'
 import { StorefrontFooter } from './storefront/StorefrontFooter'
 import { StorefrontHero } from './storefront/StorefrontHero'
 import { StorefrontToolbar } from './storefront/StorefrontToolbar'
-import { usePreviewState } from './storefront/use-preview-state'
+import { useHomeTitle } from './use-home-title'
 
 export function Agenda() {
   const profile = useOrganizer()
@@ -26,17 +25,7 @@ export function Agenda() {
   const events = useQuery(publicEventQueries.list)
   const [query, setQuery] = useState('')
   const [chip, setChip] = useState<StorefrontChip>('all')
-  const [seoTitle, setSeoTitle] = useState<string | null>(() => getKnownHomeSeoTitle())
-
-  useEffect(() => {
-    let active = true
-    void loadHomeSeoTitle().then((title) => {
-      if (active && title !== null) setSeoTitle(title)
-    })
-    return () => {
-      active = false
-    }
-  }, [])
+  const homeTitle = useHomeTitle()
   const now = Date.now()
   const storefront = buildStorefront(events.data ?? [], now)
   const results = filterStorefront(storefront.upcoming, { query: query.trim(), chip, now })
@@ -80,11 +69,6 @@ export function Agenda() {
       </>
     )
   }
-
-  const preview = usePreviewState()
-  // Only "/" renders the storefront SEO title; other routes own their own <title>.
-  const effectiveSeoTitle = preview.status === 'active' ? (preview.seo.title ?? '') : seoTitle
-  const homeTitle = resolveHomeTitle(effectiveSeoTitle, profile.name || profile.app_name)
 
   return (
     <PublicShell>

@@ -5,13 +5,22 @@ import { lazy, Suspense } from 'react'
 import { LoadingState } from '@/components/block/common/loading-state'
 import ThemeToggle from '@/components/block/common/theme-toggle'
 import { useOrganizer } from '@/lib/api/queries/organizer'
+import { hasStorefrontTheme } from '@/lib/storefront-theme'
+import { cn } from '@/lib/utils'
 
 const LoginForm = lazy(() => import('./login-form'))
 
 export default function LoginPage({ admin = false }: { admin?: boolean }) {
   const profile = useOrganizer()
+  // Theme colors are only validated on light surfaces, so a themed login is always light.
+  const themed = hasStorefrontTheme(document)
   return (
-    <main className="grid min-h-svh bg-background lg:grid-cols-2">
+    <main
+      className={cn(
+        'grid min-h-svh bg-background lg:grid-cols-2',
+        themed && 'light-scope text-foreground [color-scheme:light]',
+      )}
+    >
       <title>{(admin ? 'Masuk admin · ' : 'Masuk member · ') + profile.app_name}</title>
       <aside className="light-scope relative hidden overflow-hidden bg-primary-deep lg:block">
         <img className="absolute inset-0 size-full object-cover" src="/mosque.webp" alt="" />
@@ -27,7 +36,7 @@ export default function LoginPage({ admin = false }: { admin?: boolean }) {
             <ArrowLeft size={18} />
             Agenda acara
           </Link>
-          <ThemeToggle />
+          {!themed && <ThemeToggle />}
         </div>
         <Suspense fallback={<LoadingState label="Memuat formulir…" />}>
           <LoginForm admin={admin} className="w-full max-w-sm" />

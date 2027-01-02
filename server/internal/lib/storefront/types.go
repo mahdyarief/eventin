@@ -106,7 +106,8 @@ func Resolve(c Config) map[string]string {
 }
 
 // CSS returns a single style rule for .light-scope containing every resolved
-// token in stable order, or "" when no theme token is customized.
+// token in stable order, or "" when no theme token is customized. The web login
+// page detects a live theme by this selector (web/src/lib/storefront-theme.ts).
 func CSS(c Config) string {
 	if len(c.Theme) == 0 {
 		return ""

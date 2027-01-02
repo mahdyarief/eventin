@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   extractHomeSeoTitle,
+  extractSiteName,
   getKnownHomeSeoTitle,
   resetHomeSeoTitleCache,
   resolveHomeTitle,
@@ -59,7 +60,18 @@ test('extractHomeSeoTitle returns empty string when server rendered default fall
   assert.equal(extractHomeSeoTitle(homeFallback), '')
 })
 
-test('resolveHomeTitle prefers seo.title and otherwise tracks current profile name', () => {
+test('extractHomeSeoTitle reads the embed, which has a home title but no og:url', () => {
+  const embed = (title: string) => fakeDoc({ 'og:site_name': 'Eventin', 'og:title': title })
+  assert.equal(extractHomeSeoTitle(embed('Judul SEO Uji')), 'Judul SEO Uji')
+  assert.equal(extractHomeSeoTitle(embed('Agenda acara · Eventin')), '')
+})
+
+test('extractSiteName reads the server-rendered app name', () => {
+  assert.equal(extractSiteName(fakeDoc({ 'og:site_name': ' Kajian Uji ' })), 'Kajian Uji')
+  assert.equal(extractSiteName(fakeDoc({})), null)
+})
+
+test('resolveHomeTitle prefers seo.title and otherwise tracks the current app name', () => {
   assert.equal(resolveHomeTitle('Judul SEO Uji', 'Aplikasi Baru'), 'Judul SEO Uji')
   assert.equal(resolveHomeTitle('', 'Aplikasi Baru'), 'Agenda acara · Aplikasi Baru')
   assert.equal(resolveHomeTitle('   ', 'Masjid Al-Falah'), 'Agenda acara · Masjid Al-Falah')

@@ -197,6 +197,7 @@ Eventin adalah platform acara keagamaan Islam: kajian, dauroh, dan tabligh. Jama
 | Permukaan | Tugas | Tema | Kepadatan |
 | --- | --- | --- | --- |
 | Publik: `/`, `/e/*`, `/s/*`, `/member`, halaman legal, embed | Membaca agenda, mendaftar, menunjukkan QR | Selalu terang lewat `.light-scope` (bawaan atau tema storefront tayang) | Longgar, target sentuh minimal 44px |
+| Masuk: `/sign-in`, `/admin` | Masuk member dan panitia | Tanpa tema storefront tayang: mengikuti admin. Dengan tema tayang: selalu terang lewat `.light-scope`, tanpa pemilih tema, karena kontras tema hanya divalidasi di permukaan terang | Satu formulir |
 | Admin: `/dashboard`, `/events/*`, `/series/*`, `/master/*`, `/settings`, `/system/*` | Mengelola acara dan peserta | Terang, gelap, sistem; bawaan gelap; aksen hijau terkunci | Padat, kontrol 32–36px |
 | Operasional lapangan: tab Check-in dan Mode Kios | Memindai tiket di pintu, sering di bawah matahari | Mengikuti admin | Target sentuh 44px [Berlaku]: bungkus layar dengan `field-controls` |
 

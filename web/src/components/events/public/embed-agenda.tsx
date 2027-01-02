@@ -10,6 +10,8 @@ import { publicEventQueries, type PublicEvent } from '@/lib/api/queries/public-e
 import { formatPrice } from '@/lib/price'
 import { buildStorefront, type StorefrontItem } from '@/lib/storefront'
 
+import { useHomeTitle } from './use-home-title'
+
 const MAX_ITEMS = 6
 
 const isBookable = (item: StorefrontItem) => item.bucket === 'open' || item.bucket === 'soon'
@@ -17,6 +19,7 @@ const isBookable = (item: StorefrontItem) => item.bucket === 'open' || item.buck
 /** Compact agenda for other sites to iframe: no app chrome, links open the full page in a new tab. */
 export function EmbedAgenda() {
   const profile = useOrganizer()
+  const homeTitle = useHomeTitle()
   const events = useQuery(publicEventQueries.list)
   const items = buildStorefront(events.data ?? [], Date.now())
     .upcoming.filter(isBookable)
@@ -42,7 +45,7 @@ export function EmbedAgenda() {
       lang="id"
       className="min-h-svh bg-background p-4 font-sans text-foreground light-scope [color-scheme:light]"
     >
-      <title>{'Agenda acara · ' + (profile.name || profile.app_name)}</title>
+      <title>{homeTitle}</title>
       <h1 className="mb-3 text-lg font-extrabold tracking-tight">
         Agenda {profile.name || profile.app_name}
       </h1>
