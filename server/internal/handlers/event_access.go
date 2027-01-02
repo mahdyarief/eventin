@@ -22,9 +22,10 @@ func callerAccess(c fiber.Ctx) (permission.Access, error) {
 }
 
 // seesAllEvents reports whether the user reaches every event; without global
-// events.view only the user's event_staff assignments count.
+// events.view only the user's event_staff assignments count. An API key reaches
+// what its creator does.
 func seesAllEvents(access permission.Access) bool {
-	return access.Has(permission.EventsView)
+	return access.ReachesAllEvents || access.Has(permission.EventsView)
 }
 
 // canInEvent is the single per-event rule: a global permission, or what the

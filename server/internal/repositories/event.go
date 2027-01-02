@@ -43,7 +43,8 @@ const eventColumns = `
  (SELECT count(*) FROM registrations r WHERE r.event_id=e.id AND r.approval_status='pending' AND r.cancelled_at IS NULL),
  (SELECT count(*) FROM registrations r JOIN tickets t ON t.registration_id=r.id
   JOIN checkins c ON c.ticket_id=t.id AND c.status='checked_in' WHERE r.event_id=e.id),
- COALESCE((SELECT sum(pv.view_count) FROM event_page_views pv WHERE pv.event_id=e.id), 0)`
+ COALESCE((SELECT sum(pv.view_count) FROM event_page_views pv WHERE pv.event_id=e.id), 0),
+ e.xmin::text`
 
 const publicEvents = `SELECT ` + eventColumns + `, '' FROM events e WHERE e.status IN ('published','closed','cancelled')`
 
@@ -65,7 +66,7 @@ func eventFields(e *models.Event) []any {
 		&e.CancelledAt, &e.CancelReason, &e.ArchivedAt, &e.BannerFile, &e.DescriptionHTML,
 		&e.ThemeColor, &e.CTAText, (*jsonbEventLinks)(&e.ExtraLinks), &e.TicketHolderInfo,
 		&e.Subtitle, &e.OrganizerName, &e.HijriDate, &e.EndTimeLabel, &e.RequirePhone, &e.Price,
-		&e.Registered, &e.IkhwanRegistered, &e.AkhwatRegistered, &e.WaitlistOffered, &e.WaitlistWaiting, &e.PendingApprovals, &e.CheckedIn, &e.PageViews, &e.Role}
+		&e.Registered, &e.IkhwanRegistered, &e.AkhwatRegistered, &e.WaitlistOffered, &e.WaitlistWaiting, &e.PendingApprovals, &e.CheckedIn, &e.PageViews, &e.Version, &e.Role}
 }
 
 func scanEvent(row rowScanner) (models.Event, error) {
@@ -147,7 +148,7 @@ func validateEventSeriesFlag(currentIsSeries, nextIsSeries, linkedInSeries bool)
 	return nil
 }
 
-func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, error) {
+func (r *EventRepository) Save(ctx context.Context, e models.Event, w EventWrite) (uuid.UUID, error) {
 	maxTickets := effectiveMaxTicketsPerContact(e.AllowFamilyRegistration, e.MaxTicketsPerContact)
 	offerHours := effectiveWaitlistOfferHours(e.WaitlistOfferHours)
 	portionsPerPerson := effectivePortionsPerPerson(e.ConsumptionPortionsPerPerson)
@@ -162,10 +163,13 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40) RETURNING id`
 	if e.ID != uuid.Nil {
 		// Registration also locks this row before checking capacity.
-		var slug, currentStatus string
+		var slug, currentStatus, version string
 		var currentIsSeries bool
-		if err = tx.QueryRowContext(ctx, "SELECT slug,status,is_series FROM events WHERE id=$1 FOR UPDATE", e.ID).Scan(&slug, &currentStatus, &currentIsSeries); err != nil {
+		if err = tx.QueryRowContext(ctx, "SELECT slug,status,is_series,xmin::text FROM events WHERE id=$1 FOR UPDATE", e.ID).Scan(&slug, &currentStatus, &currentIsSeries, &version); err != nil {
 			return uuid.Nil, translateNotFound("events", err)
+		}
+		if err = w.check(currentStatus, version); err != nil {
+			return uuid.Nil, err
 		}
 		var registered int
 		if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM registrations WHERE event_id=$1", e.ID).Scan(&registered); err != nil {
@@ -189,11 +193,18 @@ func (r *EventRepository) Save(ctx context.Context, e models.Event) (uuid.UUID, 
             theme_color=$31,cta_text=$32,extra_links=$33,ticket_holder_info=$34,
             subtitle=$35,organizer_name=$36,hijri_date=$37,end_time_label=$38,require_phone=$39,price=$40 WHERE id=$41 RETURNING id`
 	}
+	before, err := w.snapshot(ctx, tx, e.ID)
+	if err != nil {
+		return uuid.Nil, err
+	}
 	if err = tx.QueryRowContext(ctx, query, args...).Scan(&e.ID); err != nil {
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) && pg.Code == "23505" {
 			return uuid.Nil, apperr.New(apperr.KindConflict, "Slug acara sudah digunakan.")
 		}
+		return uuid.Nil, err
+	}
+	if err = w.record(ctx, tx, e.ID, before); err != nil {
 		return uuid.Nil, err
 	}
 	return e.ID, tx.Commit()
@@ -279,18 +290,28 @@ func (r *EventRepository) Archive(ctx context.Context, id uuid.UUID) error {
 	return tx.Commit()
 }
 
-func (r *EventRepository) SetBanner(ctx context.Context, id uuid.UUID, filename string) (string, error) {
+func (r *EventRepository) SetBanner(ctx context.Context, id uuid.UUID, filename string, w EventWrite) (string, error) {
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
 	}
 	defer tx.Rollback()
 
-	var previous string
-	if err = tx.QueryRowContext(ctx, "SELECT banner_file FROM events WHERE id=$1 FOR UPDATE", id).Scan(&previous); err != nil {
+	var previous, status string
+	if err = tx.QueryRowContext(ctx, "SELECT banner_file,status FROM events WHERE id=$1 FOR UPDATE", id).Scan(&previous, &status); err != nil {
 		return "", translateNotFound("events", err)
 	}
+	if err = w.CheckStatus(status); err != nil {
+		return "", err
+	}
+	before, err := w.snapshot(ctx, tx, id)
+	if err != nil {
+		return "", err
+	}
 	if _, err = tx.ExecContext(ctx, "UPDATE events SET banner_file=$2 WHERE id=$1", id, filename); err != nil {
+		return "", err
+	}
+	if err = w.record(ctx, tx, id, before); err != nil {
 		return "", err
 	}
 	return previous, tx.Commit()

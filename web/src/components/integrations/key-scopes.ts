@@ -14,6 +14,18 @@ export const KEY_SCOPE_OPTIONS: ReadonlyArray<KeyScopeOption> = [
       'Lihat acara. Agent dapat membaca semua acara, termasuk draf. Data peserta tidak termasuk.',
   },
   {
+    value: PERMISSIONS.EVENTS_EDIT,
+    label: 'Buat dan ubah draf acara',
+    description:
+      'Buat dan ubah draf acara. Agent dapat membuat acara draf, mengubah isinya, serta memasang dan menghapus posternya. Acara yang sudah terbit tidak dapat diubah, dan agent tidak dapat menerbitkan acara.',
+  },
+  {
+    value: PERMISSIONS.EVENTS_EDIT_PUBLISHED,
+    label: 'Ubah acara terbit',
+    description:
+      'Ubah acara terbit. Berlaku bila hak Buat dan ubah draf acara juga dipilih. Perubahan isi dan poster langsung terlihat pengunjung, termasuk pada acara yang ditutup, dibatalkan, atau diarsipkan. Status acara tetap tidak dapat diubah.',
+  },
+  {
     value: PERMISSIONS.STOREFRONT_EDIT,
     label: 'Ubah draf tampilan',
     description: 'Ubah draf tampilan. Agent dapat mengubah draf tema dan SEO sebelum diterbitkan.',

@@ -6,6 +6,7 @@ export const PERMISSIONS = {
   EVENTS_VIEW: 'events.view',
   EVENTS_CREATE: 'events.create',
   EVENTS_EDIT: 'events.edit',
+  EVENTS_EDIT_PUBLISHED: 'events.edit_published',
   EVENTS_DELETE: 'events.delete',
   EVENTS_PUBLISH: 'events.publish',
   EVENTS_STAFF: 'events.staff',

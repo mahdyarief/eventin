@@ -16,6 +16,7 @@ func New(call Caller, opts Options) http.Handler {
 		registerPublishTools(server, call, opts)
 		registerTransferTools(server, call)
 		registerIdentityTools(server, call)
+		registerEventTools(server, call, opts)
 	}
 	return mcp.NewStreamableHTTPHandler(
 		func(*http.Request) *mcp.Server { return server },

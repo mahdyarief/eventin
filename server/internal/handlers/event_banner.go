@@ -68,6 +68,10 @@ func removeBannerFile(dir, filename string) {
 func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
+		return keyReachError(c, err)
+	}
+	write, err := eventWrite(c, e)
+	if err != nil {
 		return err
 	}
 	raw, err := readUploadedFile(c, maxBannerBytes,
@@ -79,12 +83,15 @@ func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	if err := checkKeyPoster(c, raw); err != nil {
+		return err
+	}
 	dir := h.bannerDir()
 	filename := uuid.NewString() + ext
 	if err := writeImageFile(dir, filename, raw); err != nil {
 		return err
 	}
-	previous, err := h.repo().SetBanner(c.Context(), e.ID, filename)
+	previous, err := h.repo().SetBanner(c.Context(), e.ID, filename, write)
 	if err != nil {
 		removeBannerFile(dir, filename)
 		return err
@@ -92,7 +99,7 @@ func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 	if previous != "" && previous != filename {
 		removeBannerFile(dir, previous)
 	}
-	updated, err := h.authorizeEventID(c, e.ID, permission.EventsView)
+	updated, err := h.authorizeEventID(c, e.ID, permission.EventsEdit)
 	if err != nil {
 		return err
 	}
@@ -103,14 +110,18 @@ func (h *EventHandler) UploadBanner(c fiber.Ctx) error {
 func (h *EventHandler) DeleteBanner(c fiber.Ctx) error {
 	e, err := h.authorizeEvent(c, permission.EventsEdit)
 	if err != nil {
+		return keyReachError(c, err)
+	}
+	write, err := eventWrite(c, e)
+	if err != nil {
 		return err
 	}
-	previous, err := h.repo().SetBanner(c.Context(), e.ID, "")
+	previous, err := h.repo().SetBanner(c.Context(), e.ID, "", write)
 	if err != nil {
 		return err
 	}
 	removeBannerFile(h.bannerDir(), previous)
-	updated, err := h.authorizeEventID(c, e.ID, permission.EventsView)
+	updated, err := h.authorizeEventID(c, e.ID, permission.EventsEdit)
 	if err != nil {
 		return err
 	}

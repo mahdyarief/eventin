@@ -62,7 +62,7 @@ func TestAccess(t *testing.T) {
 }
 
 func TestKeyScopesExcludeSettingsManage(t *testing.T) {
-	want := []string{EventsView, StorefrontEdit, StorefrontPublish}
+	want := []string{EventsView, EventsEdit, EventsEditPublished, StorefrontEdit, StorefrontPublish}
 	if !slices.Equal(KeyScopes, want) {
 		t.Fatalf("KeyScopes = %v, want %v", KeyScopes, want)
 	}
@@ -104,6 +104,17 @@ func TestAccessRestrictAndInScope(t *testing.T) {
 	}
 	if !creator.Has(EventsEdit) {
 		t.Fatal("Restrict must not mutate original Access.Perms")
+	}
+
+	// An edit key keeps its creator's reach and may create drafts only while the
+	// creator may; the right to edit published events is never implied.
+	editKey := Access{Perms: NewSet(EventsView, EventsEdit, EventsCreate, EventsEditPublished)}.Restrict([]string{EventsEdit})
+	if !slices.Equal(editKey.Keys(), []string{EventsCreate, EventsEdit}) || !editKey.ReachesAllEvents {
+		t.Fatalf("edit key = %v, reach %v", editKey.Keys(), editKey.ReachesAllEvents)
+	}
+	limited := Access{Perms: NewSet(EventsEdit)}.Restrict([]string{EventsEdit})
+	if limited.Has(EventsCreate) || limited.ReachesAllEvents {
+		t.Fatalf("limited edit key = %v, reach %v", limited.Keys(), limited.ReachesAllEvents)
 	}
 
 	// Empty scopes produce a non-nil Scope set that allows nothing.

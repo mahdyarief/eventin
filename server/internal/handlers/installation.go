@@ -42,6 +42,7 @@ func (h *installationHandler) Get(c fiber.Ctx) error {
 		StorefrontSchemaVersion: &schemaVersion,
 		Capabilities: []string{
 			"events.read",
+			"events.write",
 			"storefront.theme",
 			"storefront.seo",
 			"storefront.transfer",

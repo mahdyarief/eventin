@@ -60,7 +60,7 @@ func testAgentStorefrontFlow(t *testing.T, application *app.Application, db *sql
 	editOnly := connectMCPClient(t, endpoint, editOnlyKey)
 	viewOnly := connectMCPClient(t, endpoint, viewOnlyKey)
 
-	// 1. tools/list exposes all 17 stage-0 + stage-1 tools.
+	// 1. tools/list exposes every tool.
 	assertMCPToolList(t, agent)
 
 	// 2. get_installation_info reports schema version 1 and full stage-1 capabilities.
@@ -115,6 +115,8 @@ func assertMCPToolList(t *testing.T, session *mcp.ClientSession) {
 	}
 	slices.Sort(got)
 	want := []string{
+		"create_event",
+		"delete_event_image",
 		"delete_site_image",
 		"discard_storefront_draft",
 		"export_storefront",
@@ -129,9 +131,11 @@ func assertMCPToolList(t *testing.T, session *mcp.ClientSession) {
 		"publish_storefront",
 		"rollback_storefront",
 		"set_hero_visibility",
+		"update_event",
 		"update_seo",
 		"update_site_identity",
 		"update_theme",
+		"upload_event_image",
 		"upload_site_image",
 	}
 	if !slices.Equal(got, want) {
@@ -154,7 +158,7 @@ func assertAgentInstallationInfo(t *testing.T, session *mcp.ClientSession) {
 	for i, c := range rawCaps {
 		caps[i] = c.(string)
 	}
-	wantCaps := []string{"events.read", "storefront.theme", "storefront.seo", "storefront.transfer", "site.identity"}
+	wantCaps := []string{"events.read", "events.write", "storefront.theme", "storefront.seo", "storefront.transfer", "site.identity"}
 	if !slices.Equal(caps, wantCaps) {
 		t.Fatalf("capabilities = %v, want %v", caps, wantCaps)
 	}

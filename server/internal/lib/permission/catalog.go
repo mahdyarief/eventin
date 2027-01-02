@@ -7,31 +7,33 @@ import "github.com/google/uuid"
 
 // Permission keys. Handlers ask for these, never for role names.
 const (
-	EventsView        = "events.view"
-	EventsCreate      = "events.create"
-	EventsEdit        = "events.edit"
-	EventsDelete      = "events.delete"
-	EventsPublish     = "events.publish"
-	EventsStaff       = "events.staff"
-	AttendeesView     = "attendees.view"
-	AttendeesExport   = "attendees.export"
-	AttendeesManage   = "attendees.manage"
-	CheckinScan       = "checkin.scan"
-	CheckinOverride   = "checkin.override"
-	SeriesManage      = "series.manage"
-	SeriesCertIssue   = "series.cert_issue"
-	MaterialsPolicy   = "materials.policy"
-	MasterManage      = "master.manage"
-	CommsSend         = "comms.send"
-	CommsTemplates    = "comms.templates"
-	ReportsView       = "reports.view"
-	StorefrontEdit    = "storefront.edit"
-	StorefrontPublish = "storefront.publish"
-	SettingsManage    = "settings.manage"
-	UsersView         = "users.view"
-	UsersManage       = "users.manage"
-	RolesManage       = "roles.manage"
-	AuditView         = "audit.view"
+	EventsView   = "events.view"
+	EventsCreate = "events.create"
+	EventsEdit   = "events.edit"
+	// EventsEditPublished only limits API keys: a session needs EventsEdit alone.
+	EventsEditPublished = "events.edit_published"
+	EventsDelete        = "events.delete"
+	EventsPublish       = "events.publish"
+	EventsStaff         = "events.staff"
+	AttendeesView       = "attendees.view"
+	AttendeesExport     = "attendees.export"
+	AttendeesManage     = "attendees.manage"
+	CheckinScan         = "checkin.scan"
+	CheckinOverride     = "checkin.override"
+	SeriesManage        = "series.manage"
+	SeriesCertIssue     = "series.cert_issue"
+	MaterialsPolicy     = "materials.policy"
+	MasterManage        = "master.manage"
+	CommsSend           = "comms.send"
+	CommsTemplates      = "comms.templates"
+	ReportsView         = "reports.view"
+	StorefrontEdit      = "storefront.edit"
+	StorefrontPublish   = "storefront.publish"
+	SettingsManage      = "settings.manage"
+	UsersView           = "users.view"
+	UsersManage         = "users.manage"
+	RolesManage         = "roles.manage"
+	AuditView           = "audit.view"
 )
 
 // Definition describes one permission for the permissions table and the UI.
@@ -48,6 +50,7 @@ var Catalog = []Definition{
 	{EventsView, "events", "Lihat acara", "Melihat semua acara beserta detailnya."},
 	{EventsCreate, "events", "Buat acara", "Membuat acara baru."},
 	{EventsEdit, "events", "Ubah acara", "Mengubah data dan pengaturan acara."},
+	{EventsEditPublished, "events", "Ubah acara terbit lewat kunci API", "Memberi kunci API hak mengubah isi dan gambar acara yang sudah terbit. Panel cukup memakai Ubah acara."},
 	{EventsDelete, "events", "Hapus acara", "Menghapus acara."},
 	{EventsPublish, "events", "Terbitkan acara", "Menerbitkan atau menarik acara."},
 	{EventsStaff, "events", "Kelola petugas acara", "Menugaskan pengelola dan petugas acara."},
@@ -103,6 +106,8 @@ func EventStaffPerms(eventRole string) Set {
 // settings.manage is never included because it can mint new keys.
 var KeyScopes = []string{
 	EventsView,
+	EventsEdit,
+	EventsEditPublished,
 	StorefrontEdit,
 	StorefrontPublish,
 }

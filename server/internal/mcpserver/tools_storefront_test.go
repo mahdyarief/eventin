@@ -92,8 +92,8 @@ func TestStorefrontToolsListCountsHintsAndSafety(t *testing.T) {
 	if err != nil {
 		t.Fatalf("tools/list (Storefront=true): %v", err)
 	}
-	if len(fullList.Tools) != 18 {
-		t.Fatalf("got %d tools when Storefront=true, want 18", len(fullList.Tools))
+	if len(fullList.Tools) != 22 {
+		t.Fatalf("got %d tools when Storefront=true, want 22", len(fullList.Tools))
 	}
 
 	wantHints := map[string]struct {
@@ -118,6 +118,10 @@ func TestStorefrontToolsListCountsHintsAndSafety(t *testing.T) {
 		"upload_site_image":         {readOnly: false, destructive: true},
 		"delete_site_image":         {readOnly: false, destructive: true},
 		"set_hero_visibility":       {readOnly: false, destructive: true},
+		"create_event":              {readOnly: false, destructive: false},
+		"update_event":              {readOnly: false, destructive: true},
+		"upload_event_image":        {readOnly: false, destructive: true},
+		"delete_event_image":        {readOnly: false, destructive: true},
 	}
 
 	seen := make([]string, 0, len(fullList.Tools))
@@ -141,10 +145,13 @@ func TestStorefrontToolsListCountsHintsAndSafety(t *testing.T) {
 			}
 		}
 		checkToolDescriptionAndSchema(t, tool)
-		for _, forbidden := range []string{"delete_event", "cancel_event", "attendee", "checkin", "user", "role", "api_key"} {
+		for _, forbidden := range []string{"cancel_event", "publish_event", "archive_event", "attendee", "checkin", "user", "role", "api_key"} {
 			if strings.Contains(tool.Name, forbidden) {
 				t.Errorf("forbidden tool exposed: %q", tool.Name)
 			}
+		}
+		if tool.Name == "delete_event" {
+			t.Errorf("forbidden tool exposed: %q", tool.Name)
 		}
 	}
 	slices.Sort(seen)

@@ -22,6 +22,8 @@ const AUDIT_ACTION_LABELS: Record<string, string> = {
   'user.enable': 'Mengaktifkan pengguna',
   'api_key.create': 'Membuat kunci API',
   'api_key.revoke': 'Mencabut kunci API',
+  'event.create': 'Membuat acara',
+  'event.update': 'Mengubah acara',
   'storefront.update': 'Mengubah draf tampilan',
   'storefront.discard': 'Membuang draf tampilan',
   'storefront.publish': 'Menerbitkan tampilan',
