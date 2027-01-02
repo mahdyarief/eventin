@@ -11,6 +11,7 @@ import (
 	"eventin/internal/dtos"
 	"eventin/internal/lib"
 	"eventin/internal/lib/apperr"
+	"eventin/internal/lib/eventcustom"
 	"eventin/internal/lib/ticketpdf"
 	"eventin/internal/models"
 	"eventin/internal/repositories"
@@ -65,12 +66,12 @@ func normalizeEventSeries(body dtos.EventSeriesBody, existing *models.EventSerie
 	}
 	signerName := strings.TrimSpace(body.CertificateSignerName)
 	signerTitle := strings.TrimSpace(body.CertificateSignerTitle)
-	themeColor := strings.TrimSpace(body.ThemeColor)
 	if len(signerName) > 150 || len(signerTitle) > 150 {
 		return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "Nama dan jabatan penanda tangan maksimal 150 karakter.")
 	}
-	if len(themeColor) > 20 {
-		return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "Warna tema tidak valid.")
+	themeColor, err := eventcustom.NormalizeThemeColor(body.ThemeColor)
+	if err != nil {
+		return models.EventSeries{}, apperr.New(apperr.KindBadRequest, "%s.", err.Error())
 	}
 	return models.EventSeries{
 		Slug:                        normalizeSeriesSlug(body.Slug, title),
