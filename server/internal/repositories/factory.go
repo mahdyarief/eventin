@@ -20,6 +20,7 @@ type Repositories struct {
 	EmailJob         EmailJobRepository
 	APIKey           APIKeyRepository
 	Webhook          WebhookRepository
+	Storefront       StorefrontRepository
 }
 
 // New builds every repository over db.
@@ -40,5 +41,6 @@ func New(db *sql.DB, ticketCipher *ticketcrypto.Cipher) Repositories {
 		EmailJob:         EmailJobRepository{base},
 		APIKey:           APIKeyRepository{base},
 		Webhook:          WebhookRepository{BaseRepository: base, cipher: ticketCipher},
+		Storefront:       StorefrontRepository{base},
 	}
 }
