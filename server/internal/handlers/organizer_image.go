@@ -22,36 +22,64 @@ import (
 const imageProcessTimeout = 10 * time.Second
 
 func (h *organizerHandler) UploadLogo(c fiber.Ctx) error {
-	return h.uploadImage(c, models.OrganizerLogo)
+	return h.uploadImage(c, models.OrganizerLogo, siteimage.Process)
 }
 func (h *organizerHandler) DeleteLogo(c fiber.Ctx) error {
 	return h.setImage(c, models.OrganizerLogo, "")
 }
 func (h *organizerHandler) UploadIcon(c fiber.Ctx) error {
-	return h.uploadImage(c, models.OrganizerIcon)
+	return h.uploadImage(c, models.OrganizerIcon, siteimage.Process)
 }
 func (h *organizerHandler) DeleteIcon(c fiber.Ctx) error {
 	return h.setImage(c, models.OrganizerIcon, "")
+}
+func (h *organizerHandler) UploadHero(c fiber.Ctx) error {
+	return h.uploadImage(c, models.OrganizerHero, siteimage.ProcessPhoto)
+}
+func (h *organizerHandler) DeleteHero(c fiber.Ctx) error {
+	return h.setImage(c, models.OrganizerHero, "")
+}
+
+// SetHeroHidden turns the home page picture off or back on.
+func (h *organizerHandler) SetHeroHidden(c fiber.Ctx) error {
+	var body struct {
+		Hidden *bool `json:"hidden"`
+	}
+	if err := readJSON(c, &body); err != nil {
+		return err
+	}
+	if body.Hidden == nil {
+		return apperr.New(apperr.KindBadRequest, "hidden wajib diisi dengan true atau false.")
+	}
+	meta, err := auditMeta(c)
+	if err != nil {
+		return err
+	}
+	profile, err := h.app.Repositories.Organizer.SetHeroHidden(c.Context(), meta, *body.Hidden)
+	if err != nil {
+		return err
+	}
+	return dtos.OK(c, profile)
 }
 
 func (h *organizerHandler) imageDir() string {
 	return uploadDir(h.app, "site")
 }
 
-func (h *organizerHandler) uploadImage(c fiber.Ctx, kind models.OrganizerImage) error {
+func (h *organizerHandler) uploadImage(c fiber.Ctx, kind models.OrganizerImage, process func(context.Context, []byte) (siteimage.Image, error)) error {
 	raw, err := readUploadedFile(c, siteimage.MaxBytes, "Pilih file gambar (PNG atau JPG).", siteimage.ErrTooLarge())
 	if err != nil {
 		return err
 	}
 	ctx, cancel := context.WithTimeout(c.Context(), imageProcessTimeout)
 	defer cancel()
-	img, err := siteimage.Process(ctx, raw)
+	img, err := process(ctx, raw)
 	if err != nil {
 		return err
 	}
 
 	filename := uuid.NewString() + img.Ext
-	files := map[string][]byte{filename: raw}
+	files := map[string][]byte{filename: img.Content}
 	for side, icon := range img.Icons {
 		files[siteimage.IconFile(filename, side)] = icon
 	}

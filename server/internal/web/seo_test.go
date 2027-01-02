@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -49,6 +50,15 @@ func TestRobotsListsRulesAndAbsoluteSitemap(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("robots.txt lacks %q:\n%s", want, body)
 		}
+	}
+	var openAPI []string
+	for line := range strings.Lines(body) {
+		if path, ok := strings.CutPrefix(strings.TrimSpace(line), "Allow: /api/"); ok {
+			openAPI = append(openAPI, path)
+		}
+	}
+	if want := []string{"v1/media/site/", "v1/media/events/"}; !slices.Equal(openAPI, want) {
+		t.Errorf("API paths open to crawlers = %v, want only %v", openAPI, want)
 	}
 }
 

@@ -13,6 +13,9 @@ Format mengacu pada [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 - Unggahan logo dan ikon hanya menerima PNG dan JPG (maksimal 2 MB, sisi 32–3000 piksel, rasio maksimal 10:1) setelah isi berkas didekode. SVG dan WebP ditolak. Server mendekode satu gambar pada satu waktu dan menolak JPG progresif yang pemindaiannya berlebihan.
 - **Logo di email**: email tiket, pengingat, pengumuman, dan akun menampilkan logo situs dengan nama situs sebagai teks alternatif. Gambarnya diambil dari `/api/v1/media/site/logo`, yang selalu menjawab dengan logo yang sedang dipakai.
 
+- **Gambar beranda (migrasi `000041_organizer_hero`)**: ganti atau matikan ilustrasi bawaan di **Pengaturan › Gambar beranda**, lewat `POST`/`PUT`/`DELETE /api/v1/organizer/hero`, atau lewat MCP (`kind: "hero"` dan tool baru `set_hero_visibility`; kini 18 tool). Gambar ini juga tampil di halaman masuk dan di acara tanpa banner. Metadata foto dihapus saat diunggah.
+- **Gambar tautan (`og:image`) mengikuti situs**: banner acara, lalu gambar beranda, lalu logo, lalu ilustrasi bawaan. Instalasi yang sudah memasang logo tanpa gambar beranda kini membagikan logonya. `robots.txt` kini mengizinkan perayap membaca gambar situs dan banner acara, sehingga gambarnya tidak terblokir di pratinjau tautan; `/api/` lainnya tetap ditutup.
+
 ### Diubah
 - **Email akun** (verifikasi, atur ulang kata sandi, tautan masuk, perubahan kata sandi dan email) kini berbahasa Indonesia serta memakai kepala dan kaki yang sama dengan email tiket. Tautannya tidak berubah.
 - **Nama pengirim email mengikuti nama aplikasi** dari Pengaturan, termasuk bila `FROM_ADDRESS` sudah memuat nama. Alamatnya tetap dari `FROM_ADDRESS`. Nama di `FROM_ADDRESS` hanya dipakai sebelum identitas disimpan.

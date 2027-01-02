@@ -91,7 +91,9 @@ func openIsolatedSiteTestDB(t *testing.T) *PublicSiteRepository {
 			description text NOT NULL CHECK (char_length(description) <= 500),
 			contact text NOT NULL CHECK (char_length(contact) <= 250),
 			logo_file text NOT NULL DEFAULT '',
-			icon_file text NOT NULL DEFAULT ''
+			icon_file text NOT NULL DEFAULT '',
+			hero_file text NOT NULL DEFAULT '',
+			hero_hidden boolean NOT NULL DEFAULT false
 		);
 		CREATE TABLE storefront_revisions (
 			number integer PRIMARY KEY CHECK (number > 0),
@@ -142,8 +144,8 @@ func TestPublicSiteRepositoryGet(t *testing.T) {
 
 	// Publish revision 1, add newer draft revision 2, and save organizer.
 	_, err = repo.DB.ExecContext(ctx, `
-		INSERT INTO organizer (app_name, name, description, contact, logo_file, icon_file)
-		VALUES ('Masjid Al-Falah', 'DKM Al-Falah', 'Kajian rutin setiap pekan.', 'info@example.com', 'logo.png', 'ikon.png');
+		INSERT INTO organizer (app_name, name, description, contact, logo_file, icon_file, hero_file, hero_hidden)
+		VALUES ('Masjid Al-Falah', 'DKM Al-Falah', 'Kajian rutin setiap pekan.', 'info@example.com', 'logo.png', 'ikon.png', 'hero.jpg', true);
 		INSERT INTO storefront_revisions (number, schema_version, config)
 		VALUES (2, 1, '{"schema_version":1,"theme":{"primary":"#7c3f00"},"seo":{"title":"Draf Baru"}}');
 		UPDATE storefront_state SET live_number = 1, draft_number = 2 WHERE singleton;
@@ -155,7 +157,7 @@ func TestPublicSiteRepositoryGet(t *testing.T) {
 	if err != nil {
 		t.Fatalf("live site: %v", err)
 	}
-	if got.AppName != "Masjid Al-Falah" || got.Description != "Kajian rutin setiap pekan." || got.LogoFile != "logo.png" || got.IconFile != "ikon.png" {
+	if got.AppName != "Masjid Al-Falah" || got.Description != "Kajian rutin setiap pekan." || got.LogoFile != "logo.png" || got.IconFile != "ikon.png" || got.HeroFile != "hero.jpg" || !got.HeroHidden {
 		t.Fatalf("unexpected organizer: %+v", got)
 	}
 	if got.Storefront.Theme["primary"] != "#1d5f8a" || got.Storefront.SEO.Title != "Draf" {

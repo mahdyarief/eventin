@@ -3,6 +3,7 @@ import test from 'node:test'
 import { createElement, type ComponentType, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { heroImage } from './hero-image.ts'
 import { readHeadIdentity } from './site-head.ts'
 import { importApp } from './test-utils/tsx-loader.ts'
 
@@ -37,10 +38,25 @@ test('the head identity follows the server-rendered tags', () => {
   assert.deepEqual(readHeadIdentity(head), {
     app_name: 'Kajian Uji',
     logo_url: '/api/v1/media/site/a.png',
+    hero_url: '',
+    hero_hidden: false,
   })
-  assert.deepEqual(readHeadIdentity(headWith({})), { app_name: '', logo_url: '' })
+  assert.deepEqual(readHeadIdentity(headWith({})), {
+    app_name: '',
+    logo_url: '',
+    hero_url: '',
+    hero_hidden: false,
+  })
   const unnamed = headWith({ 'meta[property="og:site_name"]': 'Eventin' })
   assert.equal(readHeadIdentity(unnamed).app_name, '', 'the name from the build still applies')
+})
+
+test('the page picture is the default, the uploaded one, or none', () => {
+  const pictureFor = (content: string) =>
+    heroImage(readHeadIdentity(headWith({ 'meta[name="site-hero"]': content })))
+  assert.equal(pictureFor(''), '/mosque.webp')
+  assert.equal(pictureFor('/api/v1/media/site/b.jpg'), '/api/v1/media/site/b.jpg')
+  assert.equal(pictureFor('none'), '')
 })
 
 test('without a logo the default mark is rendered unchanged', () => {

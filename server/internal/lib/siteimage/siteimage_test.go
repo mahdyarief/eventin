@@ -64,8 +64,8 @@ func TestProcess(t *testing.T) {
 		{"too large", append(slices.Clone(validPNG), make([]byte, MaxBytes)...), "", "maksimal 2 MB"},
 		{"too small", pngBytes(t, solid(64, MinSide-1, purple)), "", "piksel"},
 		{"too wide", pngBytes(t, solid(MaxSide+1, 40, purple)), "", "piksel"},
-		{"too long", pngBytes(t, solid(MinSide*maxRatio+1, MinSide, purple)), "", "terlalu panjang"},
-		{"longest ratio", pngBytes(t, solid(MinSide*maxRatio, MinSide, purple)), ".png", ""},
+		{"too long", pngBytes(t, solid(MinSide*logoLimits.maxRatio+1, MinSide, purple)), "", "terlalu panjang"},
+		{"longest ratio", pngBytes(t, solid(MinSide*logoLimits.maxRatio, MinSide, purple)), ".png", ""},
 		{"progressive jpeg", progressiveJPEG(64, 40, 10), ".jpg", ""},
 		{"progressive jpeg with endless scans", progressiveJPEG(64, 40, maxJPEGScans+1), "", "terlalu rumit"},
 	} {

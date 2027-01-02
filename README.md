@@ -25,7 +25,7 @@ Masuk dengan akun super admin dan buka **Pengaturan** di `/settings`. Isi nama a
 
 Instalasi yang sudah memakai variabel Vite akan melihat nilai lama sebagai isian awal. Setelah profil pertama disimpan, data PostgreSQL berlaku termasuk saat deskripsi atau kontak dikosongkan.
 
-Kontak dapat berupa email, nomor telepon atau URL HTTPS. Gunakan `AUTH_BASE_URL` yang mengarah ke origin publik tempat API dan web disajikan agar tautan tiket membuka situs yang tepat. Judul tautan halaman publik memakai nama aplikasi (`app_name`) dari **Pengaturan** (atau judul SEO yang diterbitkan pada `/` dan `/embed/agenda`). Tema warna dan SEO juga dapat diubah melalui agent AI lewat `/mcp` dan dipulihkan dari **Pengaturan › Riwayat tampilan** — lihat [panduan Agent AI & MCP](docs/agent-mcp.md). Gambar masjid di `web/public/mosque.webp` merupakan ilustrasi buatan AI dan dapat diganti dengan foto penyelenggara.
+Kontak dapat berupa email, nomor telepon atau URL HTTPS. Gunakan `AUTH_BASE_URL` yang mengarah ke origin publik tempat API dan web disajikan agar tautan tiket membuka situs yang tepat. Judul tautan halaman publik memakai nama aplikasi (`app_name`) dari **Pengaturan** (atau judul SEO yang diterbitkan pada `/` dan `/embed/agenda`). Tema warna dan SEO juga dapat diubah melalui agent AI lewat `/mcp` dan dipulihkan dari **Pengaturan › Riwayat tampilan** — lihat [panduan Agent AI & MCP](docs/agent-mcp.md). Gambar masjid di `web/public/mosque.webp` merupakan ilustrasi buatan AI. Ganti atau matikan lewat **Pengaturan › Gambar beranda**, tanpa mengubah kode.
 
 - [Panduan Agent AI & MCP (kunci API, tema, SEO, pratinjau, dan pemulihan)](docs/agent-mcp.md)
 - [Roadmap Eventin v0.1–v1.0, prioritas, kriteria penerimaan dan tujuh repo referensi](docs/fitur.md)
@@ -101,6 +101,7 @@ Everything lives under `/api/v1`. Authula keeps its native response shapes
 | `POST` | `/api/v1/me/tickets/{slug}/replace` | Ganti QR tiket aktif milik sendiri |
 | `GET` | `/api/v1/me` | `{data}` envelope; the app role lives here, not in Authula |
 | `POST`, `DELETE` | `/api/v1/organizer/logo`, `/api/v1/organizer/icon` | Logo dan ikon situs (multipart `file`; izin sama dengan `PUT /api/v1/organizer`) |
+| `POST`, `PUT`, `DELETE` | `/api/v1/organizer/hero` | Gambar beranda: unggah (multipart `file`), sembunyikan (`{"hidden": true}`), kembali ke bawaan. Izinnya sama |
 | `GET`, `PUT` | `/api/v1/organizer` | Profil publik (`PUT` menerima sesi dengan `settings.manage` atau `storefront.publish`, atau kunci API dengan `storefront.publish`) |
 | `GET` | `/api/v1/installation` | Versi, commit, skema storefront, kemampuan, dan scope pemanggil |
 | `GET`, `POST`, `DELETE` | `/api/v1/admin/api-keys` | Kelola kunci API untuk integrasi MCP (`settings.manage`) |

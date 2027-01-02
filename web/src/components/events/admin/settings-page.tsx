@@ -152,9 +152,14 @@ export function Settings() {
   )
 }
 
+/** The fields of this form; the images are saved by their own sections. */
+function organizerText({ app_name, name, description, contact }: Organizer) {
+  return { app_name, name, description, contact }
+}
+
 function OrganizerForm({ current }: { current: Organizer }) {
   const save = useMutation(organizerQueries.save)
-  const editor = useTextForm({ ...current }, (values) => {
+  const editor = useTextForm(organizerText(current), (values) => {
     if (save.isPending) return
     save.mutate(
       {
@@ -163,7 +168,7 @@ function OrganizerForm({ current }: { current: Organizer }) {
         description: values.description.trim(),
         contact: values.contact.trim(),
       },
-      { onSuccess: (profile) => editor.reset(profile) },
+      { onSuccess: (profile) => editor.reset(organizerText(profile)) },
     )
   })
   const form = editor.values
@@ -224,7 +229,7 @@ function OrganizerForm({ current }: { current: Organizer }) {
                 type="button"
                 onClick={() => {
                   save.reset()
-                  editor.reset(current)
+                  editor.reset(organizerText(current))
                 }}
               >
                 Batalkan

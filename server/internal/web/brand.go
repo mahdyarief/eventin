@@ -18,13 +18,16 @@ func iconFile(site Site) string {
 	return cmp.Or(site.IconFile, site.LogoFile)
 }
 
-// brandTags returns the head tags for the uploaded logo and icon. It is empty
-// when neither is set, which leaves the head of older installations unchanged.
+// brandTags returns the head tags for the uploaded images. It is empty when
+// none is set, which leaves the head of older installations unchanged.
 func brandTags(site Site) string {
 	var b strings.Builder
 	if logo := siteimage.URL(site.LogoFile); logo != "" {
 		// The SPA shows this logo before its first API answer (see site-head.ts).
 		writeMeta(&b, "name", "site-logo", logo)
+	}
+	if hero := heroContent(site); hero != "" {
+		writeMeta(&b, "name", "site-hero", hero)
 	}
 	file := iconFile(site)
 	if siteimage.URL(file) == "" {

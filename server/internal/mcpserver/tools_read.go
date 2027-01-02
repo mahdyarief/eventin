@@ -91,6 +91,9 @@ type SiteIdentityOutput struct {
 	SiteIdentityText
 	LogoURL string `json:"logo_url,omitempty"`
 	IconURL string `json:"icon_url,omitempty"`
+	HeroURL string `json:"hero_url,omitempty"`
+	// HeroHidden means the home page shows no picture at all.
+	HeroHidden bool `json:"hero_hidden,omitempty"`
 }
 
 // EventSummaryItem holds the public-facing summary fields returned by list_events.

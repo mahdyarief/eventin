@@ -92,8 +92,8 @@ func TestStorefrontToolsListCountsHintsAndSafety(t *testing.T) {
 	if err != nil {
 		t.Fatalf("tools/list (Storefront=true): %v", err)
 	}
-	if len(fullList.Tools) != 17 {
-		t.Fatalf("got %d tools when Storefront=true, want 17", len(fullList.Tools))
+	if len(fullList.Tools) != 18 {
+		t.Fatalf("got %d tools when Storefront=true, want 18", len(fullList.Tools))
 	}
 
 	wantHints := map[string]struct {
@@ -117,6 +117,7 @@ func TestStorefrontToolsListCountsHintsAndSafety(t *testing.T) {
 		"update_site_identity":      {readOnly: false, destructive: true},
 		"upload_site_image":         {readOnly: false, destructive: true},
 		"delete_site_image":         {readOnly: false, destructive: true},
+		"set_hero_visibility":       {readOnly: false, destructive: true},
 	}
 
 	seen := make([]string, 0, len(fullList.Tools))

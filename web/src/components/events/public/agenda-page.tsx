@@ -8,6 +8,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Skeleton } from '@/components/ui/skeleton'
 import { useOrganizer } from '@/lib/api/queries/organizer'
 import { publicEventQueries } from '@/lib/api/queries/public-events'
+import { heroImage } from '@/lib/hero-image'
 import { buildStorefront, filterStorefront, type StorefrontChip } from '@/lib/storefront'
 
 import { EventGrid } from './storefront/EventGrid'
@@ -77,6 +78,7 @@ export function Agenda() {
         name={profile.name}
         description={profile.description}
         contact={profile.contact}
+        image={heroImage(profile)}
       >
         {renderHeroPanel()}
       </StorefrontHero>

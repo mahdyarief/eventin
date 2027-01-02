@@ -26,7 +26,7 @@ func TestHeadWithoutImagesIsUnchanged(t *testing.T) {
 	t.Parallel()
 	for _, path := range []string{"/", "/e/kajian", "/s/tafsir", "/dashboard"} {
 		_, body := getShell(t, path)
-		for _, tag := range []string{"site-logo", `rel="icon"`, "apple-touch-icon", `rel="manifest"`} {
+		for _, tag := range []string{"site-logo", "site-hero", `rel="icon"`, "apple-touch-icon", `rel="manifest"`} {
 			if strings.Contains(body, tag) {
 				t.Errorf("GET %s: head has %q without an uploaded image", path, tag)
 			}
@@ -51,6 +51,8 @@ func TestBrandTags(t *testing.T) {
 		{"icon wins over the logo", Site{LogoFile: logoID + ".png", IconFile: iconID + ".png"},
 			[]string{`<link rel="icon" href=` + media + iconID + `-192.png">`}, []string{logoID + "-192"}},
 		{"icon without a logo", Site{IconFile: iconID + ".png"}, []string{iconID + "-192.png"}, []string{"site-logo"}},
+		{"hero", Site{HeroFile: logoID + ".jpg"}, []string{`<meta name="site-hero" content=` + media + logoID + `.jpg">`}, []string{"icon"}},
+		{"hidden hero", Site{HeroFile: logoID + ".jpg", HeroHidden: true}, []string{`<meta name="site-hero" content="none">`}, []string{logoID}},
 		{"invalid names are dropped", Site{LogoFile: `"><script>`}, nil, []string{"<"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

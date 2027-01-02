@@ -7,6 +7,9 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
+
+	"eventin/internal/lib/eventcustom"
+	"eventin/internal/lib/siteimage"
 )
 
 // SitemapSource lists the slugs a crawler may index. It must apply the public
@@ -27,6 +30,10 @@ func Robots(origin string) fiber.Handler {
 		"Allow: /",
 		"Allow: /e/",
 		"Allow: /s/",
+		// Link previews point at these pictures; crawlers such as Twitterbot obey
+		// robots.txt. The rest of the API stays closed.
+		"Allow: " + siteimage.URLPrefix,
+		"Allow: " + eventcustom.BannerURLPrefix,
 		"Disallow: /api/",
 		"Disallow: /sign-in",
 		"Disallow: /member",

@@ -83,6 +83,7 @@ func testSiteImages(t *testing.T, application *app.Application, db *sql.DB, supe
 	}
 	assertSiteImageAudit(t, db, logoURL)
 
+	assertSiteHero(t, env, super)
 	assertSiteImageTools(t, env, logo, logoURL)
 	if left := uploadedSiteFiles(t, &isolated); len(left) != 0 {
 		t.Fatalf("removed images left files: %v", left)

@@ -14,8 +14,8 @@ import (
 
 var siteImageKindSchema = map[string]any{
 	"type":        "string",
-	"enum":        []string{string(models.OrganizerLogo), string(models.OrganizerIcon)},
-	"description": "logo: kepala situs, halaman masuk dan panel admin. icon: ikon tab dan layar utama ponsel; bila kosong diturunkan dari logo.",
+	"enum":        []string{string(models.OrganizerLogo), string(models.OrganizerIcon), string(models.OrganizerHero)},
+	"description": "logo: kepala situs, halaman masuk dan panel admin. icon: ikon tab dan layar utama ponsel; bila kosong diturunkan dari logo. hero: gambar besar di beranda dan halaman masuk, juga gambar tautan yang dibagikan.",
 }
 
 var uploadSiteImageInputSchema = mustMarshalSchema(map[string]any{
@@ -28,7 +28,7 @@ var uploadSiteImageInputSchema = mustMarshalSchema(map[string]any{
 			"type":        "string",
 			"minLength":   1,
 			"maxLength":   base64.StdEncoding.EncodedLen(siteimage.MaxBytes),
-			"description": "Isi berkas PNG atau JPG (maks. 2 MB, sisi 32–3000 piksel) dalam base64 standar, tanpa awalan data:.",
+			"description": "Isi berkas PNG atau JPG (maks. 2 MB, sisi 32–3000 piksel; hero minimal 400 piksel) dalam base64 standar, tanpa awalan data:.",
 		},
 	},
 })
@@ -39,6 +39,19 @@ var deleteSiteImageInputSchema = mustMarshalSchema(map[string]any{
 	"required":             []string{"kind"},
 	"properties":           map[string]any{"kind": siteImageKindSchema},
 })
+
+var heroVisibilityInputSchema = mustMarshalSchema(map[string]any{
+	"type":                 "object",
+	"additionalProperties": false,
+	"required":             []string{"hidden"},
+	"properties": map[string]any{
+		"hidden": map[string]any{"type": "boolean", "description": "true menyembunyikan gambar; false menampilkannya lagi."},
+	},
+})
+
+type heroVisibilityInput struct {
+	Hidden bool `json:"hidden"`
+}
 
 type uploadSiteImageInput struct {
 	Kind        string `json:"kind"`
@@ -52,16 +65,22 @@ type deleteSiteImageInput struct {
 func registerIdentityImageTools(server *mcp.Server, it *identityTools, annotations *mcp.ToolAnnotations) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "upload_site_image",
-		Description: "Pasang atau ganti logo atau ikon situs. Langsung tayang dan tidak ikut rollback. Untuk berkas besar, kirim multipart ke POST /api/v1/organizer/logo atau /icon dengan kunci API yang sama.",
+		Description: "Pasang atau ganti logo, ikon, atau gambar beranda situs. Langsung tayang dan tidak ikut rollback. Untuk berkas besar, kirim multipart ke POST /api/v1/organizer/logo, /icon, atau /hero dengan kunci API yang sama.",
 		InputSchema: uploadSiteImageInputSchema,
 		Annotations: annotations,
 	}, it.uploadSiteImage)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "delete_site_image",
-		Description: "Hapus logo atau ikon situs sehingga tampilan bawaan dipakai lagi. Langsung tayang dan tidak ikut rollback.",
+		Description: "Hapus logo, ikon, atau gambar beranda situs sehingga tampilan bawaan dipakai lagi. Langsung tayang dan tidak ikut rollback.",
 		InputSchema: deleteSiteImageInputSchema,
 		Annotations: annotations,
 	}, it.deleteSiteImage)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "set_hero_visibility",
+		Description: "Sembunyikan atau tampilkan gambar beranda. Bila disembunyikan, gambar bawaan pun tidak tampil. Langsung tayang dan tidak ikut rollback.",
+		InputSchema: heroVisibilityInputSchema,
+		Annotations: annotations,
+	}, it.setHeroVisibility)
 }
 
 func (it *identityTools) uploadSiteImage(ctx context.Context, req *mcp.CallToolRequest, in uploadSiteImageInput) (*mcp.CallToolResult, SiteIdentityOutput, error) {
@@ -76,8 +95,12 @@ func (it *identityTools) deleteSiteImage(ctx context.Context, req *mcp.CallToolR
 	return it.callSiteImage(ctx, req, http.MethodDelete, in.Kind, nil)
 }
 
+func (it *identityTools) setHeroVisibility(ctx context.Context, req *mcp.CallToolRequest, in heroVisibilityInput) (*mcp.CallToolResult, SiteIdentityOutput, error) {
+	return it.callSiteImage(ctx, req, http.MethodPut, string(models.OrganizerHero), in)
+}
+
 // callSiteImage builds the path from kind, which the input schema limits to
-// the two known images.
+// the known images.
 func (it *identityTools) callSiteImage(ctx context.Context, req *mcp.CallToolRequest, method, kind string, body any) (*mcp.CallToolResult, SiteIdentityOutput, error) {
 	status, resp, retryAfter, err := callREST(ctx, it.call, apiKeyFromRequest(req), method, "/api/v1/organizer/"+kind, body)
 	data, errRes := extractDataForScope(status, resp, retryAfter, err, scopeStorefrontPublish)

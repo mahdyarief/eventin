@@ -4,6 +4,7 @@ package siteimage
 
 import (
 	"context"
+	"image"
 	"net/http"
 	"regexp"
 	"strings"
@@ -18,8 +19,6 @@ const (
 	// MaxSide bounds the pixels, and so the memory, of one decoded image.
 	MaxSide = 3000
 	MinSide = 32
-	// maxRatio keeps a logo readable at the height of the site header.
-	maxRatio = 10
 
 	// URLPrefix is where the API serves site images.
 	URLPrefix = "/api/v1/media/site/"
@@ -28,6 +27,12 @@ const (
 	CurrentLogo    = "logo"
 	CurrentLogoURL = URLPrefix + CurrentLogo
 )
+
+// limits are the shape rules of one kind of image; MaxSide applies to all.
+type limits struct{ minSide, maxRatio int }
+
+// The ratio keeps a logo readable at the height of the site header.
+var logoLimits = limits{minSide: MinSide, maxRatio: 10}
 
 const uuidPattern = `[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`
 
@@ -38,18 +43,29 @@ var (
 
 var extensions = map[string]string{"image/png": ".png", "image/jpeg": ".jpg"}
 
-// Image is an accepted upload: its extension and its square icons by side.
+// Image is an accepted upload: the file to store and, for a logo or icon, its
+// square icons by side.
 type Image struct {
-	Ext   string
-	Icons map[string][]byte
+	Ext     string
+	Content []byte
+	Icons   map[string][]byte
 }
 
-// Process accepts a PNG or JPEG by content, never by name, and renders its
-// icons. The image is decoded in full, so a valid header on a broken or fake
+// Process accepts a logo or icon and renders its square icons. The upload is
+// stored as it was sent.
+func Process(ctx context.Context, raw []byte) (Image, error) {
+	return process(ctx, raw, logoLimits, func(decoded image.Image, ext string) (Image, error) {
+		icons, err := renderIcons(decoded)
+		return Image{Ext: ext, Content: raw, Icons: icons}, err
+	})
+}
+
+// process accepts a PNG or JPEG by content, never by name, and renders it.
+// The image is decoded in full, so a valid header on a broken or fake
 // body is rejected. WebP is refused because the standard library cannot decode
 // it, which leaves no proof that the file shows anything. It gives up when ctx
 // ends, also while waiting for another image to finish.
-func Process(ctx context.Context, raw []byte) (Image, error) {
+func process(ctx context.Context, raw []byte, shape limits, render func(decoded image.Image, ext string) (Image, error)) (Image, error) {
 	if len(raw) == 0 {
 		return Image{}, apperr.New(apperr.KindBadRequest, "File gambar kosong.")
 	}
@@ -60,7 +76,7 @@ func Process(ctx context.Context, raw []byte) (Image, error) {
 	if !ok {
 		return Image{}, apperr.New(apperr.KindBadRequest, "Format gambar tidak didukung. Gunakan PNG atau JPG.")
 	}
-	if err := checkDecodeCost(raw); err != nil {
+	if err := checkDecodeCost(raw, shape); err != nil {
 		return Image{}, err
 	}
 	release, err := acquireDecodeSlot(ctx)
@@ -72,11 +88,7 @@ func Process(ctx context.Context, raw []byte) (Image, error) {
 	if err != nil {
 		return Image{}, err
 	}
-	icons, err := renderIcons(decoded)
-	if err != nil {
-		return Image{}, err
-	}
-	return Image{Ext: ext, Icons: icons}, nil
+	return render(decoded, ext)
 }
 
 // ErrTooLarge is the answer for a file above MaxBytes.

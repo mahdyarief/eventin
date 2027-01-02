@@ -16,22 +16,23 @@ const (
 	auditOrganizerUpdate = "organizer.update"
 	auditTargetOrganizer = "organizer"
 
-	organizerColumns = `app_name, name, description, contact, logo_file, icon_file`
+	organizerColumns = `app_name, name, description, contact, logo_file, icon_file, hero_file, hero_hidden`
 )
 
 type OrganizerRepository struct{ BaseRepository }
 
 // storedOrganizer pairs the public profile with its file names.
 type storedOrganizer struct {
-	profile            models.Organizer
-	logoFile, iconFile string
+	profile                      models.Organizer
+	logoFile, iconFile, heroFile string
 }
 
 func scanOrganizer(row *sql.Row) (storedOrganizer, error) {
 	var s storedOrganizer
-	err := row.Scan(&s.profile.AppName, &s.profile.Name, &s.profile.Description, &s.profile.Contact, &s.logoFile, &s.iconFile)
+	err := row.Scan(&s.profile.AppName, &s.profile.Name, &s.profile.Description, &s.profile.Contact, &s.logoFile, &s.iconFile, &s.heroFile, &s.profile.HeroHidden)
 	s.profile.LogoURL = siteimage.URL(s.logoFile)
 	s.profile.IconURL = siteimage.URL(s.iconFile)
+	s.profile.HeroURL = siteimage.URL(s.heroFile)
 	return s, err
 }
 
@@ -80,26 +81,26 @@ func (r *OrganizerRepository) Save(ctx context.Context, meta AuditMeta, profile 
 }
 
 // SetImage stores the file name of one site image ("" removes it) and returns
-// the updated profile with the file name it replaced.
+// the updated profile with the file name it replaced. A new hero is also shown.
 func (r *OrganizerRepository) SetImage(ctx context.Context, meta AuditMeta, kind models.OrganizerImage, filename string) (profile models.Organizer, previous string, err error) {
 	err = r.inTx(ctx, func(tx *sql.Tx) error {
-		prev, err := lockOrganizer(ctx, tx)
-		if errors.Is(err, sql.ErrNoRows) {
-			return apperr.New(apperr.KindConflict, "Simpan nama aplikasi dan nama penyelenggara sebelum mengatur logo atau ikon.")
-		}
+		prev, err := lockSavedOrganizer(ctx, tx)
 		if err != nil {
 			return err
 		}
-		logo, icon := prev.logoFile, prev.iconFile
+		logo, icon, hero, hidden := prev.logoFile, prev.iconFile, prev.heroFile, prev.profile.HeroHidden
 		switch kind {
 		case models.OrganizerLogo:
 			previous, logo = logo, filename
 		case models.OrganizerIcon:
 			previous, icon = icon, filename
+		case models.OrganizerHero:
+			previous, hero = hero, filename
+			hidden = hidden && filename == ""
 		}
 		saved, err := scanOrganizer(tx.QueryRowContext(ctx, `
-			UPDATE organizer SET logo_file = $1, icon_file = $2 WHERE singleton
-			RETURNING `+organizerColumns, logo, icon))
+			UPDATE organizer SET logo_file = $1, icon_file = $2, hero_file = $3, hero_hidden = $4 WHERE singleton
+			RETURNING `+organizerColumns, logo, icon, hero, hidden))
 		if err != nil {
 			return err
 		}
@@ -107,6 +108,34 @@ func (r *OrganizerRepository) SetImage(ctx context.Context, meta AuditMeta, kind
 		return insertAudit(ctx, tx, meta, auditOrganizerUpdate, auditTargetOrganizer, uuid.Nil, prev.profile, profile)
 	})
 	return profile, previous, err
+}
+
+// SetHeroHidden shows or hides the hero picture and keeps the uploaded file.
+func (r *OrganizerRepository) SetHeroHidden(ctx context.Context, meta AuditMeta, hidden bool) (models.Organizer, error) {
+	var saved storedOrganizer
+	err := r.inTx(ctx, func(tx *sql.Tx) error {
+		prev, err := lockSavedOrganizer(ctx, tx)
+		if err != nil {
+			return err
+		}
+		saved, err = scanOrganizer(tx.QueryRowContext(ctx, `
+			UPDATE organizer SET hero_hidden = $1 WHERE singleton
+			RETURNING `+organizerColumns, hidden))
+		if err != nil {
+			return err
+		}
+		return insertAudit(ctx, tx, meta, auditOrganizerUpdate, auditTargetOrganizer, uuid.Nil, prev.profile, saved.profile)
+	})
+	return saved.profile, err
+}
+
+// lockSavedOrganizer locks the identity that images belong to.
+func lockSavedOrganizer(ctx context.Context, tx *sql.Tx) (storedOrganizer, error) {
+	stored, err := lockOrganizer(ctx, tx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return stored, apperr.New(apperr.KindConflict, "Simpan nama aplikasi dan nama penyelenggara sebelum mengatur gambar situs.")
+	}
+	return stored, err
 }
 
 func lockOrganizer(ctx context.Context, tx *sql.Tx) (storedOrganizer, error) {
