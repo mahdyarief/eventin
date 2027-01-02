@@ -104,6 +104,9 @@ func TestPreviewTokenRejectsInvalidInputsAndSecrets(t *testing.T) {
 		{"truncated signature", secret, valid[:len(valid)-1]},
 		{"leading space", secret, " " + valid},
 		{"trailing space", secret, valid + " "},
+		{"trailing newline", secret, valid + "\n"},
+		{"embedded newline", secret, valid[:10] + "\n" + valid[10:]},
+		{"trailing carriage return", secret, valid + "\r"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

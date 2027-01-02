@@ -4,6 +4,19 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { getBrowserPreviewController, type PreviewState } from '@/lib/storefront-preview'
 
+function previewBannerMessage(state: PreviewState): string {
+  if (state.status === 'invalid') return state.message
+  if (state.status !== 'active') return ''
+  switch (state.revisionState) {
+    case 'live':
+      return `Pratinjau revisi ${state.revision}, sedang tayang`
+    case 'history':
+      return `Pratinjau revisi ${state.revision}, riwayat lama`
+    default:
+      return `Pratinjau revisi ${state.revision}, belum tayang`
+  }
+}
+
 export function PreviewBanner() {
   const [state, setState] = useState<PreviewState>(() =>
     getBrowserPreviewController().getSnapshot(),
@@ -29,7 +42,7 @@ export function PreviewBanner() {
   if (state.status === 'idle') return null
 
   const isInvalid = state.status === 'invalid'
-  const message = isInvalid ? state.message : `Pratinjau revisi ${state.revision}, belum tayang`
+  const message = previewBannerMessage(state)
   const toneClass = isInvalid
     ? 'border-destructive/30 bg-destructive-soft text-destructive'
     : 'border-warning/30 bg-warning-soft text-warning'

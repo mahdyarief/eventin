@@ -2,6 +2,12 @@ export const PREVIEW_HASH_PREFIX = '#preview='
 export const PREVIEW_STORAGE_KEY = 'eventin.storefront.preview.token'
 export const PREVIEW_STYLE_ID = 'storefront-preview'
 export const PREVIEW_INVALID_MESSAGE = 'Tautan pratinjau tidak berlaku lagi.'
+export const PREVIEW_TRANSIENT_MESSAGE =
+  'Pratinjau gagal dimuat sementara. Muat ulang halaman untuk mencoba lagi.'
+export const PREVIEW_RATE_LIMIT_MESSAGE =
+  'Terlalu banyak permintaan pratinjau. Tunggu sebentar, lalu muat ulang halaman.'
+
+export type StorefrontPreviewState = 'draft' | 'live' | 'history'
 
 export interface StorefrontPreviewSEO {
   title?: string
@@ -10,13 +16,20 @@ export interface StorefrontPreviewSEO {
 
 export interface StorefrontPreviewData {
   revision: number
+  state: StorefrontPreviewState
   css: string
   seo: StorefrontPreviewSEO
 }
 
 export type PreviewState =
   | { status: 'idle' }
-  | { status: 'active'; revision: number; css: string; seo: StorefrontPreviewSEO }
+  | {
+      status: 'active'
+      revision: number
+      revisionState: StorefrontPreviewState
+      css: string
+      seo: StorefrontPreviewSEO
+    }
   | { status: 'invalid'; message: string }
 
 export interface StorageLike {
@@ -123,20 +136,40 @@ export function clearPreview(
   }
 }
 
-export function extractPreviewErrorMessage(err: unknown): string {
-  if (typeof err !== 'object' || err === null) return PREVIEW_INVALID_MESSAGE
-  const response = (err as { response?: { data?: { message?: unknown } } }).response
-  const message = response?.data?.message
-  if (typeof message === 'string' && message.trim() !== '') {
-    return message
+interface PreviewErrorClassification {
+  permanent: boolean
+  message: string
+}
+
+export function classifyPreviewError(err: unknown): PreviewErrorClassification {
+  const response =
+    typeof err === 'object' && err !== null
+      ? (err as { response?: { status?: unknown; data?: { message?: unknown } } }).response
+      : undefined
+  const status = typeof response?.status === 'number' ? response.status : undefined
+  const serverMessage =
+    typeof response?.data?.message === 'string' && response.data.message.trim() !== ''
+      ? response.data.message
+      : undefined
+
+  if (status === 429) {
+    return { permanent: false, message: PREVIEW_RATE_LIMIT_MESSAGE }
   }
-  return PREVIEW_INVALID_MESSAGE
+  if (status === undefined || status >= 500) {
+    return { permanent: false, message: PREVIEW_TRANSIENT_MESSAGE }
+  }
+  return { permanent: true, message: serverMessage ?? PREVIEW_INVALID_MESSAGE }
+}
+
+function isPreviewRevisionState(value: unknown): value is StorefrontPreviewState {
+  return value === 'draft' || value === 'live' || value === 'history'
 }
 
 function isValidPreviewPayload(value: unknown): value is StorefrontPreviewData {
   if (typeof value !== 'object' || value === null) return false
   const candidate = value as Record<string, unknown>
   if (typeof candidate.revision !== 'number' || typeof candidate.css !== 'string') return false
+  if (!isPreviewRevisionState(candidate.state)) return false
   if (
     candidate.seo !== undefined &&
     (typeof candidate.seo !== 'object' || candidate.seo === null)
@@ -146,12 +179,14 @@ function isValidPreviewPayload(value: unknown): value is StorefrontPreviewData {
   return true
 }
 
+// Home SEO title mirrors server/internal/web/meta.go: only "/" uses storefront SEO title.
 function applyPreviewTitle(
   doc: PreviewDocumentLike,
+  pathname: string,
   title: string | undefined,
   previousTitle: string | null,
 ): string | null {
-  if (title && title.trim() !== '') {
+  if (pathname === '/' && title && title.trim() !== '') {
     const saved = previousTitle ?? doc.title
     doc.title = title
     return saved
@@ -196,14 +231,33 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
   const applyActive = (token: string, data: StorefrontPreviewData): PreviewState => {
     const seo = data.seo ?? {}
     applyPreviewStyle(deps.document, data.css)
-    previousTitle = applyPreviewTitle(deps.document, seo.title, previousTitle)
-    cache = { token, data: { revision: data.revision, css: data.css, seo } }
-    state = { status: 'active', revision: data.revision, css: data.css, seo }
+    previousTitle = applyPreviewTitle(
+      deps.document,
+      deps.location.pathname,
+      seo.title,
+      previousTitle,
+    )
+    cache = { token, data: { revision: data.revision, state: data.state, css: data.css, seo } }
+    state = {
+      status: 'active',
+      revision: data.revision,
+      revisionState: data.state,
+      css: data.css,
+      seo,
+    }
     return state
   }
 
-  const invalidate = (message: string): PreviewState => {
-    clearPreview(deps.storage, deps.document, previousTitle)
+  const invalidate = (message: string, removeToken: boolean): PreviewState => {
+    if (removeToken) {
+      clearPreview(deps.storage, deps.document, previousTitle)
+      cache = null
+      previousTitle = null
+      state = { status: 'invalid', message }
+      return state
+    }
+    removePreviewStyle(deps.document)
+    if (previousTitle !== null) deps.document.title = previousTitle
     cache = null
     previousTitle = null
     state = { status: 'invalid', message }
@@ -224,7 +278,7 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
     if (fromFragment && !token) {
       generation += 1
       inFlight = null
-      return invalidate(PREVIEW_INVALID_MESSAGE)
+      return invalidate(PREVIEW_INVALID_MESSAGE, true)
     }
     if (!token) {
       return resetIdle()
@@ -242,13 +296,14 @@ export function createPreviewController(deps: PreviewControllerDeps): PreviewCon
       .then((data) => {
         if (requestGen !== generation) return state
         if (!isValidPreviewPayload(data)) {
-          return invalidate(PREVIEW_INVALID_MESSAGE)
+          return invalidate(PREVIEW_INVALID_MESSAGE, true)
         }
         return applyActive(token, data)
       })
       .catch((err: unknown) => {
         if (requestGen !== generation) return state
-        return invalidate(extractPreviewErrorMessage(err))
+        const classified = classifyPreviewError(err)
+        return invalidate(classified.message, classified.permanent)
       })
       .finally(() => {
         if (inFlight?.promise === promise) {

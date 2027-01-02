@@ -49,7 +49,7 @@ func NewPreviewToken(secret string, revision int, expires time.Time) string {
 // ParsePreviewToken verifies token against secret using constant-time HMAC
 // comparison and rejects tokens at or after their expiry instant.
 func ParsePreviewToken(secret, token string, now time.Time) (int, error) {
-	if strings.TrimSpace(secret) == "" || token == "" {
+	if strings.TrimSpace(secret) == "" || token == "" || strings.ContainsAny(token, "\r\n") {
 		return 0, ErrInvalidPreviewToken
 	}
 	encodedPayload, encodedMAC, ok := strings.Cut(token, ".")

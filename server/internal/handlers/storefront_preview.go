@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"errors"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -25,6 +27,7 @@ type storefrontPreviewLinkResponse struct {
 
 type storefrontPreviewResponse struct {
 	Revision int                  `json:"revision"`
+	State    string               `json:"state"`
 	CSS      string               `json:"css"`
 	SEO      models.StorefrontSEO `json:"seo"`
 }
@@ -34,6 +37,8 @@ func invalidPreviewError() error {
 }
 
 // CreatePreview answers POST /api/v1/storefront/revisions/:number/preview.
+// Any existing revision (draft, live, or history) can be previewed so editors
+// can inspect history entries as well as the active draft.
 func (h *storefrontHandler) CreatePreview(c fiber.Ctx) error {
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	number, err := parseRevisionParam(c.Params("number"))
@@ -56,7 +61,12 @@ func (h *storefrontHandler) CreatePreview(c fiber.Ctx) error {
 }
 
 // Preview answers the public POST /api/v1/storefront/preview endpoint.
-// Every token failure and missing revision returns the same 404 message.
+// By product decision, signed preview tokens stay valid until expiry even
+// after a draft is replaced, discarded, published, or rolled back so history
+// previews continue to work; only CSS, SEO, revision, and state are exposed
+// (never notes, actors, or IDs). State lets the UI banner label draft, live,
+// and history accurately. Every token or revision validation failure returns
+// the same 404 message.
 func (h *storefrontHandler) Preview(c fiber.Ctx) error {
 	c.Set(fiber.HeaderCacheControl, "no-store")
 	var body storefrontPreviewBody
@@ -72,13 +82,44 @@ func (h *storefrontHandler) Preview(c fiber.Ctx) error {
 		if status, _ := apperr.From(err); status == http.StatusNotFound {
 			return invalidPreviewError()
 		}
+		var sve *storefront.ValidationError
+		if errors.As(err, &sve) {
+			return invalidPreviewError()
+		}
 		return err
 	}
 	cfg := toStorefrontConfig(view.Config)
 	return dtos.OK(c, storefrontPreviewResponse{
 		Revision: view.Revision,
-		CSS:      storefront.CSS(cfg),
+		State:    previewRevisionState(view),
+		CSS:      previewCSS(cfg),
 		SEO:      view.Config.SEO,
+	})
+}
+
+// previewRevisionState classifies a previewed revision, including revision 0
+// when the built-in default configuration is currently live.
+func previewRevisionState(view models.StorefrontView) string {
+	if view.Revision == view.LiveRevision {
+		return models.StorefrontStateLive
+	}
+	if view.DraftRevision != nil && view.Revision == *view.DraftRevision {
+		return models.StorefrontStateDraft
+	}
+	return models.StorefrontStateHistory
+}
+
+// previewCSS always returns a full resolved .light-scope stylesheet so a draft
+// that resets all tokens to defaults still overrides a customized live theme.
+// storefront.CSS itself remains contracted to return "" for empty themes.
+func previewCSS(cfg storefront.Config) string {
+	if css := storefront.CSS(cfg); css != "" {
+		return css
+	}
+	return storefront.CSS(storefront.Config{
+		SchemaVersion: cfg.SchemaVersion,
+		Theme:         storefront.Resolve(cfg),
+		SEO:           cfg.SEO,
 	})
 }
 
@@ -92,8 +133,8 @@ func parseRevisionParam(raw string) (int, error) {
 		}
 	}
 	n, err := strconv.Atoi(raw)
-	if err != nil || n < 0 {
-		return 0, apperr.New(apperr.KindBadRequest, "Nomor revisi harus berupa angka >= 0.")
+	if err != nil || n < 0 || n > math.MaxInt32 {
+		return 0, apperr.New(apperr.KindBadRequest, "Nomor revisi harus berupa angka 0 sampai %d.", math.MaxInt32)
 	}
 	return n, nil
 }

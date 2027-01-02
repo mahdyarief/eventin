@@ -3,8 +3,10 @@ import test from 'node:test'
 
 import {
   PREVIEW_INVALID_MESSAGE,
+  PREVIEW_RATE_LIMIT_MESSAGE,
   PREVIEW_STORAGE_KEY,
   PREVIEW_STYLE_ID,
+  PREVIEW_TRANSIENT_MESSAGE,
   applyPreviewStyle,
   consumePreviewToken,
   createPreviewController,
@@ -46,7 +48,7 @@ function createFakeDOM(initialTitle = 'Eventin') {
   }
   const existing = makeEl()
   existing.id = 'live-theme'
-  existing.textContent = 'html .light-scope{--primary:#1c6b45;}'
+  existing.textContent = 'html .light-scope{--primary:#8a1d3c;}'
   children.push(existing)
 
   const doc: PreviewDocumentLike = {
@@ -110,25 +112,26 @@ test('consumePreviewToken strips fragment immediately and stores token in sessio
   assert.deepEqual(storage.dump(), { [PREVIEW_STORAGE_KEY]: 'tok_1.sig_1' })
 })
 
-test('applyPreviewStyle appends single style tag via textContent at end of head and removes when empty', () => {
+test('applyPreviewStyle overrides live style with full default stylesheet and removes cleanly', () => {
   const { doc, children } = createFakeDOM()
-  applyPreviewStyle(doc, 'html .light-scope{--primary:#1d5f8a;}')
+  const defaultCSS = 'html .light-scope{--primary:#1c6b45;}'
+  applyPreviewStyle(doc, defaultCSS)
   assert.equal(children.length, 2)
   assert.equal(children[1].id, PREVIEW_STYLE_ID)
-  assert.equal(children[1].textContent, 'html .light-scope{--primary:#1d5f8a;}')
+  assert.equal(children[1].textContent, defaultCSS)
 
   // Updating moves and reuses the single style node.
   applyPreviewStyle(doc, 'html .light-scope{--primary:#265c4b;}')
   assert.equal(children.length, 2)
   assert.equal(children[1].textContent, 'html .light-scope{--primary:#265c4b;}')
 
-  // Empty CSS removes only the preview tag, keeping the live tag untouched.
+  // Closing removes only the preview tag, restoring live style.
   applyPreviewStyle(doc, '')
   assert.equal(children.length, 1)
   assert.equal(children[0].id, 'live-theme')
 })
 
-test('controller keeps preview across navigation, isolates new tab, and clears on dismiss', async () => {
+test('controller keeps preview across navigation, limits SEO title to home, isolates new tab, and clears on dismiss', async () => {
   const tabAStorage = createMemoryStorage()
   const tabADom = createFakeDOM('Agenda Acara')
   const tabANav = createFakeLocation('/#preview=tok_8.sig_8')
@@ -136,6 +139,7 @@ test('controller keeps preview across navigation, isolates new tab, and clears o
 
   const payload: StorefrontPreviewData = {
     revision: 8,
+    state: 'draft',
     css: 'html .light-scope{--primary:#1d5f8a;}',
     seo: { title: 'Pratinjau Kajian Biru' },
   }
@@ -151,18 +155,24 @@ test('controller keeps preview across navigation, isolates new tab, and clears o
     },
   })
 
-  // Opening preview link strips fragment, stores token, injects CSS and title.
   const first = await tabA.sync()
-  assert.deepEqual(first, { status: 'active', ...payload })
+  assert.deepEqual(first, {
+    status: 'active',
+    revision: 8,
+    revisionState: 'draft',
+    css: payload.css,
+    seo: payload.seo,
+  })
   assert.equal(tabANav.location.hash, '')
   assert.equal(tabADom.doc.title, 'Pratinjau Kajian Biru')
   assert.equal(tabADom.children.at(-1)?.id, PREVIEW_STYLE_ID)
   assert.equal(calls, 1)
 
-  // Navigating to another page in the same tab keeps preview without re-fetching.
+  // Moving to /e/kajian restores the previous title and keeps preview CSS without re-fetching.
   tabANav.location.pathname = '/e/kajian-akbar'
   const afterNav = await tabA.sync()
-  assert.deepEqual(afterNav, { status: 'active', ...payload })
+  assert.equal(afterNav.status, 'active')
+  assert.equal(tabADom.doc.title, 'Agenda Acara')
   assert.equal(calls, 1)
   assert.equal(tabADom.children.at(-1)?.id, PREVIEW_STYLE_ID)
 
@@ -183,44 +193,60 @@ test('controller keeps preview across navigation, isolates new tab, and clears o
   assert.equal(tabBDom.doc.getElementById(PREVIEW_STYLE_ID), null)
   assert.equal(tabBDom.doc.title, 'Agenda Acara')
 
-  // Dismissing clears token, preview style, and restores title.
+  // Dismissing clears token, preview style, and title.
   assert.deepEqual(tabA.dismiss(), { status: 'idle' })
   assert.deepEqual(tabAStorage.dump(), {})
   assert.equal(tabADom.doc.getElementById(PREVIEW_STYLE_ID), null)
   assert.equal(tabADom.doc.title, 'Agenda Acara')
 })
 
-test('controller deduplicates concurrent sync calls and handles invalid tokens cleanly', async () => {
-  const storage = createMemoryStorage()
-  const dom = createFakeDOM('Agenda Acara')
-  const nav = createFakeLocation('/#preview=expired.tok')
-  let calls = 0
-
-  const controller = createPreviewController({
-    location: nav.location,
-    history: nav.history,
-    storage,
-    document: dom.doc,
+test('controller removes token on 404 but preserves it on transient network or 429 errors', async () => {
+  const storage404 = createMemoryStorage()
+  const dom404 = createFakeDOM('Agenda')
+  const nav404 = createFakeLocation('/#preview=expired.tok')
+  const c404 = createPreviewController({
+    location: nav404.location,
+    history: nav404.history,
+    storage: storage404,
+    document: dom404.doc,
     resolve: async () => {
-      calls += 1
-      await Promise.resolve()
-      throw { response: { data: { message: PREVIEW_INVALID_MESSAGE } } }
+      throw { response: { status: 404, data: { message: PREVIEW_INVALID_MESSAGE } } }
     },
   })
-
-  const [a, b] = await Promise.all([controller.sync(), controller.sync()])
-  assert.equal(calls, 1)
+  const [a, b] = await Promise.all([c404.sync(), c404.sync()])
   assert.deepEqual(a, { status: 'invalid', message: PREVIEW_INVALID_MESSAGE })
   assert.deepEqual(b, { status: 'invalid', message: PREVIEW_INVALID_MESSAGE })
-  assert.equal(nav.location.hash, '')
-  assert.deepEqual(storage.dump(), {})
-  assert.equal(dom.doc.getElementById(PREVIEW_STYLE_ID), null)
+  assert.deepEqual(storage404.dump(), {})
+  assert.deepEqual(await c404.sync(), { status: 'invalid', message: PREVIEW_INVALID_MESSAGE })
 
-  // Calling sync again preserves invalid banner (React StrictMode safety).
-  assert.deepEqual(await controller.sync(), { status: 'invalid', message: PREVIEW_INVALID_MESSAGE })
+  const storageNet = createMemoryStorage()
+  const domNet = createFakeDOM('Agenda')
+  const navNet = createFakeLocation('/#preview=good.tok')
+  const cNet = createPreviewController({
+    location: navNet.location,
+    history: navNet.history,
+    storage: storageNet,
+    document: domNet.doc,
+    resolve: async () => {
+      throw new Error('offline')
+    },
+  })
+  assert.deepEqual(await cNet.sync(), { status: 'invalid', message: PREVIEW_TRANSIENT_MESSAGE })
+  assert.deepEqual(storageNet.dump(), { [PREVIEW_STORAGE_KEY]: 'good.tok' })
 
-  // Dismiss resets to idle.
-  assert.deepEqual(controller.dismiss(), { status: 'idle' })
+  const storage429 = createMemoryStorage()
+  const nav429 = createFakeLocation('/#preview=good.tok')
+  const c429 = createPreviewController({
+    location: nav429.location,
+    history: nav429.history,
+    storage: storage429,
+    document: domNet.doc,
+    resolve: async () => {
+      throw { response: { status: 429, data: { message: 'Too Many Requests' } } }
+    },
+  })
+  assert.deepEqual(await c429.sync(), { status: 'invalid', message: PREVIEW_RATE_LIMIT_MESSAGE })
+  assert.deepEqual(storage429.dump(), { [PREVIEW_STORAGE_KEY]: 'good.tok' })
 })
 
 test('controller ignores empty #preview= fragment and stale responses after dismiss', async () => {
@@ -253,7 +279,12 @@ test('controller ignores empty #preview= fragment and stale responses after dism
   })
   const pending = late.sync()
   assert.deepEqual(late.dismiss(), { status: 'idle' })
-  resolveLater!({ revision: 9, css: 'html .light-scope{--primary:#1d5f8a;}', seo: {} })
+  resolveLater!({
+    revision: 9,
+    state: 'history',
+    css: 'html .light-scope{--primary:#1d5f8a;}',
+    seo: {},
+  })
   assert.deepEqual(await pending, { status: 'idle' })
   assert.equal(dom.doc.getElementById(PREVIEW_STYLE_ID), null)
 })

@@ -1,17 +1,13 @@
 import type { ApiItemResponse } from '@/types/api'
 
+import type {
+  StorefrontPreviewData,
+  StorefrontPreviewSEO,
+  StorefrontPreviewState,
+} from '../../storefront-preview'
 import { api } from '../client-fetch'
 
-export interface StorefrontPreviewSEO {
-  title?: string
-  description?: string
-}
-
-export interface StorefrontPreviewData {
-  revision: number
-  css: string
-  seo: StorefrontPreviewSEO
-}
+export type { StorefrontPreviewData, StorefrontPreviewSEO, StorefrontPreviewState }
 
 export const storefrontPreviewService = {
   resolve: (token: string) =>
